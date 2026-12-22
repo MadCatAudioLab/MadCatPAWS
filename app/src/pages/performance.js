@@ -139,11 +139,11 @@ export default {
       for (const p of perf.values()) if (p.axisV2Id) inUse.set(p.axisV2Id, p);
       const card = (x) => h('button', { class: 'card axis' + (first?.axisV2Id === x.axisV2Id ? ' on' : ''), disabled: !sel.length, 'data-switch': x.axisV2Id, onClick: () => applySwitch(x) },
         switchArt(x.color || switchOf(x.axisV2Id)?.color),
-        h('span', { class: 'sw-text' }, h('b', {}, x.name || switchOf(x.axisV2Id)?.name || `Switch ${x.axisV2Id}`), h('span', { class: 'muted' }, `Curso ${(x.axisRangeMax / 1000).toFixed(2)} mm`)));
+        h('span', { class: 'sw-text' }, h('b', {}, x.name || switchOf(x.axisV2Id)?.name || `Switch ${x.axisV2Id}`), h('span', { class: 'muted' }, [x.zh || switchOf(x.axisV2Id)?.zh, `${(x.axisRangeMax / 1000).toFixed(2)} mm`].filter(Boolean).join(' · '))));
       const list = h('div', {});
       const fill = () => {
         const q = swQuery.trim().toLowerCase();
-        const groups = groupsAll().map((b) => ({ ...b, items: b.items.filter((x) => `${b.brand} ${x.name}`.toLowerCase().includes(q)) })).filter((b) => b.items.length);
+        const groups = groupsAll().map((b) => ({ ...b, items: b.items.filter((x) => q.split(/\s+/).every((w) => `${b.brand} ${x.name} ${x.zh || ''}`.toLowerCase().includes(w))) })).filter((b) => b.items.length);
         list.replaceChildren(...groups.flatMap((b) => [h('h3', { class: 'sw-brand' }, b.brand), h('div', { class: 'sw-grid' }, b.items.map(card))]));
         if (groupsAll().length && !groups.length) list.append(h('p', { class: 'muted' }, 'Nenhum switch com esse nome.'));
       };
@@ -153,6 +153,7 @@ export default {
         h('div', { class: 'picker-head' }, h('h3', {}, 'Em uso neste teclado'), h('div', { class: 'row tight' }, first ? h('button', { class: 'ghost small-btn', onClick: () => rename(first) }, 'Dar nome ao switch') : '', h('button', { class: 'ghost small-btn', onClick: async () => { const l = await pasteSwitches(); if (l) { switches = l; log(`Lista de switches: ${l.reduce((n, b) => n + b.items.length, 0)} modelos.`); board.refresh(); renderSub(); } } }, switches ? 'Atualizar lista' : 'Colar lista'))),
         h('div', { class: 'sw-grid' }, [...inUse.values()].map((p) => card({ axisV2Id: p.axisV2Id, axisRangeMax: p.axisRangeMax, axisCoefficient: p.axisCoefficient, color: switchOf(p.axisV2Id)?.color }))),
         !groupsAll().length ? h('p', { class: 'muted' }, 'O teclado só informa o número do switch. Para ver nomes e outros modelos, cole a lista do site oficial ou dê um nome ao switch da tecla selecionada.') : '',
+        switches?.some((b) => b.items.some((x) => x.zh)) ? h('p', { class: 'muted small' }, '* Nome traduzido do chinês: não encontramos o switch à venda com esse nome.') : '',
         groupsAll().length ? h('div', { class: 'picker-head sw-head' }, h('h3', {}, 'Todos os switches'), search) : '',
         list);
       fill();

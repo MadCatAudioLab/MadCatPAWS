@@ -192,7 +192,7 @@ button.danger { background: #c62f3c; }
 .axis.on, .keybtn.on { border-color: var(--acc); background: var(--acc-soft); }
 button.axis:disabled { background: var(--card); color: var(--text); }
 @media (max-width: 1300px) { .adv-panel { grid-template-columns: 150px 1fr; } .adv-panel > .card { grid-column: 1 / -1; } }
-.sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .sw-grid .axis { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; text-align: left; padding: 10px 12px; }
 .sw-art { flex: none; line-height: 0; } .sw-text { display: grid; gap: 3px; min-width: 0; }
 .sw-brand { margin: 18px 0 10px; color: var(--muted); }

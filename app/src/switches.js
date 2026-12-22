@@ -3,6 +3,10 @@
 import { h } from './ui.js';
 import { store } from './store.js';
 import { builtinSwitches } from './switchlist.js';
+import { NAMES } from './switchnames.js';
+
+// nome comercial em destaque; o original (chinês) fica em `zh`
+const withNames = (list) => list?.map((b) => ({ ...b, items: b.items.map((x) => (NAMES[x.axisV2Id] ? { ...x, zh: x.zh ?? x.name, name: NAMES[x.axisV2Id] } : x)) })) ?? null;
 
 const cacheKey = () => `switches-${store.dev.vendorId}-${store.dev.productId}`;
 
@@ -31,12 +35,12 @@ export function parseSwitches(json) {
   return out;
 }
 
-const remember = (list) => { try { localStorage.setItem(cacheKey(), JSON.stringify(list)); } catch {} return list; };
+const remember = (list) => { try { localStorage.setItem(cacheKey(), JSON.stringify(list)); } catch {} return withNames(list); };
 // lista colada pelo usuário; sem ela, a que vem com o app
 export function savedSwitches() {
   let list = null;
   try { list = JSON.parse(localStorage.getItem(cacheKey())); } catch {}
-  return list ?? builtinSwitches(store.dev.vendorId, store.dev.productId);
+  return withNames(list ?? builtinSwitches(store.dev.vendorId, store.dev.productId));
 }
 
 
