@@ -9,7 +9,7 @@ import { loadLayer, loadAdvanced } from '../store.js';
 import { PRESETS, aplicarPreset } from '../presets.js';
 import { icon } from '../icons.js';
 import { arrastavel } from '../arrastar.js';
-import { abrirNoPerfil, TECLA_PERFIL } from '../avisoperfil.js';
+import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
 const FN_KEYS = [61696, 61697, 61698, 61699];
@@ -58,7 +58,7 @@ export default {
       const p = target ? codeAt(target) - TECLA_PERFIL : -1;
       atalho.hidden = !(p >= 0 && p < 4);
       if (!atalho.hidden) atalho.replaceChildren(h('span', {}, `Esta tecla entra no perfil ${store.configs[p]?.name ?? p + 1}.`),
-        h('button', { class: 'ghost', onClick: () => { abrirNoPerfil.p = p; location.hash = '#lighting'; } }, icon('Sparkles'), 'Configurar a luz do aviso'));
+        h('button', { class: 'ghost', onClick: () => irParaPerfil(p) }, icon('Sparkles'), 'Configurar a luz do aviso'));
     }
 
     root.append(

@@ -79,3 +79,7 @@ O firmware v3 ignora cor pintada na tecla Caps (desligado, segue o RGB). Com o R
 0.3.14 (2026-12-22): Iluminação > Avançado em três partes (o teclado de cima muda de função: `modo`): **Aviso de perfil** (`src/avisoperfil.js`: cor, piscadas,
 tempos, ficar aceso e quaisquer teclas, por perfil), **Cores + efeito** (efeito dá o brilho, a pintura dá a cor) e **Caps e Fn**. Precisam do firmware modificado **v5**
 (`05 06`, índices 9 a 29 e byte G do 8; formato em `src/pawsluz.js`). `src/arrastar.js`: em Teclas, arrastar da lista para o teclado atribui e tecla sobre tecla troca.
+0.3.15 (2026-12-22): Avançado refeito, estava confuso: perfil no topo (trocar ali troca também no teclado), **Luz do perfil** (teclas, até 4 cores, pisca/fica/sempre/pulsa,
+suavidade; ou um efeito L1 a L16 no teclado todo, uma vez ao entrar, e volta ao RGB) e Caps Lock e Fn. "Cores + efeito" saiu da tela: o Victor quer primeiro só o indicador de perfil, o RGB normal fica para depois (o firmware já sabe fazer: índice 8, byte G).
+Precisa do firmware **v6** (índice 30 responde 6): a v5 só achava a tecla do perfil com a Fn segurada. Formato em `src/pawsluz.js`.
+Mapa de teclas na RAM do firmware: `[sistema*4 + camada]`, 0x200045ED = sistema (Win/Mac), 0x200045F9 = camada ativa.

@@ -35,7 +35,8 @@ export async function gravarCor(i, { R, G, B, A }) {
   return c;
 }
 
-// Índice 8: byte B = LEDs com o RGB desligado (1 sul, 2 norte, 3 ambos), byte G = efeito sobre as cores pintadas (v5).
+// Índice 8: byte B = LEDs com o RGB desligado (1 sul, 2 norte, 3 ambos), byte G = efeito sobre as cores pintadas
+// (existe no firmware desde a v5, mas ficou fora da tela: o RGB normal é assunto para depois). Aqui fica sempre 0.
 // O Caps e a Fn acendem sempre nos dois LEDs (decisão do Victor, 22/12/2026). O firmware começa em 1, por perfil: lê e só grava se precisar.
 const ZONA = 8, AMBOS = 3;
 const ehMk60 = () => store.dev?.vendorId === 0x1ca6 && store.dev?.productId === 0x1504 && !!store.kb.deviceBase;
@@ -48,54 +49,57 @@ export async function garantirAmbos() {
   if (!ehMk60()) return;
   try {
     const c = await lerPalavra(ZONA);
-    if (!c || (c.B !== 1 && c.B !== 2)) return; // firmware oficial ou antigo, ou já em ambos
-    await gravarPalavra(ZONA, [AMBOS, c.G, 0, 0]);
+    if (!c || (c.B === AMBOS && !c.G) || c.B < 1 || c.B > 3) return; // firmware oficial ou antigo, ou já certo
+    await gravarPalavra(ZONA, [AMBOS, 0, 0, 0]);
     log('Luz avançada: Caps nos dois LEDs com o RGB desligado (salvo no teclado, neste perfil)');
   } catch (e) { log('✗ Luz avançada: ' + (e?.message || e)); }
 }
 
-// ---- só no firmware modificado v5 (índices 9 a 29) ----
-// efeito sobre as cores pintadas, por perfil: null = firmware sem a função
-export async function lerEfeitoNaPintura() {
-  if (!ehMk60() || !(await lerPalavra(9))) return null;
-  return !!(await lerPalavra(ZONA))?.G;
-}
-export async function gravarEfeitoNaPintura(on) {
-  await gravarPalavra(ZONA, [AMBOS, on ? 1 : 0, 0, 0]);
-  log(`Luz avançada: efeito sobre as cores pintadas ${on ? 'ligado' : 'desligado'} (salvo no teclado, neste perfil)`);
-}
-
-// Aviso de troca de perfil (vale para o teclado todo, não por perfil). Perfil p: cor em 9+p (A = 0 não acende);
-// 13+p = [piscadas | 0x80 se fica aceso, aceso, apagado (x10 ms), 0]; 17+3p.. = teclas, bit linha*15+coluna, bit 95 = também a tecla do perfil.
+// ---- luz do perfil: só no firmware modificado v6 (na v5, sem as cores extras) ----
+// Índices globais, do perfil p: 9+p = cor principal (A = 0 desliga); 13+p = [piscadas | 0x80 se fica aceso, aceso, apagado, suavidade]
+// (x10 ms; 127 piscadas = sem parar; suavidade 0 = 150 ms, 255 = nenhuma); 17+3p.. = teclas, bit linha*15+coluna, bit 95 = também a tecla do perfil.
+// 31 (do perfil em uso) = [efeito 1 a 20 no teclado todo, ou 0 = só teclas; duração x100 ms; velocidade; bit0 arco-íris, bit1 sentido contrário].
+// Índices do perfil em uso: 32, 36, 40 = mais três cores, cada uma seguida das suas teclas. 29 = testar; 30 = versão (a v5 não responde).
+export const SEM_PARAR = 127, MAX_CORES = 4;
 let gravado = [];
-const palavras = (p, a) => {
-  const { R, G, B } = hexToRgb(a.cor), t = [0, 0, 0];
-  for (const x of a.teclas) t[x >> 5] |= 1 << (x & 31);
-  if (a.tambem && a.teclas.size) t[2] |= 1 << 31;
-  return [[9 + p, [B, G, R, a.ligado ? 255 : 0]], [13 + p, [a.n | (a.fica ? 128 : 0), a.on, a.off, 0]],
-    ...t.map((v, i) => [17 + 3 * p + i, [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24]])];
-};
-export async function lerAvisos() {
+const bytes = ({ R, G, B }, A) => [B, G, R, A];
+function mascara(teclas, bit95) {
+  const t = [0, 0, 0];
+  for (const x of teclas) t[x >> 5] |= 1 << (x & 31);
+  if (bit95) t[2] |= 1 << 31;
+  return t.map((v) => [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24]);
+}
+const teclasDe = (b) => { const s = new Set(); for (let x = 0; x < 90; x++) if (b[x >> 3] & (1 << (x & 7))) s.add(x); return s; };
+
+export async function lerAviso(p) {
   if (!ehMk60()) return null;
-  const w = [];
-  for (let i = 9; i < 29; i++) {
-    const c = await lerPalavra(i);
-    if (!c) return null;
-    w[i] = [c.B, c.G, c.R, c.A];
-  }
+  const w = {}, ler = async (i) => { const c = await lerPalavra(i); if (c) w[i] = [c.B, c.G, c.R, c.A]; return !!c; };
+  for (const i of [9 + p, 13 + p, 17 + 3 * p, 18 + 3 * p, 19 + 3 * p]) if (!(await ler(i))) return null;
+  const versao = (await lerPalavra(30))?.B ?? 5;
+  if (versao >= 6) for (let i = 31; i < 44; i++) await ler(i);
   gravado = w;
-  return [0, 1, 2, 3].map((p) => {
-    const [B, G, R, A] = w[9 + p], [m, on, off] = w[13 + p], teclas = new Set(), b = w.slice(17 + 3 * p, 20 + 3 * p).flat();
-    for (let x = 0; x < 90; x++) if (b[x >> 3] & (1 << (x & 7))) teclas.add(x);
-    return { cor: rgbToHex({ R, G, B }), ligado: A > 0, n: m & 127, fica: !!(m & 128), on, off, teclas, tambem: !!(b[11] & 128) };
-  });
+  const hex = (b) => rgbToHex({ B: b[0], G: b[1], R: b[2] }), junta = (i) => [...w[i], ...w[i + 1], ...w[i + 2]];
+  const [m, on, off, f] = w[13 + p], b = junta(17 + 3 * p), cores = [{ cor: hex(w[9 + p]), teclas: teclasDe(b) }];
+  for (const i of versao >= 6 ? [32, 36, 40] : []) { const t = teclasDe(junta(i + 1)); if (w[i][3] && t.size) cores.push({ cor: hex(w[i]), teclas: t }); }
+  const [efeito, dur, vel, op] = w[31] ?? [0, 0, 0, 0], fx = { ligado: efeito > 0, efeito: efeito || 4, dur: dur || 15, vel: efeito ? vel : 80, arco: !!(op & 1), contra: !!(op & 2) };
+  return { versao, fx, ligado: w[9 + p][3] > 0, n: m & 127, fica: !!(m & 128), on, off, suave: f === 0 ? 15 : f === 255 ? 0 : f, cores, tambem: !!(b[11] & 128) };
 }
 export async function gravarAviso(p, a) {
-  for (const [i, b] of palavras(p, a)) {
+  // com efeito, a cor principal é a do teclado todo. Só com teclas,
+  // a cor principal sem teclas quer dizer "a tecla do perfil": por isso a primeira cor com teclas ocupa o lugar dela
+  const f = a.fx, com = f.ligado ? [a.cores[0], ...a.cores.slice(1).filter((c) => c.teclas.size)] : a.cores.filter((c) => c.teclas.size), [pri, ...mais] = com.length ? com : a.cores;
+  const manda = [[9 + p, bytes(hexToRgb(pri.cor), a.ligado ? 255 : 0)], [13 + p, [a.n | (a.fica ? 128 : 0), a.on, a.off, a.suave || 255]],
+    ...mascara(pri.teclas, a.tambem && pri.teclas.size).map((b, i) => [17 + 3 * p + i, b])];
+  if (a.versao >= 6) manda.push([31, f.ligado ? [f.efeito, f.dur, f.vel, (f.arco ? 1 : 0) | (f.contra ? 2 : 0)] : [0, 0, 0, 0]]);
+  if (a.versao >= 6) for (let k = 0; k < 3; k++) {
+    const c = com.length ? mais[k] : null, i = 32 + 4 * k;
+    manda.push([i, c ? bytes(hexToRgb(c.cor), 255) : [0, 0, 0, 0]], ...mascara(c?.teclas ?? []).map((b, j) => [i + 1 + j, b]));
+  }
+  for (const [i, b] of manda) {
     if (gravado[i]?.every((v, k) => v === b[k])) continue;
     await gravarPalavra(i, b);
     gravado[i] = b;
   }
 }
-// acende agora o aviso do perfil em uso, sem gravar nada
+// acende agora a luz do perfil em uso, sem gravar nada
 export const testarAviso = () => gravarPalavra(29, [1, 0, 0, 0]);
