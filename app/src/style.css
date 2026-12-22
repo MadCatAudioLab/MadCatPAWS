@@ -121,6 +121,10 @@ input[type=text], input[type=number], select { background: #08080a; color: #fff;
 .preset { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; font-size: 11px; text-align: center; }
 .preset.on { border-color: var(--acc); background: var(--acc-soft); }
 .preset input[type=color] { width: 26px; height: 26px; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; }
+.caps-presets { grid-template-columns: repeat(3, 1fr); margin-bottom: 12px; }
+button.preset { background: none; color: var(--text); font: inherit; font-size: 12px; }
+button.preset.on { background: var(--acc-soft); }
+.swatch { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); }
 .rainbow { width: 24px; height: 24px; border-radius: 50%; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
 .row { display: flex; gap: 20px; flex-wrap: wrap; }
 details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-top: 14px; }

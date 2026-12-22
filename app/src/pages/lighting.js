@@ -28,6 +28,11 @@ export default {
     // ---- teclado com cores por tecla ----
     try { state.custom = await run('getLightingCustom', () => kb.getLightingCustom()); } catch { state.custom = []; }
     const cell = (k) => state.custom?.[k.row]?.[k.col];
+    // com o RGB desligado o teclado responde "nada pintado": reler quando a luz acende, senão gravar apagaria as pinturas
+    async function relerPintura() {
+      const c = await run('getLightingCustom', () => kb.getLightingCustom());
+      if (Array.isArray(c)) { state.custom = c; board.refresh(); }
+    }
     // cor da tecla: a pintada por você ou, sem pintura, a que o LED está mostrando
     let frame = null;
     let liveOn = true;
@@ -115,29 +120,58 @@ export default {
     }) });
     const swCaps = toggle({ label: 'Acender o Caps Lock quando ligado', onChange: (ligar) => gravar(async () => {
       cores[CAPS] = await gravarCor(CAPS, { ...hexToRgb(capsHex), A: ligar ? 255 : 0 });
-      despintarCaps();
+      await despintarCaps();
     }) });
-    const capsWheel = colorWheel({ value: capsHex, onInput: (hex) => setCaps(hex) });
+    const capsWheel = colorWheel({ value: capsHex, onInput: (hex) => { custom = true; escolherCaps(hex); } });
     const capsHexIn = h('input', { type: 'text', maxlength: 7, value: capsHex, style: { width: '120px' } });
-    function setCaps(hex) { capsHex = hex; capsWheel.set(hex); capsHexIn.value = hex; }
-    capsHexIn.addEventListener('change', () => { if (/^#?[0-9a-f]{6}$/i.test(capsHexIn.value)) setCaps('#' + capsHexIn.value.replace('#', '').toLowerCase()); });
-    const btCaps = h('button', { class: 'ghost', onClick: () => gravar(async () => {
-      cores[CAPS] = await gravarCor(CAPS, { ...hexToRgb(capsHex), A: 255 });
-      despintarCaps();
-    }) }, 'Aplicar ao Caps');
+    function setCaps(hex) { capsHex = hex; capsWheel.set(hex); capsHexIn.value = hex; mostrarCor(); }
+    capsHexIn.addEventListener('change', () => { if (/^#?[0-9a-f]{6}$/i.test(capsHexIn.value)) { custom = true; escolherCaps('#' + capsHexIn.value.replace('#', '').toLowerCase()); } });
+    // escolheu, salvou: espera a cor parar de mudar e grava só a última
+    let salvando = false, denovo = false;
+    async function aplicarCaps() {
+      if (salvando) { denovo = true; return; }
+      salvando = true;
+      do {
+        denovo = false;
+        const cor = { ...hexToRgb(capsHex), A: 255 }, atual = cores[CAPS];
+        if (temFw && ['R', 'G', 'B', 'A'].every((c) => cor[c] === atual[c])) continue;
+        await gravar(async () => { cores[CAPS] = await gravarCor(CAPS, cor); await despintarCaps(); });
+      } while (denovo);
+      salvando = false;
+    }
+    const salvarCaps = debounce(aplicarCaps, 400);
+    const escolherCaps = (hex) => { setCaps(hex); salvarCaps(); };
+    const PRESETS = [['Branco', '#ffffff'], ['Azul', '#0000ff'], ['Verde', '#00ff00'], ['Amarelo', '#ffff00'], ['Vermelho', '#ff0000']];
+    let custom = false;
+    const btPresets = PRESETS.map(([nome, hex]) => h('button', { class: 'preset', 'data-hex': hex, onClick: () => { custom = false; escolherCaps(hex); } },
+      h('span', { class: 'swatch', style: { background: hex } }), nome));
+    const btCustom = h('button', { class: 'preset', onClick: () => { custom = true; mostrarCor(); } }, h('span', { class: 'rainbow' }), 'Personalizar');
+    const customBox = h('div', {}, capsWheel, h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), capsHexIn));
+    function mostrarCor() {
+      const pronto = PRESETS.some(([, hex]) => hex === capsHex);
+      btPresets.forEach((b) => b.classList.toggle('on', !custom && b.dataset.hex === capsHex));
+      btCustom.classList.toggle('on', custom || !pronto);
+      customBox.style.display = custom || !pronto ? '' : 'none';
+    }
     // cor pintada na tecla Caps (terceira fileira, primeira tecla) cobre o RGB e esconde quando o Caps Lock desliga
-    function despintarCaps() {
-      const c = state.custom?.[Math.min(...board.keys.map((k) => k.row)) + 2]?.[0];
-      if (!c?.isCustom) return;
-      c.isCustom = false;
-      board.refresh();
-      saveCustom();
+    async function despintarCaps() {
+      const caps = () => state.custom?.[Math.min(...board.keys.map((k) => k.row)) + 2]?.[0];
+      if (state.base?.open === 'Close') { pendente = true; return; } // o app só enxerga a pintura com a luz acesa: apaga quando ligar
+      pendente = false;
+      await relerPintura();
+      if (!caps()?.isCustom) return;
+      caps().isCustom = false;
+      await run('setLightingCustom', () => kb.setLightingCustom({ area: 'Keyboard', protocol: 'Custom', data: state.custom }));
+      await new Promise((ok) => setTimeout(ok, 150)); // espera o próximo quadro de luz
+      await relerPintura();
+      if (caps()?.isCustom) throw new Error('a cor pintada na tecla Caps continua no teclado');
       log('Luz avançada: cor pintada na tecla Caps apagada');
     }
-    let zona = null;
+    let zona = null, pendente = false;
+    const aoAcender = () => (pendente ? despintarCaps() : relerPintura()).catch((e) => log('✗ Luz avançada: ' + (e?.message || e)));
     const btZona = [[1, 'Sul'], [2, 'Norte'], [3, 'Ambos']].map(([z, nome]) => h('button', { class: 'ghost', 'data-z': z, onClick: () => gravar(async () => { zona = await gravarZona(z); }) }, nome));
     const zonaMsg = h('p', { class: 'muted small' });
-    const controles = [swFn.querySelector('input'), swCaps.querySelector('input'), btCaps, ...btZona];
+    const controles = [swFn.querySelector('input'), swCaps.querySelector('input'), ...btZona];
     function mostrarAvancado() {
       controles[0].checked = FN.some((i) => cores[i].A > 0);
       controles[1].checked = cores[CAPS].A > 0;
@@ -181,9 +215,9 @@ export default {
     );
     const capsCard = h('div', { class: 'card' },
       h('h3', {}, 'Caps Lock'),
-      swCaps, capsWheel,
-      h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), capsHexIn),
-      h('div', { class: 'row', style: { marginTop: '10px' } }, btCaps),
+      swCaps,
+      h('div', { class: 'presets caps-presets' }, btPresets, btCustom),
+      customBox,
       h('p', { style: { margin: '14px 0 6px' } }, 'LED com o RGB desligado'),
       h('div', { class: 'area-tabs' }, btZona),
       zonaMsg,
@@ -235,9 +269,11 @@ export default {
     // ---- comandos ----
     async function setBase(patch) {
       if (!state.base) return;
+      const acendeu = state.base.open === 'Close' && patch.open && patch.open !== 'Close';
       Object.assign(state.base, patch);
       const { open, mode, luminance, speed, direction, selectStaticColor } = state.base;
       await run('setLightingBase', () => kb.setLightingBase({ area: area(), config: 'Base', lamp: lampFor(), data: { open, mode, luminance, speed, direction, selectStaticColor } }, lampFor()));
+      if (acendeu) setTimeout(aoAcender, 200);
       render();
     }
     function setDouble() {
@@ -284,7 +320,10 @@ export default {
 
     // acompanha mudanças feitas no próprio teclado (Fn + teclas de luz)
     const onEvent = (ev) => {
-      if (ev.type === 'lightingBase' && ev.data?.area === area()) { state.base = { ...state.base, ...ev.data }; render(); }
+      if (ev.type === 'lightingBase' && ev.data?.area === area()) {
+        if (state.base?.open === 'Close' && ev.data.open && ev.data.open !== 'Close') setTimeout(aoAcender, 200);
+        state.base = { ...state.base, ...ev.data }; render();
+      }
       if (ev.type === 'lightingPalette' && ev.data?.staticColors) { state.palette = ev.data.staticColors.map(rgbToHex); render(); }
     };
     store.listeners.add(onEvent);

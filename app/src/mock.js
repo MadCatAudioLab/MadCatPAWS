@@ -70,10 +70,11 @@ export function createMock() {
       return wait(r);
     } },
     getLightingCustom: () => wait(custom.map((r) => r.map((c, i) => {
-      if (c.isCustom) return c;
+      if (base.open === 'Close') return { R: 0, G: 0, B: 0, isCustom: false }; // igual ao MK60
+      if (c.isCustom) return { ...c };
       const t = Date.now() / 600 + i * 0.42, ch = (o) => Math.round(127 + 127 * Math.sin(t + o)); // arco-íris em movimento
       return { R: ch(0), G: ch(2.1), B: ch(4.2), isCustom: false };
-    }))), setLightingCustom: () => wait({}),
+    }))), setLightingCustom: ({ data }) => { data.forEach((r, i) => r.forEach((c, j) => { if (custom[i]?.[j]) custom[i][j] = { ...c }; })); return wait({}); },
     getMacroSpaceInfo: () => wait({ macroCount: 16, macroNumber: 960 }),
     getMacroMode: ({ macroId }) => wait({ macroId, mode: 0, valid: false, actNum: 0, repNum: 1, ...macros[macroId]?.head }),
     getMacroData: ({ macroId, offset }) => wait({ macros: macros[macroId]?.data?.slice(offset * 15, offset * 15 + 15) ?? [] }),

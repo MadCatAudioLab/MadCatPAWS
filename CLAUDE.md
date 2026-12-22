@@ -72,3 +72,5 @@ Falta provar no hardware: se o patch pinta certo quando o app manda as cores (o 
 0.3.10 (2026-12-22): Avançado > Caps ganhou "LED com o RGB desligado" (sul/norte/ambos; `05 06`, índice 8, byte B = 1/2/3; precisa do
 firmware modificado v2 sobre a 2.0.5.0). "Aplicar ao Caps" também apaga a cor pintada na tecla Caps, que cobria o RGB (branco preso).
 O firmware liga os LEDs sul/norte por grupo inteiro, não por tecla: com RGB ligado a escolha segue Luz superior/inferior.
+0.3.11 (2026-12-22): cor do Caps sem botão "Aplicar": presets (branco, azul, verde, amarelo, vermelho) ou Personalizar, salva sozinha 0,4 s após a escolha.
+O firmware v3 ignora cor pintada na tecla Caps (desligado, segue o RGB). Com o RGB desligado, `05 03` responde "nada pintado"; a tela relê as pinturas quando a luz acende e aí apaga a pintura pendente do Caps.
