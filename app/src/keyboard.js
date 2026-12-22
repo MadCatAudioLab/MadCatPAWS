@@ -70,9 +70,15 @@ export function createKeyboard(opts = {}) {
         const el = els.get(id(k));
         el.querySelector('.lbl').textContent = opts.label ? opts.label(k) : '';
         el.querySelector('.badge').textContent = opts.badge ? opts.badge(k) ?? '' : '';
-        const c = opts.color?.(k);
-        el.style.background = c || '';
-        el.style.color = c ? (lum(c) > 140 ? '#000' : '#fff') : '';
+      }
+      api.recolor();
+    },
+    // só as cores (usado na animação da luz); color(k) devolve '#rrggbb', uma lista de cores ou null
+    recolor() {
+      for (const k of keys) {
+        const c = opts.color?.(k), list = Array.isArray(c) ? c : null, mid = list ? list[list.length >> 1] : c, st = els.get(id(k)).style;
+        st.background = list ? `linear-gradient(90deg, ${list.join(', ')})` : c || '';
+        st.color = mid ? (lum(mid) > 140 ? '#000' : '#fff') : '';
       }
     },
     selected: () => keys.filter((k) => selected.has(id(k))),

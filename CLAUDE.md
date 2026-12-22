@@ -56,6 +56,7 @@ Versão 0.3.0 (2026-12-22): preenchidas as sub-abas que faltavam — Performance
 Teclas avançadas (SOCD, DKS, MPT, MT, TGL, END, RS), Teclas (Combine), Perfis (importar/exportar JSON).
 Testado só com o SDK real sobre um MK60 simulado; **falta confirmar no teclado**. Pontos incertos:
 significado exato dos 8 bits do DKS (`trps`), valor do status de calibração.
+0.3.5: tela de luz lê `getLightingCustom` (`05 03 00 n`, 9 pacotes) sem parar e pinta as teclas com o que os LEDs mostram.
 0.3.3: lista de 250 switches do MK60 embutida (`src/switchlist.js`), enviada pelo usuário em 22/12/2026.
 A API getAxisListV3 exige credencial do site oficial (401) e não vamos extraí-la. Para atualizar, ou em
 outros teclados, o usuário cola na aba Axis a resposta copiada do site oficial, ou dá nome ao switch em uso (`src/switches.js`, guardado só no navegador).

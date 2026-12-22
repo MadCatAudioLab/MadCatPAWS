@@ -59,7 +59,11 @@ export function createMock() {
     getLightingBase: () => wait(base), setLightingBase: (p) => { Object.assign(base, p.data); return wait(base); },
     getLightingPalette: () => wait(palette), setLightingPalette: (p) => wait(p.data),
     getLightingColorCorrection: () => wait({ R: 100, G: 100, B: 100 }), setLightingColorCorrection: (p) => wait(p.data),
-    getLightingCustom: () => wait(custom), setLightingCustom: () => wait({}),
+    getLightingCustom: () => wait(custom.map((r) => r.map((c, i) => {
+      if (c.isCustom) return c;
+      const t = Date.now() / 600 + i * 0.42, ch = (o) => Math.round(127 + 127 * Math.sin(t + o)); // arco-íris em movimento
+      return { R: ch(0), G: ch(2.1), B: ch(4.2), isCustom: false };
+    }))), setLightingCustom: () => wait({}),
     getMacroSpaceInfo: () => wait({ macroCount: 16, macroNumber: 960 }),
     getMacroMode: ({ macroId }) => wait({ macroId, mode: 0, valid: false, actNum: 0, repNum: 1, ...macros[macroId]?.head }),
     getMacroData: ({ macroId, offset }) => wait({ macros: macros[macroId]?.data?.slice(offset * 15, offset * 15 + 15) ?? [] }),

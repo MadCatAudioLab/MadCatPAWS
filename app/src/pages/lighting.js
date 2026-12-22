@@ -27,9 +27,29 @@ export default {
     // ---- teclado com cores por tecla ----
     try { state.custom = await run('getLightingCustom', () => kb.getLightingCustom()); } catch { state.custom = []; }
     const cell = (k) => state.custom?.[k.row]?.[k.col];
+    // cor da tecla: a pintada por você ou, sem pintura, a que o LED está mostrando
+    let frame = null;
+    let liveOn = true;
+    try { liveOn = localStorage.getItem('luz-ao-vivo') !== '0'; } catch {}
+    const span = new Map(); // teclas largas têm vários LEDs (ex.: espaço): colunas livres até as vizinhas
+    function ledCols(k) {
+      if (span.has(k)) return span.get(k);
+      const cols = board.keys.filter((o) => o.row === k.row).map((o) => o.col), out = [];
+      const from = Math.max(-1, ...cols.filter((c) => c < k.col)) + 1, to = Math.min(21, ...cols.filter((c) => c > k.col)) - 1;
+      if (k.w < 3) out.push(k.col); else for (let c = from; c <= to; c++) out.push(c);
+      span.set(k, out);
+      return out;
+    }
+    function keyColor(k) {
+      const c = cell(k);
+      if (c?.isCustom) return rgbToHex(c);
+      if (!liveOn || !frame || state.base?.open === 'Close') return null;
+      const lit = ledCols(k).map((col) => frame[k.row]?.[col]).filter((x) => x && (x.R || x.G || x.B)).map(rgbToHex);
+      return lit.length > 1 ? lit : lit[0] ?? null;
+    }
     const board = createKeyboard({
       label: (k) => keyName(layer0?.[k.row]?.[k.col]),
-      color: (k) => { const c = cell(k); return c?.isCustom ? rgbToHex(c) : null; },
+      color: keyColor,
       onClick: (k, e) => paint(k, e.button !== 2),
       onDrag: (k) => paint(k, true),
       onRightClick: (k) => paint(k, false),
@@ -58,6 +78,12 @@ export default {
     [inR, inG, inB].forEach((i) => i.addEventListener('change', () => setBrush(rgbToHex({ R: byte(inR), G: byte(inG), B: byte(inB) }))));
     inHex.addEventListener('change', () => /^#?[0-9a-f]{6}$/i.test(inHex.value) && setBrush('#' + inHex.value.replace('#', '').toLowerCase()));
     setBrush(state.brush);
+    const swLive = toggle({ label: 'Mostrar efeito nas teclas', value: liveOn, onChange: (v) => {
+      liveOn = v;
+      try { localStorage.setItem('luz-ao-vivo', v ? '1' : '0'); } catch {}
+      if (!v) frame = null;
+      board.recolor();
+    } });
     const clearAll = () => {
       state.custom.forEach((row) => row.forEach((c) => (c.isCustom = false)));
       board.refresh();
@@ -80,7 +106,7 @@ export default {
     );
 
     root.append(
-      h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' })),
+      h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' }, swLive)),
       h('div', { class: 'panel' },
         h('div', { class: 'center', style: { marginBottom: '16px' } }, tabs),
         h('div', { class: 'cards light-cards' },
@@ -135,6 +161,7 @@ export default {
     function render() {
       tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.i === state.areaIdx));
       const b = state.base;
+      board.recolor();
       if (!b) return;
       const count = areas[state.areaIdx]?.count || 20;
       modeGrid.replaceChildren(...Array.from({ length: count }, (_, m) =>
@@ -159,6 +186,24 @@ export default {
       if (ev.type === 'lightingPalette' && ev.data?.staticColors) { state.palette = ev.data.staticColors.map(rgbToHex); render(); }
     };
     store.listeners.add(onEvent);
-    return () => store.listeners.delete(onEvent);
+
+    // lê o que os LEDs estão mostrando, quadro a quadro; entre um e outro os demais comandos passam na fila
+    let alive = true;
+    (async () => {
+      let fails = 0;
+      while (alive && board.el.isConnected && store.dev && fails < 3) {
+        if (liveOn && !document.hidden && state.areaIdx === 0) {
+          try {
+            const f = await run('getLightingCustom', () => kb.getLightingCustom());
+            if (!Array.isArray(f)) throw f;
+            fails = 0;
+            if (alive && liveOn) { frame = f; board.recolor(); }
+          } catch { fails++; }
+        }
+        await new Promise((r) => setTimeout(r, liveOn && !document.hidden ? 40 : 300));
+      }
+      if (fails) { log('O teclado parou de informar as cores; o efeito nas teclas foi pausado.'); frame = null; board.recolor(); }
+    })();
+    return () => { alive = false; store.listeners.delete(onEvent); };
   },
 };

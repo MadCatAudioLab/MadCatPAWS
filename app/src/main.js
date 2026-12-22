@@ -12,7 +12,7 @@ import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 
-const VERSION = '0.3.4';
+const VERSION = '0.3.5';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -27,7 +27,7 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 const DEMO = new URLSearchParams(location.search).has('demo');
 store.kb = DEMO ? createMock() : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
-const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getDefaultKeyLayout|on|off|getDevices)$/;
+const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
 const short = (v) => { try { const t = JSON.stringify(v); return t && t.length > 160 ? t.slice(0, 160) + '…' : t; } catch { return String(v); } };
 const rawKb = store.kb;
 store.kb = new Proxy(rawKb, {
@@ -48,7 +48,7 @@ window.keyboard = store.kb; // acesso pelo console (F12) para testes
 for (const ev of ['lightingBase', 'lightingPalette', 'lightingCustom', 'switchConfig']) {
   try {
     rawKb.on?.(ev, (data) => {
-      log(`⇠ teclado: ${ev} ${short(data)}`);
+      if (ev !== 'lightingCustom') log(`⇠ teclado: ${ev} ${short(data)}`); // chega a cada quadro lido na tela de luz
       if (ev === 'switchConfig') onDeviceConfigSwitch(data);
       store.emit({ type: ev, data });
     });
