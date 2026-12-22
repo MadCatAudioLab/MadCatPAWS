@@ -3,7 +3,7 @@
 // e três cartões: Cor personalizada | Modo de luz | Ajustes (liga/desliga, brilho, velocidade, presets).
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
-import { CAPS, FN, lerCores, gravarCor, lerZona, gravarZona } from '../pawsluz.js';
+import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -167,18 +167,12 @@ export default {
       if (caps()?.isCustom) throw new Error('a cor pintada na tecla Caps continua no teclado');
       log('Luz avançada: cor pintada na tecla Caps apagada');
     }
-    let zona = null, pendente = false;
+    let pendente = false;
     const aoAcender = () => (pendente ? despintarCaps() : relerPintura()).catch((e) => log('✗ Luz avançada: ' + (e?.message || e)));
-    const btZona = [[1, 'Sul'], [2, 'Norte'], [3, 'Ambos']].map(([z, nome]) => h('button', { class: 'ghost', 'data-z': z, onClick: () => gravar(async () => { zona = await gravarZona(z); }) }, nome));
-    const zonaMsg = h('p', { class: 'muted small' });
-    const controles = [swFn.querySelector('input'), swCaps.querySelector('input'), ...btZona];
+    const controles = [swFn.querySelector('input'), swCaps.querySelector('input')];
     function mostrarAvancado() {
       controles[0].checked = FN.some((i) => cores[i].A > 0);
       controles[1].checked = cores[CAPS].A > 0;
-      btZona.forEach((b) => { b.classList.toggle('on', +b.dataset.z === zona); b.disabled = temFw && zona === null; });
-      zonaMsg.textContent = temFw && zona === null
-        ? 'O firmware gravado ainda não tem esta opção. Grave a versão mais nova.'
-        : 'Vale para o Caps e para a Fn, só com o RGB desligado. Com o RGB ligado, segue Luz superior/inferior do Básico.';
     }
     async function gravar(fn) {
       controles.forEach((c) => { c.disabled = true; });
@@ -198,8 +192,6 @@ export default {
       let lido = null;
       try { lido = await lerCores(); } catch { lido = null; }
       temFw = !!lido;
-      zona = null;
-      if (temFw) try { zona = await lerZona(); } catch {}
       cores = lido || CORES_PADRAO.map((c) => ({ ...c }));
       if (temFw) setCaps(rgbToHex(cores[CAPS]));
       aviso.textContent = temFw
@@ -218,9 +210,7 @@ export default {
       swCaps,
       h('div', { class: 'presets caps-presets' }, btPresets, btCustom),
       customBox,
-      h('p', { style: { margin: '14px 0 6px' } }, 'LED com o RGB desligado'),
-      h('div', { class: 'area-tabs' }, btZona),
-      zonaMsg,
+      h('p', { class: 'muted small' }, 'Com o RGB ligado, acende nos mesmos LEDs que ele. Com o RGB desligado, acende nos dois.'),
     );
 
     const avancadoPanel = h('div', { class: 'panel', style: { display: 'none' } },

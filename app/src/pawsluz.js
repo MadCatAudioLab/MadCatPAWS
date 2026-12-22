@@ -35,15 +35,16 @@ export async function gravarCor(i, { R, G, B, A }) {
   return c;
 }
 
-// Com o RGB desligado, qual LED acende (Caps e Fn). Índice 8, no byte B: 1 sul, 2 norte, 3 ambos.
-const ZONA = 8;
-export async function lerZona() {
-  const c = await enviar('luz avançada: ler LED', [5, 6, 0, 0, 0, 0, ZONA, 1]);
-  return c && c.B >= 1 && c.B <= 3 ? c.B : null; // null: firmware modificado antigo, sem esta opção
-}
-export async function gravarZona(z) {
-  const c = await enviar('luz avançada: gravar LED', [5, 6, z, 0, 0, 0, ZONA, 0]);
-  if (!c || c.B !== z) throw new Error('o teclado não confirmou o LED');
-  log(`Luz avançada: LED com RGB desligado = ${['sul', 'norte', 'ambos'][z - 1]} (salvo no teclado)`);
-  return z;
+// Com o RGB desligado, o Caps e a Fn acendem sempre nos dois LEDs (decisão do Victor, 22/12/2026).
+// Índice 8, no byte B: 1 sul, 2 norte, 3 ambos. O firmware começa em 1, por perfil: lê e só grava se precisar.
+const ZONA = 8, AMBOS = 3;
+export async function garantirAmbos() {
+  if (store.dev?.vendorId !== 0x1ca6 || store.dev?.productId !== 0x1504 || !store.kb.deviceBase) return;
+  try {
+    const c = await enviar('luz avançada: ler LED', [5, 6, 0, 0, 0, 0, ZONA, 1]);
+    if (!c || (c.B !== 1 && c.B !== 2)) return; // firmware oficial ou antigo, ou já em ambos
+    const g = await enviar('luz avançada: gravar LED', [5, 6, AMBOS, 0, 0, 0, ZONA, 0]);
+    if (g?.B !== AMBOS) throw new Error('o teclado não confirmou o LED');
+    log('Luz avançada: Caps nos dois LEDs com o RGB desligado (salvo no teclado, neste perfil)');
+  } catch (e) { log('✗ Luz avançada: ' + (e?.message || e)); }
 }

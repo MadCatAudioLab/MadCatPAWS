@@ -11,8 +11,9 @@ import advancedKey from './pages/advancedKey.js';
 import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
+import { garantirAmbos } from './pawsluz.js';
 
-const VERSION = '0.3.12';
+const VERSION = '0.3.13';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -61,6 +62,7 @@ async function onDeviceConfigSwitch(data) {
   store.currentConfig = data.key;
   log('Perfil trocado no teclado:', data.key);
   await loadLayout();
+  await garantirAmbos();
   renderShell();
   route();
 }
@@ -129,6 +131,7 @@ async function connect() {
     try { await run('getDoubleLighting', () => kb.getDoubleLighting()); } catch {}
     await loadConfigs();
     await loadLayout();
+    await garantirAmbos();
     renderShell();
     route();
   } catch (e) {
@@ -194,6 +197,7 @@ export async function switchConfig(key) {
   store.currentConfig = key;
   log('Perfil:', key);
   await loadLayout();
+  await garantirAmbos();
   renderShell();
   route();
 }

@@ -37,7 +37,7 @@ export function createMock() {
   // ?demo&paws simula o firmware modificado (cores do Caps e da Fn); só ?demo, o original
   const paws = new URLSearchParams(location.search).has('paws');
   const pawsCores = [[255, 255, 255], [0, 255, 255], [255, 255, 0], [255, 0, 0], [255, 0, 255], [255, 255, 255], [0, 255, 0], [0, 0, 0]].map((c) => [...c, 255]);
-  let pawsZona = 1;
+  const pawsZona = {}; let perfil = 'Config1'; // a zona é salva por perfil, padrão 1 (sul)
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
   const palette = { staticColors: ['#ffffff', '#ff6600', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#ff00ff', '#ffffff'].map((h) => ({ R: parseInt(h.slice(1, 3), 16), G: parseInt(h.slice(3, 5), 16), B: parseInt(h.slice(5, 7), 16) })) };
   return {
@@ -48,7 +48,7 @@ export function createMock() {
     getConfigList: () => wait({ total: 4, list: ['Config1', 'Config2', 'Config3', 'Config4'] }),
     getConfigName: (i) => wait(['ColemakDH', 'Valorant', 'Qwerty', 'Empty'][i]),
     getConfig: () => wait({ key: 'Config1', value: 0 }),
-    setConfig: (k) => wait({ key: k }),
+    setConfig: (k) => { perfil = k; return wait({ key: k }); },
     setConfigName: () => wait({}),
     getKeyLayoutStyle: ({ row }) => wait({ keyLayoutStyle: styles[row] }),
     getKeyLayout: ({ layer, row }) => wait({ layer, row, keyboardLayout: layers[layer][row] }),
@@ -66,7 +66,7 @@ export function createMock() {
     deviceBase: { sendData: (p) => {
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
-      if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) pawsZona = p[2]; r[2] = pawsZona; r[6] = 8; r[7] = 0x4d; }
+      if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) pawsZona[perfil] = p[2]; r[2] = pawsZona[perfil] ?? 1; r[6] = 8; r[7] = 0x4d; }
       return wait(r);
     } },
     getLightingCustom: () => wait(custom.map((r) => r.map((c, i) => {
