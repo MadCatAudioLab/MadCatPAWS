@@ -12,7 +12,7 @@ import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 
-const VERSION = '0.3.7';
+const VERSION = '0.3.8';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -74,7 +74,7 @@ function renderConnect(msg) {
   const hasHid = DEMO || 'hid' in navigator;
   app.replaceChildren(
     h('div', { class: 'connect' },
-      h('div', { class: 'brand big' }, 'MadCat', h('span', {}, ' Webdriver')),
+      h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')),
       h('p', { class: 'muted' }, 'Funciona no Chrome e no Edge · Windows, Mac e Linux'),
       h('p', { class: 'muted small' }, 'Feche outras abas com webdriver (inclusive o site oficial) antes de conectar.'),
       !hasHid ? h('p', { class: 'warn' }, 'Este navegador não suporta WebHID.') : null,
@@ -143,7 +143,7 @@ function renderShell() {
   const { dev, info } = store;
   app.replaceChildren(
     h('header', { class: 'top' },
-      h('div', { class: 'brand' }, 'MadCat', h('span', {}, ' Webdriver')),
+      h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
       h('div', { class: 'devinfo' },
         h('span', {}, 'KEYBOARD SN: ', h('b', { title: info.sn }, String(info.sn ?? '—').slice(0, 13) + '…')),
         h('span', { class: 'devname' }, dev.productName),

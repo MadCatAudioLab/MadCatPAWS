@@ -1,11 +1,11 @@
-# MadCat Sparklink Webdriver — notas para o Claude
+# MadCatPAWS — notas para o Claude
 
 Webdriver próprio (WebHID) para teclados magnéticos Sparklink/星闪悦动. Teclado de teste: **MorkBlade MK60**
 (VID 0x1CA6 / PID 0x1504, firmware 2.0.5.0, LED duplo em cima/embaixo da tecla).
 Usuário fala português; respostas curtas e em português.
 
 ## Onde está o quê
-- Site publicado: https://madcataudiolab.github.io/MadCat-Sparklink-Webdriver/ (maiúsculas importam).
+- Site publicado: https://madcataudiolab.github.io/MadCatPAWS/ (maiúsculas importam).
   Deploy automático: push em `main` → `.github/workflows/pages.yml` (build de `app/`, publica `app/dist`).
 - `app/` — Vite + JS puro. SDK `@sparklinkplayjoy/sdk-keyboard-v2@1.0.30` (MIT), ícones `lucide`.
   - `src/main.js` conexão, shell, rotas por hash, log (`→` enviado, `←` resposta, `⇠ teclado:` aviso espontâneo).
@@ -63,3 +63,5 @@ A API getAxisListV3 exige credencial do site oficial (401) e não vamos extraí-
 outros teclados, o usuário cola na aba Axis a resposta copiada do site oficial, ou dá nome ao switch em uso (`src/switches.js`, guardado só no navegador).
 `setLightingBase` precisa de `lamp` dentro do pacote, senão "Open" vira só a luz de baixo no LED duplo.
 Telas oficiais por rota: connect, config, performance, lighting, customKey, advancedKey, macro, settings.
+0.3.8 (2026-12-22): repo e app renomeados para MadCatPAWS. Iluminação > Avançado ganhou luzes da Fn e cor do Caps
+(`src/pawsluz.js`); no firmware original do MK60 essas cores são fixas e os controles ficam desativados. Combine confirmado no MK60.

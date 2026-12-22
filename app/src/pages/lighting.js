@@ -3,6 +3,7 @@
 // e três cartões: Cor personalizada | Modo de luz | Ajustes (liga/desliga, brilho, velocidade, presets).
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
+import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -105,43 +106,60 @@ export default {
       areas.map((a, i) => h('button', { class: 'ghost', 'data-i': i, onClick: () => selectArea(i) }, i === 0 ? 'Teclado principal' : `Decorativa ${i}`)),
     );
 
-    // ---- Avançado (experimental): controles que o firmware aceita mas o oficial não expõe ----
-    // Primeiro teste: cor do Caps Lock via setLightingCaps. A cor só aparece com o Caps Lock ativo.
-    let capsHex = '#ffffff';
+    // ---- Avançado: precisa do firmware modificado (ver pawsluz.js) ----
+    let cores = null, capsHex = '#ffffff';
+    const aviso = h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Verificando o firmware do teclado…');
+    const swFn = toggle({ label: 'Acender teclas ao segurar a Fn', onChange: (ligar) => gravar(async () => {
+      for (const i of FN) cores[i] = await gravarCor(i, { ...cores[i], A: ligar ? 255 : 0 }); // guarda a cor, só muda se pinta
+    }) });
+    const swCaps = toggle({ label: 'Acender o Caps Lock quando ligado', onChange: (ligar) => gravar(async () => {
+      cores[CAPS] = await gravarCor(CAPS, { ...hexToRgb(capsHex), A: ligar ? 255 : 0 });
+    }) });
     const capsWheel = colorWheel({ value: capsHex, onInput: (hex) => setCaps(hex) });
     const capsHexIn = h('input', { type: 'text', maxlength: 7, value: capsHex, style: { width: '120px' } });
     function setCaps(hex) { capsHex = hex; capsWheel.set(hex); capsHexIn.value = hex; }
     capsHexIn.addEventListener('change', () => { if (/^#?[0-9a-f]{6}$/i.test(capsHexIn.value)) setCaps('#' + capsHexIn.value.replace('#', '').toLowerCase()); });
-    const temCaps = typeof kb.setLightingCaps === 'function';
-    const temCapsDuplo = typeof kb.setDoubleColorLightingCaps === 'function';
-    async function aplicarCaps(rgb, metodo) {
-      if (metodo === 'duplo') await run('setDoubleColorLightingCaps', () => kb.setDoubleColorLightingCaps({ ...rgb, A: 255 }));
-      else await run('setLightingCaps', () => kb.setLightingCaps(rgb));
-      log(`Caps Lock: ${metodo === 'duplo' ? 'variante LED duplo' : 'método padrão'} enviado (${rgbToHex(rgb)}). Ative o Caps Lock para conferir.`);
+    const btCaps = h('button', { class: 'ghost', onClick: () => gravar(async () => {
+      cores[CAPS] = await gravarCor(CAPS, { ...hexToRgb(capsHex), A: 255 });
+    }) }, 'Aplicar ao Caps');
+    const controles = [swFn.querySelector('input'), swCaps.querySelector('input'), btCaps];
+    function mostrarAvancado() {
+      controles.forEach((c) => { c.disabled = !cores; });
+      if (!cores) return;
+      controles[0].checked = FN.some((i) => cores[i].A > 0);
+      controles[1].checked = cores[CAPS].A > 0;
     }
-    const capsCard = h('div', { class: 'card' },
-      h('h3', {}, 'Cor do Caps Lock'),
-      h('p', { class: 'muted small' }, 'Escolha a cor e aplique. Ela só aparece com o Caps Lock ativo. Use “Sem cor” para apagar.'),
-      capsWheel,
-      h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), capsHexIn),
-      h('div', { class: 'row', style: { marginTop: '10px' } },
-        h('button', { class: 'ghost', disabled: !temCaps, onClick: () => aplicarCaps(hexToRgb(capsHex), 'padrao') }, 'Aplicar ao Caps'),
-        h('button', { class: 'ghost', disabled: !temCaps, onClick: () => aplicarCaps({ R: 0, G: 0, B: 0 }, 'padrao') }, 'Sem cor'),
-      ),
-      temCapsDuplo ? h('details', { style: { marginTop: '8px' } },
-        h('summary', {}, 'Não mudou? Tentar variante de LED duplo'),
-        h('div', { class: 'row', style: { marginTop: '8px' } },
-          h('button', { class: 'ghost', onClick: () => aplicarCaps(hexToRgb(capsHex), 'duplo') }, 'Aplicar (LED duplo)'),
-          h('button', { class: 'ghost', onClick: () => aplicarCaps({ R: 0, G: 0, B: 0 }, 'duplo') }, 'Sem cor (LED duplo)'),
-        )) : null,
-      !temCaps ? h('p', { class: 'muted small' }, 'Este firmware não expôs setLightingCaps ao SDK.') : null,
+    async function gravar(fn) {
+      if (!cores) return;
+      controles.forEach((c) => { c.disabled = true; });
+      try { await fn(); } catch (e) { log('✗ Luz avançada: ' + (e?.message || e)); aviso.textContent = 'O teclado não confirmou a mudança. Veja o Log.'; }
+      mostrarAvancado();
+    }
+    async function abrirAvancado() {
+      try { cores = await lerCores(); } catch { cores = null; }
+      if (cores) setCaps(rgbToHex(cores[CAPS]));
+      aviso.textContent = cores
+        ? 'As mudanças ficam salvas no teclado, no perfil atual.'
+        : 'Estas opções precisam do firmware modificado para o MK60. No firmware original, as cores do Caps e da Fn são fixas e não podem ser mudadas.';
+      mostrarAvancado();
+    }
+    mostrarAvancado();
+    const fnCard = h('div', { class: 'card' },
+      h('h3', {}, 'Camada Fn'),
+      swFn,
+      h('p', { class: 'muted small' }, 'Desligado, a sua iluminação continua igual enquanto você segura a Fn.'),
     );
-    setCaps(capsHex);
+    const capsCard = h('div', { class: 'card' },
+      h('h3', {}, 'Caps Lock'),
+      swCaps, capsWheel,
+      h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), capsHexIn),
+      h('div', { class: 'row', style: { marginTop: '10px' } }, btCaps),
+    );
 
     const avancadoPanel = h('div', { class: 'panel', style: { display: 'none' } },
       h('h3', { style: { margin: '0 0 4px' } }, 'Avançado'),
-      h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Área experimental. Testes de controle que o driver oficial não expõe.'),
-      h('div', { class: 'cards light-cards' }, capsCard),
+      aviso,
+      h('div', { class: 'cards light-cards' }, fnCard, capsCard),
     );
     const viewTabs = h('div', { class: 'panel', style: { padding: '8px' } },
       h('div', { class: 'area-tabs' },
@@ -153,6 +171,7 @@ export default {
       basicoPanel.style.display = v === 'basico' ? '' : 'none';
       avancadoPanel.style.display = v === 'avancado' ? '' : 'none';
       viewTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+      if (v === 'avancado') abrirAvancado();
     }
 
     const topPanel = h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' }, swLive));
