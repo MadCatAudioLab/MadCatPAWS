@@ -3,7 +3,7 @@
 // e três cartões: Cor personalizada | Modo de luz | Ajustes (liga/desliga, brilho, velocidade, presets).
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
-import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
+import { CAPS, FN, lerCores, gravarCor, lerZona, gravarZona } from '../pawsluz.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -115,6 +115,7 @@ export default {
     }) });
     const swCaps = toggle({ label: 'Acender o Caps Lock quando ligado', onChange: (ligar) => gravar(async () => {
       cores[CAPS] = await gravarCor(CAPS, { ...hexToRgb(capsHex), A: ligar ? 255 : 0 });
+      despintarCaps();
     }) });
     const capsWheel = colorWheel({ value: capsHex, onInput: (hex) => setCaps(hex) });
     const capsHexIn = h('input', { type: 'text', maxlength: 7, value: capsHex, style: { width: '120px' } });
@@ -122,11 +123,28 @@ export default {
     capsHexIn.addEventListener('change', () => { if (/^#?[0-9a-f]{6}$/i.test(capsHexIn.value)) setCaps('#' + capsHexIn.value.replace('#', '').toLowerCase()); });
     const btCaps = h('button', { class: 'ghost', onClick: () => gravar(async () => {
       cores[CAPS] = await gravarCor(CAPS, { ...hexToRgb(capsHex), A: 255 });
+      despintarCaps();
     }) }, 'Aplicar ao Caps');
-    const controles = [swFn.querySelector('input'), swCaps.querySelector('input'), btCaps];
+    // cor pintada na tecla Caps (terceira fileira, primeira tecla) cobre o RGB e esconde quando o Caps Lock desliga
+    function despintarCaps() {
+      const c = state.custom?.[Math.min(...board.keys.map((k) => k.row)) + 2]?.[0];
+      if (!c?.isCustom) return;
+      c.isCustom = false;
+      board.refresh();
+      saveCustom();
+      log('Luz avançada: cor pintada na tecla Caps apagada');
+    }
+    let zona = null;
+    const btZona = [[1, 'Sul'], [2, 'Norte'], [3, 'Ambos']].map(([z, nome]) => h('button', { class: 'ghost', 'data-z': z, onClick: () => gravar(async () => { zona = await gravarZona(z); }) }, nome));
+    const zonaMsg = h('p', { class: 'muted small' });
+    const controles = [swFn.querySelector('input'), swCaps.querySelector('input'), btCaps, ...btZona];
     function mostrarAvancado() {
       controles[0].checked = FN.some((i) => cores[i].A > 0);
       controles[1].checked = cores[CAPS].A > 0;
+      btZona.forEach((b) => { b.classList.toggle('on', +b.dataset.z === zona); b.disabled = temFw && zona === null; });
+      zonaMsg.textContent = temFw && zona === null
+        ? 'O firmware gravado ainda não tem esta opção. Grave a versão mais nova.'
+        : 'Vale para o Caps e para a Fn, só com o RGB desligado. Com o RGB ligado, segue Luz superior/inferior do Básico.';
     }
     async function gravar(fn) {
       controles.forEach((c) => { c.disabled = true; });
@@ -146,6 +164,8 @@ export default {
       let lido = null;
       try { lido = await lerCores(); } catch { lido = null; }
       temFw = !!lido;
+      zona = null;
+      if (temFw) try { zona = await lerZona(); } catch {}
       cores = lido || CORES_PADRAO.map((c) => ({ ...c }));
       if (temFw) setCaps(rgbToHex(cores[CAPS]));
       aviso.textContent = temFw
@@ -164,6 +184,9 @@ export default {
       swCaps, capsWheel,
       h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), capsHexIn),
       h('div', { class: 'row', style: { marginTop: '10px' } }, btCaps),
+      h('p', { style: { margin: '14px 0 6px' } }, 'LED com o RGB desligado'),
+      h('div', { class: 'area-tabs' }, btZona),
+      zonaMsg,
     );
 
     const avancadoPanel = h('div', { class: 'panel', style: { display: 'none' } },

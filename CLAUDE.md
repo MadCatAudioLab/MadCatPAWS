@@ -69,3 +69,6 @@ Telas oficiais por rota: connect, config, performance, lighting, customKey, adva
 Controles do Avançado (luz da Fn / cor do Caps) agora sempre habilitados: o oficial recusa com aviso claro, o modificado confirma (0x4D).
 VALIDADO NO HARDWARE (22/12): o Victor gravou o .bin modificado, o teclado funcionou, e regravou a 2.0.9.0 oficial por cima — sobe USB e é recuperável.
 Falta provar no hardware: se o patch pinta certo quando o app manda as cores (o firmware precisa estar gravado).
+0.3.10 (2026-12-22): Avançado > Caps ganhou "LED com o RGB desligado" (sul/norte/ambos; `05 06`, índice 8, byte B = 1/2/3; precisa do
+firmware modificado v2 sobre a 2.0.5.0). "Aplicar ao Caps" também apaga a cor pintada na tecla Caps, que cobria o RGB (branco preso).
+O firmware liga os LEDs sul/norte por grupo inteiro, não por tecla: com RGB ligado a escolha segue Luz superior/inferior.

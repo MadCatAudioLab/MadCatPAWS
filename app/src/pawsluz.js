@@ -34,3 +34,16 @@ export async function gravarCor(i, { R, G, B, A }) {
   log(`Luz avançada: cor ${i} = R${R} G${G} B${B}, brilho ${A} (salva no teclado)`);
   return c;
 }
+
+// Com o RGB desligado, qual LED acende (Caps e Fn). Índice 8, no byte B: 1 sul, 2 norte, 3 ambos.
+const ZONA = 8;
+export async function lerZona() {
+  const c = await enviar('luz avançada: ler LED', [5, 6, 0, 0, 0, 0, ZONA, 1]);
+  return c && c.B >= 1 && c.B <= 3 ? c.B : null; // null: firmware modificado antigo, sem esta opção
+}
+export async function gravarZona(z) {
+  const c = await enviar('luz avançada: gravar LED', [5, 6, z, 0, 0, 0, ZONA, 0]);
+  if (!c || c.B !== z) throw new Error('o teclado não confirmou o LED');
+  log(`Luz avançada: LED com RGB desligado = ${['sul', 'norte', 'ambos'][z - 1]} (salvo no teclado)`);
+  return z;
+}
