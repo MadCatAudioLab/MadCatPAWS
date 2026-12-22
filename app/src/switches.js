@@ -1,13 +1,9 @@
-// lista de switches: API pública descrita em referencia/docs-upstream/keyboardv2/api/performance.md (getAxisListV3)
+// lista de switches: o usuário cola a resposta de getAxisListV3 (formato em referencia/docs-upstream/keyboardv2/api/performance.md).
+// O servidor exige credencial do site oficial (401), por isso o app não consulta a API.
 import { h } from './ui.js';
 import { store } from './store.js';
 
-const hex = (n, len) => (Number(n) >>> 0).toString(16).padStart(len, '0');
 const cacheKey = () => `switches-${store.dev.vendorId}-${store.dev.productId}`;
-
-export const listUrl = () => 'https://api.sparklinkplayjoy.com/api/v1/getAxisListV3?' + new URLSearchParams({
-  board_id: hex(store.info.boardId, 8), vid: hex(store.dev.vendorId, 4), pid: hex(store.dev.productId, 4), t: Date.now(),
-});
 
 // resposta da API -> [{ brand, items: [{ name, color, axisV2Id, axisRangeMax, axisCoefficient }] }]
 export function parseSwitches(json) {
@@ -31,17 +27,35 @@ export function parseSwitches(json) {
 const remember = (list) => { try { localStorage.setItem(cacheKey(), JSON.stringify(list)); } catch {} return list; };
 export function savedSwitches() { try { return JSON.parse(localStorage.getItem(cacheKey())); } catch { return null; } }
 
-export async function fetchSwitches() {
-  const res = await fetch(listUrl(), { signal: AbortSignal.timeout(12000) });
-  if (!res.ok) throw new Error(`o servidor respondeu ${res.status}`);
-  return remember(parseSwitches(await res.json()));
+
+// nomes dados pelo usuário aos switches lidos do teclado: { axisV2Id: { name, axisV2Id, axisRangeMax, axisCoefficient } }
+const namesKey = () => `switch-names-${store.dev.vendorId}-${store.dev.productId}`;
+export function savedNames() { try { return JSON.parse(localStorage.getItem(namesKey())) || {}; } catch { return {}; } }
+export function saveName(sw, name) {
+  const all = savedNames();
+  if (name) all[sw.axisV2Id] = { name, axisV2Id: sw.axisV2Id, axisRangeMax: sw.axisRangeMax, axisCoefficient: sw.axisCoefficient };
+  else delete all[sw.axisV2Id];
+  try { localStorage.setItem(namesKey(), JSON.stringify(all)); } catch {}
+  return all;
 }
 
-// plano B: arquivo salvo a partir do endereço da lista
-export function openSwitchFile() {
-  return new Promise((resolve, reject) => {
-    const input = h('input', { type: 'file', accept: '.json,.txt,application/json' });
-    input.addEventListener('change', async () => { try { resolve(remember(parseSwitches(JSON.parse(await input.files[0].text())))); } catch (e) { reject(e); } });
-    input.click();
+// janela para colar a resposta copiada do site oficial; devolve a lista ou null
+export function pasteSwitches() {
+  return new Promise((resolve) => {
+    let result = null;
+    const text = h('textarea', { rows: 8, placeholder: 'Cole a resposta aqui', 'aria-label': 'Resposta copiada' });
+    const err = h('p', { class: 'warn', hidden: true });
+    const use = () => {
+      try { result = remember(parseSwitches(JSON.parse(text.value))); dlg.close(); } catch (e) {
+        err.hidden = false;
+        err.textContent = e instanceof SyntaxError ? 'O texto não é uma lista legível. Confira se copiou a resposta inteira.' : `Lista não aceita: ${e.message}.`;
+      }
+    };
+    const dlg = h('dialog', { class: 'dlg sw-paste' }, h('h3', {}, 'Colar lista de switches'),
+      h('ol', { class: 'muted' }, ['Desconecte o teclado aqui e abra o site oficial em outra aba.', 'Aperte F12, abra a aba Network e digite getAxisList no filtro.', 'Conecte o teclado lá e abra a tela de switches (Axis).', 'Clique com o botão direito em getAxisListV3 e escolha Copy > Copy response.', 'Feche o site oficial, reconecte aqui e cole abaixo.'].map((t) => h('li', {}, t))),
+      text, err, h('div', { class: 'row tight' }, h('button', { onClick: use }, 'Usar lista'), h('button', { class: 'ghost', onClick: () => dlg.close() }, 'Cancelar')));
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(result); });
+    document.body.append(dlg);
+    dlg.showModal();
   });
 }

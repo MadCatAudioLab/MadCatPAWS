@@ -56,7 +56,7 @@ Versão 0.3.0 (2026-12-22): preenchidas as sub-abas que faltavam — Performance
 Teclas avançadas (SOCD, DKS, MPT, MT, TGL, END, RS), Teclas (Combine), Perfis (importar/exportar JSON).
 Testado só com o SDK real sobre um MK60 simulado; **falta confirmar no teclado**. Pontos incertos:
 significado exato dos 8 bits do DKS (`trps`), valor do status de calibração.
-0.3.1: aba Axis busca a lista on-line de switches (`src/switches.js`, API getAxisListV3 dos docs); se o navegador
-bloquear (CORS), há o plano B de carregar o JSON salvo.
+0.3.2: a API getAxisListV3 exige credencial do site oficial (401) e não vamos extraí-la. Na aba Axis o usuário cola a
+resposta copiada do site oficial, ou dá nome ao switch em uso (`src/switches.js`, guardado só no navegador).
 `setLightingBase` precisa de `lamp` dentro do pacote, senão "Open" vira só a luz de baixo no LED duplo.
 Telas oficiais por rota: connect, config, performance, lighting, customKey, advancedKey, macro, settings.

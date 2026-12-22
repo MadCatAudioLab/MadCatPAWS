@@ -194,3 +194,5 @@ button.axis:disabled { background: var(--card); color: var(--text); }
 .sw-head { margin: 22px 0 0; }
 .sw-fail { margin-top: 14px; } .sw-fail p { margin: 0 0 10px; }
 .key .badge { max-width: calc(100% - 6px); overflow: hidden; white-space: nowrap; }
+.sw-paste { width: min(620px, 92vw); } .sw-paste ol { padding-left: 20px; line-height: 1.6; font-size: 14px; }
+textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font: 12px monospace; margin-bottom: 12px; }
