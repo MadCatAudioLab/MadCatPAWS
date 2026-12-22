@@ -187,3 +187,10 @@ button.danger { background: #c62f3c; }
 .axis.on, .keybtn.on { border-color: var(--acc); background: var(--acc-soft); }
 button.axis:disabled { background: var(--card); color: var(--text); }
 @media (max-width: 1300px) { .adv-panel { grid-template-columns: 150px 1fr; } .adv-panel > .card { grid-column: 1 / -1; } }
+.sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.sw-grid .axis { gap: 4px; text-align: left; }
+.sw-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; border: 1px solid #fff5; }
+.sw-brand { margin: 18px 0 10px; color: var(--muted); }
+.sw-head { margin: 22px 0 0; }
+.sw-fail { margin-top: 14px; } .sw-fail p { margin: 0 0 10px; }
+.key .badge { max-width: calc(100% - 6px); overflow: hidden; white-space: nowrap; }

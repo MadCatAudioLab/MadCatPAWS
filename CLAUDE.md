@@ -55,7 +55,8 @@ camadas Numpad/Símbolos e perfil "jogo" → cor do Caps / cor por perfil.
 Versão 0.3.0 (2026-12-22): preenchidas as sub-abas que faltavam — Performance (Axis, Calibration, Travel Test),
 Teclas avançadas (SOCD, DKS, MPT, MT, TGL, END, RS), Teclas (Combine), Perfis (importar/exportar JSON).
 Testado só com o SDK real sobre um MK60 simulado; **falta confirmar no teclado**. Pontos incertos:
-significado exato dos 8 bits do DKS (`trps`), valor do status de calibração, e nomes dos switches
-(a lista oficial é on-line; aqui só aparecem os switches já em uso no teclado).
+significado exato dos 8 bits do DKS (`trps`), valor do status de calibração.
+0.3.1: aba Axis busca a lista on-line de switches (`src/switches.js`, API getAxisListV3 dos docs); se o navegador
+bloquear (CORS), há o plano B de carregar o JSON salvo.
 `setLightingBase` precisa de `lamp` dentro do pacote, senão "Open" vira só a luz de baixo no LED duplo.
 Telas oficiais por rota: connect, config, performance, lighting, customKey, advancedKey, macro, settings.

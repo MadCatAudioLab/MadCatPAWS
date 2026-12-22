@@ -4,6 +4,7 @@
 import { h, run, log, toggle, stepper } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { icon } from '../icons.js';
+import { fetchSwitches, savedSwitches, openSwitchFile, listUrl } from '../switches.js';
 
 const WASD = [26, 4, 22, 7];
 const SUBTABS = [
@@ -24,11 +25,12 @@ export default {
     const id = (k) => `${k.row}-${k.col}`;
     let minTravel = 0.01;
     try { minTravel = Number((await run('getRtPrecision', () => kb.getRtPrecision())).min) || 0.01; } catch {}
-    const MAX = 3.4;
+    const maxOf = (p) => (p?.axisRangeMax ? p.axisRangeMax / 1000 : 3.4); // curso do switch da tecla
     let sub = 'trigger';
     let sel = [];
     let axes = []; // lista de switches guardada no teclado (vazia nos modelos que usam a lista on-line)
     try { axes = (await run('getAxisList', () => kb.getAxisList())).list || []; } catch {}
+    let switches = null, swState = '', swQuery = ''; // lista on-line de switches
     let live = null; // leitura contínua em andamento (Calibration / Travel Test)
     const depth = new Map(), peak = new Map(), calib = new Map(), down = new Set();
 
@@ -40,7 +42,7 @@ export default {
         if (!p) return '';
         if (sub === 'travel') return fmt(depth.get(id(k)) ?? 0);
         if (sub === 'calibration') return calib.get(id(k)) ? '✓' : '';
-        if (sub === 'axis') return String(axes.length ? axes[p.axis] ?? p.axis : p.axisV2Id ?? '');
+        if (sub === 'axis') return String(axes.length ? axes[p.axis] ?? p.axis : switchOf(p.axisV2Id)?.name ?? p.axisV2Id ?? '');
         return p.mode === 1 ? 'RT' : fmt(p.normalPress);
       },
       color: (k) => (sub === 'travel' && down.has(id(k)) ? '#2f6bff' : sub === 'calibration' && calib.get(id(k)) ? '#1f7a4d' : null),
@@ -98,6 +100,7 @@ export default {
       const first = sel.length ? perf.get(id(sel[sel.length - 1])) : null;
       content.replaceChildren();
       if (!sel.length) content.append(h('p', { class: 'muted center' }, 'Selecione teclas no teclado acima (clique ou arraste).'));
+      const MAX = maxOf(first);
       if (sub === 'trigger') {
         const rt = first?.mode === 1;
         const box = h('div', { class: 'trigger' },
@@ -131,12 +134,67 @@ export default {
           h('button', { class: 'keybtn' + (first?.axis === i ? ' on' : ''), disabled: !sel.length, onClick: async () => { await apply({ axis: i }); renderSub(); } }, `Switch ${ax}`))));
         return;
       }
-      const kinds = new Map();
-      for (const p of perf.values()) if (p.axisV2Id) kinds.set(p.axisV2Id, { axisV2Id: p.axisV2Id, axisRangeMax: p.axisRangeMax, axisCoefficient: p.axisCoefficient });
+      if (!switches && !swState) loadSwitches();
+      const inUse = new Map();
+      for (const p of perf.values()) if (p.axisV2Id) inUse.set(p.axisV2Id, p);
+      const card = (x) => h('button', { class: 'card axis' + (first?.axisV2Id === x.axisV2Id ? ' on' : ''), disabled: !sel.length, 'data-switch': x.axisV2Id, onClick: () => applySwitch(x) },
+        h('b', {}, x.color ? h('i', { class: 'sw-dot', style: { background: x.color } }) : null, x.name || switchOf(x.axisV2Id)?.name || `Switch ${x.axisV2Id}`),
+        h('span', { class: 'muted' }, `Curso ${(x.axisRangeMax / 1000).toFixed(2)} mm`));
+      const list = h('div', {});
+      const fill = () => {
+        const q = swQuery.trim().toLowerCase();
+        const groups = (switches || []).map((b) => ({ ...b, items: b.items.filter((x) => `${b.brand} ${x.name}`.toLowerCase().includes(q)) })).filter((b) => b.items.length);
+        list.replaceChildren(...groups.flatMap((b) => [h('h3', { class: 'sw-brand' }, b.brand), h('div', { class: 'sw-grid' }, b.items.map(card))]));
+        if (switches && !groups.length) list.append(h('p', { class: 'muted' }, 'Nenhum switch com esse nome.'));
+      };
+      const search = h('input', { type: 'text', placeholder: 'Buscar switch', value: swQuery });
+      search.addEventListener('input', () => { swQuery = search.value; fill(); });
       content.append(
-        h('p', { class: 'muted center' }, 'Switches em uso neste teclado. Selecione teclas acima e clique em um deles para aplicar.'),
-        h('div', { class: 'cards two' }, [...kinds.values()].map((x) => h('button', { class: 'card axis' + (first?.axisV2Id === x.axisV2Id ? ' on' : ''), disabled: !sel.length, onClick: async () => { await apply(x); renderSub(); } },
-          h('b', {}, `Switch ${x.axisV2Id}`), h('span', { class: 'muted' }, `Curso ${(x.axisRangeMax / 1000).toFixed(2)} mm · coeficiente ${x.axisCoefficient}`)))));
+        h('div', { class: 'picker-head' }, h('h3', {}, 'Em uso neste teclado'), h('button', { class: 'ghost small-btn', disabled: swState === 'loading', onClick: loadSwitches }, 'Atualizar lista')),
+        h('div', { class: 'sw-grid' }, [...inUse.values()].map((p) => card({ axisV2Id: p.axisV2Id, axisRangeMax: p.axisRangeMax, axisCoefficient: p.axisCoefficient, color: switchOf(p.axisV2Id)?.color }))),
+        swState === 'loading' ? h('p', { class: 'muted' }, 'Buscando a lista de switches…') : '',
+        swState === 'error' ? h('div', { class: 'warn sw-fail' },
+          h('p', {}, 'Não foi possível buscar a lista de switches direto do servidor. Abra a lista, salve a página com Ctrl+S e carregue o arquivo aqui.'),
+          h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: () => window.open(listUrl(), '_blank', 'noopener') }, 'Abrir lista'), h('button', { onClick: () => openSwitchFile().then(gotSwitches, (e) => { log('Arquivo de switches recusado:', String(e?.message || e)); alert('Este arquivo não é uma lista de switches válida.'); }) }, 'Carregar arquivo'))) : '',
+        switches ? h('div', { class: 'picker-head sw-head' }, h('h3', {}, 'Todos os switches'), search) : '',
+        list);
+      fill();
+    }
+    function switchOf(v2id) { return switches?.flatMap((b) => b.items).find((x) => x.axisV2Id === v2id); }
+    function gotSwitches(list) {
+      switches = list; swState = 'ok';
+      if (sub === 'axis' && board.el.isConnected) { board.refresh(); renderSub(); }
+    }
+    async function loadSwitches() {
+      switches ||= savedSwitches();
+      swState = 'loading';
+      queueMicrotask(() => { if (sub === 'axis') renderSub(); });
+      try { const list = await fetchSwitches(); log(`Lista de switches: ${list.reduce((n, b) => n + b.items.length, 0)} modelos.`); gotSwitches(list); } catch (e) {
+        log('Lista de switches indisponível:', String(e?.message || e));
+        if (switches) return gotSwitches(switches); // usa a última lista salva
+        swState = 'error';
+        if (sub === 'axis' && board.el.isConnected) renderSub();
+      }
+    }
+    // troca o switch das teclas selecionadas e confere lendo de volta
+    async function applySwitch({ axisV2Id, axisRangeMax, axisCoefficient, name }) {
+      const max = axisRangeMax / 1000;
+      let fail = 0;
+      for (const k of [...sel]) {
+        const p = perf.get(id(k));
+        if (!p) continue;
+        const want = { ...p, axisV2Id, axisRangeMax, axisCoefficient };
+        for (const f of ['normalPress', 'normalRelease', 'rtFirstTouch', 'rtPress', 'rtRelease']) want[f] = Math.min(want[f] ?? 0, max);
+        try {
+          await run('setPerformance', () => kb.setPerformance({ ...want, calibrate: 0, row: k.row, col: k.col }));
+          const back = await run('getPerformance', () => kb.getPerformance({ row: k.row, col: k.col }));
+          perf.set(id(k), back);
+          if (back.axisV2Id !== axisV2Id) fail++;
+        } catch { fail++; }
+      }
+      log(fail ? `O teclado não confirmou a troca em ${fail} tecla(s).` : `Switch ${name || axisV2Id} aplicado em ${sel.length} tecla(s). Calibre essas teclas na aba Calibration.`);
+      board.refresh();
+      renderSub();
     }
 
     // ---- leitura contínua, uma linha por vez ----
