@@ -4,6 +4,7 @@
 import { h, run, log, toggle, stepper } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { icon } from '../icons.js';
+import { switchArt } from '../switchart.js';
 import { savedSwitches, pasteSwitches, savedNames, saveName } from '../switches.js';
 
 const WASD = [26, 4, 22, 7];
@@ -137,8 +138,8 @@ export default {
       const inUse = new Map();
       for (const p of perf.values()) if (p.axisV2Id) inUse.set(p.axisV2Id, p);
       const card = (x) => h('button', { class: 'card axis' + (first?.axisV2Id === x.axisV2Id ? ' on' : ''), disabled: !sel.length, 'data-switch': x.axisV2Id, onClick: () => applySwitch(x) },
-        h('b', {}, x.color ? h('i', { class: 'sw-dot', style: { background: x.color } }) : null, x.name || switchOf(x.axisV2Id)?.name || `Switch ${x.axisV2Id}`),
-        h('span', { class: 'muted' }, `Curso ${(x.axisRangeMax / 1000).toFixed(2)} mm`));
+        switchArt(x.color || switchOf(x.axisV2Id)?.color),
+        h('span', { class: 'sw-text' }, h('b', {}, x.name || switchOf(x.axisV2Id)?.name || `Switch ${x.axisV2Id}`), h('span', { class: 'muted' }, `Curso ${(x.axisRangeMax / 1000).toFixed(2)} mm`)));
       const list = h('div', {});
       const fill = () => {
         const q = swQuery.trim().toLowerCase();
@@ -149,7 +150,7 @@ export default {
       const search = h('input', { type: 'text', placeholder: 'Buscar switch', value: swQuery });
       search.addEventListener('input', () => { swQuery = search.value; fill(); });
       content.append(
-        h('div', { class: 'picker-head' }, h('h3', {}, 'Em uso neste teclado'), h('div', { class: 'row tight' }, first ? h('button', { class: 'ghost small-btn', onClick: () => rename(first) }, 'Dar nome ao switch') : '', h('button', { class: 'ghost small-btn', onClick: async () => { const l = await pasteSwitches(); if (l) { switches = l; log(`Lista de switches: ${l.reduce((n, b) => n + b.items.length, 0)} modelos.`); board.refresh(); renderSub(); } } }, 'Colar lista'))),
+        h('div', { class: 'picker-head' }, h('h3', {}, 'Em uso neste teclado'), h('div', { class: 'row tight' }, first ? h('button', { class: 'ghost small-btn', onClick: () => rename(first) }, 'Dar nome ao switch') : '', h('button', { class: 'ghost small-btn', onClick: async () => { const l = await pasteSwitches(); if (l) { switches = l; log(`Lista de switches: ${l.reduce((n, b) => n + b.items.length, 0)} modelos.`); board.refresh(); renderSub(); } } }, switches ? 'Atualizar lista' : 'Colar lista'))),
         h('div', { class: 'sw-grid' }, [...inUse.values()].map((p) => card({ axisV2Id: p.axisV2Id, axisRangeMax: p.axisRangeMax, axisCoefficient: p.axisCoefficient, color: switchOf(p.axisV2Id)?.color }))),
         !groupsAll().length ? h('p', { class: 'muted' }, 'O teclado só informa o número do switch. Para ver nomes e outros modelos, cole a lista do site oficial ou dê um nome ao switch da tecla selecionada.') : '',
         groupsAll().length ? h('div', { class: 'picker-head sw-head' }, h('h3', {}, 'Todos os switches'), search) : '',
@@ -160,7 +161,10 @@ export default {
       const mine = Object.values(names);
       return [...(mine.length ? [{ brand: 'Meus switches', items: mine }] : []), ...(switches || [])];
     }
-    function switchOf(v2id) { return names[v2id] ?? switches?.flatMap((b) => b.items).find((x) => x.axisV2Id === v2id); }
+    function switchOf(v2id) {
+      const known = switches?.flatMap((b) => b.items).find((x) => x.axisV2Id === v2id);
+      return names[v2id] ? { ...known, ...names[v2id] } : known;
+    }
     function rename(p) {
       const name = prompt(`Nome do switch ${p.axisV2Id} (vazio apaga):`, names[p.axisV2Id]?.name ?? '');
       if (name == null) return;

@@ -2,6 +2,7 @@
 // O servidor exige credencial do site oficial (401), por isso o app não consulta a API.
 import { h } from './ui.js';
 import { store } from './store.js';
+import { builtinSwitches } from './switchlist.js';
 
 const cacheKey = () => `switches-${store.dev.vendorId}-${store.dev.productId}`;
 
@@ -9,23 +10,34 @@ const cacheKey = () => `switches-${store.dev.vendorId}-${store.dev.productId}`;
 export function parseSwitches(json) {
   const brands = [json, json?.data, json?.data?.list, json?.data?.data].find(Array.isArray);
   if (!brands) throw new Error('formato de lista desconhecido');
-  const out = brands.map((b) => ({
-    brand: b.type_name_en || b.type_name || 'Outros',
-    items: (b.list || []).flatMap((s) => {
-      const params = (s.aixsDetail || s.axisDetail || []).filter((d) => +d.axis_id && +d.axis_range_max && +d.axis_coefficient);
-      return params.map((d, i) => ({
+  // a API repete switches no grupo "other": agrupa pela marca de cada item e descarta repetidos
+  const groups = new Map(), seen = new Set();
+  for (const b of brands) for (const s of b.list || []) {
+    const params = (s.aixsDetail || s.axisDetail || []).filter((d) => +d.axis_id && +d.axis_range_max && +d.axis_coefficient);
+    params.forEach((d, i) => {
+      if (seen.has(+d.axis_id)) return;
+      seen.add(+d.axis_id);
+      const raw = s.brand || b.type_name_en || b.type_name, brand = !raw || raw === 'other' ? 'Outras marcas' : String(raw);
+      if (!groups.has(brand)) groups.set(brand, []);
+      groups.get(brand).push({
         name: String(s.axis_name_en || s.axis_name) + (params.length > 1 ? ` (${i + 1})` : ''),
         color: /^#[0-9a-f]{6}$/i.test(s.axis_color) ? s.axis_color : null,
         axisV2Id: +d.axis_id, axisRangeMax: +d.axis_range_max, axisCoefficient: +d.axis_coefficient,
-      }));
-    }),
-  })).filter((b) => b.items.length);
+      });
+    });
+  }
+  const out = [...groups].map(([brand, items]) => ({ brand, items })).sort((x, y) => (x.brand === 'Outras marcas') - (y.brand === 'Outras marcas') || x.brand.localeCompare(y.brand));
   if (!out.length) throw new Error('a lista veio vazia');
   return out;
 }
 
 const remember = (list) => { try { localStorage.setItem(cacheKey(), JSON.stringify(list)); } catch {} return list; };
-export function savedSwitches() { try { return JSON.parse(localStorage.getItem(cacheKey())); } catch { return null; } }
+// lista colada pelo usuário; sem ela, a que vem com o app
+export function savedSwitches() {
+  let list = null;
+  try { list = JSON.parse(localStorage.getItem(cacheKey())); } catch {}
+  return list ?? builtinSwitches(store.dev.vendorId, store.dev.productId);
+}
 
 
 // nomes dados pelo usuário aos switches lidos do teclado: { axisV2Id: { name, axisV2Id, axisRangeMax, axisCoefficient } }
