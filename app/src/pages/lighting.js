@@ -2,6 +2,7 @@
 // teclado no topo (pintura por tecla com a "Cor personalizada"), abas de área,
 // e três cartões: Cor personalizada | Modo de luz | Ajustes (liga/desliga, brilho, velocidade, presets).
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
+import { colorWheel } from '../colorwheel.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -43,19 +44,19 @@ export default {
     }
 
     // ---- cartão 1: cor personalizada ----
-    const pick = h('input', { type: 'color', class: 'big-picker', value: state.brush });
+    const pick = colorWheel({ value: state.brush, onInput: (hex) => setBrush(hex) });
     const inR = h('input', { type: 'number', min: 0, max: 255, class: 'num' });
     const inG = h('input', { type: 'number', min: 0, max: 255, class: 'num' });
     const inB = h('input', { type: 'number', min: 0, max: 255, class: 'num' });
     const inHex = h('input', { type: 'text', maxlength: 7, style: { width: '120px' } });
+    const byte = (i) => Math.max(0, Math.min(255, Math.round(+i.value) || 0));
     const setBrush = (hex) => {
       state.brush = hex;
       const { R, G, B } = hexToRgb(hex);
-      pick.value = hex; inR.value = R; inG.value = G; inB.value = B; inHex.value = hex;
+      pick.set(hex); inR.value = R; inG.value = G; inB.value = B; inHex.value = hex;
     };
-    pick.addEventListener('input', () => setBrush(pick.value));
-    [inR, inG, inB].forEach((i) => i.addEventListener('change', () => setBrush(rgbToHex({ R: +inR.value & 255, G: +inG.value & 255, B: +inB.value & 255 }))));
-    inHex.addEventListener('change', () => /^#?[0-9a-f]{6}$/i.test(inHex.value) && setBrush('#' + inHex.value.replace('#', '')));
+    [inR, inG, inB].forEach((i) => i.addEventListener('change', () => setBrush(rgbToHex({ R: byte(inR), G: byte(inG), B: byte(inB) }))));
+    inHex.addEventListener('change', () => /^#?[0-9a-f]{6}$/i.test(inHex.value) && setBrush('#' + inHex.value.replace('#', '').toLowerCase()));
     setBrush(state.brush);
     const clearAll = () => {
       state.custom.forEach((row) => row.forEach((c) => (c.isCustom = false)));

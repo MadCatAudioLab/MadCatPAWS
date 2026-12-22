@@ -104,7 +104,12 @@ input[type=text], input[type=number], select { background: #08080a; color: #fff;
 .area-tabs button { border-radius: 99px; }
 .light-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1100px; margin: 0 auto; }
 @media (max-width: 1100px) { .light-cards { grid-template-columns: 1fr; } }
-.big-picker { width: 100%; height: 150px; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 8px; }
+/* anel de matiz + disco de saturação/brilho */
+.cw { position: relative; width: min(220px, 100%); aspect-ratio: 1; margin: 0 auto 16px; touch-action: none; cursor: crosshair; user-select: none; }
+.cw-ring { position: absolute; inset: 0.9%; border-radius: 50%; background: conic-gradient(red, #ff0, lime, cyan, blue, #f0f, red); mask: radial-gradient(closest-side, #0000 81%, #000 82%); -webkit-mask: radial-gradient(closest-side, #0000 81%, #000 82%); }
+.cw-disc { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cw-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #000a, 0 1px 5px #000a; }
+.cw-dot:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 .rgbrow { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
 .rgbrow .num { width: 58px; }
 .small { font-size: 12px; }
