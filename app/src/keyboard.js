@@ -3,7 +3,18 @@ import { h } from './ui.js';
 import { physicalKeys } from './store.js';
 import { keyMap } from './keymap.js';
 
-export const keyName = (code) => (code == null || code < 0 ? '' : keyMap[code]?.n ?? `0x${code.toString(16)}`);
+// Combine: 0x1000 | modificadores << 8 | tecla (ver docs/protocolo-hid.md)
+export const MODS = [[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Win']];
+export const combine = (mods, key) => 0x1000 | (mods << 8) | key;
+export const isCombine = (code) => code >= 0x1000 && code < 0x2000 && !keyMap[code];
+export const keyName = (code) => {
+  if (code == null || code < 0) return '';
+  if (keyMap[code]) return keyMap[code].n;
+  if (!isCombine(code)) return `0x${code.toString(16)}`;
+  const names = MODS.filter(([bit]) => (code >> 8) & bit).map(([, n]) => n);
+  if (code & 0xff) names.push(keyName(code & 0xff));
+  return names.join('+');
+};
 
 /**
  * opts:

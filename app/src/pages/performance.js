@@ -27,6 +27,10 @@ export default {
     const MAX = 3.4;
     let sub = 'trigger';
     let sel = [];
+    let axes = []; // lista de switches guardada no teclado (vazia nos modelos que usam a lista on-line)
+    try { axes = (await run('getAxisList', () => kb.getAxisList())).list || []; } catch {}
+    let live = null; // leitura contínua em andamento (Calibration / Travel Test)
+    const depth = new Map(), peak = new Map(), calib = new Map(), down = new Set();
 
     const board = createKeyboard({
       selectable: true,
@@ -34,10 +38,17 @@ export default {
       badge: (k) => {
         const p = perf.get(id(k));
         if (!p) return '';
+        if (sub === 'travel') return fmt(depth.get(id(k)) ?? 0);
+        if (sub === 'calibration') return calib.get(id(k)) ? '✓' : '';
+        if (sub === 'axis') return String(axes.length ? axes[p.axis] ?? p.axis : p.axisV2Id ?? '');
         return p.mode === 1 ? 'RT' : fmt(p.normalPress);
       },
+      color: (k) => (sub === 'travel' && down.has(id(k)) ? '#2f6bff' : sub === 'calibration' && calib.get(id(k)) ? '#1f7a4d' : null),
       onSelect: (keys) => { sel = keys; renderSub(); },
     });
+
+    const rows = [...new Set(board.keys.map((k) => k.row))];
+    const active = board.keys.filter((k) => layer0?.[k.row]?.[k.col]);
 
     const actions = [
       ['WASD', 'Keyboard', () => board.select((k) => WASD.includes(layer0?.[k.row]?.[k.col]))],
@@ -47,7 +58,7 @@ export default {
     ];
 
     const tabBtns = SUBTABS.map(([key, label]) =>
-      h('button', { class: 'ghost' + (key === sub ? ' on' : ''), onClick: () => { sub = key; tabBtns.forEach((b, i) => b.classList.toggle('on', SUBTABS[i][0] === sub)); renderSub(); } }, label),
+      h('button', { class: 'ghost' + (key === sub ? ' on' : ''), onClick: async () => { await stopLive(); sub = key; board.refresh(); tabBtns.forEach((b, i) => b.classList.toggle('on', SUBTABS[i][0] === sub)); renderSub(); } }, label),
     );
     const content = h('div', { class: 'content' });
 
@@ -69,6 +80,8 @@ export default {
     }
     board.refresh();
     renderSub();
+    if (!board.el.isConnected) return stopLive();
+    return () => stopLive();
 
     async function apply(patch) {
       if (!sel.length) return log('Selecione uma ou mais teclas.');
@@ -107,8 +120,86 @@ export default {
           stepper({ label: 'Zona morta ao soltar', min: 0, max: 1, step: 0.01, value: first?.releaseDeadStroke ?? 0, unit: 'mm', vertical: true, onChange: (v) => apply({ releaseDeadStroke: v }) }),
         ));
       } else {
-        content.append(h('p', { class: 'muted center' }, `${SUBTABS.find((s) => s[0] === sub)[1]}: em construção.`));
+        ({ axis: renderAxis, calibration: renderCalibration, travel: renderTravel })[sub](first);
       }
+    }
+
+    // ---- Axis: tipo de switch de cada tecla ----
+    function renderAxis(first) {
+      if (axes.length) {
+        content.append(h('div', { class: 'keygrid' }, axes.map((ax, i) =>
+          h('button', { class: 'keybtn' + (first?.axis === i ? ' on' : ''), disabled: !sel.length, onClick: async () => { await apply({ axis: i }); renderSub(); } }, `Switch ${ax}`))));
+        return;
+      }
+      const kinds = new Map();
+      for (const p of perf.values()) if (p.axisV2Id) kinds.set(p.axisV2Id, { axisV2Id: p.axisV2Id, axisRangeMax: p.axisRangeMax, axisCoefficient: p.axisCoefficient });
+      content.append(
+        h('p', { class: 'muted center' }, 'Switches em uso neste teclado. Selecione teclas acima e clique em um deles para aplicar.'),
+        h('div', { class: 'cards two' }, [...kinds.values()].map((x) => h('button', { class: 'card axis' + (first?.axisV2Id === x.axisV2Id ? ' on' : ''), disabled: !sel.length, onClick: async () => { await apply(x); renderSub(); } },
+          h('b', {}, `Switch ${x.axisV2Id}`), h('span', { class: 'muted' }, `Curso ${(x.axisRangeMax / 1000).toFixed(2)} mm · coeficiente ${x.axisCoefficient}`)))));
+    }
+
+    // ---- leitura contínua, uma linha por vez ----
+    function startLive(step, onStop) {
+      const job = { on: true };
+      job.done = (async () => {
+        while (job.on && board.el.isConnected && store.dev) {
+          try { for (const r of rows) { if (!job.on) break; await step(r, active.filter((k) => k.row === r)); } } catch { break; }
+          if (job.on) board.refresh();
+          await new Promise((res) => setTimeout(res, 20));
+        }
+        try { await onStop?.(); } catch {}
+        if (live === job) live = null;
+      })();
+      live = job;
+    }
+    async function stopLive() { const job = live; if (!job) return; job.on = false; await job.done; }
+
+    // ---- Calibration ----
+    function renderCalibration() {
+      const count = h('b', {}, `${[...calib.values()].filter(Boolean).length} de ${active.length}`);
+      const btn = h('button', { class: live ? 'danger' : '', onClick: async () => {
+        if (live) { await stopLive(); log('Calibração encerrada.'); board.refresh(); return renderSub(); }
+        calib.clear();
+        await run('calibrationStart', () => kb.calibrationStart());
+        startLive(async (row, keys) => {
+          const { data } = await run('getCalibrationStatus', () => kb.getCalibrationStatus({ row }));
+          keys.forEach((k) => calib.set(id(k), data[k.col]));
+          const el = content.querySelector('.live-box b');
+          if (el) el.textContent = `${[...calib.values()].filter(Boolean).length} de ${active.length}`;
+        }, () => run('calibrationEnd', () => kb.calibrationEnd()));
+        renderSub();
+      } }, live ? 'Encerrar calibração' : 'Iniciar calibração');
+      content.replaceChildren(h('div', { class: 'live-box' },
+        h('p', {}, 'Com a calibração iniciada, pressione cada tecla até o fundo e solte. As concluídas ficam verdes. Ao terminar, encerre a calibração.'),
+        h('p', { class: 'muted' }, 'Teclas concluídas: ', count), btn));
+    }
+
+    // ---- Travel Test ----
+    function renderTravel() {
+      const bars = h('div', { class: 'bars' });
+      const draw = () => (content.querySelector('.bars') ?? bars).replaceChildren(...active.filter((k) => peak.get(id(k)) > 0).map((k) => {
+        const v = depth.get(id(k)) ?? 0, max = (perf.get(id(k))?.axisRangeMax || 3400) / 1000;
+        return h('div', { class: 'bar' }, h('b', {}, keyName(layer0[k.row][k.col])), h('div', { class: 'bar-track' }, h('i', { style: { width: `${Math.min(100, (v / max) * 100)}%` } })), h('span', {}, `${v.toFixed(2)} mm`), h('span', { class: 'muted' }, `máx. ${peak.get(id(k)).toFixed(2)}`));
+      }));
+      const btn = h('button', { class: live ? 'danger' : '', onClick: async () => {
+        if (live) { await stopLive(); down.clear(); depth.clear(); board.refresh(); return renderSub(); }
+        peak.clear();
+        startLive(async (row, keys) => {
+          const route = (await run('getRoute', () => kb.getRoute({ row }))).data;
+          const status = (await run('getKeyStatus', () => kb.getKeyStatus({ row }))).data;
+          for (const k of keys) {
+            const v = (route[k.col] || 0) / 1000;
+            depth.set(id(k), v);
+            peak.set(id(k), Math.max(v, peak.get(id(k)) || 0));
+            status[k.col] ? down.add(id(k)) : down.delete(id(k));
+          }
+          draw();
+        });
+        renderSub();
+      } }, live ? 'Parar teste' : 'Iniciar teste');
+      content.replaceChildren(h('div', { class: 'live-box' }, h('p', {}, 'Pressione as teclas para ver o curso de cada uma. Ficam azuis quando acionam.'), btn), bars);
+      if (peak.size) draw();
     }
   },
 };

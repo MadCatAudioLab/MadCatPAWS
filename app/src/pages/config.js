@@ -1,6 +1,7 @@
 // Perfis (rota /config do webdriver oficial): lista de perfis com renomear e trocar
 import { h, run, log } from '../ui.js';
 import { icon } from '../icons.js';
+import { exportConfig, importConfig } from '../configfile.js';
 
 export default {
   id: 'config',
@@ -11,7 +12,7 @@ export default {
       h('div', { class: 'cfg-layout' },
         h('div', { class: 'panel' },
           h('div', { class: 'picker-head' }, h('span', { class: 'muted' }, 'Personalize ou escolha um perfil'),
-            h('div', { class: 'row' }, h('button', { disabled: true, title: 'Em construção' }, 'Importar'), h('button', { disabled: true, title: 'Em construção' }, 'Exportar'))),
+            h('div', { class: 'row' }, h('button', { onClick: () => importConfig(rerender) }, 'Importar'), h('button', { onClick: exportConfig }, 'Exportar'))),
           h('div', { class: 'cards' }, store.configs.map((c, i) =>
             h('div', { class: 'card cfg-item' + (c.key === store.currentConfig ? ' on' : ''), onClick: (e) => { if (e.target.tagName !== 'BUTTON') window.__switchConfig(c.key); } },
               h('div', {}, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), c.name),

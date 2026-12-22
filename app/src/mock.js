@@ -24,7 +24,15 @@ export function createMock() {
     codes.push(Array.from({ length: 21 }, (_, c) => row[c]?.[0] ?? 0));
   }
   const layers = [codes, codes.map((r) => r.map(() => 1)), codes.map((r) => r.map(() => 1)), codes.map((r) => r.map(() => 1))];
-  const perf = {};
+  const perf = {}, adv = {}, macros = {};
+  const MODES = ['NONE', 'DKS', 'MPT', 'MT', 'TGL', 'END', 'SOCD', 'RS'];
+  const setAdv = (m) => ({ row, col, data }) => {
+    if (!m) delete adv[`${row}-${col}`];
+    else adv[`${row}-${col}`] = { row, col, mode: m, data: m === 2 ? { ...data, dbs: data.dbs.map((v) => v * 1000) } : structuredClone(data) };
+    if (m === 7) adv[`${data.row2}-${data.col2}`] = { row: data.row2, col: data.col2, mode: 7, data: { ...data, row2: row, col2: col, kcs: [...data.kcs].reverse() } };
+    return wait({});
+  };
+  const wave = (row) => Array.from({ length: 21 }, (_, c) => Math.max(0, Math.round(3400 * Math.sin(Date.now() / 700 + row + c * 0.7) - 1700)));
   const base = { area: 'Keyboard', open: 'Open', mode: 1, luminance: 60, speed: 20, direction: 'Forward', selectStaticColor: 0 };
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
   const palette = { staticColors: ['#ffffff', '#ff6600', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#ff00ff', '#ffffff'].map((h) => ({ R: parseInt(h.slice(1, 3), 16), G: parseInt(h.slice(3, 5), 16), B: parseInt(h.slice(5, 7), 16) })) };
@@ -44,7 +52,7 @@ export function createMock() {
     getSystemType: () => wait({ key: 'WIN' }), setSystemType: (k) => wait({ key: k }),
     GFSRestore: () => wait({}),
     getRtPrecision: () => wait({ min: 0.01 }),
-    getPerformance: ({ row, col }) => wait((perf[`${row}-${col}`] ||= { mode: 0, normalPress: 1.8, normalRelease: 1.8, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.1, releaseDeadStroke: 0.1, axis: 0, calibrate: 0 })),
+    getPerformance: ({ row, col }) => wait((perf[`${row}-${col}`] ||= { mode: 0, normalPress: 1.8, normalRelease: 1.8, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.1, releaseDeadStroke: 0.1, axis: 0, calibrate: 0, axisV2Id: 12336, axisRangeMax: 3500, axisCoefficient: 22000 })),
     setPerformance: (p) => { perf[`${p.row}-${p.col}`] = p; return wait(p); },
     getLightingArea: () => wait({ total: 1, areas: [{ index: 0, count: 20, rows: 6, cols: 21 }] }),
     getDoubleLighting: () => wait({ doubleLighting: 1 }),
@@ -53,8 +61,23 @@ export function createMock() {
     getLightingColorCorrection: () => wait({ R: 100, G: 100, B: 100 }), setLightingColorCorrection: (p) => wait(p.data),
     getLightingCustom: () => wait(custom), setLightingCustom: () => wait({}),
     getMacroSpaceInfo: () => wait({ macroCount: 16, macroNumber: 960 }),
-    getMacroMode: ({ macroId }) => wait({ macroId, mode: 0, valid: false, actNum: 0, repNum: 1 }),
-    getMacroData: () => wait({ macros: [] }), setMacroData: () => wait({}), setMacroMode: () => wait({}),
+    getMacroMode: ({ macroId }) => wait({ macroId, mode: 0, valid: false, actNum: 0, repNum: 1, ...macros[macroId]?.head }),
+    getMacroData: ({ macroId, offset }) => wait({ macros: macros[macroId]?.data?.slice(offset * 15, offset * 15 + 15) ?? [] }),
+    setMacroData: ({ macroId, offset, actions }) => { const m = (macros[macroId] ||= {}); (m.data ||= []).splice(offset * 15, 15, ...actions); return wait({}); },
+    setMacroMode: ({ macroId, ...head }) => { (macros[macroId] ||= {}).head = { ...head, valid: !!head.valid }; return wait({}); },
+    getAxisList: () => wait({ total: 0, list: [] }),
+    getDefaultKeyLayout: ({ system, fn, row }) => wait({ system, fn, row, keyCodes: codes[row] }),
+    getHigherKey: ({ row, col }) => wait(adv[`${row}-${col}`] ?? { row, col, mode: 0 }),
+    ...Object.fromEntries(MODES.map((n, i) => [`setHigherKey${n}`, setAdv(i)])),
+    setHigherKeySOCD: ({ row, col, row2, col2, kcs, delay, socdMode }) => {
+      adv[`${row}-${col}`] = { row, col, mode: 6, data: { row2, col2, kcs, delay, socdMode } };
+      adv[`${row2}-${col2}`] = { row: row2, col: col2, mode: 6, data: { row2: row, col2: col, kcs: [...kcs].reverse(), delay, socdMode: [0, 2, 1, 3][socdMode] } };
+      return wait([]);
+    },
+    calibrationStart: () => wait({ key: 'Open' }), calibrationEnd: () => wait({ key: 'Close' }),
+    getCalibrationStatus: ({ row }) => wait({ row, data: wave(row).map((v) => (v > 900 ? 1 : 0)) }),
+    getRoute: ({ row }) => wait({ row, data: wave(row) }),
+    getKeyStatus: ({ row }) => wait({ row, data: wave(row).map((v) => (v > 1200 ? 1 : 0)) }),
     getLightingSleepTime: () => wait(2), setLightingSleepTime: () => wait(0),
     getRateOfReturnList: () => wait({ total: 4, list: ['R8KHz', 'R4KHz', 'R2KHz', 'R1KHz'] }),
     getRateOfReturn: () => wait({ key: 'R8KHz' }), setRateOfReturn: () => wait({}),

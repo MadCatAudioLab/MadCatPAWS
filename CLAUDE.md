@@ -52,6 +52,10 @@ obrigatórios). Performance: usar o que já existe, não mexer. Iluminação: s�
 ### Próximos passos (quando o usuário pedir)
 Montar os testes acima → tela "Layouts" (Colemak/Colemak-DH/Dvorak + exportar PNG) → preset Extend →
 camadas Numpad/Símbolos e perfil "jogo" → cor do Caps / cor por perfil.
-Pendente também: sub-abas vazias — Performance (Axis, Calibration, Travel Test), Advanced Key
-(SOCD, DKS, MPT, MT, TGL, END, RS), Teclas (Combine), Config (importar/exportar).
+Versão 0.3.0 (2026-12-22): preenchidas as sub-abas que faltavam — Performance (Axis, Calibration, Travel Test),
+Teclas avançadas (SOCD, DKS, MPT, MT, TGL, END, RS), Teclas (Combine), Perfis (importar/exportar JSON).
+Testado só com o SDK real sobre um MK60 simulado; **falta confirmar no teclado**. Pontos incertos:
+significado exato dos 8 bits do DKS (`trps`), valor do status de calibração, e nomes dos switches
+(a lista oficial é on-line; aqui só aparecem os switches já em uso no teclado).
+`setLightingBase` precisa de `lamp` dentro do pacote, senão "Open" vira só a luz de baixo no LED duplo.
 Telas oficiais por rota: connect, config, performance, lighting, customKey, advancedKey, macro, settings.

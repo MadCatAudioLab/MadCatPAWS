@@ -17,6 +17,7 @@ export const store = {
   info: {},
   styles: [], // [row][col] = { row(y), col(x), ratio, type }
   layers: {}, // layer -> [row][col] keycode
+  advanced: null, // 'linha-coluna' -> { row, col, mode, data } (null = ainda não lido)
   configs: [], // [{ key: 'Config1', name }]
   currentConfig: null,
   listeners: new Set(),
@@ -32,7 +33,20 @@ export async function loadLayout() {
   }
   store.styles = styles;
   store.layers = {};
+  store.advanced = null;
   await loadLayer(0);
+}
+
+// teclas avançadas gravadas no perfil atual
+export async function loadAdvanced(force = false) {
+  if (store.advanced && !force) return store.advanced;
+  const map = new Map();
+  for (const { row, col } of physicalKeys()) {
+    const res = await run('getHigherKey', () => store.kb.getHigherKey({ row, col }));
+    if (res?.mode) map.set(`${row}-${col}`, res);
+  }
+  store.advanced = map;
+  return map;
 }
 
 export async function loadLayer(layer) {

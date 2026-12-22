@@ -12,7 +12,7 @@ import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -27,7 +27,7 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 const DEMO = new URLSearchParams(location.search).has('demo');
 store.kb = DEMO ? createMock() : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
-const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|on|off|getDevices)$/;
+const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getDefaultKeyLayout|on|off|getDevices)$/;
 const short = (v) => { try { const t = JSON.stringify(v); return t && t.length > 160 ? t.slice(0, 160) + '…' : t; } catch { return String(v); } };
 const rawKb = store.kb;
 store.kb = new Proxy(rawKb, {
@@ -101,11 +101,12 @@ async function diagnose() {
   log('Dispositivo:', store.dev.productName, 'VID', store.dev.vendorId, 'PID', store.dev.productId, 'coleções', short(store.dev.data?.collections?.map((c) => [c.usagePage, c.usage])));
   try { log('Protocolo:', short(await kb.getProtocolVersion())); } catch {}
   try {
-    const p = { area: 'Keyboard', config: 'Base' };
-    const before = await kb.getLightingBase(p);
+    const lamp = (await kb.getDoubleLighting())?.doubleLighting ? 'DoubleLighting' : 'SingleLighting';
+    const p = { area: 'Keyboard', config: 'Base', lamp };
+    const before = await kb.getLightingBase(p, lamp);
     const target = before.luminance > 50 ? 10 : 90;
     await kb.setLightingBase({ ...p, data: { open: before.open, mode: before.mode, luminance: target, speed: before.speed, direction: before.direction, selectStaticColor: before.selectStaticColor } });
-    const after = await kb.getLightingBase(p);
+    const after = await kb.getLightingBase(p, lamp);
     log(after?.luminance === target ? `OK: brilho mudou de ${before.luminance} para ${target} (a luz deve ter mudado agora)` : `FALHOU: pedi brilho ${target}, o teclado ficou em ${after?.luminance}`);
     await new Promise((r) => setTimeout(r, 1500));
     await kb.setLightingBase({ ...p, data: { open: before.open, mode: before.mode, luminance: before.luminance, speed: before.speed, direction: before.direction, selectStaticColor: before.selectStaticColor } });

@@ -2,10 +2,10 @@
 // camadas (Principal, Fn1..Fn3) | teclado | Restaurar / WIN / MAC
 // embaixo: categorias + seletor de teclas com busca.
 import { h, run, log } from '../ui.js';
-import { createKeyboard, keyName } from '../keyboard.js';
+import { createKeyboard, keyName, combine, isCombine, MODS } from '../keyboard.js';
 import { keyMap, keysByType } from '../keymap.js';
-import { fullKeyboardLayout } from '../fullkeyboard.js';
-import { loadLayer } from '../store.js';
+import { fullKeyboard } from '../keypicker.js';
+import { loadLayer, loadAdvanced } from '../store.js';
 import { icon } from '../icons.js';
 
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
@@ -18,6 +18,7 @@ const CATS = [
   ['control', 'Controle'],
   ['mouse', 'Mouse'],
   ['macro', 'Macro'],
+  ['combine', 'Combine'],
 ];
 
 export default {
@@ -29,12 +30,17 @@ export default {
     let target = null; // tecla física selecionada
     let cat = 'basic';
     let system = 'WIN';
+    let mods = 1, comboKey = 0; // aba Combine
     try { system = (await run('getSystemType', () => kb.getSystemType())).key || 'WIN'; } catch {}
 
     const codeAt = (k) => store.layers[layer]?.[k.row]?.[k.col];
     const board = createKeyboard({
       label: (k) => { const c = codeAt(k); return c === 1 ? '△' : keyName(c); },
-      onClick: (k) => { target = k; board.setActive(k); },
+      onClick: (k) => {
+        target = k; board.setActive(k);
+        const c = codeAt(k);
+        if (cat === 'combine' && isCombine(c)) { mods = (c >> 8) & 15; comboKey = c & 0xff; renderPicker(); }
+      },
     });
 
     const layerBtns = LAYERS.map((t, i) => h('button', { class: 'ghost side-btn' + (i === 0 ? ' on' : ''), onClick: () => selectLayer(i) }, t));
@@ -103,25 +109,27 @@ export default {
       await selectLayer(layer);
     }
 
+    // modificadores + uma tecla, gravados como um único keycode
+    function renderCombine() {
+      picker.append(
+        h('div', { class: 'row tight combine' },
+          MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; renderPicker(); } }, n)),
+          h('span', { class: 'muted' }, '+'), h('span', { class: 'macro-tag' }, comboKey ? keyName(comboKey) : 'Escolha a tecla abaixo'),
+          h('button', { disabled: !mods || !comboKey, onClick: applyCombine }, 'Aplicar na tecla')),
+        fullKeyboard((c) => { if (c >= 224) { mods ^= 1 << ((c - 224) % 4); } else comboKey = c; renderPicker(); }));
+    }
+    async function applyCombine() {
+      if (!target) return log('Selecione primeiro uma tecla no teclado de cima.');
+      const adv = await loadAdvanced();
+      if (adv.has(`${target.row}-${target.col}`)) return log('Esta tecla tem uma função avançada. Remova-a em Teclas avançadas antes de usar o Combine.');
+      await assign(combine(mods, comboKey));
+    }
+
     function renderPicker() {
       const q = search.value.trim().toLowerCase();
       picker.replaceChildren();
-      if (cat === 'basic' && !q) {
-        const U = 44;
-        const keys = fullKeyboardLayout();
-        const W = Math.max(...keys.map((k) => k.x + k.w));
-        const H = Math.max(...keys.map((k) => k.y + k.h));
-        const kbEl = h('div', { class: 'kb', style: { width: `${W * U}px`, height: `${H * U}px` } });
-        for (const k of keys) {
-          kbEl.append(h('div', {
-            class: 'key', title: keyName(k.code),
-            style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
-            onClick: () => assign(k.code),
-          }, h('span', { class: 'lbl' }, keyName(k.code))));
-        }
-        picker.append(h('div', { class: 'kb-wrap flat' }, kbEl));
-        return;
-      }
+      if (cat === 'basic' && !q) { picker.append(fullKeyboard(assign)); return; }
+      if (cat === 'combine' && !q) { renderCombine(); return; }
       const codes = q
         ? Object.keys(keyMap).map(Number).filter((c) => `${keyMap[c].n} ${keyMap[c].c || ''}`.toLowerCase().includes(q))
         : keysByType[cat] || [];

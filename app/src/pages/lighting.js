@@ -108,7 +108,7 @@ export default {
       if (!state.base) return;
       Object.assign(state.base, patch);
       const { open, mode, luminance, speed, direction, selectStaticColor } = state.base;
-      await run('setLightingBase', () => kb.setLightingBase({ area: area(), config: 'Base', data: { open, mode, luminance, speed, direction, selectStaticColor } }, lampFor()));
+      await run('setLightingBase', () => kb.setLightingBase({ area: area(), config: 'Base', lamp: lampFor(), data: { open, mode, luminance, speed, direction, selectStaticColor } }, lampFor()));
       render();
     }
     function setDouble() {

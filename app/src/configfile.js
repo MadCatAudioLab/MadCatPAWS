@@ -1,0 +1,189 @@
+// exportar / importar o perfil atual em JSON, no formato aceito pelo SDK (os arquivos servem nos dois sentidos)
+import { h, run, log } from './ui.js';
+import { store, ROWS, COLS, loadAdvanced, loadLayout, physicalKeys } from './store.js';
+
+const SYSTEMS = ['WIN', 'MAC'];
+const PERF = ['mode', 'normalPress', 'normalRelease', 'rtFirstTouch', 'rtPress', 'rtRelease', 'pressDeadStroke', 'releaseDeadStroke', 'axis', 'axisV2Id', 'axisRangeMax', 'axisCoefficient'];
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const grid = (fn) => Array.from({ length: ROWS }, (_, r) => Array.from({ length: COLS }, (_, c) => fn(r, c)));
+
+async function lampOf() { return (await run('getDoubleLighting', () => store.kb.getDoubleLighting()))?.doubleLighting ? 'DoubleLighting' : 'SingleLighting'; }
+async function readLayers() {
+  const out = [];
+  for (let layer = 0; layer < 4; layer++) {
+    out[layer] = [];
+    for (let row = 0; row < ROWS; row++) out[layer][row] = Array.from((await run('getKeyLayout', () => store.kb.getKeyLayout({ layer, row }))).keyboardLayout);
+  }
+  return out;
+}
+async function readMacro(macroId) {
+  const m = await run('getMacroMode', () => store.kb.getMacroMode({ macroId }));
+  const data = [];
+  if (m.valid) for (let offset = 0; offset * 15 < m.actNum; offset++) data.push(...(await run('getMacroData', () => store.kb.getMacroData({ macroId, offset }))).macros);
+  return { name: `Macro${macroId}`, macroId, mode: m.mode, valid: !!m.valid, actNum: m.valid ? m.actNum : 0, repNum: m.repNum, data: data.slice(0, m.actNum) };
+}
+// roda fn com cada sistema (Windows / Mac) e devolve o teclado ao que estava
+async function eachSystem(fn) {
+  const before = (await run('getSystemType', () => store.kb.getSystemType())).key;
+  try {
+    for (const s of SYSTEMS) { await run('setSystemType', () => store.kb.setSystemType(s)); await fn(s); }
+  } finally { await run('setSystemType', () => store.kb.setSystemType(before)); }
+  return before;
+}
+
+const toFile = (x) => {
+  const d = x?.data, base = { advancedType: x?.mode ?? '', value: 0, dks: null, mpt: null, mt: null, tgl: null, end: null, socd: null, rs: null, macro: null };
+  if (x?.mode === 1) base.dks = { type: 'dks', mode: 1, dks: d.kcs, trps: d.trps, db: d.dbs[0], db2: d.dbs[1] };
+  if (x?.mode === 2) base.mpt = { type: 'mpt', mode: 2, dks: d.kcs, dbs: d.dbs.map((v) => v / 1000) };
+  if (x?.mode === 3) base.mt = { type: 'mt', mode: 3, mt: { delay: d.time, dksAll: d.kcs } };
+  if (x?.mode === 4) base.tgl = { type: 'tgl', mode: 4, tgl: { kc: d.kcs, delay: d.time } };
+  if (x?.mode === 5) base.end = { type: 'end', mode: 5, end: { dks: d.kcs, delay: d.delay } };
+  if (x?.mode === 6) base.socd = { type: 'socd', mode: 6, socdMode: d.socdMode, socd: { ...d } };
+  if (x?.mode === 7) base.rs = { type: 'rs', mode: 7, rs: { ...d } };
+  return base;
+};
+// -> [método do SDK, parâmetros, segunda tecla]
+const fromFile = (a, pos) => {
+  const one = (v) => (Array.isArray(v) ? v[0] : v);
+  switch (+a?.advancedType) {
+    case 1: return ['DKS', { ...pos, mode: 'DKS', data: { kcs: a.dks.dks, trps: a.dks.trps, dbs: [a.dks.db, a.dks.db2] } }];
+    case 2: return ['MPT', { ...pos, mode: 'MPT', data: { kcs: a.mpt.dks, dbs: a.mpt.dbs } }];
+    case 3: return ['MT', { ...pos, mode: 'MT', data: { kcs: a.mt.mt.dksAll, time: a.mt.mt.delay } }];
+    case 4: return ['TGL', { ...pos, mode: 'TGL', data: { kcs: one(a.tgl.tgl.kc), time: a.tgl.tgl.delay } }];
+    case 5: return ['END', { ...pos, mode: 'END', data: { kcs: a.end.end.dks, delay: a.end.end.delay } }];
+    case 6: { const d = a.socd.socd; return ['SOCD', { ...pos, row2: d.row2, col2: d.col2, kcs: d.kcs, delay: d.delay, socdMode: a.socd.socdMode ?? d.socdMode ?? 0 }, d]; }
+    case 7: { const d = a.rs.rs; return ['RS', { ...pos, mode: 'RS', data: { row2: d.row2, col2: d.col2, kcs: d.kcs, delay: d.delay } }, d]; }
+    default: return null;
+  }
+};
+
+export async function exportConfig() {
+  const { kb, dev, info } = store;
+  const done = progress('Exportando o perfil');
+  try {
+    const layers = {}, defaults = {};
+    const system = await eachSystem(async (s) => { done.step(`Teclas (${s})`); layers[s] = await readLayers(); });
+    for (const [i, s] of SYSTEMS.entries()) {
+      defaults[s] = [];
+      for (let fn = 0; fn < 4; fn++) { defaults[s][fn] = []; for (let row = 0; row < ROWS; row++) { try { defaults[s][fn][row] = Array.from((await run('getDefaultKeyLayout', () => kb.getDefaultKeyLayout({ system: i, fn, row }))).keyCodes); } catch { defaults[s][fn][row] = []; } } }
+    }
+    done.step('Performance');
+    const real = new Set(physicalKeys().map((k) => `${k.row}-${k.col}`)), perf = {};
+    for (const p of real) { const [row, col] = p.split('-').map(Number); perf[p] = await run('getPerformance', () => kb.getPerformance({ row, col })); }
+    done.step('Teclas avançadas');
+    const adv = await loadAdvanced(true);
+    done.step('Macros');
+    let count = 16;
+    try { count = (await run('getMacroSpaceInfo', () => kb.getMacroSpaceInfo())).macroCount || 16; } catch {}
+    const v2list = [];
+    for (let i = 0; i < count; i++) v2list.push(await readMacro(i));
+    done.step('Iluminação');
+    const lamp = await lampOf(), p = { area: 'Keyboard' };
+    const light = await run('getLightingBase', () => kb.getLightingBase({ ...p, config: 'Base' }, lamp));
+    const customLight = await run('getLightingCustom', () => kb.getLightingCustom());
+    const paletteLight = await run('getLightingPalette', () => kb.getLightingPalette({ ...p, config: 'Palette' }));
+    const zero = Object.fromEntries(PERF.map((f) => [f, 0]));
+    const keyboards = grid((row, col) => ({
+      col, row, keyValue: layers[system][0][row]?.[col] ?? 0, customLight: customLight?.[row]?.[col] ?? { R: 0, G: 0, B: 0, isCustom: false },
+      performance: { ...zero, ...perf[`${row}-${col}`] }, advancedKeys: toFile(adv.get(`${row}-${col}`)),
+      customKeys: Object.fromEntries(SYSTEMS.map((s) => [s.toLowerCase(), Object.fromEntries([0, 1, 2, 3].map((l) => [`fn${l}`, { keyValue: -1, bindKeyValue: layers[s][l][row]?.[col] ?? 0, defaultKeycode: defaults[s][l][row]?.[col] ?? 0 }]))])),
+    }));
+    const name = store.configs.find((c) => c.key === store.currentConfig)?.name || 'perfil';
+    const file = {
+      keyboards, macro: { v2list }, v2light: { Keyboard: { light, area: 'Keyboard', lamp, customLight, paletteLight } }, config: { configName: name },
+      system: { isAxisStatus: [...real].some((k) => perf[k]?.axisV2Id) ? 'v2' : 'v1', pid: dev.productId, vid: dev.vendorId, keyboardName: dev.productName, usage: 1, usagePage: 0xffb0, currentKeyboardSystem: system },
+      version: 'v2', firmwareVersion: info.appVersion,
+    };
+    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' })), download: `${name.replace(/[^\p{L}\p{N} ._-]/gu, '') || 'perfil'}.json` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    log('Perfil exportado.');
+  } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log.'); } finally { done.close(); }
+}
+
+export function importConfig(after) {
+  const input = h('input', { type: 'file', accept: '.json,application/json' });
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    let j;
+    try { j = JSON.parse(await file.text()); } catch { return alert('Este arquivo não é um JSON válido.'); }
+    const { vendorId: vid, productId: pid } = store.dev;
+    const encrypted = typeof j.data === 'string' && !j.keyboards;
+    if (!encrypted) {
+      if (!Array.isArray(j.keyboards) || !j.system) return alert('Este arquivo não é uma configuração de teclado.');
+      if (+j.system.vid !== vid || +j.system.pid !== pid) return alert(`Este arquivo é de outro teclado (${j.system.keyboardName || 'modelo desconhecido'}).`);
+    }
+    const name = store.configs.find((c) => c.key === store.currentConfig)?.name;
+    if (!confirm(`Substituir a configuração do perfil "${name}" pelo arquivo "${file.name}"?`)) return;
+    const done = progress('Importando a configuração');
+    try {
+      if (encrypted) {
+        done.step('Lendo arquivo criptografado');
+        const r = await run('importConfiguration', () => store.kb.importConfiguration(file, [], { vid, pid }));
+        if (!r?.success) throw new Error(r?.error || 'arquivo recusado');
+      } else await write(j, done);
+      log('Configuração importada.');
+    } catch (e) { log('Importação interrompida:', String(e?.message || e)); alert('A importação parou no meio e o perfil pode estar incompleto. Veja o log e importe de novo.'); } finally {
+      done.close();
+      await loadLayout().catch(() => {});
+      after?.();
+    }
+  });
+  input.click();
+}
+
+async function write(j, done) {
+  const { kb } = store;
+  const cells = j.keyboards.flat(), real = new Set(physicalKeys().map((k) => `${k.row}-${k.col}`)), keys = cells.filter((c) => real.has(`${c.row}-${c.col}`));
+  done.step('Iluminação');
+  for (const l of Object.values(j.v2light || {})) {
+    if (!l?.light) continue;
+    const { area, open, mode, luminance, speed, direction, selectStaticColor } = l.light, lamp = area === 'Keyboard' ? await lampOf() : 'SingleLighting';
+    await run('setLightingBase', () => kb.setLightingBase({ area, config: 'Base', lamp, data: { open, mode, luminance, speed, direction, selectStaticColor } }, lamp));
+    if (l.paletteLight?.staticColors?.length) await run('setLightingPalette', () => kb.setLightingPalette({ area, config: 'Palette', data: l.paletteLight }));
+    if (l.customLight?.length) await run('setLightingCustom', async () => { const r = await (area === 'Keyboard' ? kb.setLightingCustom : kb.setDecorate1Custom).call(kb, { area, protocol: 'Custom', data: l.customLight }); if (Array.isArray(r)) await Promise.all(r); });
+  }
+  done.step('Macros');
+  for (const m of j.macro?.v2list || []) {
+    const acts = m.valid ? m.data || [] : [], cur = await readMacro(m.macroId);
+    if (cur.mode === m.mode && cur.repNum === m.repNum && same(cur.data, acts)) continue;
+    await run('setMacroMode', () => kb.setMacroMode({ macroId: m.macroId, mode: m.mode, valid: acts.length ? 1 : 0, actNum: acts.length, repNum: m.repNum }));
+    for (let o = 0; o * 15 < acts.length; o++) await run('setMacroData', () => kb.setMacroData({ macroId: m.macroId, offset: o, actions: acts.slice(o * 15, o * 15 + 15) }));
+  }
+  done.step('Performance');
+  for (const { row, col, performance: p } of keys) {
+    if (!p?.normalPress) continue;
+    const cur = await run('getPerformance', () => kb.getPerformance({ row, col })), want = { ...cur };
+    for (const f of PERF) if (p[f] != null) want[f] = p[f];
+    if (j.system.isAxisStatus === 'v1' && cur.axisV2Id) for (const f of ['axis', 'axisV2Id', 'axisRangeMax', 'axisCoefficient']) want[f] = cur[f]; // arquivo de teclado com lista de switches antiga
+    if (!PERF.every((f) => want[f] === cur[f])) await run('setPerformance', () => kb.setPerformance({ ...want, calibrate: 0, row, col }));
+  }
+  await eachSystem(async (s) => {
+    done.step(`Teclas (${s})`);
+    const cur = await readLayers();
+    for (const { row, col, customKeys } of keys) for (let layer = 0; layer < 4; layer++) {
+      let code = customKeys?.[s.toLowerCase()]?.[`fn${layer}`]?.bindKeyValue;
+      if (code && typeof code === 'object') code = code.keycode;
+      if (Number.isInteger(code) && code !== cur[layer][row][col]) await run('setKeyCode', () => kb.setKeyCode({ layer, row, col, keycode: code }));
+    }
+  });
+  if (SYSTEMS.includes(j.system.currentKeyboardSystem)) await run('setSystemType', () => kb.setSystemType(j.system.currentKeyboardSystem));
+  done.step('Teclas avançadas');
+  const before = await loadAdvanced(true), skip = new Set();
+  for (const c of before.values()) await run('setHigherKeyNONE', () => kb.setHigherKeyNONE({ row: c.row, col: c.col, mode: 'NONE', data: { mode: 0 } }));
+  for (const { row, col, advancedKeys } of keys) {
+    const x = !skip.has(`${row}-${col}`) && fromFile(advancedKeys, { row, col });
+    if (!x) continue;
+    if (x[2]) skip.add(`${x[2].row2}-${x[2].col2}`); // o par é gravado de uma vez
+    await run(`setHigherKey${x[0]}`, () => kb[`setHigherKey${x[0]}`](x[1]));
+  }
+}
+
+function progress(title) {
+  const line = h('p', { class: 'muted' }, 'Preparando…');
+  const dlg = h('dialog', { class: 'dlg' }, h('h3', {}, title), line, h('p', { class: 'muted small' }, 'Não desconecte o teclado.'));
+  dlg.addEventListener('cancel', (e) => e.preventDefault());
+  document.body.append(dlg);
+  dlg.showModal();
+  return { step: (t) => { line.textContent = `${t}…`; }, close: () => dlg.remove() };
+}

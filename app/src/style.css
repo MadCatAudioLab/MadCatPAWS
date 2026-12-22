@@ -157,3 +157,33 @@ button.danger { background: #c62f3c; }
 .soon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .content { min-width: 0; overflow-x: auto; }
 .picker .key { font-size: 11px; }
+/* ---------- teclas avançadas, Combine e leituras ao vivo ---------- */
+.row.tight { gap: 8px; align-items: center; }
+.combine { margin-bottom: 16px; }
+.dlg { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 20px; max-width: 95vw; }
+.dlg::backdrop { background: #000b; }
+.dlg-cats { margin-bottom: 14px; }
+.dlg .keygrid { width: min(900px, 85vw); }
+.adv-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; }
+.slots { display: flex; gap: 24px; flex-wrap: wrap; }
+.slot { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.slot button { min-width: 110px; border-style: dashed; }
+.adv-list { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.adv-item { display: flex; align-items: center; gap: 8px; background: #1b1b21; border-radius: 8px; padding: 10px 14px; }
+.adv-item b { flex: 1; font-size: 13px; }
+.dks { display: grid; grid-template-columns: 124px repeat(8, minmax(24px, 1fr)); gap: 8px 4px; align-items: end; margin-bottom: 16px; }
+.dks-h { grid-column: span 4; font-size: 12px; color: var(--muted); }
+.dks-cell { background: #1b1b21; border: 1px solid var(--key-line); height: 36px; padding: 0; }
+.dks-cell.on { background: var(--acc); }
+.test-area { height: 380px; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+.test-area:focus { outline: 2px solid var(--acc); }
+.live-box { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.live-box p { margin: 0; max-width: 60ch; }
+.bars { display: grid; gap: 6px; margin-top: 18px; }
+.bar { display: grid; grid-template-columns: 90px 1fr 70px 90px; gap: 12px; align-items: center; font-size: 13px; }
+.bar-track { height: 10px; border-radius: 99px; background: #08080a; overflow: hidden; }
+.bar-track i { display: block; height: 100%; background: var(--acc); }
+.axis { flex-direction: column; align-items: flex-start; color: var(--text); }
+.axis.on, .keybtn.on { border-color: var(--acc); background: var(--acc-soft); }
+button.axis:disabled { background: var(--card); color: var(--text); }
+@media (max-width: 1300px) { .adv-panel { grid-template-columns: 150px 1fr; } .adv-panel > .card { grid-column: 1 / -1; } }
