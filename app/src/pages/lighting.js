@@ -50,11 +50,7 @@ export default {
     }
     let modo = 'pintar'; // o que o teclado de cima faz: 'pintar', 'aviso' (escolhe teclas) ou 'nada'
     function keyColor(k) {
-      if (modo === 'aviso') { // no teste do efeito, mostra o que os LEDs estão fazendo
-        if (!aviso.aoVivo() || !frame) return aviso.cor(k);
-        const c = frame[k.row]?.[k.col];
-        return c && (c.R || c.G || c.B) ? rgbToHex(c) : null;
-      }
+      if (modo === 'aviso') return aviso.cor(k);
       const c = cell(k);
       if (c?.isCustom) return rgbToHex(c);
       if (!liveOn || !frame || state.base?.open === 'Close') return null;
@@ -227,7 +223,7 @@ export default {
     const perfis = h('div', { class: 'perfis' }, h('span', {}, 'Perfil'),
       h('div', { class: 'area-tabs' }, store.configs.slice(0, 4).map((c, i) => h('button', { class: 'ghost' + (c.key === store.currentConfig ? ' on' : ''), onClick: () => c.key !== store.currentConfig && irParaPerfil(i) }, c.name))));
     const PARTES = [
-      ['aviso', 'Luz do perfil', 'As teclas que mostram em que perfil você está.', aviso.el, 'aviso'],
+      ['aviso', 'Luz do perfil', 'Escolha as teclas e o efeito que mostram em que perfil você está.', aviso.el, 'aviso'],
       ['caps', 'Caps Lock e Fn', 'A cor do Caps ligado e a luz ao segurar a Fn.', capsFnParte, 'nada'],
     ];
     let parte = 'aviso';
@@ -354,7 +350,7 @@ export default {
             const f = await run('getLightingCustom', () => kb.getLightingCustom());
             if (!Array.isArray(f)) throw f;
             fails = 0;
-            if (alive && liveOn) { frame = f; if (modo !== 'aviso' || aviso.aoVivo()) board.recolor(); }
+            if (alive && liveOn) { frame = f; if (modo !== 'aviso') board.recolor(); }
           } catch { fails++; }
         }
         await new Promise((r) => setTimeout(r, liveOn && !document.hidden ? 40 : 300));

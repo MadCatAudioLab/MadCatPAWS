@@ -83,3 +83,7 @@ tempos, ficar aceso e quaisquer teclas, por perfil), **Cores + efeito** (efeito 
 suavidade; ou um efeito L1 a L16 no teclado todo, uma vez ao entrar, e volta ao RGB) e Caps Lock e Fn. "Cores + efeito" saiu da tela: o Victor quer primeiro só o indicador de perfil, o RGB normal fica para depois (o firmware já sabe fazer: índice 8, byte G).
 Precisa do firmware **v6** (índice 30 responde 6): a v5 só achava a tecla do perfil com a Fn segurada. Formato em `src/pawsluz.js`.
 Mapa de teclas na RAM do firmware: `[sistema*4 + camada]`, 0x200045ED = sistema (Win/Mac), 0x200045F9 = camada ativa.
+0.3.16 (2026-12-22): Luz do perfil do jeito que o Victor pediu: **piscar é só mais um efeito**. 1. quaisquer teclas e até 4 cores; 2. efeito SÓ nelas (Piscar, Cor parada, L2 a L16);
+3. quando: só ao entrar (depois tudo volta ao RGB normal) ou manter. O resto do teclado nunca muda. Precisa do firmware **v7** (índice 30 responde 7). O item "teclado todo" da 0.3.15 saiu.
+Prévia no desenho: `src/previas.js`, medida no simulador do firmware. L17 a L20 de fora (só acendem ao digitar); arco-íris bloqueado em L5 a L7.
+Fade: começa depois do tempo aceso (0 a 3 s), separado do "Acendendo aos poucos".

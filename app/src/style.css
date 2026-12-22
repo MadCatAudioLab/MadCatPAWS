@@ -246,7 +246,8 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .ritmo { display: flex; height: 14px; max-width: 560px; border-radius: 7px; overflow: hidden; background: #08080a; border: 1px solid var(--line); }
 .ritmo b, .ritmo i { flex-basis: 0; }
 .ritmo b { background: var(--cor); }
-.ritmo b + b { border-left: 2px solid #08080a; }
+.ritmo b.some { background: linear-gradient(90deg, var(--cor), transparent); }
+.ritmo b.fica { border-left: 2px solid #08080a; }
 .ritmo b.fica { background: linear-gradient(90deg, var(--cor) 40%, transparent); }
 .atalho-perfil { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 14px; border: 1px solid #2a3a6a; background: var(--acc-soft); border-radius: 10px; }
 .atalho-perfil[hidden] { display: none; }
@@ -263,3 +264,5 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 18px; text-align: left; border-radius: 12px; }
 .tipo b { font-size: 15px; font-weight: 600; } .tipo small { font-size: 13px; opacity: .75; font-weight: 400; }
+.efeitos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.efeitos .mode { padding: 12px 4px; font-size: 14px; } .efeitos .mode:nth-child(-n+2) { grid-column: span 2; }
