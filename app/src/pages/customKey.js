@@ -6,6 +6,7 @@ import { createKeyboard, keyName, combine, isCombine, MODS } from '../keyboard.j
 import { keyMap, keysByType } from '../keymap.js';
 import { fullKeyboard } from '../keypicker.js';
 import { loadLayer, loadAdvanced } from '../store.js';
+import { PRESETS, aplicarPreset } from '../presets.js';
 import { icon } from '../icons.js';
 
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
@@ -55,6 +56,7 @@ export default {
         h('div', { class: 'left' }, layerBtns),
         board.el,
         h('div', { class: 'right' },
+          ...Object.keys(PRESETS).map((id) => h('button', { class: 'ghost side-btn', title: PRESETS[id].desc, onClick: () => applyPreset(id) }, icon('Keyboard'), PRESETS[id].nome)),
           h('button', { class: 'ghost side-btn', onClick: restore }, icon('RotateCcw'), 'Restaurar'),
           sysBtns,
         ),
@@ -90,6 +92,18 @@ export default {
       }
       log(`Camada ${layer}, tecla ${row}-${col} = ${keyName(code)}`);
       board.refresh();
+    }
+
+    async function applyPreset(id) {
+      const p = PRESETS[id];
+      if (!confirm(`Carregar o preset "${p.nome}"?\n\n${p.desc}\n\nIsto substitui a camada principal e a Fn1. Exporte seu perfil antes se quiser poder voltar.`)) return;
+      try {
+        await aplicarPreset(id, (s) => log('Preset:', s));
+        store.layers = {};
+        await loadLayer(0);
+        await selectLayer(0);
+        log(`Preset "${p.nome}" carregado. Teste a digitação.`);
+      } catch (e) { log('Preset interrompido:', String(e?.message || e)); alert('Não foi possível aplicar o preset por completo. Veja o log e tente de novo.'); }
     }
 
     async function restore() {

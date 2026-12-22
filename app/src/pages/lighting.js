@@ -106,8 +106,9 @@ export default {
       areas.map((a, i) => h('button', { class: 'ghost', 'data-i': i, onClick: () => selectArea(i) }, i === 0 ? 'Teclado principal' : `Decorativa ${i}`)),
     );
 
-    // ---- Avançado: precisa do firmware modificado (ver pawsluz.js) ----
-    let cores = null, capsHex = '#ffffff';
+    // ---- Avançado: controles sempre habilitados; o firmware modificado confirma (assinatura 0x4D), o oficial recusa ----
+    const CORES_PADRAO = Array.from({ length: 8 }, () => ({ R: 255, G: 255, B: 255, A: 255 }));
+    let cores = CORES_PADRAO.map((c) => ({ ...c })), temFw = false, capsHex = '#ffffff';
     const aviso = h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Verificando o firmware do teclado…');
     const swFn = toggle({ label: 'Acender teclas ao segurar a Fn', onChange: (ligar) => gravar(async () => {
       for (const i of FN) cores[i] = await gravarCor(i, { ...cores[i], A: ligar ? 255 : 0 }); // guarda a cor, só muda se pinta
@@ -124,23 +125,32 @@ export default {
     }) }, 'Aplicar ao Caps');
     const controles = [swFn.querySelector('input'), swCaps.querySelector('input'), btCaps];
     function mostrarAvancado() {
-      controles.forEach((c) => { c.disabled = !cores; });
-      if (!cores) return;
       controles[0].checked = FN.some((i) => cores[i].A > 0);
       controles[1].checked = cores[CAPS].A > 0;
     }
     async function gravar(fn) {
-      if (!cores) return;
       controles.forEach((c) => { c.disabled = true; });
-      try { await fn(); } catch (e) { log('✗ Luz avançada: ' + (e?.message || e)); aviso.textContent = 'O teclado não confirmou a mudança. Veja o Log.'; }
+      try {
+        await fn();
+        if (temFw) aviso.textContent = 'Salvo no teclado, no perfil atual.';
+      } catch (e) {
+        log('✗ Luz avançada: ' + (e?.message || e));
+        aviso.textContent = temFw
+          ? 'O teclado não confirmou a mudança. Veja o Log.'
+          : 'O teclado recusou: o firmware oficial do MK60 não aceita isto. Grave o firmware modificado para usar.';
+      }
+      controles.forEach((c) => { c.disabled = false; });
       mostrarAvancado();
     }
     async function abrirAvancado() {
-      try { cores = await lerCores(); } catch { cores = null; }
-      if (cores) setCaps(rgbToHex(cores[CAPS]));
-      aviso.textContent = cores
+      let lido = null;
+      try { lido = await lerCores(); } catch { lido = null; }
+      temFw = !!lido;
+      cores = lido || CORES_PADRAO.map((c) => ({ ...c }));
+      if (temFw) setCaps(rgbToHex(cores[CAPS]));
+      aviso.textContent = temFw
         ? 'As mudanças ficam salvas no teclado, no perfil atual.'
-        : 'Estas opções precisam do firmware modificado para o MK60. No firmware original, as cores do Caps e da Fn são fixas e não podem ser mudadas.';
+        : 'No firmware oficial do MK60 as cores do Caps e da Fn são fixas: os controles abaixo funcionam, mas o teclado vai recusar até você gravar o firmware modificado.';
       mostrarAvancado();
     }
     mostrarAvancado();

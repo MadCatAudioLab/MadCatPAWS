@@ -65,3 +65,7 @@ outros teclados, o usuário cola na aba Axis a resposta copiada do site oficial,
 Telas oficiais por rota: connect, config, performance, lighting, customKey, advancedKey, macro, settings.
 0.3.8 (2026-12-22): repo e app renomeados para MadCatPAWS. Iluminação > Avançado ganhou luzes da Fn e cor do Caps
 (`src/pawsluz.js`); no firmware original do MK60 essas cores são fixas e os controles ficam desativados. Combine confirmado no MK60.
+0.3.9 (2026-12-22): preset Colemak-DH na tela Teclas (`src/presets.js`, botão grava base+Fn1 de uma vez, funciona no firmware oficial).
+Controles do Avançado (luz da Fn / cor do Caps) agora sempre habilitados: o oficial recusa com aviso claro, o modificado confirma (0x4D).
+VALIDADO NO HARDWARE (22/12): o Victor gravou o .bin modificado, o teclado funcionou, e regravou a 2.0.9.0 oficial por cima — sobe USB e é recuperável.
+Falta provar no hardware: se o patch pinta certo quando o app manda as cores (o firmware precisa estar gravado).
