@@ -8,6 +8,8 @@ import { fullKeyboard } from '../keypicker.js';
 import { loadLayer, loadAdvanced } from '../store.js';
 import { PRESETS, aplicarPreset } from '../presets.js';
 import { icon } from '../icons.js';
+import { arrastavel } from '../arrastar.js';
+import { abrirNoPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
 const FN_KEYS = [61696, 61697, 61698, 61699];
@@ -38,7 +40,7 @@ export default {
     const board = createKeyboard({
       label: (k) => { const c = codeAt(k); return c === 1 ? '△' : keyName(c); },
       onClick: (k) => {
-        target = k; board.setActive(k);
+        target = k; board.setActive(k); mostrarAtalho();
         const c = codeAt(k);
         if (cat === 'combine' && isCombine(c)) { mods = (c >> 8) & 15; comboKey = c & 0xff; renderPicker(); }
       },
@@ -50,6 +52,14 @@ export default {
     const search = h('input', { type: 'text', placeholder: 'Buscar tecla', style: { width: '260px' } });
     search.addEventListener('input', () => renderPicker());
     const picker = h('div', { class: 'picker' });
+    // tecla de perfil selecionada: atalho para a luz dela
+    const atalho = h('div', { class: 'atalho-perfil', hidden: true });
+    function mostrarAtalho() {
+      const p = target ? codeAt(target) - TECLA_PERFIL : -1;
+      atalho.hidden = !(p >= 0 && p < 4);
+      if (!atalho.hidden) atalho.replaceChildren(h('span', {}, `Esta tecla entra no perfil ${store.configs[p]?.name ?? p + 1}.`),
+        h('button', { class: 'ghost', onClick: () => { abrirNoPerfil.p = p; location.hash = '#lighting'; } }, icon('Sparkles'), 'Configurar a luz do aviso'));
+    }
 
     root.append(
       h('div', { class: 'panel top-panel' },
@@ -64,18 +74,40 @@ export default {
       h('div', { class: 'panel bottom-panel' },
         h('div', { class: 'subtabs' }, catBtns),
         h('div', { class: 'content' },
-          h('div', { class: 'picker-head' }, h('h3', {}, 'Todas as teclas'), search),
+          h('div', { class: 'picker-head' }, h('h3', {}, 'Todas as teclas'), h('span', { class: 'muted small' }, 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.'), search),
+          atalho,
           picker,
         ),
       ),
     );
     renderPicker();
 
+    const teclaDe = (el) => board.keys.find((k) => `${k.row}-${k.col}` === el.dataset.rc);
+    arrastavel(picker, {
+      seletor: '[data-code]', alvo: '.top-panel [data-rc]',
+      dado: (el) => (cat === 'combine' && !search.value.trim() && !el.dataset.combo ? null : { code: +el.dataset.code, texto: el.textContent, combo: !!el.dataset.combo }),
+      soltar: (d, el) => { target = teclaDe(el); board.setActive(target); return d.combo ? applyCombine() : assign(d.code); },
+    });
+    arrastavel(board.el, {
+      seletor: '[data-rc]', alvo: '.top-panel [data-rc]',
+      dado: (el) => { const k = teclaDe(el), code = codeAt(k); return code > 1 ? { k, code, texto: keyName(code) } : null; }, // vazia não se arrasta
+      soltar: (d, el) => trocar(d.k, teclaDe(el)),
+    });
+    // troca as funções de duas teclas da camada aberta
+    async function trocar(a, b) {
+      const ca = codeAt(a), cb = codeAt(b);
+      if (ca === cb) return;
+      target = a; await assign(cb);
+      target = b; await assign(ca);
+      board.setActive(b);
+    }
+
     async function selectLayer(i) {
       layer = i;
       layerBtns.forEach((b, j) => b.classList.toggle('on', j === i));
       if (!store.layers[i]) await loadLayer(i);
       board.refresh();
+      mostrarAtalho();
     }
 
     async function assign(code) {
@@ -92,6 +124,7 @@ export default {
       }
       log(`Camada ${layer}, tecla ${row}-${col} = ${keyName(code)}`);
       board.refresh();
+      mostrarAtalho();
     }
 
     async function applyPreset(id) {
@@ -128,7 +161,7 @@ export default {
       picker.append(
         h('div', { class: 'row tight combine' },
           MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; renderPicker(); } }, n)),
-          h('span', { class: 'muted' }, '+'), h('span', { class: 'macro-tag' }, comboKey ? keyName(comboKey) : 'Escolha a tecla abaixo'),
+          h('span', { class: 'muted' }, '+'), h('span', { class: 'macro-tag', ...(mods && comboKey ? { 'data-code': combine(mods, comboKey), 'data-combo': '1', title: 'Arraste até uma tecla' } : {}) }, comboKey ? keyName(comboKey) : 'Escolha a tecla abaixo'),
           h('button', { disabled: !mods || !comboKey, onClick: applyCombine }, 'Aplicar na tecla')),
         fullKeyboard((c) => { if (c >= 224) { mods ^= 1 << ((c - 224) % 4); } else comboKey = c; renderPicker(); }));
     }
@@ -148,7 +181,7 @@ export default {
         ? Object.keys(keyMap).map(Number).filter((c) => `${keyMap[c].n} ${keyMap[c].c || ''}`.toLowerCase().includes(q))
         : keysByType[cat] || [];
       picker.append(h('div', { class: 'keygrid' }, codes.map((c) =>
-        h('button', { class: 'keybtn', title: keyMap[c]?.c || '', onClick: () => assign(c) }, keyName(c)))));
+        h('button', { class: 'keybtn', 'data-code': c, title: keyMap[c]?.c || '', onClick: () => assign(c) }, keyName(c)))));
     }
   },
 };

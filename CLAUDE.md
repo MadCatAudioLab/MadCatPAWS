@@ -76,3 +76,6 @@ O firmware liga os LEDs sul/norte por grupo inteiro, não por tecla: com RGB lig
 O firmware v3 ignora cor pintada na tecla Caps (desligado, segue o RGB). Com o RGB desligado, `05 03` responde "nada pintado"; a tela relê as pinturas quando a luz acende e aí apaga a pintura pendente do Caps.
 0.3.12 (2026-12-22): a lista de perfis não fecha mais no caminho do mouse entre o botão e a lista (vão coberto + 700 ms de espera).
 0.3.13 (2026-12-22): saiu a escolha sul/norte/ambos. Com o RGB desligado o Caps (e a Fn) acende sempre nos dois LEDs: `garantirAmbos()` lê o índice 8 ao conectar e ao trocar de perfil e grava 3 se estiver em 1 ou 2. Com o RGB ligado, segue os LEDs do RGB.
+0.3.14 (2026-12-22): Iluminação > Avançado em três partes (o teclado de cima muda de função: `modo`): **Aviso de perfil** (`src/avisoperfil.js`: cor, piscadas,
+tempos, ficar aceso e quaisquer teclas, por perfil), **Cores + efeito** (efeito dá o brilho, a pintura dá a cor) e **Caps e Fn**. Precisam do firmware modificado **v5**
+(`05 06`, índices 9 a 29 e byte G do 8; formato em `src/pawsluz.js`). `src/arrastar.js`: em Teclas, arrastar da lista para o teclado atribui e tecla sobre tecla troca.

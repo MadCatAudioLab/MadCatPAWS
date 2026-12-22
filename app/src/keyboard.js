@@ -48,6 +48,7 @@ export function createKeyboard(opts = {}) {
       class: 'key',
       style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
     }, h('span', { class: 'lbl' }), h('span', { class: 'badge' }));
+    el.dataset.rc = id(k);
     el.addEventListener('mousedown', (e) => {
       e.preventDefault();
       if (opts.selectable) { dragging = !selected.has(id(k)); toggle(k, dragging); emit(); }

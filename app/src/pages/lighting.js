@@ -3,7 +3,8 @@
 // e três cartões: Cor personalizada | Modo de luz | Ajustes (liga/desliga, brilho, velocidade, presets).
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
-import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
+import { CAPS, FN, lerCores, gravarCor, lerEfeitoNaPintura, gravarEfeitoNaPintura } from '../pawsluz.js';
+import { criarAviso, abrirNoPerfil } from '../avisoperfil.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -46,7 +47,9 @@ export default {
       span.set(k, out);
       return out;
     }
+    let modo = 'pintar'; // o que o teclado de cima faz: 'pintar', 'aviso' (escolhe teclas) ou 'nada'
     function keyColor(k) {
+      if (modo === 'aviso') return aviso.cor(k);
       const c = cell(k);
       if (c?.isCustom) return rgbToHex(c);
       if (!liveOn || !frame || state.base?.open === 'Close') return null;
@@ -56,10 +59,11 @@ export default {
     const board = createKeyboard({
       label: (k) => keyName(layer0?.[k.row]?.[k.col]),
       color: keyColor,
-      onClick: (k, e) => paint(k, e.button !== 2),
-      onDrag: (k) => paint(k, true),
-      onRightClick: (k) => paint(k, false),
+      onClick: (k, e) => (modo === 'aviso' ? e.button === 0 && aviso.tecla(k, false) : modo === 'pintar' && paint(k, e.button !== 2)),
+      onDrag: (k) => (modo === 'aviso' ? aviso.tecla(k, true) : modo === 'pintar' && paint(k, true)),
+      onRightClick: (k) => modo === 'pintar' && paint(k, false),
     });
+    const aviso = criarAviso({ board, leds: (k) => ledCols(k).filter((c) => c < 15).map((c) => k.row * 15 + c), redesenhar: () => modo === 'aviso' && board.recolor() });
     const saveCustom = debounce(() => run('setLightingCustom', () => kb.setLightingCustom({ area: 'Keyboard', protocol: 'Custom', data: state.custom })), 150);
     function paint(k, on) {
       const c = cell(k);
@@ -71,6 +75,7 @@ export default {
 
     // ---- cartão 1: cor personalizada ----
     const pick = colorWheel({ value: state.brush, onInput: (hex) => setBrush(hex) });
+    const pick2 = colorWheel({ value: state.brush, onInput: (hex) => setBrush(hex) }); // o mesmo pincel, no Avançado
     const inR = h('input', { type: 'number', min: 0, max: 255, class: 'num' });
     const inG = h('input', { type: 'number', min: 0, max: 255, class: 'num' });
     const inB = h('input', { type: 'number', min: 0, max: 255, class: 'num' });
@@ -79,7 +84,7 @@ export default {
     const setBrush = (hex) => {
       state.brush = hex;
       const { R, G, B } = hexToRgb(hex);
-      pick.set(hex); inR.value = R; inG.value = G; inB.value = B; inHex.value = hex;
+      pick.set(hex); pick2.set(hex); inR.value = R; inG.value = G; inB.value = B; inHex.value = hex;
     };
     [inR, inG, inB].forEach((i) => i.addEventListener('change', () => setBrush(rgbToHex({ R: byte(inR), G: byte(inG), B: byte(inB) }))));
     inHex.addEventListener('change', () => /^#?[0-9a-f]{6}$/i.test(inHex.value) && setBrush('#' + inHex.value.replace('#', '').toLowerCase()));
@@ -92,6 +97,12 @@ export default {
     } });
     const clearAll = () => {
       state.custom.forEach((row) => row.forEach((c) => (c.isCustom = false)));
+      board.refresh();
+      saveCustom();
+    };
+
+    const fillAll = () => {
+      board.keys.forEach((k) => { const c = cell(k); if (c && !c.isCustom) Object.assign(c, hexToRgb(state.brush), { isCustom: true }); });
       board.refresh();
       saveCustom();
     };
@@ -114,7 +125,7 @@ export default {
     // ---- Avançado: controles sempre habilitados; o firmware modificado confirma (assinatura 0x4D), o oficial recusa ----
     const CORES_PADRAO = Array.from({ length: 8 }, () => ({ R: 255, G: 255, B: 255, A: 255 }));
     let cores = CORES_PADRAO.map((c) => ({ ...c })), temFw = false, capsHex = '#ffffff';
-    const aviso = h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Verificando o firmware do teclado…');
+    const avisoFw = h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Verificando o firmware do teclado…');
     const swFn = toggle({ label: 'Acender teclas ao segurar a Fn', onChange: (ligar) => gravar(async () => {
       for (const i of FN) cores[i] = await gravarCor(i, { ...cores[i], A: ligar ? 255 : 0 }); // guarda a cor, só muda se pinta
     }) });
@@ -156,6 +167,7 @@ export default {
     // cor pintada na tecla Caps (terceira fileira, primeira tecla) cobre o RGB e esconde quando o Caps Lock desliga
     async function despintarCaps() {
       const caps = () => state.custom?.[Math.min(...board.keys.map((k) => k.row)) + 2]?.[0];
+      if (efeitoNaPintura) return; // com o efeito sobre as cores, o Caps também tem a cor dele
       if (state.base?.open === 'Close') { pendente = true; return; } // o app só enxerga a pintura com a luz acesa: apaga quando ligar
       pendente = false;
       await relerPintura();
@@ -178,10 +190,10 @@ export default {
       controles.forEach((c) => { c.disabled = true; });
       try {
         await fn();
-        if (temFw) aviso.textContent = 'Salvo no teclado, no perfil atual.';
+        if (temFw) avisoFw.textContent = 'Salvo no teclado, no perfil atual.';
       } catch (e) {
         log('✗ Luz avançada: ' + (e?.message || e));
-        aviso.textContent = temFw
+        avisoFw.textContent = temFw
           ? 'O teclado não confirmou a mudança. Veja o Log.'
           : 'O teclado recusou: o firmware oficial do MK60 não aceita isto. Grave o firmware modificado para usar.';
       }
@@ -194,7 +206,7 @@ export default {
       temFw = !!lido;
       cores = lido || CORES_PADRAO.map((c) => ({ ...c }));
       if (temFw) setCaps(rgbToHex(cores[CAPS]));
-      aviso.textContent = temFw
+      avisoFw.textContent = temFw
         ? 'As mudanças ficam salvas no teclado, no perfil atual.'
         : 'No firmware oficial do MK60 as cores do Caps e da Fn são fixas: os controles abaixo funcionam, mas o teclado vai recusar até você gravar o firmware modificado.';
       mostrarAvancado();
@@ -213,11 +225,41 @@ export default {
       h('p', { class: 'muted small' }, 'Com o RGB ligado, acende nos mesmos LEDs que ele. Com o RGB desligado, acende nos dois.'),
     );
 
-    const avancadoPanel = h('div', { class: 'panel', style: { display: 'none' } },
-      h('h3', { style: { margin: '0 0 4px' } }, 'Avançado'),
-      aviso,
-      h('div', { class: 'cards light-cards' }, fnCard, capsCard),
+    // ---- Avançado > Cores + efeito: o efeito dá o brilho, a cor é a que você pintou ----
+    let efeitoNaPintura = null;
+    const swEfeito = toggle({ label: 'Aplicar o efeito sobre as cores que eu pintar', onChange: async (v) => {
+      try {
+        await gravarEfeitoNaPintura(v);
+        efeitoNaPintura = v;
+        setTimeout(() => relerPintura().catch(() => {}), 200);
+      } catch (e) { log('✗ Luz avançada: ' + (e?.message || e)); }
+      mostrarEfeito();
+    } });
+    const efeitoMsg = h('p', { class: 'muted small' }), modos2 = h('div', { class: 'modes' });
+    function mostrarEfeito() {
+      swEfeito.set(!!efeitoNaPintura);
+      swEfeito.querySelector('input').disabled = efeitoNaPintura === null;
+      efeitoMsg.textContent = efeitoNaPintura === null ? 'Isto precisa do firmware modificado v5 gravado no teclado.'
+        : 'Cada tecla pintada pulsa, ondula ou reage na própria cor. Efeitos que só trocam de cor, sem mudar o brilho, ficam parados. Tecla sem pintura segue o efeito normal.';
+    }
+    const coresParte = h('div', { class: 'cards light-cards' },
+      h('div', { class: 'card' }, h('h3', {}, 'Pincel'), pick2, h('p', { class: 'muted small' }, 'Clique ou arraste no teclado acima para pintar; botão direito apaga.'),
+        h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: fillAll }, 'Pintar as que faltam'), h('button', { class: 'ghost', onClick: clearAll }, 'Limpar'))),
+      h('div', { class: 'card' }, h('h3', {}, 'Efeito por cima'), swEfeito, efeitoMsg, modos2),
     );
+    const capsFnParte = h('div', {}, avisoFw, h('div', { class: 'cards light-cards' }, fnCard, capsCard));
+    const PARTES = [['aviso', 'Aviso de perfil', aviso.el, 'aviso'], ['cores', 'Cores + efeito', coresParte, 'pintar'], ['caps', 'Caps e Fn', capsFnParte, 'nada']];
+    let parte = 'aviso';
+    const parteTabs = h('div', { class: 'subtabs' }, PARTES.map(([id, nome]) => h('button', { class: 'ghost', 'data-parte': id, onClick: () => abrirParte(id) }, nome)));
+    const avancadoPanel = h('div', { class: 'panel bottom-panel', style: { display: 'none' } }, parteTabs, h('div', { class: 'content' }, PARTES.map(([, , el]) => el)));
+    function abrirParte(id) {
+      parte = id;
+      PARTES.forEach(([i, , el, m]) => { el.style.display = i === id ? '' : 'none'; if (i === id) modo = m; });
+      parteTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.parte === id));
+      if (id === 'aviso') aviso.abrir(); else aviso.fechar();
+      if (id === 'caps') abrirAvancado();
+      board.recolor();
+    }
     const viewTabs = h('div', { class: 'panel', style: { padding: '8px' } },
       h('div', { class: 'area-tabs' },
         h('button', { class: 'ghost on', 'data-v': 'basico', onClick: () => switchView('basico') }, 'Básico'),
@@ -228,7 +270,7 @@ export default {
       basicoPanel.style.display = v === 'basico' ? '' : 'none';
       avancadoPanel.style.display = v === 'avancado' ? '' : 'none';
       viewTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-      if (v === 'avancado') abrirAvancado();
+      if (v === 'avancado') abrirParte(parte); else { aviso.fechar(); modo = 'pintar'; board.recolor(); }
     }
 
     const topPanel = h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' }, swLive));
@@ -292,7 +334,7 @@ export default {
       board.recolor();
       if (!b) return;
       const count = areas[state.areaIdx]?.count || 20;
-      modeGrid.replaceChildren(...Array.from({ length: count }, (_, m) =>
+      for (const g of [modeGrid, modos2]) g.replaceChildren(...Array.from({ length: count }, (_, m) =>
         h('button', { class: 'mode' + (b.mode === m ? ' on' : ''), onClick: () => setBase({ mode: m }) }, `L${m + 1}`)));
       swOpen.set(b.open !== 'Close');
       swUp.set(b.open === 'Open' || b.open === 'OpenUp');
@@ -307,6 +349,8 @@ export default {
       sats.forEach((s, i) => s.set(state.sat['RGB'[i]]));
     }
     await selectArea(0);
+    lerEfeitoNaPintura().then((v) => { efeitoNaPintura = v; mostrarEfeito(); }, () => mostrarEfeito());
+    if (abrirNoPerfil.p != null) switchView('avancado');
 
     // acompanha mudanças feitas no próprio teclado (Fn + teclas de luz)
     const onEvent = (ev) => {
@@ -328,13 +372,13 @@ export default {
             const f = await run('getLightingCustom', () => kb.getLightingCustom());
             if (!Array.isArray(f)) throw f;
             fails = 0;
-            if (alive && liveOn) { frame = f; board.recolor(); }
+            if (alive && liveOn) { frame = f; if (modo !== 'aviso') board.recolor(); }
           } catch { fails++; }
         }
         await new Promise((r) => setTimeout(r, liveOn && !document.hidden ? 40 : 300));
       }
       if (fails) { log('O teclado parou de informar as cores; o efeito nas teclas foi pausado.'); frame = null; board.recolor(); }
     })();
-    return () => { alive = false; store.listeners.delete(onEvent); };
+    return () => { alive = false; aviso.fechar(); store.listeners.delete(onEvent); };
   },
 };
