@@ -105,9 +105,58 @@ export default {
       areas.map((a, i) => h('button', { class: 'ghost', 'data-i': i, onClick: () => selectArea(i) }, i === 0 ? 'Teclado principal' : `Decorativa ${i}`)),
     );
 
-    root.append(
-      h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' }, swLive)),
-      h('div', { class: 'panel' },
+    // ---- Avançado (experimental): controles que o firmware aceita mas o oficial não expõe ----
+    // Primeiro teste: cor do Caps Lock via setLightingCaps. A cor só aparece com o Caps Lock ativo.
+    let capsHex = '#ffffff';
+    const capsWheel = colorWheel({ value: capsHex, onInput: (hex) => setCaps(hex) });
+    const capsHexIn = h('input', { type: 'text', maxlength: 7, value: capsHex, style: { width: '120px' } });
+    function setCaps(hex) { capsHex = hex; capsWheel.set(hex); capsHexIn.value = hex; }
+    capsHexIn.addEventListener('change', () => { if (/^#?[0-9a-f]{6}$/i.test(capsHexIn.value)) setCaps('#' + capsHexIn.value.replace('#', '').toLowerCase()); });
+    const temCaps = typeof kb.setLightingCaps === 'function';
+    const temCapsDuplo = typeof kb.setDoubleColorLightingCaps === 'function';
+    async function aplicarCaps(rgb, metodo) {
+      if (metodo === 'duplo') await run('setDoubleColorLightingCaps', () => kb.setDoubleColorLightingCaps({ ...rgb, A: 255 }));
+      else await run('setLightingCaps', () => kb.setLightingCaps(rgb));
+      log(`Caps Lock: ${metodo === 'duplo' ? 'variante LED duplo' : 'método padrão'} enviado (${rgbToHex(rgb)}). Ative o Caps Lock para conferir.`);
+    }
+    const capsCard = h('div', { class: 'card' },
+      h('h3', {}, 'Cor do Caps Lock'),
+      h('p', { class: 'muted small' }, 'Escolha a cor e aplique. Ela só aparece com o Caps Lock ativo. Use “Sem cor” para apagar.'),
+      capsWheel,
+      h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), capsHexIn),
+      h('div', { class: 'row', style: { marginTop: '10px' } },
+        h('button', { class: 'ghost', disabled: !temCaps, onClick: () => aplicarCaps(hexToRgb(capsHex), 'padrao') }, 'Aplicar ao Caps'),
+        h('button', { class: 'ghost', disabled: !temCaps, onClick: () => aplicarCaps({ R: 0, G: 0, B: 0 }, 'padrao') }, 'Sem cor'),
+      ),
+      temCapsDuplo ? h('details', { style: { marginTop: '8px' } },
+        h('summary', {}, 'Não mudou? Tentar variante de LED duplo'),
+        h('div', { class: 'row', style: { marginTop: '8px' } },
+          h('button', { class: 'ghost', onClick: () => aplicarCaps(hexToRgb(capsHex), 'duplo') }, 'Aplicar (LED duplo)'),
+          h('button', { class: 'ghost', onClick: () => aplicarCaps({ R: 0, G: 0, B: 0 }, 'duplo') }, 'Sem cor (LED duplo)'),
+        )) : null,
+      !temCaps ? h('p', { class: 'muted small' }, 'Este firmware não expôs setLightingCaps ao SDK.') : null,
+    );
+    setCaps(capsHex);
+
+    const avancadoPanel = h('div', { class: 'panel', style: { display: 'none' } },
+      h('h3', { style: { margin: '0 0 4px' } }, 'Avançado'),
+      h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Área experimental. Testes de controle que o driver oficial não expõe.'),
+      h('div', { class: 'cards light-cards' }, capsCard),
+    );
+    const viewTabs = h('div', { class: 'panel', style: { padding: '8px' } },
+      h('div', { class: 'area-tabs' },
+        h('button', { class: 'ghost on', 'data-v': 'basico', onClick: () => switchView('basico') }, 'Básico'),
+        h('button', { class: 'ghost', 'data-v': 'avancado', onClick: () => switchView('avancado') }, 'Avançado'),
+      ),
+    );
+    function switchView(v) {
+      basicoPanel.style.display = v === 'basico' ? '' : 'none';
+      avancadoPanel.style.display = v === 'avancado' ? '' : 'none';
+      viewTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+    }
+
+    const topPanel = h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' }, swLive));
+    const basicoPanel = h('div', { class: 'panel' },
         h('div', { class: 'center', style: { marginBottom: '16px' } }, tabs),
         h('div', { class: 'cards light-cards' },
           h('div', { class: 'card' },
@@ -127,8 +176,9 @@ export default {
             h('details', {}, h('summary', {}, 'Saturação'), sats),
           ),
         ),
-      ),
-    );
+      );
+
+    root.append(topPanel, viewTabs, basicoPanel, avancadoPanel);
 
     // ---- comandos ----
     async function setBase(patch) {

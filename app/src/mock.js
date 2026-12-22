@@ -34,6 +34,7 @@ export function createMock() {
   };
   const wave = (row) => Array.from({ length: 21 }, (_, c) => Math.max(0, Math.round(3400 * Math.sin(Date.now() / 700 + row + c * 0.7) - 1700)));
   const base = { area: 'Keyboard', open: 'Open', mode: 1, luminance: 60, speed: 20, direction: 'Forward', selectStaticColor: 0 };
+  let caps = { R: 0, G: 0, B: 0 };
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
   const palette = { staticColors: ['#ffffff', '#ff6600', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#ff00ff', '#ffffff'].map((h) => ({ R: parseInt(h.slice(1, 3), 16), G: parseInt(h.slice(3, 5), 16), B: parseInt(h.slice(5, 7), 16) })) };
   return {
@@ -59,6 +60,8 @@ export function createMock() {
     getLightingBase: () => wait(base), setLightingBase: (p) => { Object.assign(base, p.data); return wait(base); },
     getLightingPalette: () => wait(palette), setLightingPalette: (p) => wait(p.data),
     getLightingColorCorrection: () => wait({ R: 100, G: 100, B: 100 }), setLightingColorCorrection: (p) => wait(p.data),
+    setLightingCaps: (rgb) => { caps = { ...rgb }; return wait(rgb); },
+    setDoubleColorLightingCaps: (c) => { caps = { ...c }; return wait(c); },
     getLightingCustom: () => wait(custom.map((r) => r.map((c, i) => {
       if (c.isCustom) return c;
       const t = Date.now() / 600 + i * 0.42, ch = (o) => Math.round(127 + 127 * Math.sin(t + o)); // arco-íris em movimento
