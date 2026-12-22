@@ -74,3 +74,4 @@ firmware modificado v2 sobre a 2.0.5.0). "Aplicar ao Caps" também apaga a cor p
 O firmware liga os LEDs sul/norte por grupo inteiro, não por tecla: com RGB ligado a escolha segue Luz superior/inferior.
 0.3.11 (2026-12-22): cor do Caps sem botão "Aplicar": presets (branco, azul, verde, amarelo, vermelho) ou Personalizar, salva sozinha 0,4 s após a escolha.
 O firmware v3 ignora cor pintada na tecla Caps (desligado, segue o RGB). Com o RGB desligado, `05 03` responde "nada pintado"; a tela relê as pinturas quando a luz acende e aí apaga a pintura pendente do Caps.
+0.3.12 (2026-12-22): a lista de perfis não fecha mais no caminho do mouse entre o botão e a lista (vão coberto + 700 ms de espera).

@@ -40,6 +40,8 @@ aside.side { background: var(--panel); border: 1px solid var(--line); border-rad
 .config-btn { width: 100%; justify-content: flex-start; background: var(--acc-soft); border: 1px solid #2a3a6a; padding: 14px 16px; font-size: 16px; color: #fff; }
 .config-btn span { flex: 1; text-align: left; }
 .popover { position: absolute; left: 100%; top: -10px; margin-left: 8px; width: 220px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px; z-index: 20; box-shadow: 0 10px 40px #000a; }
+/* cobre o vão entre o botão e a lista, senão o mouse "sai" e ela fecha */
+.popover::before { content: ''; position: absolute; right: 100%; top: 0; bottom: 0; width: 10px; }
 .pop-item { display: flex; justify-content: space-between; align-items: center; padding: 11px 12px; border-radius: 8px; cursor: pointer; }
 .pop-item:hover { background: #1c1c23; }
 .pop-item.on { background: var(--acc-soft); }

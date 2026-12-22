@@ -12,7 +12,7 @@ import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 
-const VERSION = '0.3.11';
+const VERSION = '0.3.12';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -179,9 +179,12 @@ function configButton() {
   );
   const btn = h('button', { class: 'config-btn', onClick: () => { location.hash = '#config'; } },
     icon('Keyboard', 20), h('span', {}, cur?.name ?? 'Perfil'), icon('ChevronRight'));
+  // espera um pouco antes de fechar: o mouse pode cortar caminho por fora até a lista
+  let fechar;
   btn.addEventListener('mouseenter', () => (pop.hidden = false));
   const wrap = h('div', { class: 'config-wrap' }, btn, pop);
-  wrap.addEventListener('mouseleave', () => (pop.hidden = true));
+  wrap.addEventListener('mouseenter', () => clearTimeout(fechar));
+  wrap.addEventListener('mouseleave', () => { fechar = setTimeout(() => (pop.hidden = true), 700); });
   return wrap;
 }
 
