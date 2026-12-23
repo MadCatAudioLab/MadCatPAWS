@@ -258,7 +258,7 @@ export default {
           pintar: () => {
             grafico.ponto(Math.max(0, ...mm.values())); // a tecla mais funda
             const el = content.querySelector('.live-box b'), t = `${n()} de ${active.length}`;
-            if (el && el.textContent !== t) el.textContent = t;
+            if (el && el.dito !== t) el.textContent = el.dito = t;
           },
           fim: () => run('calibrationEnd', () => kb.calibrationEnd()),
         });

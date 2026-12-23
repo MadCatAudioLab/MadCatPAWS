@@ -1,0 +1,47 @@
+# MadCatPAWS: project summary
+
+*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.37 and firmware v10.
+
+An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
+
+- **Use it:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome or Edge, on a computer)
+- **Code:** https://github.com/MadCatAudioLab/MadCatPAWS
+
+Everything is saved in the keyboard itself. No program has to stay open.
+
+## What works with the official firmware
+| Area | What it does |
+|---|---|
+| Keys | Remapping on 4 layers, shortcuts (Combine), drag and drop, Colemak-DH preset |
+| Performance | Actuation, rapid trigger, dead zone, switches, calibration and travel test |
+| Advanced keys | SOCD (snap tap), DKS, MPT, regular tap/hold, TGL, END and RS |
+| Lighting | Effects, per-key color, RGB and HEX, live effect on the drawing |
+| Macros and profiles | Macro recording, profile export and import (accepts official files) |
+| Firmware | Flashing from the app, checking the file, the model and every block |
+
+The app accepts the same 33 models as the official v2 configurator. **Only the MK60 has been tested for real.**
+
+## What the modified firmware adds
+| Function | Status |
+|---|---|
+| Caps Lock and Fn layer colors | Approved on the MK60 |
+| Profile light: keys of your choice, up to 4 colors, blinking or effects | In use on the MK60 |
+| Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
+| Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
+| Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Tested in the simulator; being tested on the MK60 |
+
+None of this is on by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
+
+## How to get the modified firmware
+We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
+- **MK60 with 2.0.5.0:** ready.
+- **Other models and versions:** the code has to be adapted. Not proven on any other keyboard yet.
+
+## Risks
+- Flashing a modified firmware is at your own risk. Keep the official one so you can go back.
+- We do not know how to recover a keyboard that no longer turns on.
+- Independent project, not affiliated with Sparklink or MorkBlade.
+
+## Credits
+- Keyboard communication: the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).
+- Sticky keys: idea from EPKL, by DreymaR. None of its code was used.

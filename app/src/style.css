@@ -309,3 +309,10 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .gravando progress::-webkit-progress-bar { background: var(--key); border-radius: 9px; }
 .gravando progress::-webkit-progress-value { background: var(--acc); border-radius: 9px; }
 .gravando .pct { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0; }
+
+/* idioma, skill e resumo */
+.idioma { display: inline-flex; align-items: center; gap: 6px; }
+.painel-skill ol { margin: 10px 0 14px; padding-left: 22px; display: grid; gap: 8px; line-height: 1.45; }
+.painel-skill .acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.painel-skill .acoes button { display: inline-flex; align-items: center; gap: 8px; }
+.outro-modelo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }

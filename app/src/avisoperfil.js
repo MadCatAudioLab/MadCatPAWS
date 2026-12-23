@@ -6,6 +6,7 @@ import { keyName } from './keyboard.js';
 import { lerAviso, gravarAviso, testarAviso, MAX_CORES } from './pawsluz.js';
 import { brilhoEfeito } from './previas.js';
 import { arrastavel } from './arrastar.js';
+import { numero } from './i18n.js';
 
 const CORES = [['Vermelho', '#ff0000'], ['Laranja', '#ff6000'], ['Amarelo', '#ffff00'], ['Verde', '#00ff00'], ['Ciano', '#00ffff'], ['Azul', '#0000ff'], ['Roxo', '#8000ff'], ['Rosa', '#ff00ff'], ['Branco', '#ffffff']];
 const CAMADAS = ['camada principal', 'Fn1', 'Fn2', 'Fn3'];
@@ -186,7 +187,7 @@ export function criarAviso({ board, leds, redesenhar }) {
       const fim = i === n - 1 && !v.manter, d = fim ? (v.fica ? 0 : fd) : Math.min(fd, v.off);
       return [h('b', { style: { flexGrow: v.on } }), d ? some(d) : null, !fim && v.off > d ? h('i', { style: { flexGrow: v.off - d } }) : null];
     }).flat().filter(Boolean), v.manter ? '' : v.fica ? h('b', { class: 'fica', style: { flexGrow: 60 } }) : h('i', { style: { flexGrow: 20 } }));
-    const num = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = v.efeito === 1 ? 'a luz fica acesa, sem piscar,' : `o efeito L${v.efeito} roda`;
+    const num = (x) => numero(x, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = v.efeito === 1 ? 'a luz fica acesa, sem piscar,' : `o efeito L${v.efeito} roda`;
     resumo.textContent = !v.ligado ? 'Este perfil não acende nada quando você entra nele.'
       : pisca ? (v.manter ? 'Pisca nestas teclas enquanto você estiver neste perfil.' : `Ao entrar, pisca ${v.n} ${v.n === 1 ? 'vez' : 'vezes'} e ${v.fica ? 'fica aceso nestas teclas' : 'tudo volta ao RGB normal'}.`)
       : v.manter ? `${nomeEf[0].toUpperCase() + nomeEf.slice(1)} nestas teclas enquanto você estiver neste perfil.` : `Ao entrar, ${nomeEf} nestas teclas por ${num(v.dur / 10)} s e tudo volta ao RGB normal.`;

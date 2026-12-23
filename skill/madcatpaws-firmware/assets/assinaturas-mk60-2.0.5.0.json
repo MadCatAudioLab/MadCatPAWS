@@ -1,0 +1,863 @@
+{
+ "comando": {
+  "grupo": "base",
+  "end": "0x8017b00",
+  "papel": "tratador do comando HID 05 06 (setLightingCaps); vira a porta de todos os ajustes",
+  "h": {
+   "40": "6037e5a0b253a500",
+   "24": "aac79eb674610baa",
+   "16": "dd97c99b9e134776",
+   "10": "fc46b20b68ff360f"
+  },
+  "const": [
+   "0x20009970",
+   "0x2000a0f8",
+   "0x2000a2ac",
+   "0x2000071c",
+   "0x20009970",
+   "0x2000071c",
+   "0x2000071c"
+  ]
+ },
+ "perfil_carrega": {
+  "grupo": "base",
+  "end": "0x800e8dc",
+  "papel": "carrega os ajustes do perfil",
+  "h": {
+   "40": "ce2a70195886575a",
+   "24": "4b61488f0a13a053",
+   "16": "300b510737318623",
+   "10": "b120d90776f340b7"
+  },
+  "const": [
+   "0x200045ec",
+   "0x802b444",
+   "0x802d2f0",
+   "0x802d450",
+   "0x8058000"
+  ]
+ },
+ "perfil_salva": {
+  "grupo": "base",
+  "end": "0x800ecdc",
+  "papel": "salva os ajustes do perfil",
+  "h": {
+   "40": "9446e7c4c0cca1d1",
+   "24": "45fef35244927a70",
+   "16": "300b510737318623",
+   "10": "b120d90776f340b7"
+  },
+  "const": [
+   "0x200045ec",
+   "0x802b444",
+   "0x802d2f0",
+   "0x802d450",
+   "0x8006000"
+  ]
+ },
+ "global_carrega": {
+  "grupo": "base",
+  "end": "0x800e038",
+  "papel": "carrega os ajustes globais",
+  "h": {
+   "40": "ffaa4769b75938df",
+   "24": "95935887406b75a4",
+   "16": "b4d76d2408aa3220",
+   "10": "c3f8960a60917bc2"
+  },
+  "const": [
+   "0x8058000",
+   "0x802bf20",
+   "0x802bd10",
+   "0x200045ec",
+   "0x802b444",
+   "0x20250508",
+   "0x20260402",
+   "0x20007284"
+  ]
+ },
+ "global_salva": {
+  "grupo": "base",
+  "end": "0x800eb4c",
+  "papel": "salva os ajustes globais",
+  "h": {
+   "40": "a761f6de30fa86aa",
+   "24": "47c8a4a94a98179d",
+   "16": "cdc2fe187b74a88c",
+   "10": "c3f8960a60917bc2"
+  },
+  "const": [
+   "0x8058000",
+   "0x802bf20",
+   "0x802bd10",
+   "0x200045ec",
+   "0x802b444",
+   "0x20260402",
+   "0x20250508",
+   "0x20007284"
+  ]
+ },
+ "tab_perfil_1": {
+  "grupo": "base",
+  "end": "0x800e90a",
+  "papel": "usa a tabela de ajustes por perfil (movw)",
+  "h": {
+   "40": "87a8231ae7960528",
+   "24": "6447e587571f6864",
+   "16": "b9d44f175d6c274e",
+   "10": "ed244340a23b6b2a"
+  },
+  "const": [
+   "0x802d450",
+   "0x8058000"
+  ]
+ },
+ "tab_perfil_2": {
+  "grupo": "base",
+  "end": "0x800ea38",
+  "papel": "idem",
+  "h": {
+   "40": "914072829a037d22",
+   "24": "a82937810599fd53",
+   "16": "43b1d2bf869c6349",
+   "10": "96ac2e10e451f2c3"
+  },
+  "const": [
+   "0x802d450",
+   "0x805a000",
+   "0x20260402",
+   "0x20250508",
+   "0x20004638"
+  ]
+ },
+ "tab_perfil_3": {
+  "grupo": "base",
+  "end": "0x800ed0a",
+  "papel": "idem",
+  "h": {
+   "40": "219c562d090a8d2c",
+   "24": "78a37378c8b16e1c",
+   "16": "7aa96a148c0273ad",
+   "10": "0eb91c9999990b8e"
+  },
+  "const": [
+   "0x802d450",
+   "0x8006000"
+  ]
+ },
+ "tab_global_1": {
+  "grupo": "base",
+  "end": "0x800e03e",
+  "papel": "usa a tabela de ajustes globais (movw)",
+  "h": {
+   "40": "dcda82319e268d8d",
+   "24": "40546744efd267cc",
+   "16": "1df1f958e9893baf",
+   "10": "aa04ef4406549a4d"
+  },
+  "const": [
+   "0x802bf20",
+   "0x802bd10",
+   "0x200045ec",
+   "0x802b444",
+   "0x20250508",
+   "0x20260402",
+   "0x20007284"
+  ]
+ },
+ "tab_global_2": {
+  "grupo": "base",
+  "end": "0x800e9e0",
+  "papel": "idem",
+  "h": {
+   "40": "0d8a70541f6fbce1",
+   "24": "cdd7a198ac275969",
+   "16": "977a2a6d9263237f",
+   "10": "88d06a50a053ae32"
+  },
+  "const": [
+   "0x802bf20",
+   "0x802bd10",
+   "0x200045ec",
+   "0x802b444",
+   "0x802d2f0",
+   "0x802d450",
+   "0x805a000"
+  ]
+ },
+ "tab_global_3": {
+  "grupo": "base",
+  "end": "0x800eb52",
+  "papel": "idem",
+  "h": {
+   "40": "620fc33705e2858f",
+   "24": "00ff82727b30cdae",
+   "16": "02b8bab769370a72",
+   "10": "aa04ef4406549a4d"
+  },
+  "const": [
+   "0x802bf20",
+   "0x802bd10",
+   "0x200045ec",
+   "0x802b444",
+   "0x20260402",
+   "0x20250508",
+   "0x20007284"
+  ]
+ },
+ "relogio": {
+  "grupo": "base",
+  "end": "0x8015f7c",
+  "papel": "relogio em ms",
+  "h": {
+   "40": "3e2a0c598c6a938e",
+   "24": "eaee84dfae61c131",
+   "16": "605194b39864c569",
+   "10": "4b15ded47ee4ef55"
+  },
+  "const": [
+   "0x2000a63c",
+   "0x20009970",
+   "0x2000071c",
+   "0x2000071c",
+   "0x20009970",
+   "0x2000071c",
+   "0x20009970",
+   "0x2000071c"
+  ]
+ },
+ "flash_apaga": {
+  "grupo": "base",
+  "end": "0x800c338",
+  "papel": "apaga flash (so para o simulador)",
+  "h": {
+   "40": "30b676090ef354f1",
+   "24": "bcb3f006cbc3530a",
+   "16": "9a5d2598d09c6359",
+   "10": "2de3b554fb552d75"
+  },
+  "const": [
+   "0x20009ab0",
+   "0x20009ab0"
+  ]
+ },
+ "flash_grava": {
+  "grupo": "base",
+  "end": "0x800c384",
+  "papel": "grava flash (so para o simulador)",
+  "h": {
+   "40": "141f13a047e3b33d",
+   "24": "6ca23d62c91030de",
+   "16": "c25138208f136f51",
+   "10": "492374d9de88b7b2"
+  },
+  "const": [
+   "0x20009ab0"
+  ]
+ },
+ "pintura": {
+  "grupo": "luz",
+  "end": "0x8013c60",
+  "papel": "pinta Caps e camada Fn por cima do quadro",
+  "h": {
+   "40": "5b2fe5920282bf2b",
+   "24": "59c20778582273d4",
+   "16": "f9f78ccb396a2cb9",
+   "10": "02b472585ada1af4"
+  },
+  "const": [
+   "0x2000a2a4",
+   "0x20009c44",
+   "0x20000828",
+   "0x802cd28"
+  ]
+ },
+ "caps": {
+  "grupo": "luz",
+  "end": "0x8013d30",
+  "papel": "cor fixa do Caps",
+  "h": {
+   "40": "e6c207bfb6de8d22",
+   "24": "8f94e3ae8bc4af9d",
+   "16": "75446cc92da5ca46",
+   "10": "38bd1408f0d3c746"
+  },
+  "const": [
+   "0x802cd28",
+   "0x20004b24",
+   "0x802cd28",
+   "0x2000996c",
+   "0x2000a2a4",
+   "0x20000828"
+  ]
+ },
+ "laco_fn": {
+  "grupo": "luz",
+  "end": "0x8013da4",
+  "papel": "laco que acende as teclas da camada Fn",
+  "h": {
+   "40": "30636825caad7cc2",
+   "24": "116c39d7979aecfd",
+   "16": "b2f2597454d7a8f8",
+   "10": "9f9d6274d948c350"
+  },
+  "const": [
+   "0x20007284",
+   "0x200045ec",
+   "0x200045f8",
+   "0x802cd28"
+  ]
+ },
+ "aviso_1": {
+  "grupo": "luz",
+  "end": "0x8013f54",
+  "papel": "aviso de troca de perfil (Z X C V vermelho)",
+  "h": {
+   "40": "860bfe2ffc0eb8f4",
+   "24": "df367e4052ef54ae",
+   "16": "b96cc47933a6bdb5",
+   "10": "80fd5948970a22a8"
+  },
+  "const": [
+   "0x802cd28",
+   "0x802cd28"
+  ]
+ },
+ "aviso_2": {
+  "grupo": "luz",
+  "end": "0x801405e",
+  "papel": "segundo caminho do aviso",
+  "h": {
+   "40": "a29b8de743119b37",
+   "24": "6e65b2f31de934ad",
+   "16": "ca67ea6b7c120b27",
+   "10": "7db4def06d5aa866"
+  },
+  "const": [
+   "0x8058000",
+   "0x20250508",
+   "0x8068000"
+  ]
+ },
+ "zona": {
+  "grupo": "luz",
+  "end": "0x801416a",
+  "papel": "escolha do grupo de LED com o RGB desligado",
+  "h": {
+   "40": "14c35551d4dc55ab",
+   "24": "a8505992f8a9adea",
+   "16": "75cce81ffe4a956b",
+   "10": "ce7cd98cb158be31"
+  },
+  "const": [
+   "0xfffffc3a"
+  ]
+ },
+ "define_cor": {
+  "grupo": "luz",
+  "end": "0x801c0e4",
+  "papel": "define a cor de uma tecla",
+  "h": {
+   "40": "d831ba042b9dc9ac",
+   "24": "a79f3d3dac9ff26a",
+   "16": "ebf80ab349121f4d",
+   "10": "8c8a76225de8f87f"
+  },
+  "const": []
+ },
+ "efeitos": {
+  "grupo": "luz",
+  "end": "0x80233bc",
+  "papel": "motor de efeitos L1 a L20",
+  "h": {
+   "40": "06a68fdade3bd6e6",
+   "24": "98bc397f31857b8b",
+   "16": "c2b5692d83f7a8b2",
+   "10": "4e10f8b9e55ed322"
+  },
+  "const": []
+ },
+ "quadro": {
+  "grupo": "luz",
+  "end": "0x8024cfc",
+  "papel": "monta o quadro de luz",
+  "h": {
+   "40": "31735ce5a0008b56",
+   "24": "35dc9ff29a2f955c",
+   "16": "7833dab376170613",
+   "10": "0a04e862dcbbceff"
+  },
+  "const": [
+   "0x2000a0fc",
+   "0x20009c44",
+   "0x802cd28",
+   "0x802cd28",
+   "0x2000a2a4"
+  ]
+ },
+ "quadro_gancho": {
+  "grupo": "luz",
+  "end": "0x8024d42",
+  "papel": "gancho do efeito sobre a pintura",
+  "h": {
+   "40": "9bd4e222a865d6cc",
+   "24": "b6c65894dfeac857",
+   "16": "f7867736109b569c",
+   "10": "b08140ea8acc0f34"
+  },
+  "const": [
+   "0x2000a2a4"
+  ]
+ },
+ "tarefa_luz": {
+  "grupo": "luz",
+  "end": "0x8026028",
+  "papel": "tarefa de luz",
+  "h": {
+   "40": "6ec7eb5ef2abaf77",
+   "24": "640885fd4690516c",
+   "16": "48151fd3ffafe1d7",
+   "10": "28e40779da9f1930"
+  },
+  "const": [
+   "0x2000a810",
+   "0x2000a2a4",
+   "0x200006b0",
+   "0x20009c44",
+   "0x20009ca8",
+   "0x20009c44",
+   "0x20009ca8"
+  ]
+ },
+ "tarefa_gancho": {
+  "grupo": "luz",
+  "end": "0x80260a2",
+  "papel": "chamada do quadro, trocada pela segunda copia do efeito",
+  "h": {
+   "40": "0967f6f837e32edb",
+   "24": "53d96412fe4da93c",
+   "16": "b64aa0cbd7ad7b33",
+   "10": "7b3abec74a868d38"
+  },
+  "const": [
+   "0x2000a2a4",
+   "0x20250508",
+   "0x20260402"
+  ]
+ },
+ "liga_leds": {
+  "grupo": "luz",
+  "end": "0x800c420",
+  "papel": "liga os grupos de LED",
+  "h": {
+   "40": "0edcbccf3a3f8163",
+   "24": "7729e97817211c09",
+   "16": "bda5305a9f137e63",
+   "10": "09b2c57da75ff60e"
+  },
+  "const": [
+   "0x802c198",
+   "0x802c198",
+   "0x2000004c"
+  ]
+ },
+ "varredura": {
+  "grupo": "mouse",
+  "end": "0x8018dfc",
+  "papel": "varredura das teclas",
+  "h": {
+   "40": "1c8c2e47bb912f8b",
+   "24": "22d294435ab7190f",
+   "16": "21a6eb25072b52c3",
+   "10": "0c118675ceb67935"
+  },
+  "const": [
+   "0x200045f8",
+   "0x20007284",
+   "0x20004b24",
+   "0x20007284"
+  ]
+ },
+ "varredura_ch": {
+  "grupo": "mouse",
+  "end": "0x801be5c",
+  "papel": "chamada da varredura no laco",
+  "h": {
+   "40": "3ff6253d8f02d15e",
+   "24": "d08322f2f9711286",
+   "16": "9c870359641036d6",
+   "10": "1781612a19d6eca8"
+  },
+  "const": [
+   "0x200005f8",
+   "0x802c278",
+   "0x802cc1a",
+   "0x20004638"
+  ]
+ },
+ "mouse": {
+  "grupo": "mouse",
+  "end": "0x8028fdc",
+  "papel": "tratador das teclas de mouse",
+  "h": {
+   "40": "358d4e625f72cc4a",
+   "24": "bc1c990da1e3b419",
+   "16": "ddf0639326a9bfc8",
+   "10": "42e79a243eaf6e66"
+  },
+  "const": [
+   "0x20000848"
+  ]
+ },
+ "mouse_aperta": {
+  "grupo": "mouse",
+  "end": "0x80190bc",
+  "papel": "chamada ao apertar tecla de mouse",
+  "h": {
+   "40": "c0fba6d2db8498ca",
+   "24": "c651908290c812e9",
+   "16": "46ecd1f0bd2ae47f",
+   "10": "00053a8e6c7a84cc"
+  },
+  "const": [
+   "0x2000996c",
+   "0x20004638",
+   "0x200005f8",
+   "0x200005f8"
+  ]
+ },
+ "mouse_segura": {
+  "grupo": "mouse",
+  "end": "0x80190ea",
+  "papel": "repeticao com a tecla segura",
+  "h": {
+   "40": "16508b8a79b8375c",
+   "24": "18c0ecd8210e8a18",
+   "16": "075d970585973cbb",
+   "10": "a4e40d2837452893"
+  },
+  "const": [
+   "0x20004638",
+   "0x200005f8",
+   "0x200005f8"
+  ]
+ },
+ "mouse_solta_1": {
+  "grupo": "mouse",
+  "end": "0x8018fdc",
+  "papel": "soltar tecla de mouse",
+  "h": {
+   "40": "eb9a7459ebcff4c2",
+   "24": "2748f267d372ba1d",
+   "16": "e9053fc9751e7798",
+   "10": "5ae5c6d625668a0d"
+  },
+  "const": [
+   "0x2000996c",
+   "0x20000848"
+  ]
+ },
+ "mouse_solta_2": {
+  "grupo": "mouse",
+  "end": "0x8019064",
+  "papel": "idem, outro caminho",
+  "h": {
+   "40": "6753736c6f49104d",
+   "24": "5909c79b7a2b8ccd",
+   "16": "f66f3b30f23a186a",
+   "10": "82fd5769c4c4a000"
+  },
+  "const": [
+   "0x2000996c",
+   "0x20000848",
+   "0x2000996c",
+   "0x2000996c"
+  ]
+ },
+ "envia_ch": {
+  "grupo": "mouse",
+  "end": "0x8018d8a",
+  "papel": "chamada do envio do relatorio 4",
+  "h": {
+   "40": "cb032036ef671c24",
+   "24": "7bba3bcf0d4460e4",
+   "16": "6ef09fb39422bec5",
+   "10": "efa45f2ae1dc72f5"
+  },
+  "const": [
+   "0x200005f8",
+   "0x200005f8",
+   "0x200005f8",
+   "0x200045f8",
+   "0x20007284"
+  ]
+ },
+ "envia": {
+  "grupo": "mouse",
+  "end": "0x80198dc",
+  "papel": "poe relatorio na fila USB",
+  "h": {
+   "40": "04ffb428d2e1b34b",
+   "24": "37aebacb1242769c",
+   "16": "3c60746d70f97f7a",
+   "10": "82a240186032f08b"
+  },
+  "const": []
+ },
+ "laco": {
+  "grupo": "sticky",
+  "end": "0x801be44",
+  "papel": "laco principal do teclado",
+  "h": {
+   "40": "3186666cf42e3f55",
+   "24": "1e0f050a78919369",
+   "16": "3b9cf21927e381d3",
+   "10": "55a8ff6762fedab0"
+  },
+  "const": [
+   "0x2000996c",
+   "0x200005f8",
+   "0x802c278"
+  ]
+ },
+ "laco_gancho": {
+  "grupo": "sticky",
+  "end": "0x801be80",
+  "papel": "ponto antes de montar o relatorio",
+  "h": {
+   "40": "f9b49ce578e7f135",
+   "24": "9b1763b986203509",
+   "16": "647a64a1d7a1df6f",
+   "10": "81ef650360b407b4"
+  },
+  "const": [
+   "0x200005f8",
+   "0x802c278",
+   "0x802cc1a",
+   "0x20004638",
+   "0x20004b24"
+  ]
+ },
+ "aperta": {
+  "grupo": "sticky",
+  "end": "0x80170b8",
+  "papel": "poe tecla na lista (r0 codigo, r1 dono)",
+  "h": {
+   "40": "019e11990386f7e9",
+   "24": "1609f2a20f796268",
+   "16": "5a900451b02a3b5d",
+   "10": "7b1d84e595d0a9f7"
+  },
+  "const": [
+   "0x200005f8",
+   "0x2000139c"
+  ]
+ },
+ "solta": {
+  "grupo": "sticky",
+  "end": "0x801549c",
+  "papel": "tira tecla da lista",
+  "h": {
+   "40": "94befc3572591d57",
+   "24": "86c9b6ac506e5877",
+   "16": "d607c870f41c229d",
+   "10": "13c582438c1a7540"
+  },
+  "const": [
+   "0x200005f8",
+   "0x2000139c"
+  ]
+ },
+ "aperta_ch": {
+  "grupo": "sticky",
+  "end": "0x8019146",
+  "papel": "chamada de aperta na varredura",
+  "h": {
+   "40": "980e866d87355676",
+   "24": "0a75ec8d4c002058",
+   "16": "66749b4892f8f638",
+   "10": "0d269d00e70183b4"
+  },
+  "const": [
+   "0x200045f8",
+   "0x2000996c",
+   "0x2000996c"
+  ]
+ },
+ "solta_ch_1": {
+  "grupo": "sticky",
+  "end": "0x8019038",
+  "papel": "chamada de solta na varredura",
+  "h": {
+   "40": "61573c7c8f80434e",
+   "24": "386c7fd1380a4818",
+   "16": "326afe80eb0f07d8",
+   "10": "4535482f35006239"
+  },
+  "const": [
+   "0x2000996c",
+   "0x20000848",
+   "0x2000996c"
+  ]
+ },
+ "solta_ch_2": {
+  "grupo": "sticky",
+  "end": "0x8019044",
+  "papel": "idem",
+  "h": {
+   "40": "8284b3ca67c2d937",
+   "24": "34ffeba244c5e8a3",
+   "16": "9d741c91ab6789da",
+   "10": "e5a2d6af1c53117f"
+  },
+  "const": [
+   "0x2000996c",
+   "0x20000848",
+   "0x2000996c"
+  ]
+ },
+ "avancada_grava": {
+  "grupo": "tap",
+  "end": "0x801338c",
+  "papel": "comando 06 02: grava a funcao avancada e recusa codigos de 0x1000 para cima",
+  "h": {
+   "40": "1fd6e578f4034790",
+   "24": "b07f417cfe417f23",
+   "16": "6b2f6196a23cd963",
+   "10": "659665b78c115dcf"
+  },
+  "const": [
+   "0x20009970",
+   "0x2000071c",
+   "0x2000071c"
+  ]
+ },
+ "avancada_le": {
+  "grupo": "tap",
+  "end": "0x8013310",
+  "papel": "comando 06 01: devolve modo e 16 bytes",
+  "h": {
+   "40": "964628ebc8704b1a",
+   "24": "901bb7af1d23a77c",
+   "16": "2a49ca4cdb60daf9",
+   "10": "51a909f0d73cb1f5"
+  },
+  "const": [
+   "0x20009970",
+   "0x2000071c",
+   "0x2000071c",
+   "0x20007284"
+  ]
+ },
+ "mt": {
+  "grupo": "tap",
+  "end": "0x8012f70",
+  "papel": "tratador do tap/hold (modo 3) original",
+  "h": {
+   "40": "de0a479bde899156",
+   "24": "8aa2f6ae8620ba51",
+   "16": "a2ff321a594faeb7",
+   "10": "256452e0f264858c"
+  },
+  "const": [
+   "0x2000996c"
+  ]
+ },
+ "mt_chama": {
+  "grupo": "tap",
+  "end": "0x8018f54",
+  "papel": "trecho da varredura que chama o tratador do modo 3",
+  "h": {
+   "40": "c4dd576370353f9e",
+   "24": "dde799e5669bfbc8",
+   "16": "5fdf6a344599616d",
+   "10": "2d07cb2a53b49ce7"
+  },
+  "const": []
+ },
+ "modo_camada": {
+  "grupo": "tap",
+  "end": "0x8018e9a",
+  "papel": "trecho da varredura que zera o modo avancado com camada Fn ativa",
+  "h": {
+   "40": "2ff9d53ab93e0cc4",
+   "24": "91fa754e97a78cf7",
+   "16": "b80b9b8565564116",
+   "10": "669a08be2dc5f9e8"
+  },
+  "const": [
+   "0x200045ec"
+  ]
+ },
+ "fn_solta": {
+  "grupo": "tap",
+  "end": "0x80191bc",
+  "papel": "trecho que desliga a camada Fn e limpa a lista",
+  "h": {
+   "40": "30fbb0e6cb7edf9e",
+   "24": "772b9adf121e399b",
+   "16": "3a90407c34125332",
+   "10": "99cb6d9b2517047a"
+  },
+  "const": [
+   "0x200045f8",
+   "0x200045f8",
+   "0x2000139c",
+   "0x2000129c"
+  ]
+ },
+ "funcao": {
+  "grupo": "tap",
+  "end": "0x8019cc8",
+  "papel": "chama perfil, luz e macro (0xF2xx a 0xF5xx) pela tabela",
+  "h": {
+   "40": "f1c6cff955ff5240",
+   "24": "eb86795cc78384da",
+   "16": "9f4c475f3f6eb33e",
+   "10": "af3facebfff38c5d"
+  },
+  "const": [
+   "0x2000996c",
+   "0x802dc18"
+  ]
+ },
+ "mapa_salva": {
+  "grupo": "tap",
+  "end": "0x800eb80",
+  "papel": "salva o mapa de teclas do perfil",
+  "h": {
+   "40": "1345f5bc942882c7",
+   "24": "2307ab3baa45f5ec",
+   "16": "7fe216bd3df2da2f",
+   "10": "3902c32f999b7b62"
+  },
+  "const": [
+   "0x200045ec",
+   "0x802b444",
+   "0x20260402",
+   "0x20250508",
+   "0x20007284"
+  ]
+ },
+ "mapa_carrega": {
+  "grupo": "tap",
+  "end": "0x800e06c",
+  "papel": "carrega o mapa de teclas",
+  "h": {
+   "40": "5053adacb9b1b5dc",
+   "24": "aab6011c8b311f68",
+   "16": "b2f8d981145b649e",
+   "10": "e74ba07f27ddb8cd"
+  },
+  "const": [
+   "0x200045ec",
+   "0x802b444",
+   "0x20250508",
+   "0x20260402",
+   "0x20007284",
+   "0x20007284",
+   "0x20004b24",
+   "0x802d680"
+  ]
+ }
+}

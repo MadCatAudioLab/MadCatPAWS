@@ -1,42 +1,55 @@
 # MadCatPAWS
 
+🌐 **English** | [Português](README.pt-BR.md)
+
 *Purrs After Wicked Sessions*
 
-Webdriver para teclados Sparklink (星闪悦动), começando pelo MK60 (Morkblade).
+An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
-**Abrir:** https://madcataudiolab.github.io/MadCatPAWS/
-(Chrome ou Edge no computador; o WebHID não funciona no Firefox, no Safari nem no celular.)
+- **Use it:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome or Edge, on a computer)
+- **Code:** https://github.com/MadCatAudioLab/MadCatPAWS
 
-## Estrutura
-- `app/` — o webdriver (Vite + JS puro + SDK oficial `@sparklinkplayjoy/sdk-keyboard-v2` via npm). Abra com `?demo` para ver a interface com um teclado simulado.
-  - `src/main.js` — lógica da página
-  - `src/devices.js` — VID/PID aceitos (os mesmos do webdriver oficial; usagePage 0xFFB0, usage 0x01)
-- `referencia/vendor/` — pacotes npm oficiais (@sparklinkplayjoy/*, licença MIT) como publicados
-- `referencia/vendor-pretty/` — os mesmos bundles formatados, para leitura
-- `referencia/docs-upstream/` — docs do SDK (github.com/sparklinkplayjoy/keyboard-docs, em chinês)
-- `tools/baixar-webdriver-console.js` — script que baixa o webdriver oficial completo (para estudo; o clone não fica neste repositório)
+Everything is saved in the keyboard itself. No program has to stay open.
 
-## Como editar
-- Pelo GitHub: aperte `.` na página do repositório para abrir o editor, faça a alteração e dê commit em `main`.
-  O GitHub Actions compila e publica sozinho (aba **Actions**, ~1–2 min).
-- Localmente:
-  ```bash
-  cd app && npm install && npm run dev
-  ```
-  Abra http://localhost:5173 (WebHID exige localhost ou https).
+## What works with the official firmware
+| Area | What it does |
+|---|---|
+| Keys | Remapping on 4 layers, shortcuts (Combine), drag and drop, Colemak-DH preset |
+| Performance | Actuation, rapid trigger, dead zone, switches, calibration and travel test |
+| Advanced keys | SOCD (snap tap), DKS, MPT, regular tap/hold, TGL, END and RS |
+| Lighting | Effects, per-key color, RGB and HEX, live effect on the drawing |
+| Macros and profiles | Macro recording, profile export and import (accepts official files) |
+| Firmware | Flashing from the app, checking the file, the model and every block |
 
-No console do navegador (F12), o objeto `keyboard` dá acesso direto ao SDK para testes,
-ex.: `await keyboard.getDevicesInfo()`.
+The app accepts the same 33 models as the official v2 configurator. **Only the MK60 has been tested for real.**
 
-## Achados do webdriver oficial (v2-dev.xsyd.top)
-- Vite + Vue 3 + Pinia + vue-router + vue-i18n + TDesign; o SDK HID vem embutido no bundle principal.
-- Instancia o SDK com `new XDKeyboardV2({ configs: <lista de VID/PID>, usage: 1, usagePage: [65456] })`.
-- Rotas: /connect, /performance, /lighting, /customKey, /advancedKey, /macro, /settings, /handle, /threeD, /voice, /config.
-- Parte da configuração vem criptografada (AES-CBC via WebCrypto), provavelmente perfis/layouts baixados do servidor.
+## What the modified firmware adds
+| Function | Status |
+|---|---|
+| Caps Lock and Fn layer colors | Approved on the MK60 |
+| Profile light: keys of your choice, up to 4 colors, blinking or effects | In use on the MK60 |
+| Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
+| Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
+| Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Tested in the simulator; being tested on the MK60 |
 
-## Teclados testados
-| Teclado | VID:PID | Protocolo | Firmware (appVersion) | PCB | Polling | Status |
-|---|---|---|---|---|---|---|
-| MorkBlade mk60 | 0x1CA6:0x1504 | 1.2.1.0 | 2.0.5.0 | 1-0-0-0 | 8 kHz | conecta e lê infos ✔ (03/12/2026) |
+None of this is on by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
 
-Obs.: protocolo 1.2.x — recursos que exigem ≥ 1.3.1.0 (ex.: iluminação de duas cores) não se aplicam ao MK60.
+## How to get the modified firmware
+We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
+- **MK60 with 2.0.5.0:** ready.
+- **Other models and versions:** the code has to be adapted. Not proven on any other keyboard yet.
+
+## Risks
+- Flashing a modified firmware is at your own risk. Keep the official one so you can go back.
+- We do not know how to recover a keyboard that no longer turns on.
+- Independent project, not affiliated with Sparklink or MorkBlade.
+
+## Credits
+- Keyboard communication: the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).
+- Sticky keys: idea from EPKL, by DreymaR. None of its code was used.
+
+## Repository
+- `app/`: the configurator (Vite, plain JS and the official SDK from npm). Add `?demo` to the address to try the interface with a simulated keyboard, or `?demo&paws` for one with the modified firmware.
+- `app/src/i18n.js` and `app/src/en.js`: language. Texts are written in Portuguese in the code; English lives in the dictionary.
+- `skill/`: the Claude skill that prepares the modified firmware.
+- Run locally: `cd app && npm install && npm run dev`, then open http://localhost:5173.

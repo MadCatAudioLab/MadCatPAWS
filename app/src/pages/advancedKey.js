@@ -170,7 +170,7 @@ export default {
         h('p', { class: 'warn small' }, 'Caracteres como ( e {, atalhos, camada Fn, perfis, macros e toque duplo precisam do firmware modificado v10.')];
       return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c), true), duplo), ...tempos,
         toggle({ label: 'Apertar outra tecla no meio também conta como segurar', value: form.outra, onChange: (v) => (form.outra = v) }),
-        h('p', { class: 'muted small' }, 'Ligue para Shift, Ctrl ou Fn ao segurar: evita errar digitando rápido.')];
+        h('p', { class: 'muted small' }, 'Ligue em letras e quando segurar for Shift, Ctrl ou Fn: evita erros digitando rápido.')];
     }
     // trps: 8 bits por tecla. 0–3 = descendo, 4–7 = subindo
     function dks() {

@@ -18,7 +18,7 @@ async function enviar(label, bytes) {
 
 // devolve as 8 cores, ou null se o firmware for o original
 export async function lerCores() {
-  if (store.dev?.vendorId !== 0x1ca6 || store.dev?.productId !== 0x1504 || !store.kb.deviceBase) return null;
+  if (!ehMk60()) return null;
   const cores = [];
   for (let i = 0; i < 8; i++) {
     const c = await enviar('luz avançada: ler', [5, 6, 0, 0, 0, 0, i, 1]);
@@ -39,7 +39,14 @@ export async function gravarCor(i, { R, G, B, A }) {
 // (existe no firmware desde a v5, mas ficou fora da tela: o RGB normal é assunto para depois). Aqui fica sempre 0.
 // O Caps e a Fn acendem sempre nos dois LEDs (decisão do Victor, 22/12/2026). O firmware começa em 1, por perfil: lê e só grava se precisar.
 const ZONA = 8, AMBOS = 3;
-const ehMk60 = () => store.dev?.vendorId === 0x1ca6 && store.dev?.productId === 0x1504 && !!store.kb.deviceBase;
+const ehModelo = () => store.dev?.vendorId === 0x1ca6 && store.dev?.productId === 0x1504;
+// Em outros modelos, o 05 06 pode mudar a cor do Caps no firmware oficial: só usa se a pessoa disser que gravou um firmware modificado
+const chavePaws = () => `paws-${store.dev?.vendorId}-${store.dev?.productId}`;
+export const outroModelo = () => !!store.dev && !ehModelo();
+export function marcadoPaws(v) {
+  try { if (v !== undefined) v ? localStorage.setItem(chavePaws(), '1') : localStorage.removeItem(chavePaws()); return localStorage.getItem(chavePaws()) === '1'; } catch { return false; }
+}
+const ehMk60 = () => !!store.kb.deviceBase && (ehModelo() || marcadoPaws());
 const lerPalavra = (i) => enviar('luz avançada: ler', [5, 6, 0, 0, 0, 0, i, 1]);
 async function gravarPalavra(i, b) {
   const c = await enviar('luz avançada: gravar', [5, 6, ...b, i, 0]);

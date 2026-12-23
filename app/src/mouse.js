@@ -1,6 +1,7 @@
 // Teclas > Mouse: velocidade do cursor e da roda feitos pelas TECLAS (firmware modificado v8). Fica no teclado e vale para todos os perfis.
 // Não toca no mouse principal nem no Windows: só muda os números que o teclado envia.
 import { h, log, stepper } from './ui.js';
+import { numero } from './i18n.js';
 import { lerMouse, gravarMouse } from './pawsluz.js';
 
 const DPIS = [400, 800, 1200, 1600, 2400, 3200];
@@ -31,7 +32,7 @@ export function painelMouse() {
     if (!v) return;
     sDpi.set(v.dpi); sRoda.set(v.roda);
     btDpi.forEach((b, i) => b.classList.toggle('on', DPIS[i] === v.dpi));
-    const s = (screen.width * devicePixelRatio / v.dpi).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    const s = numero(screen.width * devicePixelRatio / v.dpi, { maximumFractionDigits: 1 });
     tempo.textContent = `Atravessa a tela em cerca de ${s} s, com o ponteiro do Windows na velocidade padrão.`;
   }
   desenhar(); aviso.hidden = true;

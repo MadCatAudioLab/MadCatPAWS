@@ -42,6 +42,7 @@ export function createMock(hid) {
   const wave = (row) => Array.from({ length: 21 }, (_, c) => Math.max(0, Math.round(3400 * Math.sin(Date.now() / 700 + row + c * 0.7) - 1700)));
   const base = { area: 'Keyboard', open: 'Open', mode: 1, luminance: 60, speed: 20, direction: 'Forward', selectStaticColor: 0 };
   // ?demo&paws simula o firmware modificado (cores do Caps e da Fn); só ?demo, o original
+  const outro = new URLSearchParams(location.search).has('outro'); // outro modelo, para testar as travas
   const paws = new URLSearchParams(location.search).has('paws');
   const pawsCores = [[255, 255, 255], [0, 255, 255], [255, 255, 0], [255, 0, 0], [255, 0, 255], [255, 255, 255], [0, 255, 0], [0, 0, 0]].map((c) => [...c, 255]);
   const pawsAviso = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [i + 9, i < 4 ? [0, 0, 255, 255] : i < 8 ? [1, 50, 25, 0] : [0, 0, 0, 0]])), pawsEfeito = {};
@@ -56,10 +57,10 @@ export function createMock(hid) {
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
   const palette = { staticColors: ['#ffffff', '#ff6600', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#ff00ff', '#ffffff'].map((h) => ({ R: parseInt(h.slice(1, 3), 16), G: parseInt(h.slice(3, 5), 16), B: parseInt(h.slice(5, 7), 16) })) };
   return {
-    getDevices: async () => [{ id: 'demo', productName: 'Teclado demo (60%)', vendorId: 0x1ca6, productId: 0x1504 }],
+    getDevices: async () => [{ id: 'demo', productName: outro ? 'Outro modelo' : 'Teclado demo (60%)', vendorId: 0x1ca6, productId: outro ? 0x0a24 : 0x1504 }],
     init: async () => ({}),
     closeDevice: async () => {},
-    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
+    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: outro ? 0x00990001 : 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
     getConfigList: () => wait({ total: 4, list: ['Config1', 'Config2', 'Config3', 'Config4'] }),
     getConfigName: (i) => wait(['ColemakDH', 'Valorant', 'Qwerty', 'Empty'][i]),
     getConfig: () => wait({ key: 'Config1', value: 0 }),
@@ -85,7 +86,7 @@ export function createMock(hid) {
           if (!paws || p[16] !== 0xa5) { r[4] = 0xff; return wait(r); }
           adv[id] = { row: p[2], col: p[3], mode: 3, cru: [...p.slice(5, 21)], data: { kcs: [p[5] | (p[6] << 8), p[7] | (p[8] << 8)], time: p[9] | (p[10] << 8) } };
         }
-        const x = adv[id]; r[4] = x?.mode ?? 0; if (x?.cru) r.set(x.cru, 5);
+        const x = adv[id]; r[4] = p[1] === 2 ? 0 : x?.mode ?? 0; if (x?.cru) r.set(x.cru, 5);
         return wait(r);
       }
       const r = new Uint8Array(64); r.set(p.slice(0, 6));

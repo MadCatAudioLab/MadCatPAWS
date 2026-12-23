@@ -3,6 +3,7 @@ import XDKeyboardV2 from '@sparklinkplayjoy/sdk-keyboard-v2';
 import { deviceFilters } from './devices.js';
 import { h, log, run, linhasLog } from './ui.js';
 import { icon } from './icons.js';
+import { idiomaApp, mudarIdiomaApp } from './i18n.js';
 import { store, loadLayout, loadConfigs } from './store.js';
 import config from './pages/config.js';
 import performance from './pages/performance.js';
@@ -17,7 +18,7 @@ import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.36';
+const VERSION = '0.3.37';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -84,7 +85,7 @@ function renderConnect(msg) {
   const hasHid = DEMO || 'hid' in navigator;
   app.replaceChildren(
     h('div', { class: 'connect' },
-      h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')),
+      h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), botaoIdioma(),
       h('p', { class: 'muted' }, 'Funciona no Chrome e no Edge · Windows, Mac e Linux'),
       h('p', { class: 'muted small' }, 'Feche outras abas com webdriver (inclusive o site oficial) antes de conectar.'),
       !hasHid ? h('p', { class: 'warn' }, 'Este navegador não suporta WebHID.') : null,
@@ -93,6 +94,12 @@ function renderConnect(msg) {
       logBox(),
     ),
   );
+}
+
+// igual ao MadCatEQ: o botão mostra o outro idioma
+function botaoIdioma() {
+  const nome = () => (idiomaApp() === 'en' ? 'Português' : 'English'), t = h('span', {}, nome());
+  return h('button', { class: 'ghost small-btn idioma', onClick: () => { mudarIdiomaApp(idiomaApp() === 'en' ? 'pt' : 'en'); t.textContent = nome(); } }, icon('Globe', 15), t);
 }
 
 function renderRecuperacao() {
@@ -168,7 +175,7 @@ function renderShell() {
         h('span', {}, 'KEYBOARD SN: ', h('b', { title: info.sn }, String(info.sn ?? '—').slice(0, 13) + '…')),
         h('span', { class: 'devname' }, dev.productName),
       ),
-      h('div', { class: 'top-actions' },
+      h('div', { class: 'top-actions' }, botaoIdioma(),
         h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
         h('button', { class: 'icon-btn', title: 'Desconectar', onClick: disconnect }, icon('Usb')),
       ),
@@ -236,9 +243,9 @@ async function route() {
   unmount?.();
   unmount = null;
   currentPage = page;
-  const root = document.getElementById('page');
-  root.replaceChildren();
-  root.className = `page page-${page.id}`;
+  // elemento novo a cada rota: uma tela que ainda estava carregando não aparece junto com a outra
+  const root = h('main', { id: 'page', class: `page page-${page.id}` });
+  document.getElementById('page').replaceWith(root);
   try {
     unmount = (await page.mount(root, { store, rerender: () => { renderShell(); route(); } })) || null;
   } catch (e) {

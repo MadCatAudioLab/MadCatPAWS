@@ -19,7 +19,7 @@ const abre = (r) => (r?.[4] === 3 && r[16] === MARCA ? {
 // no lugar do getHigherKey: o SDK só devolve toque, segurar e tempo
 export async function lerAvancada({ row, col }) {
   const r = await run('getHigherKey', () => store.kb.getHigherKey({ row, col }));
-  if (r?.mode !== 3 || !store.kb.deviceBase) return r;
+  if (r?.mode !== 3 || !(await versaoPaws())) return r;
   const d = abre(await run('tap/hold: ler', () => store.kb.deviceBase.sendData(pacote([...LER, row, col]))));
   return d ? { ...r, data: d } : r;
 }
@@ -30,5 +30,9 @@ export async function gravarMT({ row, col, data }) {
   const { kcs, time, duplo = 0, espera = ESPERA, outra = false } = data;
   const bytes = [...u16(kcs[0]), ...u16(kcs[1] || 0), ...u16(time), ...u16(duplo), ...u16(espera), outra ? OUTRA : 0, MARCA];
   const r = await run('tap/hold: gravar', () => store.kb.deviceBase.sendData(pacote([...GRAVAR, row, col, 3, ...bytes])));
-  if (!r || r[4] !== 3 || bytes.some((b, i) => r[5 + i] !== b)) throw new Error('o teclado não confirmou');
+  // a v10 devolve os dados, mas deixa o modo em 0 na resposta da gravação (recusa = 0xFF): por isso confere lendo de volta
+  const igual = (x) => x && bytes.every((b, i) => x[5 + i] === b);
+  if (!igual(r) || r[4] === 0xff) throw new Error('o teclado não confirmou');
+  const lido = await run('tap/hold: conferir', () => store.kb.deviceBase.sendData(pacote([...LER, row, col])));
+  if (!igual(lido) || lido[4] !== 3) throw new Error('o teclado não confirmou');
 }

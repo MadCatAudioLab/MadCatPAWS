@@ -11,7 +11,7 @@ const ETAPAS = {
 const segura = (e) => { e.preventDefault(); e.returnValue = ''; };
 
 export function painelFirmware() {
-  let bin = null;
+  let bin = null, placa = 0; // código do modelo: o do arquivo tem de ser o que o teclado informa
   const entrada = h('input', { type: 'file', accept: '.bin', hidden: true, onChange: () => { abrir(entrada.files[0]); entrada.value = ''; } });
   const solta = h('div', { class: 'solta', onClick: () => entrada.click() }, icon('Upload', 24), h('div', {}, 'Escolha o arquivo .bin ou solte-o aqui'));
   const corpo = h('div', {});
@@ -24,15 +24,16 @@ export function painelFirmware() {
     bin = null;
     try {
       const dados = new Uint8Array(await arq.arrayBuffer());
-      const placaLida = Number(store.info.boardId);
-      if (placaLida && placaLida !== PLACA_MK60) throw new Error('Por enquanto, só o MK60 pode ser gravado por aqui.');
-      const f = examinar(dados);
+      placa = Number(store.info.boardId) >>> 0;
+      if (!placa) throw new Error('O teclado não informou o modelo. Reconecte e tente de novo.');
+      const f = examinar(dados, placa);
       bin = dados;
       log(`Firmware escolhido: ${arq.name}, ${f.tamanho} bytes, id ${f.id}, ${f.nome ?? 'desconhecido'}`);
       corpo.replaceChildren(h('div', {},
         h('h3', { style: { margin: '16px 0 4px' } }, f.nome ?? 'Versão não reconhecida'),
-        h('p', { class: 'muted small' }, `${arq.name} · arquivo íntegro, feito para o MK60`),
+        h('p', { class: 'muted small' }, `${arq.name} · arquivo íntegro, feito para este modelo de teclado`),
         f.nome ? null : h('p', { class: 'warn' }, 'O arquivo está íntegro, mas não é uma das versões que o app conhece. Grave só se souber de onde ele veio.'),
+        placa === PLACA_MK60 ? null : h('p', { class: 'warn' }, `Por enquanto, a gravação só foi testada de verdade no MK60. Neste modelo (${store.dev.productName}), o app confere o arquivo e a placa, mas ninguém confirmou ainda. Não sabemos recuperar um teclado que não liga mais.`),
         h('p', {}, 'Leva cerca de 10 segundos. Não tire o cabo nem feche a página até terminar.'),
         h('div', { class: 'acoes' }, h('button', { onClick: comecar }, 'Gravar no teclado')),
       ));
@@ -43,6 +44,7 @@ export function painelFirmware() {
 
   async function comecar() {
     if (!bin || gravacao.ativa) return;
+    if (placa !== PLACA_MK60 && !confirm(`Este teclado é um ${store.dev.productName}, que ainda não foi testado. Se a gravação falhar, ele pode parar de funcionar e não sabemos recuperá-lo.\n\nGravar mesmo assim?`)) return;
     const titulo = h('h3', { style: { fontSize: '18px' } }), pct = h('div', { class: 'pct' }, '0%'), barra = h('progress', { max: 1, value: 0 });
     const nota = h('p', { class: 'muted' }, 'Não tire o cabo nem feche esta página.'), acoes = h('div', { class: 'acoes', style: { display: 'flex', gap: '10px', justifyContent: 'center' } });
     const tela = h('div', { class: 'gravando' }, h('div', { class: 'caixa' }, titulo, pct, barra, nota, acoes));
@@ -66,7 +68,7 @@ export function painelFirmware() {
       try { await store.kb.closeDevice(); } catch {}
       // numa nova tentativa o teclado já é outro objeto para o navegador
       const atual = (await store.hid.getDevices()).find((d) => d.vendorId === lista.vendorId && d.productId === lista.productId && d.collections?.some((c) => c.usagePage === 0xffb0)) ?? lista;
-      fim = await gravar({ hid: store.hid, dev: atual, bin, passo, escolher });
+      fim = await gravar({ hid: store.hid, dev: atual, bin, placa, passo, escolher });
       log(`Firmware gravado em ${((Date.now() - t) / 1000).toFixed(1)} s. Versão informada: ${fim?.versao}`);
     } catch (e) { erro = e; log('Gravação do firmware:', String(e?.message || e), `(etapa: ${e?.etapa})`); }
     gravacao.ativa = false;
