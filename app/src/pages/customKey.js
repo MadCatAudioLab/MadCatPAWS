@@ -9,6 +9,7 @@ import { loadLayer, loadAdvanced } from '../store.js';
 import { PRESETS, aplicarPreset } from '../presets.js';
 import { icon } from '../icons.js';
 import { painelMouse } from '../mouse.js';
+import { painelSticky } from '../sticky.js';
 import { arrastavel } from '../arrastar.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
@@ -184,6 +185,7 @@ export default {
       picker.append(h('div', { class: 'keygrid' }, codes.map((c) =>
         h('button', { class: 'keybtn', 'data-code': c, title: keyMap[c]?.c || '', onClick: () => assign(c) }, keyName(c)))));
       if (cat === 'mouse' && !q) picker.append(painelMouse());
+      if (cat === 'special' && !q) picker.append(painelSticky());
     }
   },
 };

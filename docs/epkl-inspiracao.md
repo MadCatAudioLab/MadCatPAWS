@@ -40,7 +40,7 @@ firmware sabe fazer. Coisas que dependem do site aberto não servem para digita�
 | **Home row mods** (A/S/D/F seguram = Ctrl/Alt/Shift/Win) | MT em várias teclas | 🟡 depende do limite de teclas avançadas e do tempo do MT |
 | **Multi-Extend** (Ext2 = teclado numérico, Ext3 = símbolos) | Camadas Fn2/Fn3 pré-montadas | ✅ |
 | **SwiSh/FliCK** (estados extras de Shift) | Equivalente: camadas + keycodes com modificador | ✅ parcial |
-| **Sticky / One-shot mod** (toca Shift, solta, próxima tecla sai maiúscula) | Não há no firmware. TGL num Shift dá "trava", não one-shot | ❌ (só se o firmware ganhar) |
+| **Sticky / One-shot mod** (toca Shift, solta, próxima tecla sai maiúscula) | Feito no firmware modificado v9 (22/12/2026), por perfil: Teclas > Especial. No oficial não há | ✅ com o firmware v9 |
 | **Dead keys** (acentos em duas teclas) | O SO já faz (ABNT2 / US-Internacional). Podemos montar uma camada de acentos que manda as sequências por macro | 🟡 limitado a 16 macros |
 | **Compose** (digita `e'` + Compose ⇒ `é`, depois do fato) | Precisa de programa no PC que leia e apague texto | ❌ no firmware |
 | **Repeat key** (repete a última tecla) | Firmware não guarda "última tecla" | ❌ |

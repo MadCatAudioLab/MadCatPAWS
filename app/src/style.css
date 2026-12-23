@@ -279,4 +279,7 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .mouse-cartoes .card { background: var(--panel); }
 .mouse-dpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
 .mouse-dpis .mode { padding: 10px 0; font-size: 13px; }
+/* Teclas > Especial (sticky) */
+.sticky-mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.sticky-mods .mode { padding: 10px 0; font-size: 13px; }
 @media (max-width: 1300px) { .mouse-cartoes { grid-template-columns: 1fr; } }

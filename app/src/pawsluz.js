@@ -124,3 +124,14 @@ export async function lerMouse() {
   return { dpi: antigo ? Math.max(50, Math.round(n / 2)) : n, roda: c.R, antigo };
 }
 export const gravarMouse = ({ dpi, roda }) => gravarPalavra(MOUSE, [dpi & 255, dpi >> 8, roda, 0]);
+
+// ---- sticky keys: só no firmware modificado v9 ----
+// Índice 45, do perfil em uso: [tempo em ms (2 bytes, 100 a 5000), contado do aperto; bit de cada modificador, na ordem HID (LCtrl, LShift, LAlt, LWin, RCtrl…); 0].
+const STICKY = 45;
+export const STICKY_MS = 800; // padrão do EPKL
+export async function lerSticky() {
+  if (!ehMk60()) return null;
+  const c = await lerPalavra(STICKY);
+  return c && { ms: c.B | (c.G << 8), mods: c.R };
+}
+export const gravarSticky = ({ ms, mods }) => gravarPalavra(STICKY, [ms & 255, ms >> 8, mods, 0]);
