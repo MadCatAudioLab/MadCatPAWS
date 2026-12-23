@@ -23,7 +23,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 
 The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Only the MK60 has been tested for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
 
-Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are identified and shown, **read only** for now: model, profile, light and keys. Not yet proven on a real keyboard.
+Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are supported with the same groups as the site: key settings (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, local profile, calibration and other settings. **Under test: not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
 
 ## What the modified firmware adds
 | Function | Status |
@@ -50,7 +50,7 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 
 ## Credits
 - Keyboard communication: the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).
-- RongYuan keyboards: protocol facts from the public notes of sharkfin, by dniminenn. None of its code was used.
+- RongYuan keyboards: protocol facts from the public notes of sharkfin, by dniminenn, and from the qmk.top site. None of its code was used.
 - Sticky keys: idea from EPKL, by DreymaR. None of its code was used.
 
 ## Repository

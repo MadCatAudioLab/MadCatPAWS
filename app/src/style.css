@@ -424,3 +424,10 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v1 input[type=color] { width: 44px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
 .content-av { display: grid; gap: 16px; }
 .v3-cor { display: block; width: 44px; height: 20px; margin: 0 auto; border: 1px solid var(--line); border-radius: 6px; }
+.side > .familia { margin: auto auto 0; }
+.side > .familia + .ver { margin-top: -36px; }
+.familia { display: block; width: fit-content; margin: 0 auto; padding: 3px 10px; border: 1px solid var(--acc); border-radius: 999px; font-size: 11px; font-weight: 600; }
+.rodape { display: grid; gap: 6px; justify-items: center; width: 100%; }
+.v3-dks { grid-template-columns: 124px repeat(4, minmax(70px, 1fr)); }
+.v3-dks .muted { text-align: center; }
+.v3-grupos { border-bottom: 1px solid var(--line); padding-bottom: 12px; }

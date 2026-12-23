@@ -26,7 +26,7 @@ import { mostrarV1 } from './telav1.js';
 import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
 
-const VERSION = '0.3.73';
+const VERSION = '0.3.74';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -60,6 +60,7 @@ store.kb = new Proxy(rawKb, {
     };
   },
 });
+if (DEMO) window.__hid = store.hid;
 window.keyboard = store.kb; // acesso pelo console (F12) para testes
 
 // avisos que o teclado manda sozinho (ex.: Fn + tecla de luz, troca de perfil no teclado)
@@ -156,6 +157,10 @@ async function escolherTeclado() {
   } catch (e) { log('Erro ao escolher o teclado:', String(e?.message || e)); }
 }
 
+const marcaApp = () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS'));
+// a família do teclado conectado, acima da versão do app (pedido do Victor)
+const etiqueta = (familia) => h('span', { class: 'familia' }, familia);
+const rodape = (familia) => h('div', { class: 'rodape' }, etiqueta(familia), h('span', { class: 'muted small' }, `Versão: ${VERSION}`), logBox());
 let tecladoV1 = null; // conexão com um teclado da família antiga ou do qmk.top (v3) 
 const NAO_RECONHECIDO = 'O app não reconheceu este teclado, então não mudou nada nele. Copie o log e envie para vermos.';
 async function connect(escolhido) {
@@ -171,13 +176,13 @@ async function connect(escolhido) {
     if (familia === 'v1') {
       tecladoV1 = teclado;
       log('Família antiga (v1):', teclado.info);
-      return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), rodape: logBox, sair: disconnect, hid: store.hid });
+      return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('Sparklink v1'), sair: disconnect, hid: store.hid });
     }
     if (motivo3) log('Não é da família do qmk.top:', motivo3);
     if (familia === 'v3') {
       tecladoV1 = teclado;
       log('Família do qmk.top (v3):', teclado.info);
-      return await mostrarV3(app, teclado, { nomeUsb: partes[0].productName, topo: () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), rodape: logBox, sair: disconnect });
+      return await mostrarV3(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('qmk.top'), sair: disconnect, hid: store.hid });
     }
     if (!familia) return renderConnect(NAO_RECONHECIDO);
     const devices = await kb.getDevices();
@@ -256,6 +261,7 @@ function renderShell() {
             h('a', { href: `#${page.id}`, class: 'menu-item', 'data-id': page.id }, icon(ic, 20), h('span', {}, page.title)),
           ),
         ),
+        etiqueta('Sparklink v2'),
         h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`),
       ),
       h('main', { id: 'page' }),

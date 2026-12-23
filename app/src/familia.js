@@ -46,8 +46,9 @@ export async function identificar(lista) {
   }
   const dev = lista.find((x) => tem(x, V2));
   if (dev) return { familia: 'v2', dev, motivo };
-  for (const d of lista.filter(daV3)) {
-    const teclado = new TecladoV3(d);
+  const uso = (d) => (d.collections.some((c) => c.usagePage === V3 && c.usage === 2) ? 0 : 1); // a de uso 2 é a dos comandos; a de uso 1 costuma ser só o curso ao vivo
+  for (const d of lista.filter(daV3).sort((a, b) => uso(a) - uso(b))) {
+    const teclado = new TecladoV3(d, lista);
     try { await teclado.abrir(); await teclado.identificar(); return { familia: 'v3', teclado, motivo }; } catch (e) { await teclado.fechar(); var motivo3 = e?.message || String(e); }
   }
   return { familia: null, motivo, motivo3 };
