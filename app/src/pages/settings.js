@@ -1,8 +1,7 @@
 // Configurações — mesma organização da tela /settings oficial:
 // firmware | restaurar padrão de fábrica | tempo de repouso da luz | taxa de polling
-import { h, run, log, toggle } from '../ui.js';
-import { idiomaApp } from '../i18n.js';
-import { outroModelo, marcadoPaws } from '../pawsluz.js';
+import { h, run, log } from '../ui.js';
+import { conteudoPatch } from '../chave.js';
 import { icon } from '../icons.js';
 import { painelFirmware } from '../firmware.js';
 
@@ -33,7 +32,7 @@ export default {
         h('div', { class: 'center' }, h('button', { class: 'ghost', onClick: factory }, icon('RotateCcw'), 'Restaurar padrão de fábrica')),
       ),
       painelFirmware(),
-      painelSkill(rerender),
+      painelSkill(),
       h('div', { class: 'panel row' },
         h('label', { class: 'sel-pill' }, 'Repouso da luz:', sleepSel),
         h('label', { class: 'sel-pill' }, 'Taxa de polling:', rateSel),
@@ -49,22 +48,5 @@ export default {
   },
 };
 
-// skill para preparar o firmware (o app nunca distribui .bin) e resumo do projeto, para baixar
-function painelSkill(rerender) {
-  const PASSOS = [
-    'Baixe a skill e adicione às skills do seu Claude, nas configurações dele.',
-    'Consiga o .bin oficial do seu teclado, na versão que ele usa.',
-    'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
-    'Grave aqui em cima o arquivo que ele devolver. Guarde o oficial para voltar.',
-  ];
-  const baixar = (arq) => { const a = h('a', { href: `./${arq}`, download: arq }); a.click(); };
-  return h('div', { class: 'panel painel-skill' }, h('h3', {}, 'Firmware modificado para o seu teclado'),
-    h('p', { class: 'muted' }, 'O app não distribui firmware. Com esta skill, o seu Claude prepara o arquivo a partir do firmware oficial que você tem.'),
-    h('ol', {}, PASSOS.map((t) => h('li', {}, t))),
-    h('p', { class: 'warn small' }, 'MK60 com a 2.0.5.0: pronto. Luzes, teclas de mouse e sticky keys já foram aprovados no teclado; o tap/hold avançado ainda está em teste. Outros modelos e versões: o Claude precisa adaptar o código, e isso ainda não foi provado em nenhum teclado de verdade.'),
-    h('div', { class: 'acoes' },
-      h('button', { onClick: () => baixar('madcatpaws-firmware.skill') }, icon('Download'), 'Baixar a skill'),
-      h('button', { class: 'ghost', onClick: () => baixar(idiomaApp() === 'en' ? 'MadCatPAWS-summary.md' : 'MadCatPAWS-resumo.md') }, icon('Download'), 'Baixar o resumo do projeto')),
-    outroModelo() ? h('div', { class: 'outro-modelo' }, toggle({ label: 'Este teclado usa um firmware MadCatPAWS', value: marcadoPaws(), onChange: (v) => { marcadoPaws(v); rerender(); } }),
-      h('p', { class: 'muted small' }, 'Ligue só depois de gravar um firmware modificado neste modelo. Libera as telas das funções novas.')) : null);
-}
+// o mesmo guia que a chave MadCat abre quando falta o patch
+const painelSkill = () => h('div', { class: 'panel painel-skill' }, h('h3', {}, 'Firmware modificado para o seu teclado'), conteudoPatch());

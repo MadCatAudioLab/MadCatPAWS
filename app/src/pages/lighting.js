@@ -5,6 +5,7 @@ import { rotulo } from '../rotulo.js';
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
 import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
+import { madcat } from '../chave.js';
 import { criarAviso, abrirAvancado as pedido, irParaPerfil } from '../avisoperfil.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 
@@ -275,7 +276,7 @@ export default {
         ),
       );
 
-    root.append(topPanel, viewTabs, basicoPanel, avancadoPanel);
+    root.append(topPanel, madcat() ? viewTabs : '', basicoPanel, avancadoPanel); // o Avançado só existe no firmware modificado
 
     // ---- comandos ----
     async function setBase(patch) {
@@ -328,7 +329,7 @@ export default {
       sats.forEach((s, i) => s.set(state.sat['RGB'[i]]));
     }
     await selectArea(0);
-    if (pedido.sim) { pedido.sim = false; switchView('avancado'); }
+    if (pedido.sim) { pedido.sim = false; if (madcat()) switchView('avancado'); }
 
     // acompanha mudanças feitas no próprio teclado (Fn + teclas de luz)
     const onEvent = (ev) => {

@@ -310,6 +310,31 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .gravando progress::-webkit-progress-value { background: var(--acc); border-radius: 9px; }
 .gravando .pct { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0; }
 
+/* chave MadCat (a da patinha) e o guia do patch */
+.top-actions { align-items: center; }
+.chave-madcat { background: transparent; color: var(--muted); padding: 4px 10px; gap: 10px; font-weight: 700; font-size: 14px; }
+.chave-madcat.on { color: var(--text); }
+.chave-madcat .trilho { width: 52px; height: 28px; border-radius: 99px; background: var(--key); border: 1px solid var(--key-line); position: relative; flex: none; transition: background .15s, border-color .15s; }
+.chave-madcat .pata { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: #5a5a68; color: #fff; display: grid; place-items: center; transition: transform .15s, background .15s, color .15s; }
+.chave-madcat.on .trilho { background: var(--acc); border-color: var(--acc); }
+.chave-madcat.on .pata { transform: translateX(24px); background: #fff; color: var(--acc); }
+.pata svg, .guia-patch h3 svg { fill: currentColor; }
+.chave-madcat:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .chave-madcat .trilho, .chave-madcat .pata { transition: none; } }
+.guia-patch { width: min(680px, 94vw); max-height: 90vh; overflow: auto; }
+.guia-patch .picker-head h3 { display: flex; align-items: center; gap: 10px; margin: 0; }
+.guia-patch > p { line-height: 1.5; }
+.guia-patch > button { margin-top: 6px; }
+.painel-skill h4 { margin: 18px 0 8px; font-size: 14px; }
+.como-bin { margin: 8px 0 4px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+.como-bin summary { margin: 0; color: var(--text); font-size: 14px; }
+.como-bin .acoes { align-items: center; }
+.como-bin textarea { margin-top: 12px; }
+.link-hub { color: #7fa6ff; }
+.patch-funcoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.4; }
+.patch-funcoes li { display: grid; grid-template-columns: 170px 1fr; gap: 12px; }
+@media (max-width: 600px) { .patch-funcoes li { grid-template-columns: 1fr; gap: 0; } }
+
 /* idioma, skill e resumo */
 .idioma { display: inline-flex; align-items: center; gap: 6px; }
 .painel-skill ol { margin: 10px 0 14px; padding-left: 22px; display: grid; gap: 8px; line-height: 1.45; }

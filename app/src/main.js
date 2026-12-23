@@ -15,11 +15,12 @@ import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 import { garantirAmbos } from './pawsluz.js';
+import { verPatch, botaoChave, aoMudarChave } from './chave.js';
 import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.44';
+const VERSION = '0.3.45';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -154,6 +155,7 @@ async function connect() {
     // igual ao site oficial: pergunta logo se o teclado tem LED duplo (em cima/embaixo da tecla).
     // Sem isso o SDK lê os avisos de luz do teclado (Fn) como liga/desliga simples.
     try { await run('getDoubleLighting', () => kb.getDoubleLighting()); } catch {}
+    await verPatch(); // decide se a chave MadCat pode ligar
     await loadConfigs();
     await loadLayout();
     await garantirAmbos();
@@ -176,7 +178,7 @@ function renderShell() {
         h('span', {}, 'KEYBOARD SN: ', h('b', { title: info.sn }, String(info.sn ?? '—').slice(0, 13) + '…')),
         h('span', { class: 'devname' }, dev.productName),
       ),
-      h('div', { class: 'top-actions' }, botaoIdioma(),
+      h('div', { class: 'top-actions' }, botaoChave(), botaoIdioma(),
         h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
         h('button', { class: 'icon-btn', title: 'Desconectar', onClick: disconnect }, icon('Usb')),
       ),
@@ -254,5 +256,6 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+aoMudarChave(() => { if (store.dev) { renderShell(); route(); } });
 
 renderConnect();

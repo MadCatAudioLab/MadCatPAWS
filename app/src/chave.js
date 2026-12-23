@@ -1,0 +1,115 @@
+// Chave MadCat (a da patinha, no topo): liga e desliga as telas das funções que só existem no firmware modificado.
+// Teclado sem o patch: a chave não liga e abre o guia (aviso, passo a passo, skill e resumo). Com o patch, começa ligada.
+// Desligar só esconde as telas: o que já está salvo no teclado continua valendo.
+import { h, log, toggle } from './ui.js';
+import { icon } from './icons.js';
+import { store } from './store.js';
+import CAPTURA from './captura-bin.js?raw'; // só o texto: roda no Console do hub, nunca aqui
+import { idiomaApp } from './i18n.js';
+import { versaoPaws, outroModelo, marcadoPaws } from './pawsluz.js';
+
+let versao = 0, refazer = () => {};
+export const aoMudarChave = (f) => { refazer = f; };
+const id = () => `madcat-${store.dev?.vendorId}-${store.dev?.productId}`;
+const lembrada = () => { try { return localStorage.getItem(id()); } catch { return null; } };
+const lembrar = (v) => { try { localStorage.setItem(id(), v ? '1' : '0'); } catch { desligada = !v; } };
+let desligada = false; // só quando o navegador não deixa guardar
+
+export async function verPatch() {
+  versao = await versaoPaws();
+  log(versao ? `Firmware MadCatPAWS v${versao}: chave MadCat disponível.` : 'Firmware oficial: a chave MadCat precisa do patch.');
+  return versao;
+}
+export const madcat = () => versao > 0 && !desligada && lembrada() !== '0';
+
+// liga; sem o patch, mostra o guia. Lê a versão de novo: uma resposta perdida ao conectar não pode travar a chave
+export async function ligarChave() {
+  if (!versao && !(await verPatch())) { abrirGuia(); return false; }
+  desligada = false; lembrar(true); refazer();
+  return true;
+}
+export function botaoChave() {
+  const on = madcat();
+  return h('button', {
+    class: 'chave-madcat' + (on ? ' on' : ''), role: 'switch', 'aria-checked': String(on), 'aria-label': 'Funções MadCat',
+    title: on ? 'Funções MadCat ligadas. Desligar esconde as telas; o que está salvo no teclado continua valendo.' : 'Liga as funções que o MadCatPAWS acrescentou',
+    onClick: () => { if (madcat()) { lembrar(false); refazer(); } else ligarChave(); },
+  }, h('span', {}, 'MadCat'), h('span', { class: 'trilho' }, h('span', { class: 'pata' }, icon('PawPrint', 16))));
+}
+
+const FUNCOES = [
+  ['Tap/hold avançado', 'tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro'],
+  ['Sticky keys', 'toque no Shift, solte, e a próxima letra sai maiúscula'],
+  ['Teclas de mouse', 'velocidade constante, com DPI ajustável'],
+  ['Luz do perfil', 'as teclas que você escolher acendem, piscam ou fazem um efeito ao trocar de perfil'],
+  ['Caps Lock e camada Fn', 'cor do Caps à sua escolha, e a luz da Fn pode ser desligada'],
+];
+const PASSOS = [
+  'Baixe a skill e adicione às skills do seu Claude, nas configurações dele.',
+  'Consiga o .bin oficial do seu teclado. No MK60, use a versão 2.0.5.0; nos outros, a que está no teclado.', // COMO_BIN entra embaixo deste
+  'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
+  'Grave o arquivo que ele devolver em Configurações > Gravar firmware. Guarde o oficial para voltar.',
+  'Reconecte o teclado: a chave MadCat aparece ligada.',
+];
+
+// o hub baixa o .bin ao escolher a versão, mas não o entrega: o script salva essa cópia. Funcionou com o Victor no MK60 (22/12/2026)
+const HUB = 'https://hub.xsyd.top/keyboard';
+const COMO_BIN = [
+  'Copie o script abaixo. Ele só salva o arquivo que o hub baixar: não grava nada no teclado e não envia nada.',
+  'Abra o hub oficial no Chrome ou Edge e conecte o teclado lá. Não use esta aba enquanto isso.',
+  'Vá até a tela de firmware (Update/Restore), sem escolher a versão ainda.',
+  'Aperte F12, abra a aba Console, cole o script e aperte Enter. Se o navegador bloquear, digite allow pasting, aperte Enter e cole de novo.',
+  'Escolha a versão na lista (history version). O .bin vai para Downloads. Não precisa iniciar a gravação.',
+  'Confira o nome. No MK60 tem de ser mk60_2.0.5.0_oficial.bin; se vier 2.0.9.0, escolha a 2.0.5.0 na lista.',
+  'Feche a aba do hub e recarregue esta.',
+];
+function comoConseguirBin() {
+  const estado = h('span', { class: 'muted small', role: 'status' }), codigo = h('textarea', { readonly: true, rows: 5, 'aria-label': 'Script de captura', hidden: true }, CAPTURA);
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(CAPTURA); estado.textContent = 'Copiado.'; }
+    catch { codigo.hidden = false; codigo.focus(); codigo.select(); estado.textContent = 'Não deu para copiar sozinho. Aperte Ctrl+C.'; }
+  };
+  return h('details', { class: 'como-bin' }, h('summary', {}, 'Como conseguir o .bin oficial'),
+    h('ol', {}, COMO_BIN.map((t) => h('li', {}, t))),
+    h('div', { class: 'acoes' }, h('button', { class: 'ghost', onClick: copiar }, 'Copiar o script'), h('a', { class: 'link-hub', href: HUB, target: '_blank', rel: 'noopener' }, 'Abrir o hub oficial'), estado), codigo,
+    h('p', { class: 'muted small' }, 'Testado só no MK60. Em outros modelos, a versão pode não aparecer na lista ou o arquivo pode vir com outro nome.'));
+}
+
+// o que o patch permite, passo a passo e downloads: no guia da chave e em Configurações. pronto() = o teclado passou a ter o patch
+export function conteudoPatch(pronto = refazer) {
+  const baixar = (arq) => { const a = h('a', { href: `./${arq}`, download: arq }); a.click(); };
+  const nota = h('p', { class: 'muted small', role: 'status' }, 'Ligue só depois de gravar um firmware modificado neste modelo.');
+  const marca = toggle({ label: 'Este teclado usa um firmware MadCatPAWS', value: marcadoPaws(), onChange: async (v) => {
+    marcadoPaws(v);
+    if (!(await verPatch()) && v) { marcadoPaws(false); marca.set(false); nota.className = 'warn small'; nota.textContent = 'O teclado não respondeu como um firmware MadCatPAWS. Grave o patch primeiro.'; return; }
+    pronto();
+  } });
+  return [
+    h('h4', {}, 'O que o patch permite'),
+    h('ul', { class: 'patch-funcoes' }, FUNCOES.map(([n, t]) => h('li', {}, h('b', {}, n), h('span', { class: 'muted' }, t)))),
+    h('h4', {}, 'Como conseguir'),
+    h('p', { class: 'muted small' }, 'O app não distribui firmware. Com esta skill, o seu Claude prepara o arquivo a partir do firmware oficial que você tem.'),
+    h('ol', {}, PASSOS.map((t, i) => h('li', {}, h('span', {}, t), i === 1 ? comoConseguirBin() : null))),
+    h('div', { class: 'acoes' },
+      h('button', { onClick: () => baixar('madcatpaws-firmware.skill') }, icon('Download'), 'Baixar a skill'),
+      h('button', { class: 'ghost', onClick: () => baixar(idiomaApp() === 'en' ? 'MadCatPAWS-summary.md' : 'MadCatPAWS-resumo.md') }, icon('Download'), 'Baixar o resumo do que o patch permite')),
+    h('p', { class: 'warn small' }, 'MK60 com a 2.0.5.0: pronto. Luzes, teclas de mouse e sticky keys já foram aprovados no teclado; o tap/hold avançado ainda está em teste. Outros modelos e versões: o Claude precisa adaptar o código, e isso ainda não foi provado em nenhum teclado de verdade.'),
+    h('p', { class: 'muted small' }, 'Gravar firmware modificado é por sua conta. Não sabemos recuperar um teclado que não liga mais.'),
+    outroModelo() ? h('div', { class: 'outro-modelo' }, marca, nota) : null,
+  ].filter(Boolean);
+}
+
+function abrirGuia() {
+  if (document.querySelector('.guia-patch')) return;
+  const fechar = () => dlg.close();
+  const dlg = h('dialog', { class: 'dlg guia-patch', 'aria-labelledby': 'guia-titulo' },
+    h('div', { class: 'picker-head' }, h('h3', { id: 'guia-titulo' }, icon('PawPrint', 20), h('span', {}, 'As funções MadCat precisam do patch')), h('button', { class: 'ghost', onClick: fechar }, 'Fechar')),
+    h('p', {}, outroModelo() ? 'O app não encontrou o patch neste teclado.' : `Este teclado está com o firmware oficial, versão ${store.info?.appVersion ?? '—'}.`, ' ',
+      h('span', {}, 'Ele funciona normalmente no app: teclas, performance, luzes, macros e perfis. As funções abaixo só existem com o patch gravado no teclado.')),
+    h('div', { class: 'painel-skill' }, conteudoPatch(() => { fechar(); ligarChave(); })),
+    h('button', { class: 'ghost', onClick: () => { fechar(); location.hash = '#settings'; } }, icon('Upload'), 'Ir para Gravar firmware'));
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  dlg.scrollTop = 0;
+}

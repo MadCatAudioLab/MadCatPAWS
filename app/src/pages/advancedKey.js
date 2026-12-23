@@ -8,6 +8,7 @@ import { modsSticky, ehSticky, conflitos, inativar, inativas, descreve } from '.
 import { lerAvancada, gravarMT, SEGURAR, ESPERA } from '../taphold.js';
 import { rotulo, dicaTecla, resumoMT } from '../rotulo.js';
 import { nomeSaida } from '../caracteres.js';
+import { madcat, ligarChave } from '../chave.js';
 import { versaoPaws } from '../pawsluz.js';
 import { codeToHid } from '../hidcodes.js';
 
@@ -93,7 +94,11 @@ export default {
       const k = picks.find((p) => ehSticky(codeAt(p), sticky));
       return k ? `Para habilitar o ${type()} no ${keyName(codeAt(k))}, desative o sticky keys do ${keyName(codeAt(k))}.` : null;
     };
-    const irAoSticky = () => h('button', { class: 'ghost small-btn', onClick: () => { abrirCategoria.cat = 'special'; location.hash = '#customKey'; } }, 'Abrir sticky keys');
+    const irAoSticky = () => h('button', { class: 'ghost small-btn', onClick: () => {
+      abrirCategoria.cat = 'special';
+      if (madcat()) { location.hash = '#customKey'; return; }
+      history.replaceState(null, '', '#customKey'); ligarChave(); // a tela do sticky só aparece com a chave ligada
+    } }, 'Abrir sticky keys');
     const faixa = (texto, ...bts) => h('div', { class: 'warn conflito' }, h('span', {}, texto), ...bts);
     async function desativar() {
       if (busy) return;
@@ -115,7 +120,7 @@ export default {
         return true;
       });
       content.replaceChildren(
-        h('p', { class: 'muted' }, TABS[sub][1]),
+        h('p', { class: 'muted' }, type() === 'MT' && !madcat() ? 'Um toque envia uma função e segurar envia outra.' : TABS[sub][1]),
         emConflito.length ? faixa(`O sticky keys está ativo e conflita com: ${emConflito.map(descreve).join(', ')}.`, h('button', { class: 'small-btn', onClick: desativar }, 'Deixar inativo'), irAoSticky()) : '',
         paradas.length ? faixa(`Inativo por causa do sticky keys: ${paradas.map(descreve).join(', ')}. Para habilitar, desative o sticky keys.`, irAoSticky()) : '',
         trava ? faixa(trava, irAoSticky()) : !form ? h('div', { class: 'add-adv' }, PAIR.includes(type()) ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar') : editor(),
@@ -147,7 +152,7 @@ export default {
         if (t === 'SOCD') box.append(h('div', { class: 'grid-btns' }, SOCD_MODES.map((n, i) => h('div', { class: 'mode-opt' + (form.socdMode === i ? ' on' : ''), onClick: () => { form.socdMode = i; render(); } }, n))));
         box.append(ms('Atraso', 'delay'));
       }
-      if (t === 'MT') box.append(...tapHold());
+      if (t === 'MT') box.append(...tapHold().filter(Boolean));
       if (t === 'TGL') box.append(h('div', { class: 'slots' }, slot('Tecla', () => form.kcs, (c) => (form.kcs = c))), ms('Tempo', 'time'));
       if (t === 'END') box.append(h('div', { class: 'slots' }, kc(0, 'Ao pressionar'), kc(1, 'Ao soltar')), ms('Atraso', 'delay'));
       if (t === 'MPT') box.append(h('div', { class: 'slots' }, [0, 1, 2].map((i) => h('div', {}, kc(i, `Ponto ${i + 1}`), mm('Profundidade', i)))));
@@ -157,7 +162,7 @@ export default {
     }
     // tap/hold: com o firmware v10, qualquer código, toque duplo e a opção "outra tecla"; sem ele, o MT de fábrica
     function tapHold() {
-      const v10 = versao >= 10;
+      const v10 = versao >= 10 && madcat();
       const nao = (camada) => (c) => c === 0 || c === 1 || c === 0xf200 || (!camada && c >= 0xf100 && c < 0xf200) || (c >= 0x4600 && c < 0x5000); // Reset e mover o cursor ficam de fora
       const vaga = (label, get, set, camada) => h('div', { class: 'slot' }, h('span', { class: 'muted small' }, label),
         h('button', { class: 'ghost', onClick: async () => {
@@ -169,7 +174,7 @@ export default {
       if (form.duplo) tempos.push(ms('Espera pelo segundo toque', 'espera'), // mesma régua do tempo de segurar: valores iguais ficam no mesmo ponto
         h('p', { class: 'muted small' }, 'O toque simples só sai depois dessa espera, ou assim que você apertar outra tecla.'));
       if (!v10) return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c))), tempos[0],
-        h('p', { class: 'warn small' }, 'Caracteres como ( e {, atalhos, camada Fn, perfis, macros e toque duplo precisam do firmware modificado v10.')];
+        madcat() && h('p', { class: 'warn small' }, 'Caracteres como ( e {, atalhos, camada Fn, perfis, macros e toque duplo precisam do firmware modificado v10.')];
       return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c), true), duplo), ...tempos,
         toggle({ label: 'Apertar outra tecla no meio também conta como segurar', value: form.outra, onChange: (v) => (form.outra = v) }),
         h('p', { class: 'muted small' }, 'Ligue em letras e quando segurar for Shift, Ctrl ou Fn: evita erros digitando rápido.')];
