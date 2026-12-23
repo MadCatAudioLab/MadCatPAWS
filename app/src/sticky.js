@@ -43,7 +43,8 @@ export function painelSticky() {
   const jogos = h('p', { class: 'warn small', hidden: true }, 'Atenção nos jogos: depois de um toque, a tecla continua valendo por um instante e pode atrapalhar correr, agachar ou mirar. Deixe tudo desligado no perfil que você usa para jogar.');
   const parados = h('p', { class: 'warn small', hidden: true });
   const el = h('div', { class: 'mouse-painel' },
-    h('div', { class: 'picker-head' }, h('h3', {}, `Sticky keys do perfil ${nome}`), estado), aviso, cartoes, parados, jogos,
+    h('div', { class: 'picker-head' }, h('h3', {}, 'Sticky keys'), estado),
+    h('p', { class: 'muted small' }, `Funciona em qualquer perfil. Cada perfil guarda as próprias teclas e o próprio tempo. Você está ajustando o perfil ${nome}; para ajustar outro, troque de perfil.`), aviso, cartoes, parados, jogos,
     h('p', { class: 'muted small' }, 'Segurar a tecla funciona como sempre. Usar a Fn cancela. O tempo conta desde o aperto. Inspirado no EPKL, de DreymaR.'));
 
   function desenhar() {
