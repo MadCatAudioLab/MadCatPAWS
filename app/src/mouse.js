@@ -4,7 +4,7 @@ import { h, log, stepper } from './ui.js';
 import { lerMouse, gravarMouse } from './pawsluz.js';
 
 const DPIS = [400, 800, 1200, 1600, 2400, 3200];
-const JEITOS = [['Constante', 'Sempre a mesma velocidade'], ['Pela força', 'Mais fundo, mais rápido'], ['Acelerando', 'Começa devagar e ganha velocidade']];
+const JEITOS = [['Constante', 'Sempre a mesma velocidade'], ['Pela força', 'Mais fundo, mais rápido: até o dobro do DPI'], ['Acelerando', 'Começa devagar e chega ao dobro do DPI']];
 
 export function painelMouse() {
   let v = null, espera = null;
@@ -35,8 +35,10 @@ export function painelMouse() {
     sDpi.set(v.dpi); sRoda.set(v.roda);
     btDpi.forEach((b, i) => b.classList.toggle('on', DPIS[i] === v.dpi));
     btJeito.forEach((b, i) => b.classList.toggle('on', i === v.jeito));
-    const s = (screen.width * devicePixelRatio / v.dpi).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-    tempo.textContent = `Atravessa a tela em cerca de ${s} s${v.jeito ? ', na velocidade máxima' : ''}, com o ponteiro do Windows na velocidade padrão.`;
+    const n = (x) => Math.round(x).toLocaleString('pt-BR'), s = (screen.width * devicePixelRatio / v.dpi).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    tempo.textContent = v.jeito === 1 ? `Tecla no meio do curso: ${n(v.dpi)}. No fundo: ${n(v.dpi * 2)}. De leve, mais devagar.`
+      : v.jeito === 2 ? `Começa em ${n(v.dpi * 0.31)}, passa de ${n(v.dpi)} em 0,3 s e chega a ${n(v.dpi * 2)} em 0,7 s.`
+      : `Atravessa a tela em cerca de ${s} s, com o ponteiro do Windows na velocidade padrão.`;
   }
   desenhar(); aviso.hidden = true;
   lerMouse().catch(() => null).then((r) => { v = r; desenhar(); });

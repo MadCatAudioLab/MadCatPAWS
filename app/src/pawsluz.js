@@ -114,10 +114,15 @@ export const testarAviso = () => gravarPalavra(29, [1, 0, 0, 0]);
 // ---- teclas de mouse: só no firmware modificado v8 ----
 // Índice 44, global: [cursor em contagens por segundo (2 bytes); roda em passos por segundo; 0 constante, 1 pela força, 2 acelerando].
 // "DPI" = o mesmo que um mouse com esse DPI andando a 1 polegada por segundo.
-const MOUSE = 44;
+// Nos modos 1 e 2 o número do firmware é o TETO (tecla no fundo, ou depois de 0,7 s): o app manda o dobro, para o DPI escolhido
+// ser a velocidade do meio do caminho, parecida com a do Constante. Fator fixo, porque o teclado guarda um número só.
+const MOUSE = 44, teto = (jeito) => (jeito ? 2 : 1);
 export async function lerMouse() {
   if (!ehMk60()) return null;
   const c = await lerPalavra(MOUSE);
-  return c && { dpi: c.B | (c.G << 8), roda: c.R, jeito: c.A };
+  return c && { dpi: Math.round((c.B | (c.G << 8)) / teto(c.A)), roda: c.R, jeito: c.A };
 }
-export const gravarMouse = ({ dpi, roda, jeito }) => gravarPalavra(MOUSE, [dpi & 255, dpi >> 8, roda, jeito]);
+export const gravarMouse = ({ dpi, roda, jeito }) => {
+  const n = dpi * teto(jeito);
+  return gravarPalavra(MOUSE, [n & 255, n >> 8, roda, jeito]);
+};
