@@ -52,15 +52,15 @@ const PASSOS = [
   'Reconecte o teclado e ligue a chave MadCat, no topo.',
 ];
 
-// o hub baixa o .bin ao escolher a versão, mas não o entrega: o script salva essa cópia. Funcionou com o Victor no MK60 (22/12/2026)
+// o hub lista as versões do teclado, mas não entrega os .bin: o script baixa todas num .zip. Aprovado pelo Victor no hub (23/12/2026)
 const HUB = 'https://hub.xsyd.top/keyboard';
 const COMO_BIN = [
-  'Copie o script abaixo. Ele só salva o arquivo que o hub baixar: não grava nada no teclado e não envia nada.',
+  'Copie o script abaixo. Ele só baixa os arquivos oficiais do hub num .zip: não grava nada no teclado e não envia nada.',
   'Abra o hub oficial no Chrome ou Edge e conecte o teclado lá. Não use esta aba enquanto isso.',
   'Antes de abrir a tela de firmware, aperte F12, abra a aba Console, cole o script e aperte Enter. Se o navegador bloquear, digite allow pasting, aperte Enter e cole de novo.',
   'Vá até a tela de firmware (Update/Restore). Se já estava nela, saia e entre de novo.',
-  'Escolha a versão na lista (history version) e confirme: o .bin vai para Downloads. Para ter todas de uma vez, use o botão roxo no canto da página, que baixa um .zip. Não precisa iniciar a gravação.',
-  'Confira o nome: é o mesmo da lista. No MK60 tem de começar com v2.0.5.0; se vier 2.0.9.0, escolha a 2.0.5.0 na lista.',
+  'Clique no botão roxo no canto da página: um .zip com todas as versões do seu teclado vai para Downloads. Não precisa escolher a versão nem iniciar a gravação.',
+  'Abra o .zip e pegue o .bin da versão certa; os nomes são os da lista do hub. No MK60, é o que começa com v2.0.5.0.',
   'Feche a aba do hub e recarregue esta.',
 ];
 function comoConseguirBin() {

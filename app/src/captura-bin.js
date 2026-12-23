@@ -1,40 +1,20 @@
-// MadCatPAWS: salva o firmware oficial que o hub da Sparklink baixa quando você escolhe uma versão.
-// Cole no Console (F12) de https://hub.xsyd.top/keyboard. Só copia o arquivo para Downloads: não grava nada no teclado e não envia nada.
-// O botão que aparece no canto da página baixa todas as versões da lista num .zip.
-// Saves the official firmware the Sparklink hub downloads when you pick a version. It flashes nothing and sends nothing.
-// The button in the corner of the page downloads every version in the list as one .zip.
+// MadCatPAWS: baixa num .zip todas as versões oficiais de firmware que o hub da Sparklink lista para o seu teclado.
+// Cole no Console (F12) de https://hub.xsyd.top/keyboard, abra a tela de firmware e clique no botão roxo. Só salva o .zip em Downloads: não grava nada no teclado e não envia nada.
+// Downloads, as one .zip, every official firmware version the Sparklink hub lists for your keyboard.
+// Paste it in the Console, open the firmware screen and click the purple button. It flashes nothing and sends nothing.
 (() => {
-  if (window.madcatCaptura) return console.log('A captura já está ligada. / Capture is already on.');
+  if (window.madcatCaptura) return console.log('O script já está ligado. / The script is already on.');
   window.madcatCaptura = true;
-  let versoes = new Map(); // endereço -> nome, só da última lista (a do teclado conectado)
-  const vistos = new Set(), nomes = new Map(); // endereço do arquivo -> "versão-data", como na lista do hub
+  let versoes = new Map(); // endereço do arquivo -> "versão-data", como na lista do hub; só da última lista (a do teclado conectado)
   const diz = (t, cor) => console.log('%c' + t, `font-size:15px;color:${cor}`);
   const crc32 = (d) => { let c = -1; for (const b of d) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; } return ~c >>> 0; };
   const hex = (n) => n.toString(16).padStart(8, '0');
-  // cabeçalho: a5 5a af be, placa, 0x1000, tamanho dos dados, CRC32 dos dados
-  // o nome é o da lista (history version): pelo endereço do arquivo; se a lista carregou antes do script, pelo item escolhido na tela
-  const caminhos = (u) => { try { const x = new URL(u, location.href); return [x.pathname + x.search, ...(/\.\w+$/.test(x.pathname) ? [x.pathname] : [])]; } catch { return []; } };
   function lista(o, achadas) {
     if (!o || typeof o !== 'object') return;
-    if (typeof o.firmware_file === 'string' && o.firmware_file && o.firmware_version) {
-      const nome = [o.firmware_version, o.firmware_time].filter(Boolean).join('-');
-      for (const c of caminhos(o.firmware_file)) nomes.set(c, nome);
-      achadas.set(o.firmware_file, nome);
-    }
+    if (typeof o.firmware_file === 'string' && o.firmware_file && o.firmware_version) achadas.set(o.firmware_file, [o.firmware_version, o.firmware_time].filter(Boolean).join('-'));
     Object.values(o).forEach((x) => lista(x, achadas));
   }
-  const naTela = () => document.querySelector('.history-version-container input')?.value.trim() || '';
-  const numero = (t) => /\d+(\.\d+){2,}/.exec(t)?.[0];
-  function nomeDe(bin, urls, tela) {
-    const doSite = urls.flatMap(caminhos).map((c) => nomes.get(c)).find(Boolean);
-    if (doSite) return doSite;
-    const t = new TextDecoder('latin1').decode(bin), v = /App Ver[^\0]*\0+V(\d+\.\d+\.\d+\.\d+)\0/.exec(t)?.[1];
-    // o hub também baixa sozinho a versão mais nova: o item da tela não vale se o arquivo disser outra versão
-    if (numero(tela) && (!v || v === numero(tela))) return tela;
-    const d = /([A-Z][a-z]{2}) ([ \d]\d) (20\d\d)\0+\d\d:\d\d:\d\d/.exec(t);
-    const mes = d ? 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(d[1]) / 3 + 1 : 0;
-    return v ? `v${v}${d ? `-${d[3]}${String(mes).padStart(2, '0')}${d[2].trim().padStart(2, '0')}` : ''}` : '';
-  }
+  // cabeçalho: a5 5a af be, placa, 0x1000, tamanho dos dados, CRC32 dos dados
   // devolve { bin, id, placa } se for um firmware inteiro e íntegro
   function extrair(d) {
     for (let i = 0; i + 0x1000 < d.length && i < 4096; i++) {
@@ -53,12 +33,6 @@
     a.download = nome;
     document.body.append(a); a.click(); a.remove();
     diz(`✓ Salvo em Downloads / Saved to Downloads: ${nome}`, 'limegreen');
-  }
-  function bytes(d, urls, tela) {
-    const f = extrair(d);
-    if (!f || vistos.has(f.id)) return;
-    vistos.add(f.id);
-    salvar([f.bin], limpo(nomeDe(f.bin, urls, tela) || `firmware_${f.placa}_${f.id}`) + '.bin');
   }
   // .zip sem compressão: [{ nome, bin }]
   function zipar(arqs) {
@@ -99,21 +73,20 @@
   botao.id = 'madcat-todas';
   botao.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;padding:10px 16px;border:0;border-radius:8px;background:#5b3fd6;color:#fff;font:600 14px sans-serif;cursor:pointer';
   botao.onclick = () => { if (versoes.size) baixarTodas(); else diz('Sem lista ainda: saia da tela de firmware e entre de novo. / No list yet: leave the firmware screen and open it again.', 'orange'); };
-  function texto(t, urls, tela) {
-    if (t.includes('firmware_file')) try { const a = new Map(); lista(JSON.parse(t), a); if (a.size) { versoes = a; atualizar(); } } catch { /* não era a lista */ }
-    const m = /pVqvv[A-Za-z0-9+/]{5000,}={0,2}/.exec(t); // o mesmo cabeçalho em base64
-    if (m) bytes(Uint8Array.from(atob(m[0]), (c) => c.charCodeAt(0)), urls, tela);
+  // o hub já pede a lista ao abrir a tela de firmware: aqui só se lê a resposta
+  function texto(t) {
+    if (!t.includes('firmware_file')) return;
+    try { const a = new Map(); lista(JSON.parse(t), a); if (a.size) { versoes = a; atualizar(); } } catch { /* não era a lista */ }
   }
-  async function ver(r, urls, tela) {
+  async function ver(r) {
     if (r instanceof Blob) r = await r.arrayBuffer();
-    if (r instanceof ArrayBuffer) { bytes(new Uint8Array(r), urls, tela); texto(new TextDecoder().decode(r), urls, tela); }
-    else if (typeof r === 'string') { if (r.length > 50000) bytes(Uint8Array.from(r, (c) => c.charCodeAt(0) & 255), urls, tela); texto(r, urls, tela); }
-    else if (r && typeof r === 'object') texto(JSON.stringify(r), urls, tela);
+    if (r instanceof ArrayBuffer) texto(new TextDecoder().decode(r));
+    else if (typeof r === 'string') texto(r);
+    else if (r && typeof r === 'object') texto(JSON.stringify(r));
   }
-  const fetchOriginal = window.fetch, { open: abrir, send: enviar } = XMLHttpRequest.prototype, pedidos = new WeakMap();
-  window.fetch = async (...a) => { const tela = naTela(), r = await fetchOriginal(...a); r.clone().arrayBuffer().then((b) => ver(b, [String(a[0]?.url ?? a[0]), r.url], tela)).catch(() => {}); return r; };
-  XMLHttpRequest.prototype.open = function (...a) { pedidos.set(this, String(a[1])); return abrir.apply(this, a); };
-  XMLHttpRequest.prototype.send = function (...a) { const tela = naTela(); this.addEventListener('load', () => { ver(this.response, [pedidos.get(this), this.responseURL], tela).catch(() => {}); }); return enviar.apply(this, a); };
+  const fetchOriginal = window.fetch, enviar = XMLHttpRequest.prototype.send;
+  window.fetch = async (...a) => { const r = await fetchOriginal(...a); r.clone().arrayBuffer().then(ver).catch(() => {}); return r; };
+  XMLHttpRequest.prototype.send = function (...a) { this.addEventListener('load', () => { ver(this.response).catch(() => {}); }); return enviar.apply(this, a); };
   atualizar(); document.body.append(botao);
-  diz('● Captura ligada: escolha a versão na lista ou use o botão no canto da página. / Capture on: pick the version in the list or use the button in the corner of the page.', 'deepskyblue');
+  diz('● Pronto: abra a tela de firmware e clique no botão roxo. / Ready: open the firmware screen and click the purple button.', 'deepskyblue');
 })();
