@@ -1,6 +1,7 @@
 // Performance — mesma organização da tela /performance oficial:
 // teclado com o curso de cada tecla, ações (WASD / Selecionar tudo / Inverter / Cancelar)
 // e sub-abas: Trigger, Dead Zone, Axis, Calibration, Travel Test.
+import { rotulo } from '../rotulo.js';
 import { h, run, log, toggle, stepper } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { icon } from '../icons.js';
@@ -41,7 +42,7 @@ export default {
 
     const board = createKeyboard({
       selectable: true,
-      label: (k) => keyName(layer0?.[k.row]?.[k.col]),
+      label: (k) => rotulo(k),
       badge: (k) => {
         const p = perf.get(id(k));
         if (!p) return '';

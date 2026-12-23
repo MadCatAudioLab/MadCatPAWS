@@ -1,5 +1,6 @@
 // Iluminação > Avançado > Luz do perfil: como o teclado mostra em que perfil você está. Teclas, cores e ritmo livres, por perfil.
 // Fica salvo no teclado (firmware modificado v7). Sem tecla escolhida, acende a própria tecla do perfil (0xF205 + perfil).
+import { rotulo } from './rotulo.js';
 import { h, log, toggle, stepper, rgbToHex, hexToRgb } from './ui.js';
 import { store, loadLayer } from './store.js';
 import { keyName } from './keyboard.js';
@@ -126,7 +127,7 @@ export function criarAviso({ board, leds, redesenhar }) {
     return null;
   }
   const nenhuma = () => !v.cores.some((g) => g.teclas.size);
-  const nome = (k) => keyName(store.layers[0]?.[k.row]?.[k.col]) || `${k.row}-${k.col}`;
+  const nome = (k) => rotulo(k) || `${k.row}-${k.col}`;
   const teclasDe = (g) => board.keys.filter((k) => leds(k).some((x) => g.teclas.has(x)));
   function mapaCores() {
     const m = new Map(), d = dona();

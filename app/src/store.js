@@ -36,6 +36,7 @@ export async function loadLayout() {
   store.layers = {};
   store.advanced = null;
   await loadLayer(0);
+  await loadAdvanced().catch(() => {}); // o desenho de todas as telas mostra o toque do MT; se falhar, quem precisa lê de novo
 }
 
 // teclas avançadas gravadas no perfil atual

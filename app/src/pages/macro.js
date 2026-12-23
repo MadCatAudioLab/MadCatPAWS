@@ -1,6 +1,7 @@
 // Macro — mesma organização da tela /macro oficial:
 // camadas | teclado (atribuir macro a uma tecla)
 // embaixo: Lista de macros (M0..M15) | Ajuste do macro (modo) | Gravação
+import { rotulo } from '../rotulo.js';
 import { h, run, log, toggle } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { loadLayer } from '../store.js';
@@ -31,7 +32,7 @@ export default {
 
     const codeAt = (k) => store.layers[layer]?.[k.row]?.[k.col];
     const board = createKeyboard({
-      label: (k) => keyName(codeAt(k)),
+      label: (k) => rotulo(k, layer),
       onClick: (k) => { target = k; board.setActive(k); },
     });
     const layerBtns = LAYERS.map((t, i) => h('button', { class: 'ghost side-btn' + (i === 0 ? ' on' : ''), onClick: () => selectLayer(i) }, t));

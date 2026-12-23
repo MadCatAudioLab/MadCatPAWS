@@ -13,7 +13,7 @@ export function fullKeyboard(onPick, U = 44) {
   const W = Math.max(...keys.map((k) => k.x + k.w)), H = Math.max(...keys.map((k) => k.y + k.h));
   return h('div', { class: 'kb-wrap flat' }, h('div', { class: 'kb', style: { width: `${W * U}px`, height: `${H * U}px` } },
     keys.map((k) => h('div', {
-      class: 'key', title: keyName(k.code), 'data-code': k.code,
+      class: 'key', 'data-code': k.code,
       style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
       onClick: () => onPick(k.code),
     }, h('span', { class: 'lbl' }, keyName(k.code))))));
@@ -34,12 +34,12 @@ export function pickKey({ title = 'Escolha a tecla', cats = CATS, fora = () => f
       if (cat === 'caracteres') return body.replaceChildren(
         h('div', { class: 'row tight combine' }, h('span', { class: 'muted small' }, 'Idioma do teclado no Windows'),
           Object.entries(IDIOMAS).map(([k, v]) => h('button', { class: 'ghost small-btn' + (idioma() === k ? ' on' : ''), onClick: () => { mudarIdioma(k); draw(); } }, v.nome))),
-        h('div', { class: 'keygrid' }, IDIOMAS[idioma()].lista.map(([t, c]) => h('button', { class: 'keybtn', 'data-code': c, title: keyName(c), onClick: () => choose(c) }, t))));
+        h('div', { class: 'keygrid' }, IDIOMAS[idioma()].lista.map(([t, c]) => h('button', { class: 'keybtn', 'data-code': c, onClick: () => choose(c) }, t))));
       if (cat === 'atalhos') return body.replaceChildren(
         h('div', { class: 'row tight combine' }, MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; draw(); } }, n)), h('span', { class: 'muted' }, '+ clique na tecla abaixo')),
         fullKeyboard((c) => { if (c >= 224) { mods ^= 1 << ((c - 224) % 4); draw(); } else choose(mods ? combine(mods, c) : c); }, 42));
       body.replaceChildren(cat === 'basic' ? fullKeyboard(choose, 42)
-        : h('div', { class: 'keygrid' }, (keysByType[cat] || []).filter((c) => !fora(c)).map((c) => h('button', { class: 'keybtn', 'data-code': c, title: keyMap[c]?.c || '', onClick: () => choose(c) }, keyName(c)))));
+        : h('div', { class: 'keygrid' }, (keysByType[cat] || []).filter((c) => !fora(c)).map((c) => h('button', { class: 'keybtn', 'data-code': c, onClick: () => choose(c) }, keyName(c)))));
     };
     const dlg = h('dialog', { class: 'dlg' },
       h('div', { class: 'picker-head' }, h('h3', {}, title), h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: () => choose(0) }, 'Nenhuma'), h('button', { class: 'ghost', onClick: () => dlg.close() }, 'Fechar'))),

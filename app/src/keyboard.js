@@ -22,6 +22,7 @@ export const keyName = (code) => {
  *  badge(key) -> texto pequeno no canto (ex.: curso)
  *  color(key) -> cor de fundo (iluminação)
  *  info(key) -> { topo, pe, classe } textos em cima e embaixo da tecla (calibração), ou null
+ *  dica(key) -> { titulo, linhas } do balão que aparece com o mouse parado (balao.js)
  *  selectable: permite seleção múltipla (clique/arrastar)
  *  onSelect(selectedKeys)
  *  onClick(key)
@@ -51,6 +52,7 @@ export function createKeyboard(opts = {}) {
       style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
     }, h('span', { class: 'lbl' }), h('span', { class: 'badge' }), opts.info ? [h('span', { class: 'topo' }), h('span', { class: 'pe' })] : null);
     el.dataset.rc = id(k);
+    if (opts.dica) el.dica = () => opts.dica(k);
     el.addEventListener('mousedown', (e) => {
       e.preventDefault();
       if (opts.selectable) { dragging = !selected.has(id(k)); toggle(k, dragging); emit(); }

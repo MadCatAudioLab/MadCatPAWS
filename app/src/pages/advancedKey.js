@@ -6,6 +6,7 @@ import { loadAdvanced } from '../store.js';
 import { abrirCategoria } from './customKey.js';
 import { modsSticky, ehSticky, conflitos, inativar, inativas, descreve } from '../conflitos.js';
 import { lerAvancada, gravarMT, SEGURAR, ESPERA } from '../taphold.js';
+import { rotulo, dicaTecla, resumoMT } from '../rotulo.js';
 import { nomeSaida } from '../caracteres.js';
 import { versaoPaws } from '../pawsluz.js';
 import { codeToHid } from '../hidcodes.js';
@@ -42,7 +43,8 @@ export default {
     const type = () => TABS[sub][0];
 
     const board = createKeyboard({
-      label: (k) => keyName(codeAt(k)),
+      label: (k) => rotulo(k),
+      dica: (k) => dicaTecla(k, 0, !adv.has(id(k)) && ehSticky(codeAt(k), sticky)),
       badge: (k) => NAME[adv.get(id(k))?.mode] ?? '',
       onClick: (k) => {
         if (busy) return;
@@ -124,8 +126,8 @@ export default {
     }
     const at = (r, c) => keyName(store.layers[0]?.[r]?.[c]);
     const summary = (x) => (PAIR.includes(NAME[x.mode]) ? `${at(x.row, x.col)} ↔ ${at(x.data.row2, x.data.col2)}`
-      : `${at(x.row, x.col)}: ${x.mode === MODE.MT ? resumoMT(x.data) : [x.data.kcs].flat().filter(Boolean).map(keyName).join(' / ')}`);
-    const resumoMT = (d) => [['toque', d.kcs[0]], ['segurar', d.kcs[1]], ['duplo', d.duplo]].filter(([, c]) => c).map(([n, c]) => `${n} ${nomeSaida(c)}`).join(' · ');
+      : x.mode === MODE.MT ? resumoMT(x.data) // o desenho já mostra a tecla pelo toque
+      : `${at(x.row, x.col)}: ${[x.data.kcs].flat().filter(Boolean).map(keyName).join(' / ')}`);
 
     // ---- formulário ----
     const slot = (label, get, set) => h('div', { class: 'slot' }, h('span', { class: 'muted small' }, label),
@@ -136,7 +138,7 @@ export default {
 
     function editor() {
       const t = type();
-      if (PAIR.includes(t) && picks.length < 2) return h('div', { class: 'add-adv' }, `${keyName(codeAt(picks[0]))} escolhida. Clique na segunda tecla.`);
+      if (PAIR.includes(t) && picks.length < 2) return h('div', { class: 'add-adv' }, `${rotulo(picks[0])} escolhida. Clique na segunda tecla.`);
       const other = picks.map((p) => adv.get(id(p))).find((x) => x && NAME[x.mode] !== t);
       const box = h('div', { class: 'adv-form' });
       if (other) box.append(h('p', { class: 'warn' }, `Esta tecla já usa ${NAME[other.mode]}. Salvar substitui a função atual.`));
@@ -211,7 +213,7 @@ export default {
         }
         let ok = true;
         for (const p of picks) ok = (await reread(p))?.mode === MODE[t] && ok;
-        log(ok ? `${t} salvo em ${picks.map((p) => keyName(codeAt(p))).join(' e ')}.` : `O teclado não confirmou o ${t}. Tente de novo.`);
+        log(ok ? `${t} salvo em ${picks.map((p) => rotulo(p)).join(' e ')}.` : `O teclado não confirmou o ${t}. Tente de novo.`);
         if (ok) { picks = []; form = null; }
       } catch (e) { log(`${t} não foi salvo:`, String(e?.message || e)); } finally { busy = false; }
       render();

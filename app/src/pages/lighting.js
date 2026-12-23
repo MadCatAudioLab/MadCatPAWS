@@ -1,6 +1,7 @@
 // Iluminação — mesma organização da tela /lighting oficial:
 // teclado no topo (pintura por tecla com a "Cor personalizada"), abas de área,
 // e três cartões: Cor personalizada | Modo de luz | Ajustes (liga/desliga, brilho, velocidade, presets).
+import { rotulo } from '../rotulo.js';
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
 import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
@@ -57,7 +58,7 @@ export default {
       return lit.length > 1 ? lit : lit[0] ?? null;
     }
     const board = createKeyboard({
-      label: (k) => keyName(layer0?.[k.row]?.[k.col]),
+      label: (k) => rotulo(k),
       color: keyColor,
       onClick: (k, e) => (modo === 'aviso' ? e.button === 0 && aviso.tecla(k, false) : modo === 'pintar' && paint(k, e.button !== 2)),
       onDrag: (k) => !document.body.classList.contains('arrastando') && (modo === 'aviso' ? aviso.tecla(k, true) : modo === 'pintar' && paint(k, true)),

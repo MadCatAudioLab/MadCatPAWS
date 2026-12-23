@@ -11,6 +11,7 @@ import { icon } from '../icons.js';
 import { painelMouse } from '../mouse.js';
 import { modsSticky, ehSticky } from '../conflitos.js';
 import { painelSticky } from '../sticky.js';
+import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotulo.js';
 import { arrastavel } from '../arrastar.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
@@ -44,10 +45,12 @@ export default {
     try { system = (await run('getSystemType', () => kb.getSystemType())).key || 'WIN'; } catch {}
 
     const codeAt = (k) => store.layers[layer]?.[k.row]?.[k.col];
+    // com função avançada na tecla (só na camada principal), o sticky dela não vale
+    const temSticky = (k) => ehSticky(codeAt(k), sticky) && !avancada(k, layer);
     const board = createKeyboard({
-      label: (k) => { const c = codeAt(k); return c === 1 ? '△' : keyName(c); },
-      // com função avançada na tecla (só na camada principal), o sticky dela não vale
-      badge: (k) => (ehSticky(codeAt(k), sticky) && !(layer === 0 && store.advanced?.has(`${k.row}-${k.col}`)) ? 'Sticky' : ''),
+      label: (k) => rotulo(k, layer),
+      badge: (k) => NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : ''),
+      dica: (k) => dicaTecla(k, layer, temSticky(k)),
       onClick: (k) => {
         target = k; board.setActive(k); mostrarAtalho();
         const c = codeAt(k);
@@ -64,6 +67,12 @@ export default {
     // tecla de perfil selecionada: atalho para a luz dela
     const atalho = h('div', { class: 'atalho-perfil', hidden: true });
     function mostrarAtalho() {
+      const mt = target && mtDe(target, layer);
+      if (mt) {
+        atalho.hidden = false;
+        return atalho.replaceChildren(h('span', {}, `Esta tecla usa MT: ${resumoMT(mt.data)}.`), h('span', { class: 'muted small' }, 'A função escolhida aqui só vale depois de excluir o MT.'),
+          h('button', { class: 'ghost', onClick: () => { location.hash = '#advancedKey'; } }, 'Abrir Teclas avançadas'));
+      }
       const p = target ? codeAt(target) - TECLA_PERFIL : -1;
       atalho.hidden = !(p >= 0 && p < 4);
       if (!atalho.hidden) atalho.replaceChildren(h('span', {}, `Esta tecla entra no perfil ${store.configs[p]?.name ?? p + 1}.`),
@@ -101,11 +110,13 @@ export default {
     });
     arrastavel(board.el, {
       seletor: '[data-rc]', alvo: '.top-panel [data-rc]',
-      dado: (el) => { const k = teclaDe(el), code = codeAt(k); return code > 1 ? { k, code, texto: keyName(code) } : null; }, // vazia não se arrasta
+      dado: (el) => { const k = teclaDe(el), code = codeAt(k); return code > 1 ? { k, code, texto: rotulo(k, layer) } : null; }, // vazia não se arrasta
       soltar: (d, el) => trocar(d.k, teclaDe(el)),
     });
     // troca as funções de duas teclas da camada aberta
     async function trocar(a, b) {
+      const mt = [a, b].find((k) => mtDe(k, layer)); // o MT não muda de lugar: trocar só o que está por baixo confundiria
+      if (mt) { target = mt; board.setActive(mt); return mostrarAtalho(); }
       const ca = codeAt(a), cb = codeAt(b);
       if (ca === cb || await barrada(a, cb) || await barrada(b, ca)) return; // confere as duas antes, para não trocar pela metade
       target = a; await assign(cb);
@@ -162,6 +173,7 @@ export default {
     async function restore() {
       if (!confirm('Restaurar o layout padrão de todas as camadas?')) return;
       await run('GFSRestore', () => kb.GFSRestore('Layout'));
+      await loadAdvanced(true).catch(() => {});
       store.layers = {};
       await loadLayer(0);
       await selectLayer(layer);
@@ -201,7 +213,7 @@ export default {
         ? Object.keys(keyMap).map(Number).filter((c) => `${keyMap[c].n} ${keyMap[c].c || ''}`.toLowerCase().includes(q))
         : keysByType[cat] || [];
       picker.append(h('div', { class: 'keygrid' }, codes.map((c) =>
-        h('button', { class: 'keybtn', 'data-code': c, title: keyMap[c]?.c || '', onClick: () => assign(c) }, keyName(c)))));
+        h('button', { class: 'keybtn', 'data-code': c, onClick: () => assign(c) }, keyName(c)))));
       if (cat === 'mouse' && !q) picker.append(painelMouse());
       if (cat === 'special' && !q) picker.append(painelSticky(marcarSticky));
     }

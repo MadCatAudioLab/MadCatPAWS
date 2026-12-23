@@ -316,3 +316,8 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .painel-skill .acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
 .painel-skill .acoes button { display: inline-flex; align-items: center; gap: 8px; }
 .outro-modelo { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+/* balão da tecla sob o mouse */
+.balao { position: fixed; inset: auto; margin: 0; max-width: 320px; padding: 9px 12px; border: 1px solid #3a3a48; border-radius: 8px; background: #1d1d26; color: #e8e8ee; font-size: 12px; line-height: 1.5; box-shadow: 0 8px 24px #000a; pointer-events: none; }
+.balao b { display: block; font-size: 13px; }
+.balao-nome { color: #9a9aa8; margin-right: 6px; }
+.balao-nome::after { content: ':'; }
