@@ -242,6 +242,7 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .aviso-grade .field { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; margin: 0; }
 .aviso-grade .field label { grid-column: 1; margin: 0; }
 .aviso-grade .field .stepper { grid-column: 2; grid-row: 1; margin: 0; }
+.aviso-grade .stepper .unid { width: 10px; text-align: center; }
 .aviso-grade .field .slider { grid-column: 1 / -1; margin: 0; }
 .ritmo { display: flex; height: 14px; max-width: 560px; border-radius: 7px; overflow: hidden; background: #08080a; border: 1px solid var(--line); }
 .ritmo b, .ritmo i { flex-basis: 0; }

@@ -87,3 +87,4 @@ Mapa de teclas na RAM do firmware: `[sistema*4 + camada]`, 0x200045ED = sistema 
 3. quando: só ao entrar (depois tudo volta ao RGB normal) ou manter. O resto do teclado nunca muda. Precisa do firmware **v7** (índice 30 responde 7). O item "teclado todo" da 0.3.15 saiu.
 Prévia no desenho: `src/previas.js`, medida no simulador do firmware. L17 a L20 de fora (só acendem ao digitar); arco-íris bloqueado em L5 a L7.
 Fade: começa depois do tempo aceso (0 a 3 s), separado do "Acendendo aos poucos".
+0.3.17 (2026-12-22): Luz do perfil: todos os tempos com 2 casas e a mesma régua (0 a 2,50 s; o fade anda de 0,10 em 0,10, limite do firmware; Duração vai a 10 s). O Victor gravou a v7 no MK60.

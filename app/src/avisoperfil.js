@@ -66,17 +66,18 @@ export function criarAviso({ board, leds, redesenhar }) {
   const btQuando = [[false, 'Só ao entrar no perfil', 'Depois tudo volta ao RGB normal'], [true, 'Manter nestas teclas', 'Enquanto você estiver neste perfil']].map(([m, t, d]) =>
     h('button', { class: 'ghost tipo', 'data-manter': String(m), onClick: () => mudou({ manter: m }) }, h('b', {}, t), h('small', {}, d)));
   const quando = h('div', { class: 'tipos' }, btQuando);
-  const sDur = stepper({ label: 'Duração', min: 0.3, max: 10, step: 0.1, value: 2, unit: 's', onChange: (x) => mudou({ dur: Math.round(x * 10) }) });
+  const sDur = stepper({ label: 'Duração', min: 0.3, max: 10, step: 0.1, dec: 2, value: 2, unit: 's', onChange: (x) => mudou({ dur: Math.round(x * 10) }) });
   const sVel = stepper({ label: 'Velocidade', min: 1, max: 100, step: 1, value: 80, onChange: (x) => mudou({ vel: x }) });
   const swContra = toggle({ label: 'Sentido contrário', onChange: (on) => mudou({ contra: on }) });
   const swArco = toggle({ label: 'Arco-íris nesta cor', onChange: (on) => mudou({ arco: on }) });
   const swFica = toggle({ label: 'Depois de piscar, ficar aceso', onChange: (on) => mudou({ fica: on }) });
-  const seg = (campo) => (x) => mudou({ [campo]: Math.round(x * 100) });
+  const seg = (campo, minimo = 0) => (x) => mudou({ [campo]: Math.max(minimo, Math.round(x * 100)) });
+  const TEMPO = { min: 0, max: 2.5, step: 0.05, dec: 2, unit: 's' }; // mesma régua em todos: 1,00 s fica no mesmo ponto
   const sN = stepper({ label: 'Quantas piscadas', min: 1, max: 20, step: 1, value: 1, unit: 'x', onChange: (x) => mudou({ n: x }) });
-  const sOn = stepper({ label: 'Tempo aceso', min: 0.05, max: 2.5, step: 0.05, value: 0.5, unit: 's', onChange: seg('on') });
-  const sOff = stepper({ label: 'Intervalo entre as piscadas', min: 0.05, max: 2.5, step: 0.05, value: 0.25, unit: 's', onChange: seg('off') });
-  const sSuave = stepper({ label: 'Acendendo aos poucos', min: 0, max: 2.5, step: 0.05, value: 0.15, unit: 's', onChange: seg('suave') });
-  const sFade = stepper({ label: 'Fade: apagando aos poucos', min: 0, max: 3, step: 0.1, value: 0.4, unit: 's', onChange: (x) => mudou({ fade: Math.round(x * 10) }) });
+  const sOn = stepper({ ...TEMPO, label: 'Tempo aceso', value: 0.5, onChange: seg('on', 5) });
+  const sOff = stepper({ ...TEMPO, label: 'Intervalo entre as piscadas', value: 0.25, onChange: seg('off', 5) });
+  const sSuave = stepper({ ...TEMPO, label: 'Acendendo aos poucos', value: 0.15, onChange: seg('suave') });
+  const sFade = stepper({ ...TEMPO, step: 0.1, label: 'Fade: apagando aos poucos', value: 0.4, onChange: (x) => mudou({ fade: Math.round(x * 10) }) });
 
   const corpo = h('div', { class: 'aviso-grade' },
     h('section', {}, h('h4', {}, '1. Teclas e cores'), h('p', { class: 'muted small' }, 'Clique ou arraste no teclado acima para escolher quaisquer teclas.'), grupos, onde,
@@ -152,7 +153,7 @@ export function criarAviso({ board, leds, redesenhar }) {
       const fim = i === n - 1 && !v.manter, d = fim ? (v.fica ? 0 : fd) : Math.min(fd, v.off);
       return [h('b', { style: { flexGrow: v.on } }), d ? some(d) : null, !fim && v.off > d ? h('i', { style: { flexGrow: v.off - d } }) : null];
     }).flat().filter(Boolean), v.manter ? '' : v.fica ? h('b', { class: 'fica', style: { flexGrow: 60 } }) : h('i', { style: { flexGrow: 20 } }));
-    const num = (x) => x.toLocaleString('pt-BR', { maximumFractionDigits: 2 }), nomeEf = v.efeito === 1 ? 'a cor fica parada' : `o efeito L${v.efeito} roda`;
+    const num = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = v.efeito === 1 ? 'a cor fica parada' : `o efeito L${v.efeito} roda`;
     resumo.textContent = !v.ligado ? 'Este perfil não acende nada quando você entra nele.'
       : pisca ? (v.manter ? 'Pisca nestas teclas enquanto você estiver neste perfil.' : `Ao entrar, pisca ${v.n} ${v.n === 1 ? 'vez' : 'vezes'} e ${v.fica ? 'fica aceso nestas teclas' : 'tudo volta ao RGB normal'}.`)
       : v.manter ? `${nomeEf[0].toUpperCase() + nomeEf.slice(1)} nestas teclas enquanto você estiver neste perfil.` : `Ao entrar, ${nomeEf} nestas teclas por ${num(v.dur / 10)} s e tudo volta ao RGB normal.`;
@@ -199,7 +200,7 @@ export function criarAviso({ board, leds, redesenhar }) {
     async abrir() {
       visivel = true;
       if (!v) {
-        try { v = await lerAviso(p); } catch { v = null; }
+        try { v = await lerAviso(p); v.fade = Math.min(v.fade, 25); } catch { v = null; }
         desenhar();
         if (v?.versao >= 7) {
           for (let l = 0; l < 4; l++) if (!store.layers[l]) { try { await loadLayer(l); } catch {} }

@@ -71,8 +71,7 @@ export const hexToRgb = (hex) => {
 };
 
 // controle "− valor +" com range (horizontal ou vertical), como no webdriver oficial
-export function stepper({ label, min, max, step, value, unit = '', vertical = false, onChange }) {
-  const dec = String(step).split('.')[1]?.length || 0;
+export function stepper({ label, min, max, step, value, unit = '', vertical = false, dec = String(step).split('.')[1]?.length || 0, onChange }) {
   const fmt = (v) => Number(v).toFixed(dec);
   const rng = h('input', { type: 'range', min, max, step, value, class: vertical ? 'vrange' : '' });
   const out = h('input', { type: 'number', min, max, step, value: fmt(value), class: 'num' });
@@ -91,7 +90,7 @@ export function stepper({ label, min, max, step, value, unit = '', vertical = fa
     vertical
       ? h('div', { class: 'vbox' }, h('div', { class: 'vscale' }, [min, (max - min) / 3 + min, (2 * (max - min)) / 3 + min, max].map((v) => h('span', {}, fmt(v)))), rng)
       : h('div', { class: 'slider' }, rng),
-    h('div', { class: 'stepper' }, minus, out, unit ? h('span', { class: 'muted' }, unit) : null, plus),
+    h('div', { class: 'stepper' }, minus, out, unit ? h('span', { class: 'muted unid' }, unit) : null, plus),
   );
   wrap.set = (v) => set(v, false);
   return wrap;
