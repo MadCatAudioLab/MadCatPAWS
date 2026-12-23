@@ -288,13 +288,6 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .key[data-info="cal-sim"] { background: #0f3d26; border-color: #2a9d5f; }
 .grafico-curso { width: 620px; max-width: 100%; aspect-ratio: 620 / 220; margin-top: 6px; }
 /* Performance > Travel Test: régua */
-.rg { display: flex; align-items: center; justify-content: center; gap: 56px; margin-top: 18px; }
-.rg-art { width: 330px; max-width: 55%; line-height: 0; } .rg-art svg { width: 100%; height: auto; } .rg-art text { font-family: inherit; }
-.rg-info { width: 290px; } .rg-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .rg-tecla { font-size: 18px; }
-.rg-selo { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; margin-left: auto; background: var(--key); color: var(--muted); } .rg.acionada .rg-selo { background: #0f3d26; color: #4be08a; }
-.rg-rt { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: var(--acc-soft); color: #8fb0ff; white-space: nowrap; } .rg-rt[hidden] { display: none; }
-.rg-cheio { fill: url(#rg-g); } .rg.acionada .rg-cheio { fill: url(#rg-v); } .rg.acionada .rg-mm { color: #4be08a; }
-.rg-on { fill: #4be08a; } .rg-off { fill: #ff6b7a; } .rg-linhas .rg-verde { color: #4be08a; } .rg-linhas .rg-verm { color: #ff6b7a; }
-.rg-num { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 14px; } .rg-mm { font-size: 60px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.rg-linhas { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; font-size: 14px; color: var(--muted); padding-top: 14px; border-top: 1px solid var(--line); } .rg-linhas b { color: var(--text); font-variant-numeric: tabular-nums; } .rg-linhas .rg-lar { color: #ff8a4c; }
-@media (max-width: 1000px) { .rg { flex-direction: column; gap: 14px; } }
+.rg { width: 270px; max-width: 100%; margin: 16px auto 0; line-height: 0; } .rg svg { width: 100%; height: auto; } .rg text { font-family: inherit; }
+.rg-cheio { fill: #6f97ff; } .rg.acionada .rg-cheio { fill: #1f5cff; }
+.page-performance .key[style*="background: rgb"] .badge { color: inherit; } /* número legível sobre a tecla pintada */
