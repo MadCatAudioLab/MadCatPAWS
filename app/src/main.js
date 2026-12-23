@@ -24,7 +24,7 @@ import { criarHidV1 } from './mockv1.js';
 import { acharTeclado, escolher, identificar, interfaces } from './familia.js';
 import { mostrarV1 } from './telav1.js';
 
-const VERSION = '0.3.62';
+const VERSION = '0.3.63';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -154,7 +154,7 @@ async function escolherTeclado() {
   } catch (e) { log('Erro ao escolher o teclado:', String(e?.message || e)); }
 }
 
-let tecladoV1 = null; // conexão com um teclado da família antiga (só leitura)
+let tecladoV1 = null; // conexão com um teclado da família antiga 
 const NAO_RECONHECIDO = 'O app não reconheceu este teclado, então não mudou nada nele. Copie o log e envie para vermos.';
 async function connect(escolhido) {
   const { kb } = store;
