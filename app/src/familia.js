@@ -1,10 +1,13 @@
 // Qual família de teclado está ligada. Duas etapas: (1) as interfaces USB que ele oferece; (2) a resposta dele à pergunta de identificação.
+//   v3 (teclados do qmk.top): interface FFFF, src/v3.js. Só depois das outras duas, e só com VID:PID da lista
 //   v2 (MK60, AE64 Pro): interface FFB0, SDK keyboard-v2 · v1 (hub.sparklinkplayjoy.com): interface FFA0, pacotes 5C, src/v1.js
 // A interface sozinha não basta: o SDK v1 prevê teclado antigo com uma segunda interface FFB0 (animações). Por isso, havendo FFA0, pergunta antes de decidir.
 import { deviceFilters } from './devices.js';
 import { TecladoV1 } from './v1.js';
+import { TecladoV3 } from './v3.js';
+import { paresV3 } from './v3modelos.js';
 
-const V2 = 0xffb0, V1 = 0xffa0;
+const V2 = 0xffb0, V1 = 0xffa0, V3 = 0xffff;
 const tem = (d, pagina) => !!d.collections?.some((c) => c.usagePage === pagina && c.usage === 1);
 const mesmo = (a, b) => a.vendorId === b.vendorId && a.productId === b.productId;
 
@@ -14,6 +17,9 @@ const V1_OUTROS = [[0x1c4f, 0xee88], [0x373b, 0x1089], [0x373b, 0x108a], [0x373b
 export const filtros = [...deviceFilters,
   ...V1_VIDS.map((vendorId) => ({ vendorId, usagePage: V1, usage: 1 })),
   ...V1_OUTROS.map(([vendorId, productId]) => ({ vendorId, productId, usagePage: V1, usage: 1 }))];
+const filtrosV3 = paresV3.flatMap(([vendorId, productId]) => [1, 2].map((usage) => ({ vendorId, productId, usagePage: V3, usage })));
+const todosFiltros = [...filtros, ...filtrosV3];
+const daV3 = (d) => paresV3.some(([v, p]) => v === d.vendorId && p === d.productId) && !!d.collections?.some((c) => c.usagePage === V3 && (c.usage === 1 || c.usage === 2) && c.featureReports?.length !== 0);
 
 const conhecido = (d) => filtros.some((f) => f.vendorId === d.vendorId && (f.productId == null || f.productId === d.productId) && tem(d, f.usagePage));
 export const interfaces = (lista) => [...new Set(lista.flatMap((d) => [...(d.collections ?? [])].map((c) => c.usagePage.toString(16).toUpperCase().padStart(4, '0'))))].join(', ');
@@ -21,23 +27,28 @@ export const interfaces = (lista) => [...new Set(lista.flatMap((d) => [...(d.col
 // as interfaces do teclado a usar: o escolhido, ou o primeiro autorizado (os da v2 antes, como sempre foi). Sem nenhum, abre a lista do navegador
 export async function acharTeclado(hid, escolhido) {
   let todos = await hid.getDevices(), dev = escolhido;
-  const primeiro = (l) => l.find((d) => conhecido(d) && tem(d, V2)) ?? l.find(conhecido);
+  const primeiro = (l) => l.find((d) => conhecido(d) && tem(d, V2)) ?? l.find(conhecido) ?? l.find(daV3);
   dev ??= primeiro(todos);
   if (!dev) {
-    const novos = await hid.requestDevice({ filters: filtros });
+    const novos = await hid.requestDevice({ filters: todosFiltros });
     dev = primeiro(novos);
     todos = [...new Set([...(await hid.getDevices()), ...novos])];
   }
   return dev ? todos.filter((d) => mesmo(d, dev)) : [];
 }
-export const escolher = async (hid) => { const l = await hid.requestDevice({ filters: filtros }); return l.find(conhecido) ?? null; };
+export const escolher = async (hid) => { const l = await hid.requestDevice({ filters: todosFiltros }); return l.find(conhecido) ?? l.find(daV3) ?? null; };
 
-// { familia: 'v1', teclado } | { familia: 'v2', dev } | { familia: null }. Só lê; na dúvida, null e nada mais é enviado
+// { familia: 'v1', teclado } | { familia: 'v3', teclado } | { familia: 'v2', dev } | { familia: null }. Só lê; na dúvida, null e nada mais é enviado
 export async function identificar(lista) {
   for (const d of lista.filter((x) => tem(x, V1))) {
     const teclado = new TecladoV1(d);
     try { await teclado.abrir(); await teclado.identificar(); return { familia: 'v1', teclado }; } catch (e) { await teclado.fechar(); var motivo = e?.message || String(e); }
   }
   const dev = lista.find((x) => tem(x, V2));
-  return dev ? { familia: 'v2', dev, motivo } : { familia: null, motivo };
+  if (dev) return { familia: 'v2', dev, motivo };
+  for (const d of lista.filter(daV3)) {
+    const teclado = new TecladoV3(d);
+    try { await teclado.abrir(); await teclado.identificar(); return { familia: 'v3', teclado, motivo }; } catch (e) { await teclado.fechar(); var motivo3 = e?.message || String(e); }
+  }
+  return { familia: null, motivo, motivo3 };
 }

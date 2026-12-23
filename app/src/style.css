@@ -423,3 +423,4 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v1-cor.on { border-color: var(--acc); }
 .v1 input[type=color] { width: 44px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
 .content-av { display: grid; gap: 16px; }
+.v3-cor { display: block; width: 44px; height: 20px; margin: 0 auto; border: 1px solid var(--line); border-radius: 6px; }

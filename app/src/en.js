@@ -101,4 +101,11 @@ export const EN = {
   'Inverte o sentido do efeito': 'Reverses the effect direction', 'Entra no perfil {}': 'Switches to profile {}', 'Executa a macro {}': 'Runs macro {}', 'Caractere {}': 'Character {}', 'Atalho {}': 'Shortcut {}',
   'Conta como segurar': 'Counts as hold', 'Par': 'Pair', 'um toque vale para a próxima tecla': 'one tap applies to the next key', 'Esta tecla usa MT: {}.': 'This key uses MT: {}.', 'A função escolhida aqui só vale depois de excluir o MT.': 'The function chosen here only takes effect after you delete the MT.',
   'Abrir Teclas avançadas': 'Open Advanced keys',
+  // teclados do qmk.top (v3)
+  'Só leitura: o app identifica e mostra este teclado, mas ainda não muda nada nele. Copie o log e envie para liberarmos os ajustes.': 'Read only: the app identifies and shows this keyboard, but does not change anything on it yet. Copy the log and send it so we can enable the settings.',
+  'Modelo nº': 'Model no.', 'Cor': 'Color', 'Tipo': 'Type', 'Não reconhecido': 'Not recognized', 'Efeito da luz': 'Light effect', 'Ler de novo': 'Read again', 'Este número não está na nossa lista de teclados.': 'This number is not in our keyboard list.',
+  'O desenho é aproximado: este teclado não informa a posição nem a largura das teclas.': 'The drawing is approximate: this keyboard does not report the position or width of its keys.',
+  'Ainda não temos o desenho deste modelo: as teclas aparecem na ordem em que o teclado as guarda.': 'We do not have a drawing for this model yet: the keys appear in the order the keyboard stores them.',
+  'O modelo respondeu, mas não reconhecemos o tipo dele, então paramos por aqui. Copie o log e envie para vermos.': 'The model answered, but we did not recognize its type, so we stopped here. Copy the log and send it to us.',
+  'Apagada': 'Off', 'Respiração': 'Breathing', 'Espectro': 'Spectrum', 'Onda': 'Wave', 'Ondulação': 'Ripple', 'Estrelas': 'Stars', 'Fluxo': 'Flow', 'Sombra da tecla': 'Key shadow', 'Camadas': 'Layers', 'Senoide': 'Sine', 'Mola': 'Spring', 'Desenho': 'Pattern', 'Radiante': 'Radiant', 'Giro': 'Loop', 'Grade de cores': 'Color grid', 'Neve': 'Snowfall', 'Meteoro': 'Meteor', 'Neve silenciosa': 'Silent snow',
 };

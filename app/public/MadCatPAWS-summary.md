@@ -21,6 +21,8 @@ Everything is saved in the keyboard itself. No program has to stay open.
 
 The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Only the MK60 has been tested for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
 
+Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are identified and shown, **read only** for now: model, profile, light and keys. Not yet proven on a real keyboard.
+
 ## What the modified firmware adds
 | Function | Status |
 |---|---|

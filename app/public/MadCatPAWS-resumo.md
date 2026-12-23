@@ -21,6 +21,8 @@ Tudo fica salvo no próprio teclado. Nenhum programa precisa ficar aberto.
 
 O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2. **Só o MK60 foi testado de verdade.** Os teclados da família antiga da Sparklink (230 modelos na lista de hub.sparklinkplayjoy.com) também são reconhecidos, ainda sem teste em um de verdade.
 
+Teclados do qmk.top (GearHub, do fabricante RongYuan: Akko, Epomaker, MonsGeek, Attack Shark e outros) são identificados e mostrados, por enquanto **só leitura**: modelo, perfil, luz e teclas. Falta provar num teclado de verdade.
+
 ## O que o firmware modificado acrescenta
 | Função | Situação |
 |---|---|

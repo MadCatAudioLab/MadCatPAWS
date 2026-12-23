@@ -23,8 +23,10 @@ import { criarHidSimulado } from './mockgravacao.js';
 import { criarHidV1 } from './mockv1.js';
 import { acharTeclado, escolher, identificar, interfaces } from './familia.js';
 import { mostrarV1 } from './telav1.js';
+import { criarHidV3 } from './mockv3.js';
+import { mostrarV3 } from './telav3.js';
 
-const VERSION = '0.3.72';
+const VERSION = '0.3.73';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -37,7 +39,7 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 
 // mesma configuração do webdriver oficial: usagePage 0xFFB0, usage 0x01
 const DEMO = new URLSearchParams(location.search).has('demo');
-store.hid = !DEMO ? navigator.hid : new URLSearchParams(location.search).has('v1') ? criarHidV1() : criarHidSimulado();
+store.hid = !DEMO ? navigator.hid : new URLSearchParams(location.search).has('v1') ? criarHidV1() : new URLSearchParams(location.search).has('v3') ? criarHidV3() : criarHidSimulado();
 store.reconectar = connect; // depois de gravar o firmware
 store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
@@ -154,7 +156,7 @@ async function escolherTeclado() {
   } catch (e) { log('Erro ao escolher o teclado:', String(e?.message || e)); }
 }
 
-let tecladoV1 = null; // conexão com um teclado da família antiga 
+let tecladoV1 = null; // conexão com um teclado da família antiga ou do qmk.top (v3) 
 const NAO_RECONHECIDO = 'O app não reconheceu este teclado, então não mudou nada nele. Copie o log e envie para vermos.';
 async function connect(escolhido) {
   const { kb } = store;
@@ -164,12 +166,18 @@ async function connect(escolhido) {
     if (!partes.length) return log('Nenhum dispositivo selecionado.');
     log('Interfaces do teclado:', partes[0].productName, interfaces(partes));
     // qual família é: ver familia.js. Na dúvida, para aqui, sem mandar mais nada
-    const { familia, dev, teclado, motivo } = await identificar(partes);
+    const { familia, dev, teclado, motivo, motivo3 } = await identificar(partes);
     if (motivo) log('Não é da família antiga:', motivo);
     if (familia === 'v1') {
       tecladoV1 = teclado;
       log('Família antiga (v1):', teclado.info);
       return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), rodape: logBox, sair: disconnect, hid: store.hid });
+    }
+    if (motivo3) log('Não é da família do qmk.top:', motivo3);
+    if (familia === 'v3') {
+      tecladoV1 = teclado;
+      log('Família do qmk.top (v3):', teclado.info);
+      return await mostrarV3(app, teclado, { nomeUsb: partes[0].productName, topo: () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), rodape: logBox, sair: disconnect });
     }
     if (!familia) return renderConnect(NAO_RECONHECIDO);
     const devices = await kb.getDevices();
