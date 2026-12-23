@@ -7,7 +7,7 @@ import { versaoPaws } from './pawsluz.js';
 
 const LER = [6, 1], GRAVAR = [6, 2]; // 06 01 linha coluna | 06 02 linha coluna modo dados; a resposta repete tudo
 const MARCA = 0xa5, OUTRA = 1, u16 = (v) => [v & 255, (v >> 8) & 255];
-export const ESPERA = 200; // ms entre os dois toques
+export const SEGURAR = 120, ESPERA = 100; // ms, padrão escolhido pelo Victor (23/12/2026): contar como segurar; esperar o segundo toque
 
 export const usaV10 = ({ kcs = [], duplo, outra } = {}) => !!(duplo || outra || kcs.some((c) => c >= 0x1000) || (kcs[0] && !kcs[1]));
 

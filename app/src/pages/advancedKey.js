@@ -5,7 +5,7 @@ import { pickKey, CATS_V10 } from '../keypicker.js';
 import { loadAdvanced } from '../store.js';
 import { abrirCategoria } from './customKey.js';
 import { modsSticky, ehSticky, conflitos, inativar, inativas, descreve } from '../conflitos.js';
-import { lerAvancada, gravarMT, ESPERA } from '../taphold.js';
+import { lerAvancada, gravarMT, SEGURAR, ESPERA } from '../taphold.js';
 import { nomeSaida } from '../caracteres.js';
 import { versaoPaws } from '../pawsluz.js';
 import { codeToHid } from '../hidcodes.js';
@@ -70,7 +70,7 @@ export default {
       return {
         SOCD: { kcs: [a, b], delay: 0, socdMode: 0 }, RS: { kcs: [a, b], delay: 0 },
         DKS: { kcs: [a, 0, 0, 0], trps: [0x1f, 0, 0, 0], dbs: [1.5, 3] }, MPT: { kcs: [a, 0, 0], dbs: [0.5, 1.5, 2.5] },
-        MT: { kcs: [a, 0], time: 200, duplo: 0, espera: ESPERA, outra: false }, TGL: { kcs: a, time: 200 }, END: { kcs: [a, 0], delay: 0 },
+        MT: { kcs: [a, 0], time: SEGURAR, duplo: 0, espera: ESPERA, outra: false }, TGL: { kcs: a, time: 200 }, END: { kcs: [a, 0], delay: 0 },
       }[type()];
     }
     function edit(item) {
