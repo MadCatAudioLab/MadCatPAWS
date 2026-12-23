@@ -59,7 +59,7 @@ const COMO_BIN = [
   'Abra o hub oficial no Chrome ou Edge e conecte o teclado lá. Não use esta aba enquanto isso.',
   'Antes de abrir a tela de firmware, aperte F12, abra a aba Console, cole o script e aperte Enter. Se o navegador bloquear, digite allow pasting, aperte Enter e cole de novo.',
   'Vá até a tela de firmware (Update/Restore). Se já estava nela, saia e entre de novo.',
-  'Clique no botão roxo no canto da página: um .zip com todas as versões do seu teclado vai para Downloads. Não precisa escolher a versão nem iniciar a gravação.',
+  'Espere: um .zip com todas as versões do seu teclado baixa sozinho para Downloads. Se não baixar, ou para baixar de novo, clique no botão roxo no canto da página. Não precisa escolher a versão nem iniciar a gravação.',
   'Abra o .zip e pegue o .bin da versão certa; os nomes são os da lista do hub. No MK60, é o que começa com v2.0.5.0.',
   'Feche a aba do hub e recarregue esta.',
 ];

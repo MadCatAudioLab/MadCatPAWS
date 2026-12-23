@@ -1,11 +1,13 @@
 // MadCatPAWS: baixa num .zip todas as versões oficiais de firmware que o hub da Sparklink lista para o seu teclado.
-// Cole no Console (F12) de https://hub.xsyd.top/keyboard, abra a tela de firmware e clique no botão roxo. Só salva o .zip em Downloads: não grava nada no teclado e não envia nada.
+// Cole no Console (F12) de https://hub.xsyd.top/keyboard, abra a tela de firmware e o .zip baixa sozinho. Só salva o .zip em Downloads: não grava nada no teclado e não envia nada.
 // Downloads, as one .zip, every official firmware version the Sparklink hub lists for your keyboard.
-// Paste it in the Console, open the firmware screen and click the purple button. It flashes nothing and sends nothing.
+// Paste it in the Console, open the firmware screen and the .zip downloads by itself. It flashes nothing and sends nothing.
 (() => {
   if (window.madcatCaptura) return console.log('O script já está ligado. / The script is already on.');
   window.madcatCaptura = true;
   let versoes = new Map(); // endereço do arquivo -> "versão-data", como na lista do hub; só da última lista (a do teclado conectado)
+  const feitas = new Set(); // listas já baixadas: o hub pede a lista de novo toda vez que a tela abre
+  const daLista = () => [...versoes.keys()].sort().join('\n');
   const diz = (t, cor) => console.log('%c' + t, `font-size:15px;color:${cor}`);
   const crc32 = (d) => { let c = -1; for (const b of d) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; } return ~c >>> 0; };
   const hex = (n) => n.toString(16).padStart(8, '0');
@@ -48,7 +50,7 @@
     return [...corpo, ...indice, bloco([4, 0x06054b50], [2, 0], [2, 0], [2, arqs.length], [2, arqs.length], [4, tam], [4, pos], [2, 0])];
   }
   async function baixarTodas() {
-    const pedidas = [...versoes], arqs = [], falhas = []; let placa = '';
+    const pedidas = [...versoes], pedida = daLista(), arqs = [], falhas = []; let placa = '';
     botao.disabled = true;
     try {
       for (const [url, nome] of pedidas) {
@@ -63,20 +65,24 @@
           arqs.push({ nome: `${n}${igual ? `_${f.id}` : ''}.bin`, bin: f.bin, id: f.id });
         } catch { falhas.push(nome); }
       }
-      if (arqs.length) salvar(zipar(arqs), `firmwares_${placa}.zip`);
+      if (arqs.length) { salvar(zipar(arqs), `firmwares_${placa}.zip`); feitas.add(pedida); }
       if (falhas.length) diz(`✗ Ficaram de fora (não baixaram ou não estão íntegras) / Left out (not downloaded or damaged): ${falhas.join(', ')}`, 'orange');
       rotulo(`${arqs.length} no .zip / in the .zip${falhas.length ? `, ${falhas.length} de fora / left out (F12)` : ''}`);
-    } finally { botao.disabled = false; setTimeout(atualizar, 8000); }
+    } finally {
+      botao.disabled = false; setTimeout(atualizar, 8000);
+      if (daLista() !== pedida) automatico(); // trocou de teclado no meio
+    }
   }
+  const automatico = () => { if (versoes.size && !botao.disabled && !feitas.has(daLista())) baixarTodas(); };
   const botao = document.createElement('button'), rotulo = (t) => { botao.textContent = t; };
-  const atualizar = () => { if (!botao.disabled) rotulo(versoes.size ? `Baixar as ${versoes.size} versões (.zip) / Download all ${versoes.size} versions` : 'Abra a tela de firmware / Open the firmware screen'); };
+  const atualizar = () => { if (!botao.disabled) rotulo(versoes.size ? `Baixar as ${versoes.size} versões ${feitas.has(daLista()) ? 'de novo (.zip) / again' : '(.zip) / Download all'}` : 'Abra a tela de firmware / Open the firmware screen'); };
   botao.id = 'madcat-todas';
   botao.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;padding:10px 16px;border:0;border-radius:8px;background:#5b3fd6;color:#fff;font:600 14px sans-serif;cursor:pointer';
   botao.onclick = () => { if (versoes.size) baixarTodas(); else diz('Sem lista ainda: saia da tela de firmware e entre de novo. / No list yet: leave the firmware screen and open it again.', 'orange'); };
   // o hub já pede a lista ao abrir a tela de firmware: aqui só se lê a resposta
   function texto(t) {
     if (!t.includes('firmware_file')) return;
-    try { const a = new Map(); lista(JSON.parse(t), a); if (a.size) { versoes = a; atualizar(); } } catch { /* não era a lista */ }
+    try { const a = new Map(); lista(JSON.parse(t), a); if (a.size) { versoes = a; atualizar(); automatico(); } } catch { /* não era a lista */ }
   }
   async function ver(r) {
     if (r instanceof Blob) r = await r.arrayBuffer();
@@ -88,5 +94,5 @@
   window.fetch = async (...a) => { const r = await fetchOriginal(...a); r.clone().arrayBuffer().then(ver).catch(() => {}); return r; };
   XMLHttpRequest.prototype.send = function (...a) { this.addEventListener('load', () => { ver(this.response).catch(() => {}); }); return enviar.apply(this, a); };
   atualizar(); document.body.append(botao);
-  diz('● Pronto: abra a tela de firmware e clique no botão roxo. / Ready: open the firmware screen and click the purple button.', 'deepskyblue');
+  diz('● Pronto: abra a tela de firmware e o .zip baixa sozinho. / Ready: open the firmware screen and the .zip downloads by itself.', 'deepskyblue');
 })();
