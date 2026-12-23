@@ -21,7 +21,7 @@ import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.57';
+const VERSION = '0.3.58';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },

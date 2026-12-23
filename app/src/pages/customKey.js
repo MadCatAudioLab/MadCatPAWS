@@ -6,7 +6,7 @@ import { createKeyboard, keyName, combine, isCombine, MODS } from '../keyboard.j
 import { keyMap, keysByType } from '../keymap.js';
 import { fullKeyboard } from '../keypicker.js';
 import { loadLayer, loadAdvanced } from '../store.js';
-import { PRESETS, aplicarPreset } from '../presets.js';
+import { PRESETS, aplicarPreset, descPreset } from '../presets.js';
 import { icon } from '../icons.js';
 import { madcat } from '../chave.js';
 import { painelMouse } from '../mouse.js';
@@ -157,7 +157,7 @@ export default {
 
     async function applyPreset(id) {
       const p = PRESETS[id];
-      if (!confirm(`Carregar o preset "${p.nome}"?\n\n${p.desc}\n\nIsto substitui a camada principal e a Fn1. Exporte seu perfil antes se quiser poder voltar.`)) return;
+      if (!confirm(`Carregar o preset "${p.nome}"?\n\n${descPreset(id)}\n\nIsto substitui a camada principal, a Fn1 e a Fn2. Exporte seu perfil antes se quiser poder voltar.`)) return;
       try {
         await aplicarPreset(id, (s) => log('Preset:', s));
         store.layers = {};
