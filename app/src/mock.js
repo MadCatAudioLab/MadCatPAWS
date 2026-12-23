@@ -83,7 +83,8 @@ export function createMock(hid) {
     getLightingArea: () => wait({ total: 1 + deco.length, areas: [{ index: 0, count: 20, rows: 6, cols: 21 }, ...deco.map((d, i) => ({ index: i + 1, count: d.count, rows: d.rows, cols: d.cols }))] }),
     getDoubleLighting: () => wait({ doubleLighting: new URLSearchParams(location.search).has('simples') ? 0 : 1 }),
     getLightingBase: (p) => wait(baseDe(p.area)), setLightingBase: (p) => { (window.__luz ||= []).push(p); return wait(Object.assign(baseDe(p.area), p.data)); },
-    getDecorate1Custom: ({ area }) => wait(deco[area.slice(8) - 1].leds),
+    // apagada, responde "nada pintado", como o MK60
+    getDecorate1Custom: ({ area }) => { const d = deco[area.slice(8) - 1]; return wait(d.base.open === 'Close' ? d.leds.map((r) => r.map(() => ({ R: 0, G: 0, B: 0, isCustom: false }))) : d.leds); },
     setDecorate1Custom: async (p) => { (window.__deco ||= []).push(structuredClone(p)); deco[p.area.slice(8) - 1].leds = structuredClone(p.data); return [wait({})]; },
     getLightingPalette: () => wait(palette), setLightingPalette: (p) => wait(p.data),
     getLightingColorCorrection: () => wait({ R: 100, G: 100, B: 100 }), setLightingColorCorrection: (p) => wait(p.data),

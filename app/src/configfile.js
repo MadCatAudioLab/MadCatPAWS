@@ -33,6 +33,24 @@ async function eachSystem(fn) {
   return before;
 }
 
+// a luz de uma área (teclas ou decorativa), como vai no arquivo: v2light[área]
+const DECORATIVAS = ['Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
+const baseDaLuz = ({ open, mode, luminance, speed, direction, selectStaticColor }) => ({ open, mode, luminance, speed, direction, selectStaticColor });
+async function lerLuz(area, lamp, { rows, cols } = {}) {
+  const { kb } = store, ok = (r) => { if (!r || r instanceof Error) throw r || new Error('sem resposta'); return r; };
+  const light = await run('getLightingBase', async () => ok(await kb.getLightingBase({ area, config: 'Base' }, lamp)));
+  const paletteLight = await run('getLightingPalette', () => kb.getLightingPalette({ area, config: 'Palette' }));
+  const custom = () => (area === 'Keyboard' ? run('getLightingCustom', () => kb.getLightingCustom()) : rows && cols ? run('getDecorate1Custom', async () => ok(await kb.getDecorate1Custom({ rows, cols, area }))) : []);
+  let customLight;
+  if (light.open !== 'Close') customLight = await custom();
+  else {
+    // apagada, o teclado responde "nada pintado": acende só para ler e apaga de novo
+    const por = (open) => run('setLightingBase', () => kb.setLightingBase({ area, config: 'Base', lamp, data: { ...baseDaLuz(light), open } }, lamp));
+    try { await por('Open'); await new Promise((r) => setTimeout(r, 250)); customLight = await custom(); } finally { await por('Close'); }
+  }
+  return { light, area, lamp, customLight, paletteLight };
+}
+
 export const toFile = (x) => {
   const d = x?.data, base = { advancedType: x?.mode ?? '', value: 0, dks: null, mpt: null, mt: null, tgl: null, end: null, socd: null, rs: null, macro: null };
   if (x?.mode === 1) base.dks = { type: 'dks', mode: 1, dks: d.kcs, trps: d.trps, db: d.dbs[0], db2: d.dbs[1] };
@@ -80,10 +98,12 @@ export async function exportConfig() {
     const v2list = [];
     for (let i = 0; i < count; i++) v2list.push(await readMacro(i));
     done.step('Iluminação');
-    const lamp = await lampOf(), p = { area: 'Keyboard' };
-    const light = await run('getLightingBase', () => kb.getLightingBase({ ...p, config: 'Base' }, lamp));
-    const customLight = await run('getLightingCustom', () => kb.getLightingCustom());
-    const paletteLight = await run('getLightingPalette', () => kb.getLightingPalette({ ...p, config: 'Palette' }));
+    const v2light = { Keyboard: await lerLuz('Keyboard', await lampOf()) }, { customLight } = v2light.Keyboard;
+    let areas = [], semLuz = false;
+    try { areas = (await run('getLightingArea', () => kb.getLightingArea())).areas || []; } catch {}
+    for (const [i, a] of areas.slice(1, 6).entries()) {
+      try { v2light[DECORATIVAS[i]] = await lerLuz(DECORATIVAS[i], 'SingleLighting', a); } catch { semLuz = true; } // o resto do perfil sai assim mesmo
+    }
     const zero = Object.fromEntries(PERF.map((f) => [f, 0]));
     const keyboards = grid((row, col) => ({
       col, row, keyValue: layers[system][0][row]?.[col] ?? 0, customLight: customLight?.[row]?.[col] ?? { R: 0, G: 0, B: 0, isCustom: false },
@@ -92,7 +112,7 @@ export async function exportConfig() {
     }));
     const name = store.configs.find((c) => c.key === store.currentConfig)?.name || 'perfil';
     const file = {
-      keyboards, macro: { v2list }, v2light: { Keyboard: { light, area: 'Keyboard', lamp, customLight, paletteLight } }, config: { configName: name },
+      keyboards, macro: { v2list }, v2light, config: { configName: name },
       system: { isAxisStatus: [...real].some((k) => perf[k]?.axisV2Id) ? 'v2' : 'v1', pid: dev.productId, vid: dev.vendorId, keyboardName: dev.productName, usage: 1, usagePage: 0xffb0, currentKeyboardSystem: system },
       version: 'v2', firmwareVersion: info.appVersion,
     };
@@ -100,6 +120,7 @@ export async function exportConfig() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     log('Perfil exportado.');
+    if (semLuz) alert('O perfil foi exportado, mas o teclado não informou uma das luzes decorativas, que ficou de fora. Veja o log.');
   } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log.'); } finally { done.close(); }
 }
 
@@ -147,7 +168,7 @@ async function write(j, done) {
     const { area, open, mode, luminance, speed, direction, selectStaticColor } = l.light, lamp = area === 'Keyboard' ? await lampOf() : 'SingleLighting';
     await run('setLightingBase', () => kb.setLightingBase({ area, config: 'Base', lamp, data: { open, mode, luminance, speed, direction, selectStaticColor } }, lamp));
     if (l.paletteLight?.staticColors?.length) await run('setLightingPalette', () => kb.setLightingPalette({ area, config: 'Palette', data: l.paletteLight }));
-    if (l.customLight?.length) await run('setLightingCustom', async () => { const r = await (area === 'Keyboard' ? kb.setLightingCustom : kb.setDecorate1Custom).call(kb, { area, protocol: 'Custom', data: l.customLight }); if (Array.isArray(r)) await Promise.all(r); });
+    if (l.customLight?.length) await run('setLightingCustom', async () => { const r = await (area === 'Keyboard' ? kb.setLightingCustom : kb.setDecorate1Custom).call(kb, { area, protocol: 'Custom', data: l.customLight }); if (r instanceof Error) throw r; if (Array.isArray(r)) await Promise.all(r); });
   }
   done.step('Macros');
   for (const m of j.macro?.v2list || []) {
