@@ -257,6 +257,23 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .arrastando, .arrastando * { cursor: grabbing !important; user-select: none; }
 .soltar-aqui { outline: 2px solid var(--acc); outline-offset: 1px; z-index: 2; }
 .picker [data-code] { touch-action: none; }
+.fantasma.bolinha { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 2px solid #fff; }
+/* cores do perfil, ao lado do teclado */
+.paleta { width: 240px; display: flex; flex-direction: column; gap: 12px; transition: opacity .15s; }
+.paleta.desligado { opacity: .35; }
+.paleta h4, .paleta p { margin: 0; }
+.paleta h4 { font-size: 15px; font-weight: 600; }
+.paleta p { line-height: 1.4; }
+.paleta .cor, .paleta .grupo[data-hex] { cursor: grab; touch-action: none; user-select: none; }
+.paleta .grupo { padding: 7px 10px; font-size: 13px; }
+/* sem espaço ao lado: a paleta vai para cima do teclado */
+@media (max-width: 1760px) {
+  .luz-topo > .left { grid-column: 1 / -1; justify-self: center; }
+  .luz-topo > .left:not(:has(.paleta:not([style*="none"]))) { display: none; }
+  .luz-topo > .kb-wrap { grid-column: 2; }
+  .paleta { width: auto; max-width: 878px; flex-flow: row wrap; align-items: center; justify-content: center; }
+  .paleta .cores { display: flex; }
+}
 .grupos { display: flex; flex-wrap: wrap; gap: 8px; }
 .grupo { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; }
 .grupo .ponto { width: 14px; height: 14px; }

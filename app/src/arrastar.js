@@ -3,7 +3,7 @@ import { h } from './ui.js';
 
 /**
  * origem: elemento que contém os itens; seletor: o que pode ser arrastado
- * dado(el) -> { texto, ...} ou null para não arrastar; alvo: seletor de onde soltar; soltar(dado, elAlvo)
+ * dado(el) -> { texto, cor (opcional: mostra uma bolinha), ...} ou null para não arrastar; alvo: seletor de onde soltar; soltar(dado, elAlvo)
  */
 export function arrastavel(origem, { seletor, dado, alvo, soltar }) {
   origem.addEventListener('pointerdown', (e) => {
@@ -17,7 +17,7 @@ export function arrastavel(origem, { seletor, dado, alvo, soltar }) {
     const mover = (ev) => {
       if (!fantasma) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
-        fantasma = h('div', { class: 'fantasma' }, d.texto);
+        fantasma = h('div', d.cor ? { class: 'fantasma bolinha', style: { background: d.cor } } : { class: 'fantasma' }, d.texto);
         document.body.append(fantasma);
         document.body.classList.add('arrastando');
       }

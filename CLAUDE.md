@@ -90,3 +90,5 @@ Fade: começa depois do tempo aceso (0 a 3 s), separado do "Acendendo aos poucos
 0.3.17 (2026-12-22): Luz do perfil: todos os tempos com 2 casas e a mesma régua (0 a 2,50 s; o fade anda de 0,10 em 0,10, limite do firmware; Duração vai a 10 s). O Victor gravou a v7 no MK60.
 0.3.19 (2026-12-22): Luz do perfil: efeitos L1 a L16; o **L1** tem dois jeitos, **Estático** (antes "Cor parada", efeito 1 no índice 31) e **Piscar** (efeito 0 = piscadas, índice 13+p).
 Não confundir com o L1 do RGB original: o daqui vale SÓ nas teclas escolhidas, com a cor da luz do perfil; o do RGB normal vale no teclado todo e tem ajustes próprios. (A 0.3.18 tinha só renomeado Cor parada.)
+0.3.20 (2026-12-22): Luz do perfil: a paleta saiu do cartão de baixo e foi para a esquerda do teclado (acima dele em telas com menos de 1760 px). Arrastar uma cor, ou um dos grupos em uso,
+até a tecla pinta só aquela tecla; cor nova vira um grupo novo (até 4) e grupo sem tecla some. Clicar numa cor continua trocando a cor do grupo marcado.

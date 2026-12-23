@@ -61,7 +61,7 @@ export default {
       label: (k) => keyName(layer0?.[k.row]?.[k.col]),
       color: keyColor,
       onClick: (k, e) => (modo === 'aviso' ? e.button === 0 && aviso.tecla(k, false) : modo === 'pintar' && paint(k, e.button !== 2)),
-      onDrag: (k) => (modo === 'aviso' ? aviso.tecla(k, true) : modo === 'pintar' && paint(k, true)),
+      onDrag: (k) => !document.body.classList.contains('arrastando') && (modo === 'aviso' ? aviso.tecla(k, true) : modo === 'pintar' && paint(k, true)),
       onRightClick: (k) => modo === 'pintar' && paint(k, false),
     });
     const aviso = criarAviso({ board, leds: (k) => ledCols(k).filter((c) => c < 15).map((c) => k.row * 15 + c), redesenhar: () => modo === 'aviso' && board.recolor() });
@@ -252,7 +252,7 @@ export default {
       if (v === 'avancado') abrirParte(parte); else { aviso.fechar(); modo = 'pintar'; board.recolor(); }
     }
 
-    const topPanel = h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' }, swLive));
+    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, aviso.paleta), board.el, h('div', { class: 'right' }, swLive));
     const basicoPanel = h('div', { class: 'panel' },
         h('div', { class: 'center', style: { marginBottom: '16px' } }, tabs),
         h('div', { class: 'cards light-cards' },
