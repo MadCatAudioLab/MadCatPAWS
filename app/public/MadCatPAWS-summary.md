@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.48 and firmware v10.
+*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.49 and firmware v10.
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -28,7 +28,7 @@ The app accepts the 586 models of the official hub (list from Dec 23, 2026), plu
 | Profile light: keys of your choice, up to 4 colors, blinking or effects | In use on the MK60 |
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
-| Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Tested in the simulator; being tested on the MK60 |
+| Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
 
 These screens show up with the **MadCat switch** (the one with the paw, at the top of the app), which is off by default. With the official firmware the switch does not turn on and shows how to get the patch. Turning it off only hides the screens: what is saved in the keyboard keeps working.
 

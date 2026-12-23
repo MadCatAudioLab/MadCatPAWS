@@ -30,7 +30,7 @@ The app accepts the 586 models of the official hub (list from Dec 23, 2026), plu
 | Profile light: keys of your choice, up to 4 colors, blinking or effects | In use on the MK60 |
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
-| Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Tested in the simulator; being tested on the MK60 |
+| Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
 
 None of this is on by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
 

@@ -1,6 +1,6 @@
 # MadCatPAWS: resumo do projeto
 
-*Purrs After Wicked Sessions*. Atualizado em 23/12/2026, app 0.3.48 e firmware v10.
+*Purrs After Wicked Sessions*. Atualizado em 23/12/2026, app 0.3.49 e firmware v10.
 
 Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), mais um firmware modificado com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
 
@@ -28,7 +28,7 @@ O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2.
 | Luz do perfil: teclas à escolha, até 4 cores, piscar ou efeitos | Em uso no MK60 |
 | Teclas de mouse com velocidade constante e DPI ajustável | Aprovada no MK60 |
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
-| Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Testada no simulador; em teste no MK60 |
+| Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
 
 Essas telas aparecem com a **chave MadCat** (a da patinha, no topo do app), que vem desligada. Com o firmware oficial, a chave não liga e mostra como conseguir o patch. Desligar a chave só esconde as telas: o que está salvo no teclado continua valendo.
 

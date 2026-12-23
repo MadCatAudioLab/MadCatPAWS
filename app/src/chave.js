@@ -93,7 +93,7 @@ export function conteudoPatch(pronto = refazer) {
     h('div', { class: 'acoes' },
       h('button', { onClick: () => baixar('madcatpaws-firmware.skill') }, icon('Download'), 'Baixar a skill'),
       h('button', { class: 'ghost', onClick: () => baixar(idiomaApp() === 'en' ? 'MadCatPAWS-summary.md' : 'MadCatPAWS-resumo.md') }, icon('Download'), 'Baixar o resumo do que o patch permite')),
-    h('p', { class: 'warn small' }, 'MK60 com a 2.0.5.0: pronto. Luzes, teclas de mouse e sticky keys já foram aprovados no teclado; o tap/hold avançado ainda está em teste. Outros modelos e versões: o Claude precisa adaptar o código, e isso ainda não foi provado em nenhum teclado de verdade.'),
+    h('p', { class: 'warn small' }, 'MK60 com a 2.0.5.0: pronto. Luzes, teclas de mouse, sticky keys e tap/hold avançado já foram aprovados no teclado. Outros modelos e versões: o Claude precisa adaptar o código, e isso ainda não foi provado em nenhum teclado de verdade.'),
     h('p', { class: 'muted small' }, 'Gravar firmware modificado é por sua conta. Não sabemos recuperar um teclado que não liga mais.'),
     outroModelo() ? h('div', { class: 'outro-modelo' }, marca, nota) : null,
   ].filter(Boolean);

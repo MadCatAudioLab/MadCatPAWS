@@ -25,7 +25,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
     pip install unicorn capstone --break-system-packages
     python3 testar.py oficial.bin saida.bin
 
-O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico, byte a byte, à versão já gravada num MK60 real. Situação em 23/12/2026: luz, teclas de mouse e sticky keys aprovados no teclado; tap/hold avançado e toque duplo passaram no simulador e estavam em teste no teclado. Diga isso à pessoa. Não edite os bytes à mão nem contorne uma recusa. Se o `unicorn` não instalar, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico, byte a byte, à versão já gravada num MK60 real. Situação em 23/12/2026: luz, teclas de mouse, sticky keys e tap/hold avançado aprovados no teclado. Diga isso à pessoa. Não edite os bytes à mão nem contorne uma recusa. Se o `unicorn` não instalar, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 
 Entregue com um nome claro, como `mk60_2.0.5.0_madcatpaws_v10.bin`, e com os avisos do fim deste arquivo.
 
