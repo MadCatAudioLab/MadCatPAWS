@@ -36,9 +36,8 @@ def ok(nome,a,b=None):
 if __name__=='__main__':
     if PARTE in('tudo','casos'):
         b=open(N,'rb').read(); ok('cabecalho',(struct.unpack_from('<5I',b)[3:]==(len(b)-4096,zlib.crc32(b[4096:])),struct.unpack_from('<I',b,4)[0]),(True,0x30000a))
-        t=novo(); ok('versao',t.cmd(5,6,0,0,0,0,30,1)[2:8],[10,1,0,0,30,0x4d])
-        cor=t.m(0x8d300,4); r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i in range(50) for m in(0,1) if (i,m) not in((0,0),(30,1))]; ok('outros indices recusados, cor do Caps intacta',(set(r),t.m(0x8d300,4)==cor),({0},True))
-        ok('cor do Caps igual ao oficial',[x.cmd(5,6,1,2,3,4,0,0)+list(x.m(0x8d300,4)) for x in(t,)][0],(lambda x:x.cmd(5,6,1,2,3,4,0,0)+list(x.m(0x8d300,4)))(Teclado(O,BASE)))
+        t=novo(); ok('versao',t.cmd(5,6,0,0,0,0,30,1)[2:8],[10,15,0,0,30,0x4d])
+        r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i,m in((46,0),(46,1),(200,0),(30,0),(8,0),(44,0),(45,0),(0,2))]; r=r[:4]+[t.cmd(5,6,0,0,0,0,i,1)[2:6]==v for i,v in((8,[1,0,0,0]),(44,[32,3,15,0]),(45,[32,3,0,0]))]+r[7:]; ok('indices e valores invalidos',r,[0]*4+[True]*3+[0x4d])
         PL,PR=(LS,mt(PA,0xe1,op=1)),(RS,mt(PF,0xe5,op=1))
         t=novo(PL,PR); t.toca(LS); t.toca(RS); t.toca(A_); ok('Shifts: toque esq, dir, a',tx(t),'S+9 S+0 a')
         t=novo(PL,PR); t.ap(LS); t.ms(250); t.toca(A_); t.so(LS); t.ms(20); t.toca(B_); ok('segura Shift, a; solta, b',tx(t),'S+a b')
@@ -82,7 +81,7 @@ if __name__=='__main__':
                     x={'DKS':H(o,o2,0,0)+bytes([0x1f,1,0,0]),'MPT':H(o,o2,0),'MT':H(o,o2,150),'TGL':H(o,0),'END':H(o,o2,random.choice([0,50])),'SOCD':bytes(par)+H(o,o2)+bytes([0,0,random.randrange(4)]),'RS':bytes(par)+H(o,o2)}[m].ljust(16,b'\0')
                     t.w(t.M(k)+0x11,[D[m]]); t.w(t.M(k)+0x1e,x)
             for l in(0,4): t.poe(CAPS,l,0xf101)
-            t.poe(B_,1,0x4700); t.poe(G_,1,0xf205); ks_.append(CAPS); on=set()
+            t.poe(B_,1,0x30e9); t.poe(G_,1,0xf205); ks_.append(CAPS); on=set()
             for _ in range(60): k=random.choice(ks_); (t.so if k in on else t.ap)(k); on^={k}; t.ms(random.choice([1,5,40,170]))
             return t.saida,t.m(t.e['lista'],64),t.m(0x82a50,24),t.m(t.e['estado'],0x63c*6)
         tot=0; dif=0

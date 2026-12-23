@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.60 and firmware v10.
+*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.62 and firmware v10.
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -12,7 +12,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 ## What works with the official firmware
 | Area | What it does |
 |---|---|
-| Keys | Remapping on 4 layers, shortcuts (Combine), drag and drop, Colemak-DH preset |
+| Keys | Remapping on 4 layers, shortcuts (Combine), drag and drop |
 | Performance | Actuation, rapid trigger, dead zone, switches, calibration and travel test |
 | Advanced keys | SOCD (snap tap), DKS, MPT, regular tap/hold, TGL, END and RS |
 | Lighting | Effects, per-key color, RGB and HEX, live effect on the drawing |
@@ -29,6 +29,7 @@ The app accepts the 586 models of the official hub (list from Dec 23, 2026), plu
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
+| Colemak-DH preset: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
 
 These screens show up with the **MadCat switch** (the one with the paw, at the top of the app), which is off by default. With the official firmware the switch does not turn on and shows how to get the patch. Turning it off only hides the screens: what is saved in the keyboard keeps working.
 
@@ -38,6 +39,7 @@ No function is active on the keyboard by default. What already existed keeps wor
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
 - **The official .bin:** the MadCat switch guide shows how to save it from the Sparklink hub.
 - **MK60 with 2.0.5.0:** ready.
+- **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **Other models and versions:** the code has to be adapted. Not proven on any other keyboard yet.
 
 ## Risks

@@ -14,7 +14,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 ## What works with the official firmware
 | Area | What it does |
 |---|---|
-| Keys | Remapping on 4 layers, shortcuts (Combine), drag and drop, Colemak-DH preset |
+| Keys | Remapping on 4 layers, shortcuts (Combine), drag and drop |
 | Performance | Actuation, rapid trigger, dead zone, switches, calibration and travel test |
 | Advanced keys | SOCD (snap tap), DKS, MPT, regular tap/hold, TGL, END and RS |
 | Lighting | Effects, per-key color, RGB and HEX, live effect on the drawing |
@@ -31,12 +31,14 @@ The app accepts the 586 models of the official hub (list from Dec 23, 2026), plu
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
+| Colemak-DH preset: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
 
 None of this is on by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
 
 ## How to get the modified firmware
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
 - **MK60 with 2.0.5.0:** ready.
+- **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **Other models and versions:** the code has to be adapted. Not proven on any other keyboard yet.
 
 ## Risks

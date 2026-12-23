@@ -50,7 +50,7 @@ export function createMock(hid) {
   // ?demo&paws simula o firmware modificado (cores do Caps e da Fn); só ?demo, o original
   const outro = new URLSearchParams(location.search).has('outro'); // outro modelo, para testar as travas
   const paws = new URLSearchParams(location.search).has('paws');
-  const ae64 = new URLSearchParams(location.search).has('ae64'); // ?demo&paws&ae64: AE64 Pro com o patch que só tem tap/hold; recusa os outros índices
+  const ae64 = new URLSearchParams(location.search).has('ae64'); // ?demo&paws&ae64: AE64 Pro com o patch completo; &funcoes=1 simula um porte que só tem tap/hold (o índice 30 diz o que existe)
   const pawsCores = [[255, 255, 255], [0, 255, 255], [255, 255, 0], [255, 0, 0], [255, 0, 255], [255, 255, 255], [0, 255, 0], [0, 0, 0]].map((c) => [...c, 255]);
   const pawsAviso = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [i + 9, i < 4 ? [0, 0, 255, 255] : i < 8 ? [1, 50, 25, 0] : [0, 0, 0, 0]])), pawsEfeito = {};
   let pawsMouse = [32, 3, 15, 0]; // 800 DPI, roda 15, constante
@@ -100,10 +100,9 @@ export function createMock(hid) {
         return wait(r);
       }
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
-      if (paws && ae64) { if (p[6] === 30 && p[7]) { r[2] = 10; r[3] = 1; r[6] = 30; r[7] = 0x4d; } else if (p[6] || p[7]) r[2] = 0xff; return wait(r); }
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
-      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? 10); r[6] = 30; r[7] = 0x4d; }
+      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? 10); r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : 0)); r[6] = 30; r[7] = 0x4d; }
       if (paws && p[6] >= 9 && p[6] <= 29) { if (!p[7]) pawsAviso[p[6]] = [...p.slice(2, 6)]; r.set(pawsAviso[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] >= 31 && p[6] <= 43) { const e = (pawsAviso[perfil] ||= {}); if (!p[7]) e[p[6]] = [...p.slice(2, 6)]; r.set(e[p[6]] ?? [0, 0, 0, 0], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 44) { if (!p[7]) pawsMouse = [...p.slice(2, 6)]; r.set(pawsMouse, 2); r[6] = 44; r[7] = 0x4d; }

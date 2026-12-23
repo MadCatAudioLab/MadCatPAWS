@@ -1,6 +1,6 @@
 # MadCatPAWS: resumo do projeto
 
-*Purrs After Wicked Sessions*. Atualizado em 23/12/2026, app 0.3.60 e firmware v10.
+*Purrs After Wicked Sessions*. Atualizado em 23/12/2026, app 0.3.62 e firmware v10.
 
 Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), mais um firmware modificado com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
 
@@ -12,7 +12,7 @@ Tudo fica salvo no próprio teclado. Nenhum programa precisa ficar aberto.
 ## O que funciona com o firmware oficial
 | Área | O que faz |
 |---|---|
-| Teclas | Troca de teclas em 4 camadas, atalhos (Combine), arrastar e soltar, preset Colemak-DH |
+| Teclas | Troca de teclas em 4 camadas, atalhos (Combine), arrastar e soltar |
 | Performance | Acionamento, rapid trigger, zona morta, switches, calibração e teste de curso |
 | Teclas avançadas | SOCD (snap tap), DKS, MPT, tap/hold comum, TGL, END e RS |
 | Iluminação | Efeitos, cor por tecla, RGB e HEX, efeito ao vivo no desenho |
@@ -29,6 +29,7 @@ O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2.
 | Teclas de mouse com velocidade constante e DPI ajustável | Aprovada no MK60 |
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
 | Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
+| Predefinição Colemak-DH: letras, camadas Fn e Caps de uma vez, para o MK60 | Testada no teclado simulado |
 
 Essas telas aparecem com a **chave MadCat** (a da patinha, no topo do app), que vem desligada. Com o firmware oficial, a chave não liga e mostra como conseguir o patch. Desligar a chave só esconde as telas: o que está salvo no teclado continua valendo.
 
@@ -38,6 +39,7 @@ Nenhuma função vem ativada no teclado. O que já existia continua funcionando:
 Não distribuímos arquivos de firmware. No app, em Configurações, há uma skill para o Claude: você envia o .bin oficial do seu teclado e recebe o arquivo modificado.
 - **O .bin oficial:** o guia da chave MadCat mostra como salvá-lo pelo hub da Sparklink.
 - **MK60 com a 2.0.5.0:** pronto.
+- **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **Outros modelos e versões:** exige adaptar o código. Ainda não foi provado em nenhum outro teclado.
 
 ## Riscos

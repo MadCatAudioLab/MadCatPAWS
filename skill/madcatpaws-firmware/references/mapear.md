@@ -42,6 +42,16 @@ O código guarda endereços absolutos de textos. Subtraia a posição do texto n
 | Camada ativa, próxima, Fn0 a Fn3 | 0x200045F8 | 0x82A50 |
 | Lista de apertadas / quantidade | 0x2000139C / 0x20000600 | 0x805E0 / 0x8D2A4 |
 | Perfil e sistema | 0x200045EC | 0x82A5C |
+| Tarefa da luz / quadro | 0x08026028 / 0x08024CFC | 0x8002B468 / 0x8002AFE2 (chamado em 0x8002B4C6) |
+| Motor de efeitos (ajustes, estado) | 0x080233BC | 0x8002AD92, estado de 552 bytes em 0x80AC0 |
+| Ajustes da luz | 0x20009C44 | 0x80F10 |
+| Descrição da zona das teclas | na flash | 0x8003B730: 15 × 6 LEDs, quadro 0x8D12C, pintura 0x8CFC4, mostrado 0x8CCF4 |
+| Pintura de Fn, Caps e troca de perfil | 0x08013C60 | 0x80034D08 |
+| Variáveis fixas de L8 e L14 | 0x2000A100 | 0x8D2F0 |
+| Mouse: apertar e repetir / soltar | ver `patch-v10.py` | 0x80025386 / 0x80025488; relatório em 0x807FF |
+| Tabelas da memória, por perfil / global | ver `patch-v10.py` | 0x80039394 e 0x8003B860 / 0x8003A50C e 0x8003A2FC |
+| Ler e gravar uma tabela | ver `patch-v10.py` | 0x8002B68A / 0x8002B6C0 (endereço, tamanho, tabela) |
+| Pedidos de gravação | 0x2000A2AC | 0x8D378: 1 luz do perfil, 8 global |
 | Pacote recebido / resposta | 0x20009970 / 0x2000071C (varia por tratador) | 0x81010 / 0x80FD0 |
 
 Na V0.1.0.0 do AE64, o estado da tecla já tem 0x48 bytes, em vez de 0x4C: **versão nova pede mapa novo**, mesmo no mesmo teclado.
@@ -58,15 +68,19 @@ Rode o **oficial** no `unicorn` até uma tecla apertada virar o relatório USB c
 
 ## 8. Escrever e encaixar
 - Escreva em **C** (`exemplos/ae64-pro/taphold.c`): a lógica é a mesma em todo teclado e só o `alvo.h` muda. Os ganchos são poucas linhas de montagem por processador (`ganchos.S`). A versão ARM em assembly é `patch-v10.py`.
+- Um arquivo por função em `exemplos/ae64-pro/`: `taphold.c`, `sticky.c`, `mouse.c`, `luz.c` e `ajustes.c` (comando `05 06` e memória). **Porte todas de uma vez**: é o que a pessoa espera.
+- Ganchos das outras (AE64, em `monta.py`): sticky, só as chamadas de apertar e soltar **da varredura**; mouse, apertar, segurar, soltar e enviar; luz, pintura da Fn, do Caps e da troca de perfil, escolha dos LEDs com o RGB desligado e a chamada do quadro; memória, as quatro chamadas de ler e gravar, com uma tabela a mais em cada.
+- Memória: cada ajuste tem um número próprio (0x8280 a 0x82AC) que não pode existir nas tabelas do oficial. Gravando em tabelas separadas, uma área cheia faz o firmware apagar tudo e regravar só a tabela da vez: salve as outras de novo.
+- Soltar a Fn limpa a lista de teclas **sem mandar relatório**. Quem põe tecla virtual na lista (sticky) tem de pedir o relatório, senão o modificador fica preso no computador. O sorteio com tudo ligado achou isso no AE64.
 - Ganchos do tap/hold: apertar, soltar, chamada do MT na varredura, teste de camada ativa na varredura, antes da varredura, antes do relatório, validação do `06 02` e o `05 06`.
 - Antes de cada troca, confira os bytes antigos e aborte se forem outros. Depois, confira que nada fora dos ganchos mudou.
 - Código novo vai no fim do arquivo. Compare o tamanho final com o da versão oficial mais nova: ficar abaixo dela é um bom sinal de que cabe.
-- RAM: prefira a sobra logo depois da área zerada ao ligar e aumente essa área, para começar sempre em zero (AE64: 96 bytes em 0x8D430). Confirme que não é heap, pilha nem memória do USB. No MK60 a RAM saiu do topo da pilha, e por isso precisou de uma marca de "já iniciada".
+- RAM: prefira a sobra logo depois da área zerada ao ligar e aumente essa área, para começar sempre em zero (AE64: 1400 bytes em 0x8D430). Confirme que não é heap, pilha nem memória do USB. No MK60 a RAM saiu do topo da pilha, e por isso precisou de uma marca de "já iniciada".
 - Meça a pilha usada com o oficial e com o modificado.
 - Refaça tamanho e CRC32.
 
 ## 9. Provar
-Rode `exemplos/ae64-pro/testar.py`, adaptado. O mínimo:
+Rode `exemplos/ae64-pro/testar.py` (tap/hold e comparação com o oficial) e `testar_novas.py` (sticky, mouse, luz, memória e tudo junto), adaptados. O mínimo:
 1. Os casos de uso (toque, segurar, duplo, Fn, perfil, mídia, digitação rápida).
 2. Sem as opções novas, relatórios **e memória** idênticos aos do oficial, com todos os modos misturados.
 3. Sorteio de eventos: nenhuma tecla ou camada presa.

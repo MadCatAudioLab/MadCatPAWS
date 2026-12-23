@@ -22,7 +22,9 @@ if __name__=='__main__':
     print('SHA-256',h,'|',len(b),'bytes | placa',hex(placa) if placa is not None else '-')
     for x in e: print('PROBLEMA:',x)
     rs=receitas(); r=next((r for r in rs if r['sha256_oficial']==h),None); f=next((r for r in rs if r['sha256_final']==h),None)
-    if f: print('JA TEM O PATCH:',f['nome'],f['versao'])
+    velho=next((r for r in rs if h in r.get('antigos',())),None)
+    if velho: print('PATCH ANTIGO:',velho['nome'],'com uma versao anterior e incompleta. Peca o .bin oficial e aplique a atual.')
+    elif f: print('JA TEM O PATCH:',f['nome'],f['versao'])
     elif r: print('CONHECIDO:',r['nome'],'-> patch',r['versao'],'disponivel'); print('ESTADO:',r.get('estado','aprovado num teclado de verdade'))
     else: print('DESCONHECIDO: nao ha patch pronto.',('Mesma placa do MK60, outra versao.' if placa==0x150004 else 'Outra placa.')+' Proximo passo: mapear.py' if not e else 'Leia as linhas PROBLEMA acima.')
     if sys.argv[1]=='aplicar':

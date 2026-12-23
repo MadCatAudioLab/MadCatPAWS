@@ -16,11 +16,14 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
     python3 patch.py identificar arquivo.bin
 
 - **CONHECIDO**: passo 2.
+- **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
 - **JA TEM O PATCH**: se for a v10, não há o que fazer. Se for a v9, peça o .bin **oficial**: a v10 é feita a partir dele, e os ajustes salvos no teclado continuam valendo.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".
 
 ## Passo 2: firmware conhecido
+Recebeu o .bin oficial, faça tudo na mesma resposta: identificar, aplicar, testar se der tempo e entregar o arquivo com **todas** as funções. Não ofereça versão parcial nem pergunte quais funções a pessoa quer: todas vêm desligadas e ela escolhe no app.
+
 **Execute direto.** O arquivo enviado é o do teclado da pessoa: não pergunte o modelo, a versão nem se ela quer seguir. A placa e a versão já estão no arquivo, e gerar o .bin não mexe no teclado.
 
     python3 patch.py aplicar oficial.bin saida.bin
@@ -30,9 +33,9 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | Firmware | Nome do arquivo entregue | Funções | Situação |
 |---|---|---|---|
 | MK60 2.0.5.0 | `mk60_2.0.5.0_madcatpaws_v10.bin` | Todas | Aprovado no teclado |
-| AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_teste.bin` | Só tap/hold avançado | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+| AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_completo.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 
-Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): MK60, `python3 testar.py oficial.bin saida.bin`; AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` dentro de `exemplos/ae64-pro/`. Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): MK60, `python3 testar.py oficial.bin saida.bin`; AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 
 **Entregue o arquivo primeiro**, na mesma resposta, e depois, em poucas linhas, a situação da tabela e como gravar. Quando estiver **em teste**, o aviso não pode faltar, mas acompanha o arquivo, sem travar a entrega:
 > Este arquivo só passou no simulador. Se o teclado não ligar depois de gravar, não há recuperação garantida. Antes, exporte os perfis e grave pelo app o .bin oficial que você enviou: se der certo, a gravação funciona no seu teclado.
@@ -54,7 +57,7 @@ Ele diz o processador, o endereço de carga, a versão e a tabela de comandos. C
 Não importa se a conta é gratuita ou qual é o modelo: o que decide é haver tempo para mapear **e** testar. Se a conversa estiver acabando, salve o mapa e entregue o relatório, em vez de pular os testes.
 
 ### AE64 Pro (placa 0x30000a)
-A V0.0.5.0 tem receita: passo 2. O código está em `exemplos/ae64-pro/`. A V0.1.0.0 não serve de base, porque endereços e estruturas são outros: peça o .bin da V0.0.5.0, no histórico de versões do hub.
+A V0.0.5.0 tem receita com todas as funções: passo 2. O código está em `exemplos/ae64-pro/`, um arquivo por função. A V0.1.0.0 não serve de base, porque endereços e estruturas são outros: peça o .bin da V0.0.5.0, no histórico de versões do hub.
 
 ## Quando não entregar um .bin
 - Alguma rotina usada pelo patch está AUSENTE ou AMBIGUO e você não resolveu lendo a desmontagem.

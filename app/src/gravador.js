@@ -19,6 +19,7 @@ const CONHECIDOS = {
   '872a56bd': 'Oficial V0.0.5.0 do AE64 Pro',
   'e7e8a423': 'Oficial V0.1.0.0 do AE64 Pro',
   'c5a24f4c': 'MadCatPAWS v10 do AE64 Pro, só tap/hold (sobre a V0.0.5.0)',
+  '98a6074f': 'MadCatPAWS v10 do AE64 Pro, todas as funções (sobre a V0.0.5.0)',
 };
 
 const TABELA = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });

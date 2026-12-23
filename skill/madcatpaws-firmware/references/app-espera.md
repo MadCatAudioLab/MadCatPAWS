@@ -10,7 +10,7 @@ Resposta: `05 06 V F 0 0 1E 4D`
 
 ## Cuidado com o `05 06`
 No firmware oficial de outros teclados ele **grava a cor do Caps** e ignora índice e modo. Regras do porte:
-- índice 0 e modo 0: deixar para a rotina original;
+- índice 0 e modo 0: deixar para a rotina original, a não ser que o porte tenha as cores do Caps e da Fn (o AE64 Pro tem: responde a todos os índices);
 - índice 30 (0x1E), modo 1: responder a versão;
 - outro índice que o porte não tenha, ou qualquer leitura: responder **sem** o `4D` e sem mudar nada.
 
@@ -24,6 +24,8 @@ Dados: toque(2), segurar(2), tempo em ms(2), toque duplo(2), espera do duplo em 
 - Depois de gravar, o app lê com `06 01` e compara tudo. Recusa = FF no byte 4.
 
 ## Outros índices do `05 06`
+Valor inválido: não grave e responda com o valor atual e o `4D`. O app compara e avisa que não foi aceito.
+
 Sticky keys (45), mouse (44), luz e cores (0 a 43): tabela em `portar.md`. O comportamento de cada função está em `funcoes.md`.
 
 ## Gravação pelo app
