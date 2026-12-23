@@ -20,7 +20,7 @@ import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.46';
+const VERSION = '0.3.47';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -92,7 +92,8 @@ function renderConnect(msg) {
       h('p', { class: 'muted small' }, 'Feche outras abas com webdriver (inclusive o site oficial) antes de conectar.'),
       !hasHid ? h('p', { class: 'warn' }, 'Este navegador não suporta WebHID.') : null,
       msg ? h('p', { class: 'warn' }, msg) : null,
-      h('button', { class: 'big-btn', disabled: !hasHid, onClick: connect }, icon('Usb', 22), 'Conectar'),
+      h('button', { class: 'big-btn', disabled: !hasHid, onClick: () => connect() }, icon('Usb', 22), 'Conectar'),
+      h('button', { class: 'ghost small-btn', disabled: !hasHid, onClick: escolherTeclado }, 'Escolher outro teclado'),
       logBox(),
     ),
   );
@@ -141,12 +142,21 @@ async function diagnose() {
   log('==== fim ====');
 }
 
-async function connect() {
+// "Conectar" vai direto para o primeiro teclado já autorizado; com dois plugados, este abre a lista do navegador
+async function escolherTeclado() {
+  try {
+    const lista = await store.hid.requestDevice({ filters: deviceFilters });
+    const d = lista.find((x) => x.collections?.some((c) => c.usagePage === 0xffb0 && c.usage === 1));
+    if (d) await connect(d);
+  } catch (e) { log('Erro ao escolher o teclado:', String(e?.message || e)); }
+}
+
+async function connect(escolhido) {
   const { kb } = store;
   try {
     const devices = await kb.getDevices();
     if (!devices?.length) return log('Nenhum dispositivo selecionado.');
-    store.dev = devices[0];
+    store.dev = (escolhido && devices.find((d) => d.data === escolhido)) || devices[0];
     await kb.init(store.dev.id);
     log('Conectado:', store.dev.productName);
     try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }

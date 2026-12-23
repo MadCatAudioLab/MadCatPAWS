@@ -1,34 +1,48 @@
-// VID/PID aceitos pelo webdriver oficial (extraído de device.js)
-export const deviceFilters = [{"vendorId":7334,"productId":2596,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":2595,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":12295,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":6924,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":6920,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":6923,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":2104,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":17413,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":11274,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":17410,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":6664,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":15361,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":2100,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":259,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":14337,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":17409,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":12289,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":5380,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":12291,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":1330,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":17156,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":5384,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":17155,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":14082,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":17673,"usagePage":65456,"usage":1},
-  {"vendorId":14502,"productId":10450,"usagePage":65456,"usage":1},
-  {"vendorId":14502,"productId":10461,"usagePage":65456,"usage":1},
-  {"vendorId":14502,"productId":10012,"usagePage":65456,"usage":1},
-  {"vendorId":14502,"productId":10465,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":14083,"usagePage":65456,"usage":1},
-  {"vendorId":12771,"productId":4896,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":11272,"usagePage":65456,"usage":1},
-  {"vendorId":7334,"productId":11273,"usagePage":65456,"usage":1}];
+// Teclados aceitos: a lista que o hub oficial (hub.xsyd.top) entrega ao navegador em "Add Device", lida em 23/12/2026
+// (586 modelos), mais 1CA6:4304 e 1CA6:3703, que só o v2-dev aceitava. O hub não informa os nomes.
+// VID: [PIDs], em hexadecimal.
+const MODELOS = {
+  '1ca6': `0103 0104 0105 030b 030d 030e 030f 0310 0311 0408 0409 0511 0523 0527 0529 052c 0531 0532 0535 0537 053a 053b 053d 053e
+    0540 0541 0542 0543 0544 0545 054a 054b 054c 054d 054e 054f 0550 0551 0552 0553 0554 0555 0556 0557 0558 0559 055a 055b
+    055c 055d 055e 055f 0560 0561 0562 0563 0564 0565 060c 0814 0834 0838 0849 085c 085f 0863 0867 0868 086b 086c 086e 087b
+    0905 0906 0907 090c 090d 090e 090f 0910 0912 0913 0914 0916 0917 0918 0919 091a 091c 091d 0a0a 0a23 0a24 0e04 0e05 0f0b
+    0f0e 0f0f 0f10 0f11 0f15 1107 1108 1109 110a 110b 1305 1306 1504 1506 1507 1508 150c 150d 1608 1905 1906 1a08 1a0a 1a0b
+    1a0c 1a0d 1a0e 1a0f 1a10 1a11 1a13 1a14 1a15 1a16 1b05 1b08 1b09 1b0a 1b0b 1b0c 1b0d 1b0f 1b10 1b11 1b13 1b14 1b19 1c04
+    1c0a 1c0c 1c0f 1c10 1c11 1c13 1c14 1c15 1c18 1c19 1c1a 1c1f 1c20 1c23 1c24 1c2a 1c2b 1c2c 1c2d 1c2e 1c2f 1c30 1c31 1c32
+    1c33 1c34 1c35 1c38 1c3a 1c3b 1c3c 1c3d 1c3f 1c40 1c42 1c43 1c45 1c47 1c48 1c49 1c4b 1c4c 1c4d 1c4e 1c50 1c51 1e03 1e04
+    1e05 1f03 1f06 1f08 2204 2403 2404 2405 2406 2407 2501 2503 2602 2605 26e7 2706 2707 2708 2709 270a 2802 2b02 2c01 2c03
+    2c08 2c09 2c0a 2c0b 2c0c 2c0d 2c0e 2c0f 2c12 2c13 2c14 2c18 2c19 2c1a 2c1b 2c1c 2c1d 2c20 2c21 2c22 2c24 2c25 2c26 2c27
+    2c28 2c29 2c2a 2c2b 2f02 2f03 2f04 2f05 3001 3002 3003 3006 3007 3008 3009 300a 300b 300d 300e 300f 3014 3015 3503 3504
+    3505 3506 3507 3508 3509 350a 350b 350c 350d 3701 3702 3703 3801 3803 3804 3805 3904 3906 390a 390b 390c 3912 3914 3916
+    3919 391f 3920 3921 3925 3926 3927 3928 3929 392a 392b 392c 392e 392f 3a04 3a06 3a09 3a0b 3c01 3d08 3d09 3d0a 3d0b 3d0c
+    3d0d 3d0f 3d10 3d11 3d13 3d14 3e01 4001 4102 4201 4302 4303 4304 4401 4402 4405 4506 4507 4508 4509 450b 450f 4510 4512
+    4519 451a 451c 4520 4525 4526 4528 4529 452a 452c 4703 4802 4b04 4b05 4b07 4c03 4c08 4c09 4c0a 4c0d 4c0e 4e01 5001 5003
+    5004 5201 5301 5303 5405 5406 5407 5409 540b 540c 540d 540e 540f 5411 5412 5414 5415 5418 5419 541a 541b 541c 541d 541e
+    541f 5420 5421 5422 5423 5424 5501 5601 5701 5801 5802 5803 5804 5806 5807 5808 5809 5901 5902 5904 5905 5906 5907 5908
+    5909 590a 590b 590c 5a01 5a02 5e01 5e03 5e04 5e07 5e08 5e0a 5e0b 5e0e 5e10 5e15 5e16 6001 6002 6003 6302 6303 6401 6402
+    6501 6502 6503 6504 6506 6507 6601 6703 6705 6801 6802 6803 6804 6805 6808 6809 680a 680b 6901 6a03 6a04 6a05 6a08 6a0b
+    6b01 6b02 6b03 6c05 6c07 6d01 6d02 6e01 6e02 6e03 6e04 6e05 6e06 6e07 6f01 6f02 6f03 6f05 6f06 6f07 7002 7201 7202 7203
+    7204 7207 7209 7302 7401 7501 7502 7701 7802 7803 7903 7905 7a01 7a02 7a03 7b01 7b02 7b04 7b05 7b06 7b07 7d01 7e01 7f01
+    7f02 7f03 7f04 7f07 8101 8202 8301 8302 8303 8501 8601 8701 8801 8901 8d01 8f01 9101 9201 9301 9403`,
+  '38a6': `271c 272c 272d 272e 272f 2730 2731 2743 2745 2754 2763 2767 28d2 28dd 28de 28e1 28ef 28f5 28f6 2902 2903 2904 2905 2906
+    2907 2909 290a 2912`,
+  '391d': `2002`,
+  '36b5': `75d2 75d4`,
+  '7968': `7000`,
+  '3233': `2601 2602 2603 2604 2605 2606`,
+  '371c': `f001`,
+  '17ef': `6301 633b`,
+  '38ee': `0036 0037 0063 0068`,
+  '3ca2': `0a2c 1c4f`,
+  '3973': `0105 0106 0108 0109 0113 0114`,
+  '39a5': `5e12`,
+  '32ca': `28e9`,
+  '3151': `4010`,
+  '2dc8': `206f`,
+  '31e3': `1320`,
+  '3ca3': `0b01 0e01 1101`,
+  '195d': `1038 1039`,
+  '3ca1': `0011`,
+};
+export const deviceFilters = Object.entries(MODELOS).flatMap(([vid, pids]) =>
+  pids.split(/\s+/).map((pid) => ({ vendorId: parseInt(vid, 16), productId: parseInt(pid, 16), usagePage: 0xffb0, usage: 1 })));

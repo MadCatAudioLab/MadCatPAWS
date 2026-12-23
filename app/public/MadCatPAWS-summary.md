@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.46 and firmware v10.
+*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.47 and firmware v10.
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -19,7 +19,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Macros and profiles | Macro recording, profile export and import (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
-The app accepts the same 33 models as the official v2 configurator. **Only the MK60 has been tested for real.**
+The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Only the MK60 has been tested for real.**
 
 ## What the modified firmware adds
 | Function | Status |
