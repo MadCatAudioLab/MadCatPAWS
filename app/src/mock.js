@@ -41,6 +41,12 @@ export function createMock(hid) {
   };
   const wave = (row) => Array.from({ length: 21 }, (_, c) => Math.max(0, Math.round(3400 * Math.sin(Date.now() / 700 + row + c * 0.7) - 1700)));
   const base = { area: 'Keyboard', open: 'Open', mode: 1, luminance: 60, speed: 20, direction: 'Forward', selectStaticColor: 0 };
+  // ?demo&deco=1x38x5,2x10x8 simula luzes decorativas: linhas x colunas x efeitos
+  const deco = (new URLSearchParams(location.search).get('deco') || '').split(',').filter(Boolean).map((t, i) => {
+    const [rows, cols, count = 5] = t.split('x').map(Number);
+    return { rows, cols, count, base: { area: `Decorate${i + 1}`, open: 'Close', mode: 0, luminance: 80, speed: 80, direction: 'Forward', selectStaticColor: 0 }, leds: Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ R: 0, G: 0, B: 0, isCustom: false }))) };
+  });
+  const baseDe = (a) => (a?.startsWith('Decorate') ? deco[a.slice(8) - 1].base : base);
   // ?demo&paws simula o firmware modificado (cores do Caps e da Fn); só ?demo, o original
   const outro = new URLSearchParams(location.search).has('outro'); // outro modelo, para testar as travas
   const paws = new URLSearchParams(location.search).has('paws');
@@ -74,9 +80,11 @@ export function createMock(hid) {
     getRtPrecision: () => wait({ min: 0.01 }),
     getPerformance: ({ row, col }) => wait((perf[`${row}-${col}`] ||= { mode: row === 2 ? 1 : 0, normalPress: 1.8, normalRelease: 1.8, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.1, releaseDeadStroke: 0.1, axis: 0, calibrate: 0, axisV2Id: 12336, axisRangeMax: 3500, axisCoefficient: 22000 })),
     setPerformance: (p) => { perf[`${p.row}-${p.col}`] = p; return wait(p); },
-    getLightingArea: () => wait({ total: 1, areas: [{ index: 0, count: 20, rows: 6, cols: 21 }] }),
-    getDoubleLighting: () => wait({ doubleLighting: 1 }),
-    getLightingBase: () => wait(base), setLightingBase: (p) => { Object.assign(base, p.data); return wait(base); },
+    getLightingArea: () => wait({ total: 1 + deco.length, areas: [{ index: 0, count: 20, rows: 6, cols: 21 }, ...deco.map((d, i) => ({ index: i + 1, count: d.count, rows: d.rows, cols: d.cols }))] }),
+    getDoubleLighting: () => wait({ doubleLighting: new URLSearchParams(location.search).has('simples') ? 0 : 1 }),
+    getLightingBase: (p) => wait(baseDe(p.area)), setLightingBase: (p) => { (window.__luz ||= []).push(p); return wait(Object.assign(baseDe(p.area), p.data)); },
+    getDecorate1Custom: ({ area }) => wait(deco[area.slice(8) - 1].leds),
+    setDecorate1Custom: async (p) => { (window.__deco ||= []).push(structuredClone(p)); deco[p.area.slice(8) - 1].leds = structuredClone(p.data); return [wait({})]; },
     getLightingPalette: () => wait(palette), setLightingPalette: (p) => wait(p.data),
     getLightingColorCorrection: () => wait({ R: 100, G: 100, B: 100 }), setLightingColorCorrection: (p) => wait(p.data),
     deviceBase: { sendData: (p) => {

@@ -8,6 +8,7 @@ import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
 import { madcat } from '../chave.js';
 import { criarAviso, abrirAvancado as pedido, irParaPerfil } from '../avisoperfil.js';
 import { createKeyboard, keyName } from '../keyboard.js';
+import { criarFaixa } from '../faixa.js';
 
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
 
@@ -75,6 +76,35 @@ export default {
       saveCustom();
     }
 
+    // ---- luzes decorativas (Decorate1 a 5): um quadradinho por LED, no lugar do teclado ----
+    const decorativa = () => state.areaIdx > 0;
+    let leds = []; // [linha][coluna], como o teclado informa
+    const faixa = criarFaixa({ cor: (i) => { const c = leds.flat()[i]; return c?.isCustom ? rgbToHex(c) : null; }, pintar: (i, on) => pintarLeds([leds.flat()[i]], on) });
+    function pintarLeds(lista, on) {
+      lista = lista.filter(Boolean);
+      if (!lista.length) return;
+      lista.forEach((c) => Object.assign(c, on ? { ...hexToRgb(state.brush), isCustom: true } : { isCustom: false }));
+      faixa.recolor();
+      salvarLeds(area(), leds);
+    }
+    const gravarLeds = (qual, data) => run('setDecorate1Custom', async () => { const r = await kb.setDecorate1Custom({ area: qual, protocol: 'Custom', data }); if (r instanceof Error) throw r; if (Array.isArray(r)) await Promise.all(r); });
+    let aGravar = null, relogio;
+    function salvarLeds(qual, data) { aGravar = [qual, data]; clearTimeout(relogio); relogio = setTimeout(gravarJa, 150); }
+    function gravarJa() { clearTimeout(relogio); if (!aGravar) return; const [qual, data] = aGravar; aGravar = null; return gravarLeds(qual, data).catch(() => {}); }
+    async function lerLeds() {
+      const i = state.areaIdx, { rows = 0, cols = 0 } = areas[i] ?? {};
+      let r = [];
+      if (rows && cols) {
+        try {
+          r = await run('getDecorate1Custom', async () => { const c = await kb.getDecorate1Custom({ rows, cols, area: AREA_NAMES[i] }); if (!Array.isArray(c)) throw c; return c; });
+        } catch { r = []; }
+      }
+      if (i !== state.areaIdx) return; // trocou de aba enquanto lia
+      leds = r;
+      faixa.montar(leds.flat().length);
+      faixa.recolor();
+    }
+
     // ---- cartão 1: cor personalizada ----
     const pick = colorWheel({ value: state.brush, onInput: (hex) => setBrush(hex) });
     const inR = h('input', { type: 'number', min: 0, max: 255, class: 'num' });
@@ -97,6 +127,7 @@ export default {
       board.recolor();
     } });
     const clearAll = () => {
+      if (decorativa()) return pintarLeds(leds.flat(), false);
       state.custom.forEach((row) => row.forEach((c) => (c.isCustom = false)));
       board.refresh();
       saveCustom();
@@ -174,7 +205,7 @@ export default {
       log('Luz avançada: cor pintada na tecla Caps apagada');
     }
     let pendente = false;
-    const aoAcender = () => (pendente ? despintarCaps() : relerPintura()).catch((e) => log('✗ Luz avançada: ' + (e?.message || e)));
+    const aoAcender = () => (decorativa() ? lerLeds() : pendente ? despintarCaps() : relerPintura()).catch((e) => log('✗ Luz avançada: ' + (e?.message || e)));
     const controles = [swFn.querySelector('input'), swCaps.querySelector('input')];
     function mostrarAvancado() {
       controles[0].checked = FN.some((i) => cores[i].A > 0);
@@ -250,10 +281,18 @@ export default {
       perfis.style.display = v === 'avancado' ? '' : 'none';
       avancadoPanel.style.display = v === 'avancado' ? '' : 'none';
       viewTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+      mostrarTopo(v === 'basico' && decorativa()); // o Avançado é sempre sobre as teclas
       if (v === 'avancado') abrirParte(parte); else { aviso.fechar(); modo = 'pintar'; board.recolor(); }
     }
 
     const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive));
+    function mostrarTopo(deco) {
+      const sai = deco ? board.el : faixa.el, entra = deco ? faixa.el : board.el;
+      if (sai.isConnected) sai.replaceWith(entra);
+      swLive.style.display = deco ? 'none' : '';
+    }
+    const dicaPintar = h('p', { class: 'muted small' });
+    const chaves = h('div', { class: 'row' });
     const basicoPanel = h('div', { class: 'panel' },
         h('div', { class: 'center', style: { marginBottom: '16px' } }, tabs),
         h('div', { class: 'cards light-cards' },
@@ -262,13 +301,13 @@ export default {
             pick,
             h('div', { class: 'rgbrow' }, h('span', {}, 'RGB'), h('b', { style: { color: '#f55' } }, 'R'), inR, h('b', { style: { color: '#5d5' } }, 'G'), inG, h('b', { style: { color: '#59f' } }, 'B'), inB),
             h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), inHex),
-            h('p', { class: 'muted small' }, 'Clique/arraste nas teclas para pintar; botão direito apaga.'),
+            dicaPintar,
             h('button', { class: 'ghost', onClick: clearAll }, 'Limpar'),
           ),
           h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), modeGrid),
           h('div', { class: 'card' },
             h('h3', {}, 'Ajustes'),
-            lamp === 'DoubleLighting' ? h('div', { class: 'row' }, swUp, swDown) : swOpen,
+            chaves,
             sLum, sSpeed,
             presets,
             h('details', {}, h('summary', {}, 'Saturação'), sats),
@@ -302,10 +341,20 @@ export default {
       await run('setLightingColorCorrection', () => kb.setLightingColorCorrection({ area: area(), config: 'ColorCorrection', data: state.sat }));
     }
     async function selectArea(i) {
+      gravarJa(); // pintura da outra aba que ainda esperava
       state.areaIdx = i;
+      leds = [];
+      faixa.montar(0);
+      faixa.el.classList.remove('sem-leds'); // ainda vai ler
+      mostrarTopo(decorativa());
+      dicaPintar.textContent = decorativa() ? 'Clique/arraste nos quadradinhos para pintar; botão direito apaga.' : 'Clique/arraste nas teclas para pintar; botão direito apaga.';
+      // superior e inferior são os dois LEDs de cada tecla: a luz decorativa só liga e desliga
+      chaves.replaceChildren(...(lampFor() === 'DoubleLighting' ? [swUp, swDown] : [swOpen]));
       try { state.base = await run('getLightingBase', () => kb.getLightingBase({ area: area(), config: 'Base' }, lampFor())); } catch { state.base = null; }
       try { state.palette = ((await run('getLightingPalette', () => kb.getLightingPalette({ area: area(), config: 'Palette' })))?.staticColors || []).map(rgbToHex); } catch { state.palette = []; }
       try { const c = await run('getLightingColorCorrection', () => kb.getLightingColorCorrection({ area: area(), config: 'ColorCorrection' })); state.sat = { R: c.R, G: c.G, B: c.B }; } catch {}
+      if (i !== state.areaIdx) return;
+      if (decorativa()) await lerLeds();
       render();
     }
     function render() {
@@ -335,7 +384,9 @@ export default {
     const onEvent = (ev) => {
       if (ev.type === 'lightingBase' && ev.data?.area === area()) {
         if (state.base?.open === 'Close' && ev.data.open && ev.data.open !== 'Close') setTimeout(aoAcender, 200);
-        state.base = { ...state.base, ...ev.data }; render();
+        state.base = { ...state.base, ...ev.data };
+        if (decorativa() && state.base.open !== 'Close') state.base.open = 'Open';
+        render();
       }
       if (ev.type === 'lightingPalette' && ev.data?.staticColors) { state.palette = ev.data.staticColors.map(rgbToHex); render(); }
     };
@@ -345,7 +396,7 @@ export default {
     let alive = true;
     (async () => {
       let fails = 0;
-      while (alive && board.el.isConnected && store.dev && fails < 3) {
+      while (alive && topPanel.isConnected && store.dev && fails < 3) {
         if (liveOn && !document.hidden && state.areaIdx === 0) {
           try {
             const f = await run('getLightingCustom', () => kb.getLightingCustom());
@@ -358,6 +409,6 @@ export default {
       }
       if (fails) { log('O teclado parou de informar as cores; o efeito nas teclas foi pausado.'); frame = null; board.recolor(); }
     })();
-    return () => { alive = false; aviso.fechar(); store.listeners.delete(onEvent); };
+    return () => { alive = false; gravarJa(); aviso.fechar(); store.listeners.delete(onEvent); };
   },
 };

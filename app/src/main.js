@@ -20,7 +20,7 @@ import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.47';
+const VERSION = '0.3.48';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -37,7 +37,7 @@ store.hid = DEMO ? criarHidSimulado() : navigator.hid;
 store.reconectar = connect; // depois de gravar o firmware
 store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
-const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getADCSample|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
+const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getDecorate1Custom|getADCSample|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
 const short = (v) => { try { const t = JSON.stringify(v); return t && t.length > 160 ? t.slice(0, 160) + '…' : t; } catch { return String(v); } };
 const rawKb = store.kb;
 if (!DEMO) conferirRespostas(rawKb);

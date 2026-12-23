@@ -354,3 +354,11 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .key .c1, .cor-cantos .row-center > :nth-child(1) > label { color: #cf7bff; }
 .key .c2, .cor-cantos .row-center > :nth-child(2) > label { color: #ff6b4a; }
 .key .c3, .cor-cantos .row-center > :nth-child(3) > label { color: #ffb52e; }
+
+/* ---------- luz decorativa ---------- */
+.faixa { display: grid; grid-template-columns: repeat(22, 30px); gap: 5px; justify-content: center; }
+.led { height: 30px; border: 1px solid #c9c9d2; border-radius: 6px; background: #000; cursor: pointer; }
+.led:hover { border-color: var(--acc); }
+.faixa-wrap { width: 878px; max-width: 100%; min-height: 320px; }
+.faixa-wrap > p { display: none; text-align: center; }
+.faixa-wrap.sem-leds > p { display: block; }
