@@ -1,15 +1,15 @@
-// Teclas avançadas: SOCD, DKS, MPT, MT, TGL, END e RS
+// Teclas avançadas: SOCD, DKS, MPT, MT, TGL, END, RS e sticky keys
 import { h, run, log, stepper, toggle } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { pickKey, CATS_V10 } from '../keypicker.js';
 import { loadAdvanced } from '../store.js';
-import { abrirCategoria } from './customKey.js';
+import { painelSticky } from '../sticky.js';
 import { modsSticky, ehSticky, conflitos, inativar, inativas, descreve } from '../conflitos.js';
 import { lerAvancada, gravarMT, SEGURAR, ESPERA } from '../taphold.js';
 import { rotulo, dicaTecla, resumoMT } from '../rotulo.js';
 import { nomeSaida } from '../caracteres.js';
 import { madcat, ligarChave } from '../chave.js';
-import { versaoPaws, TAPHOLD } from '../pawsluz.js';
+import { versaoPaws, TAPHOLD, STICKYKEYS } from '../pawsluz.js';
 import { codeToHid } from '../hidcodes.js';
 
 // número do modo no firmware
@@ -24,6 +24,8 @@ const TABS = [
   ['END', 'Uma tecla ao pressionar e outra ao soltar.'],
   ['RS', 'Entre duas teclas, vale a que estiver mais funda.'],
 ];
+const STICKY = ['STICKY', '']; // vale para o modificador, não para uma tecla do desenho; só com a chave MadCat
+let abrirSticky = false; // a chave remonta a tela: abre de novo nesta aba
 const PAIR = ['SOCD', 'RS'];
 const SOCD_MODES = ['A última pressionada vence', 'A primeira tecla tem prioridade', 'A segunda tecla tem prioridade', 'Nenhuma das duas é enviada'];
 const id = (k) => `${k.row}-${k.col}`;
@@ -34,21 +36,24 @@ export default {
   async mount(root, { store }) {
     const { kb } = store;
     const codeAt = (k) => store.layers[0]?.[k.row]?.[k.col] ?? 0;
-    let sub = 0;
+    const abas = madcat(STICKYKEYS) ? [...TABS, STICKY] : TABS;
+    let sub = abrirSticky && abas.length > TABS.length ? TABS.length : 0;
+    abrirSticky = false;
+    let painel = null; // cartões do sticky, refeitos a cada vez que a aba abre
     let picks = []; // teclas físicas do formulário
     let form = null; // null = lista
     let adv = new Map();
     let busy = false;
     let versao = 0; // do firmware modificado
     let sticky = 0, emConflito = []; // modificadores com sticky ligado neste perfil; funções que já estavam gravadas e conflitam
-    const type = () => TABS[sub][0];
+    const type = () => abas[sub][0];
 
     const board = createKeyboard({
       label: (k) => rotulo(k),
       dica: (k) => dicaTecla(k, 0, !adv.has(id(k)) && ehSticky(codeAt(k), sticky)),
-      badge: (k) => NAME[adv.get(id(k))?.mode] ?? '',
+      badge: (k) => NAME[adv.get(id(k))?.mode] ?? (ehSticky(codeAt(k), sticky) ? 'Sticky' : ''),
       onClick: (k) => {
-        if (busy) return;
+        if (busy || type() === 'STICKY') return;
         const max = PAIR.includes(type()) ? 2 : 1;
         if (picks.some((p) => id(p) === id(k))) picks = picks.filter((p) => id(p) !== id(k));
         else picks = max === 1 ? [k] : [...picks, k].slice(-2);
@@ -59,7 +64,8 @@ export default {
       },
     });
     const content = h('div', { class: 'content' });
-    const btns = TABS.map(([t], i) => h('button', { class: 'ghost', onClick: () => { sub = i; picks = []; form = null; render(); } }, t));
+    const abrir = (i) => { sub = i; picks = []; form = null; painel = null; render(); };
+    const btns = abas.map(([t], i) => h('button', { class: 'ghost', onClick: () => abrir(i) }, t === 'STICKY' ? 'Sticky keys' : t));
     const test = testArea();
     root.append(
       h('div', { class: 'panel top-panel' }, h('div', { class: 'left' }), board.el, h('div', { class: 'right' })),
@@ -95,23 +101,36 @@ export default {
       return k ? `Para habilitar o ${type()} no ${keyName(codeAt(k))}, desative o sticky keys do ${keyName(codeAt(k))}.` : null;
     };
     const irAoSticky = () => h('button', { class: 'ghost small-btn', onClick: () => {
-      abrirCategoria.cat = 'special';
-      if (madcat(TAPHOLD)) { location.hash = '#customKey'; return; }
-      history.replaceState(null, '', '#customKey'); ligarChave(); // a tela do sticky só aparece com a chave ligada
+      if (abas.includes(STICKY)) return abrir(TABS.length);
+      abrirSticky = true; ligarChave(); // a aba do sticky só aparece com a chave ligada
     } }, 'Abrir sticky keys');
     const faixa = (texto, ...bts) => h('div', { class: 'warn conflito' }, h('span', {}, texto), ...bts);
+    // o sticky mudou no teclado: etiquetas, conflitos e END travado acompanham
+    async function mudouSticky(m) {
+      const antes = sticky;
+      sticky = m; board.refresh();
+      const c = await conflitos(m).catch(() => emConflito);
+      if (m === antes && c.length === emConflito.length) return; // só o tempo mudou: não mexe na tela embaixo do mouse
+      emConflito = c;
+      render();
+    }
     async function desativar() {
       if (busy) return;
       busy = true;
       try { await inativar(emConflito); } catch (e) { log('✗ ' + (e?.message || e)); }
-      emConflito = await conflitos(sticky).catch(() => emConflito); busy = false; picks = []; form = null; render();
+      emConflito = await conflitos(sticky).catch(() => emConflito); busy = false; abrir(sub);
     }
 
     function render() {
       const trava = bloqueio(), paradas = sticky ? inativas() : [];
-      btns.forEach((b, i) => { b.classList.toggle('on', i === sub); b.classList.toggle('travado', !!sticky && TABS[i][0] === 'END'); });
+      btns.forEach((b, i) => { b.classList.toggle('on', i === sub); b.classList.toggle('travado', !!sticky && abas[i][0] === 'END'); });
       board.select((k) => picks.some((p) => id(p) === id(k)));
       board.refresh();
+      if (type() === 'STICKY') {
+        painel ??= painelSticky(mudouSticky);
+        content.replaceChildren(emConflito.length ? faixa(`O sticky keys está ativo e conflita com: ${emConflito.map(descreve).join(', ')}.`, h('button', { class: 'small-btn', onClick: desativar }, 'Deixar inativo')) : '', painel);
+        return;
+      }
       const list = [...adv.values()].filter((x) => NAME[x.mode] === type());
       const seen = new Set();
       const rows = list.filter((x) => {

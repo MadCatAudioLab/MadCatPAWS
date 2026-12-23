@@ -148,7 +148,7 @@ export function importConfig(after) {
       esquecerInativas(); // eram do perfil que acabou de ser substituído
       await loadLayout();
       const c = await conflitos(await modsSticky());
-      if (c.length) { const nomes = c.map(descreve).join('\n'); await inativar(c); alert(`Este perfil usa sticky keys, então estas funções do arquivo ficaram inativas:\n\n${nomes}\n\nPara habilitar, desative o sticky keys em Teclas > Especial.`); }
+      if (c.length) { const nomes = c.map(descreve).join('\n'); await inativar(c); alert(`Este perfil usa sticky keys, então estas funções do arquivo ficaram inativas:\n\n${nomes}\n\nPara habilitar, desative o sticky keys em Teclas avançadas > Sticky keys.`); }
       log('Configuração importada.');
     } catch (e) { log('Importação interrompida:', String(e?.message || e)); alert('A importação parou no meio e o perfil pode estar incompleto. Veja o log (clique na versão, embaixo do menu) e importe de novo.'); } finally {
       done.close();

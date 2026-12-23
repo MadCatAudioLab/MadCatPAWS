@@ -6,7 +6,7 @@ Tudo fica no teclado; nenhum programa precisa ficar aberto. Nada novo vem ligado
 | Cores do Caps Lock e da camada Fn | Iluminação RGB > Avançado > Caps Lock e Fn | perfil |
 | Luz do perfil: teclas à escolha, até 4 cores, piscar ou efeitos L1 a L16 | Iluminação RGB > Avançado > Luz do perfil | cada perfil |
 | Teclas de mouse com DPI e roda em velocidade constante | Teclas > Mouse | todos os perfis |
-| Sticky keys: tocar o modificador vale para a próxima tecla | Teclas > Especial | perfil |
+| Sticky keys: tocar o modificador vale para a próxima tecla | Teclas avançadas > Sticky keys | perfil |
 | Tap/hold avançado: tocar, segurar e toque duplo, com tecla, caractere, atalho, camada Fn, perfil, mídia, clique ou macro | Teclas avançadas > MT | tecla |
 
 - No tap/hold, a opção "Apertar outra tecla no meio também conta como segurar" vem desligada. Ligue em letras e quando segurar for Shift, Ctrl ou Fn.

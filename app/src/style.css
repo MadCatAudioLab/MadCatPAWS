@@ -302,9 +302,10 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .conflito { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .conflito span { flex: 1; min-width: 220px; }
 .subtabs .travado { opacity: .45; }
-/* Teclas > Especial (sticky) */
+/* Teclas avançadas > Sticky keys */
 .sticky-mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
 .sticky-mods .mode { padding: 10px 0; font-size: 13px; }
+.adv-panel .mouse-painel { margin-top: 0; padding-top: 0; border-top: 0; }
 @container corpo (max-width: 1260px) { .mouse-cartoes { grid-template-columns: 1fr; } }
 /* Performance > Calibration */
 .key .topo, .key .pe { position: absolute; font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap; }

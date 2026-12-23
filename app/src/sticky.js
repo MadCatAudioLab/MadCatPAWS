@@ -1,4 +1,4 @@
-// Teclas > Especial: sticky keys (modificador one-shot), firmware modificado v9. Fica no teclado, POR PERFIL, e começa tudo desligado.
+// Teclas avançadas > Sticky keys (modificador one-shot), firmware modificado v9. Fica no teclado, POR PERFIL, e começa tudo desligado.
 // Comportamento inspirado no EPKL, de DreymaR (https://github.com/DreymaR/BigBagKbdTrixPKL): só a ideia, nenhum código dele.
 import { h, log, stepper } from './ui.js';
 import { store } from './store.js';
@@ -33,7 +33,7 @@ export function painelSticky(aoMudar = () => {}) {
       await mudou({ mods });
       if (store.currentConfig === perfil && (await lerSticky())?.mods === mods) await reativar(mods);
     } catch (e) { log('✗ Sticky keys: ' + (e?.message || e)); estado.textContent = 'Não foi possível concluir. Veja o Log (clique na versão, embaixo do menu).'; }
-    finally { ocupado = false; desenhar(); }
+    finally { ocupado = false; desenhar(); if (v && store.currentConfig === perfil) aoMudar(v.mods); } // de novo: funções podem ter saído ou voltado
   }
   const bts = MODS.map(([bit, n]) => h('button', { class: 'mode', 'aria-pressed': 'false', onClick: () => alternar(bit) }, n));
   const sTempo = stepper({ label: 'Tempo para apertar a próxima tecla', min: 100, max: 3000, step: 50, value: STICKY_MS, unit: 'ms', onChange: (x) => mudou({ ms: x }) });

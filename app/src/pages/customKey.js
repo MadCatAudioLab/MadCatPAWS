@@ -11,8 +11,7 @@ import { icon } from '../icons.js';
 import { madcat } from '../chave.js';
 import { painelMouse } from '../mouse.js';
 import { modsSticky, ehSticky } from '../conflitos.js';
-import { LUZ, MOUSEKEYS, STICKYKEYS } from '../pawsluz.js';
-import { painelSticky } from '../sticky.js';
+import { LUZ, MOUSEKEYS } from '../pawsluz.js';
 import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotulo.js';
 import { arrastavel } from '../arrastar.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
@@ -30,8 +29,6 @@ const CATS = [
   ['combine', 'Combine'],
 ];
 
-export const abrirCategoria = { cat: null }; // outra tela pede para abrir numa categoria
-
 export default {
   id: 'customKey',
   title: 'Teclas',
@@ -39,8 +36,7 @@ export default {
     const { kb } = store;
     let layer = 0;
     let target = null; // tecla física selecionada
-    let cat = abrirCategoria.cat ?? 'basic';
-    abrirCategoria.cat = null;
+    let cat = 'basic';
     let system = 'WIN';
     let mods = 1, comboKey = 0; // aba Combine
     let sticky = 0; // modificadores com sticky ligado neste perfil
@@ -100,9 +96,8 @@ export default {
         ),
       ),
     );
-    const marcarSticky = (m) => { sticky = m; board.refresh(); };
     renderPicker();
-    modsSticky().then(marcarSticky);
+    modsSticky().then((m) => { sticky = m; board.refresh(); }); // ligar e desligar fica em Teclas avançadas
 
     const teclaDe = (el) => board.keys.find((k) => `${k.row}-${k.col}` === el.dataset.rc);
     arrastavel(picker, {
@@ -217,7 +212,6 @@ export default {
       picker.append(h('div', { class: 'keygrid' }, codes.map((c) =>
         h('button', { class: 'keybtn', 'data-code': c, onClick: () => assign(c) }, keyName(c)))));
       if (cat === 'mouse' && !q && madcat(MOUSEKEYS)) picker.append(painelMouse());
-      if (cat === 'special' && !q && madcat(STICKYKEYS)) picker.append(painelSticky(marcarSticky));
     }
   },
 };
