@@ -1,5 +1,5 @@
 // Chave MadCat (a da patinha, no topo): liga e desliga as telas das funções que só existem no firmware modificado.
-// Teclado sem o patch: a chave não liga e abre o guia (aviso, passo a passo, skill e resumo). Com o patch, começa ligada.
+// Teclado sem o patch: a chave não liga e abre o guia (aviso, passo a passo, skill e resumo). Começa sempre desligada, também com o patch (Victor, 23/12/2026); depois de ligada, o navegador lembra.
 // Desligar só esconde as telas: o que já está salvo no teclado continua valendo.
 import { h, log, toggle } from './ui.js';
 import { icon } from './icons.js';
@@ -12,20 +12,20 @@ let versao = 0, refazer = () => {};
 export const aoMudarChave = (f) => { refazer = f; };
 const id = () => `madcat-${store.dev?.vendorId}-${store.dev?.productId}`;
 const lembrada = () => { try { return localStorage.getItem(id()); } catch { return null; } };
-const lembrar = (v) => { try { localStorage.setItem(id(), v ? '1' : '0'); } catch { desligada = !v; } };
-let desligada = false; // só quando o navegador não deixa guardar
+const lembrar = (v) => { try { localStorage.setItem(id(), v ? '1' : '0'); } catch { ligada = v; } };
+let ligada = false; // só quando o navegador não deixa guardar
 
 export async function verPatch() {
   versao = await versaoPaws();
   log(versao ? `Firmware MadCatPAWS v${versao}: chave MadCat disponível.` : 'Firmware oficial: a chave MadCat precisa do patch.');
   return versao;
 }
-export const madcat = () => versao > 0 && !desligada && lembrada() !== '0';
+export const madcat = () => versao > 0 && (ligada || lembrada() === '1');
 
 // liga; sem o patch, mostra o guia. Lê a versão de novo: uma resposta perdida ao conectar não pode travar a chave
 export async function ligarChave() {
   if (!versao && !(await verPatch())) { abrirGuia(); return false; }
-  desligada = false; lembrar(true); refazer();
+  lembrar(true); refazer();
   return true;
 }
 export function botaoChave() {
@@ -49,7 +49,7 @@ const PASSOS = [
   'Consiga o .bin oficial do seu teclado. No MK60, use a versão 2.0.5.0; nos outros, a que está no teclado.', // COMO_BIN entra embaixo deste
   'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
   'Grave o arquivo que ele devolver em Configurações > Gravar firmware. Guarde o oficial para voltar.',
-  'Reconecte o teclado: a chave MadCat aparece ligada.',
+  'Reconecte o teclado e ligue a chave MadCat, no topo.',
 ];
 
 // o hub baixa o .bin ao escolher a versão, mas não o entrega: o script salva essa cópia. Funcionou com o Victor no MK60 (22/12/2026)
