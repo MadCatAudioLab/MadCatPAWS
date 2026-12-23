@@ -110,3 +110,14 @@ export async function gravarAviso(p, a) {
 }
 // acende agora a luz do perfil em uso, sem gravar nada
 export const testarAviso = () => gravarPalavra(29, [1, 0, 0, 0]);
+
+// ---- teclas de mouse: só no firmware modificado v8 ----
+// Índice 44, global: [cursor em contagens por segundo (2 bytes); roda em passos por segundo; 0 constante, 1 pela força, 2 acelerando].
+// "DPI" = o mesmo que um mouse com esse DPI andando a 1 polegada por segundo.
+const MOUSE = 44;
+export async function lerMouse() {
+  if (!ehMk60()) return null;
+  const c = await lerPalavra(MOUSE);
+  return c && { dpi: c.B | (c.G << 8), roda: c.R, jeito: c.A };
+}
+export const gravarMouse = ({ dpi, roda, jeito }) => gravarPalavra(MOUSE, [dpi & 255, dpi >> 8, roda, jeito]);
