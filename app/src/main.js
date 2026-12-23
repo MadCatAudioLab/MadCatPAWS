@@ -1,3 +1,4 @@
+import { gravacao } from './gravador.js'; // antes do SDK: o ouvinte de conexão dele precisa vir depois
 import XDKeyboardV2 from '@sparklinkplayjoy/sdk-keyboard-v2';
 import { deviceFilters } from './devices.js';
 import { h, log, run } from './ui.js';
@@ -12,8 +13,10 @@ import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 import { garantirAmbos } from './pawsluz.js';
+import { painelFirmware } from './firmware.js';
+import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.32';
+const VERSION = '0.3.33';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -26,7 +29,9 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 
 // mesma configuração do webdriver oficial: usagePage 0xFFB0, usage 0x01
 const DEMO = new URLSearchParams(location.search).has('demo');
-store.kb = DEMO ? createMock() : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
+store.hid = DEMO ? criarHidSimulado() : navigator.hid;
+store.reconectar = connect; // depois de gravar o firmware
+store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
 const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getADCSample|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
 const short = (v) => { try { const t = JSON.stringify(v); return t && t.length > 160 ? t.slice(0, 160) + '…' : t; } catch { return String(v); } };
@@ -57,7 +62,7 @@ for (const ev of ['lightingBase', 'lightingPalette', 'lightingCustom', 'switchCo
   } catch {}
 }
 async function onDeviceConfigSwitch(data) {
-  if (!store.dev || !data?.key || data.key === store.currentConfig) return;
+  if (gravacao.ativa || !store.dev || !data?.key || data.key === store.currentConfig) return;
   // durante a conexão a resposta do getConfig também chega como aviso: só registra, sem recarregar
   if (store.currentConfig == null) { store.currentConfig = data.key; return; }
   store.currentConfig = data.key;
@@ -86,6 +91,13 @@ function renderConnect(msg) {
       logBox(),
     ),
   );
+}
+
+function renderRecuperacao() {
+  app.replaceChildren(h('div', { class: 'connect' },
+    h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')),
+    h('p', { class: 'warn' }, 'O teclado está no modo de gravação: para voltar a digitar, precisa receber um firmware inteiro. Escolha o arquivo e grave.'),
+    painelFirmware(), logBox()));
 }
 
 function logBox() {
@@ -127,6 +139,8 @@ async function connect() {
     await kb.init(store.dev.id);
     log('Conectado:', store.dev.productName);
     try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }
+    // gravação interrompida antes: o teclado não digita até receber um firmware inteiro
+    if (store.info.runModeVersion === 255) return renderRecuperacao();
     // igual ao site oficial: pergunta logo se o teclado tem LED duplo (em cima/embaixo da tecla).
     // Sem isso o SDK lê os avisos de luz do teclado (Fn) como liga/desliga simples.
     try { await run('getDoubleLighting', () => kb.getDoubleLighting()); } catch {}
@@ -212,7 +226,7 @@ async function disconnect() {
 
 // ---------------- rotas ----------------
 async function route() {
-  if (!store.dev) return;
+  if (!store.dev || gravacao.ativa) return;
   const id = location.hash.slice(1) || 'performance';
   const page = ALL.find((p) => p.id === id) || performance;
   document.querySelectorAll('.menu-item').forEach((a) => a.classList.toggle('on', a.dataset.id === page.id));

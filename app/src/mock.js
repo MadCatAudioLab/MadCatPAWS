@@ -16,7 +16,7 @@ const wait = (v) => new Promise((r) => {
   c.port2.postMessage(0);
 });
 
-export function createMock() {
+export function createMock(hid) {
   const styles = [], codes = [];
   for (let r = 0; r < 6; r++) {
     const row = ROWS60[r] || [];
@@ -59,7 +59,7 @@ export function createMock() {
     getDevices: async () => [{ id: 'demo', productName: 'Teclado demo (60%)', vendorId: 0x1ca6, productId: 0x1504 }],
     init: async () => ({}),
     closeDevice: async () => {},
-    getDevicesInfo: () => wait({ type: 1, subType: 0, boardId: 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
+    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
     getConfigList: () => wait({ total: 4, list: ['Config1', 'Config2', 'Config3', 'Config4'] }),
     getConfigName: (i) => wait(['ColemakDH', 'Valorant', 'Qwerty', 'Empty'][i]),
     getConfig: () => wait({ key: 'Config1', value: 0 }),

@@ -20,7 +20,7 @@ Usuário fala português; respostas curtas e em português.
 
 ## Regras
 - Não publicar/copiar o código do site oficial (v2-dev.xsyd.top): só replicar comportamento e comandos.
-- Não implementar atualização de firmware (risco de brickar).
+- O app grava firmware desde a 0.3.33 (pedido do Victor, 23/12/2026). O .bin vem do computador dele: nunca embutir, baixar ou guardar no repositório. Nunca mandar `08 04` sem o `08 03` responder 1.
 - Só uma aba de webdriver aberta por vez: duas abas disputam o teclado e as escritas "somem".
 - Após push, o navegador pode segurar a versão antiga até ~10 min: pedir Ctrl+Shift+R e conferir o
   nome `index-XXXX.js` no log.
@@ -106,3 +106,6 @@ Status lido no firmware (`0x08018649`, tipo 2): 0 nunca calibrada, 1 calibrada a
 0.3.30 (2026-12-22): Travel Test: o switch desenhado saiu (o Victor não gostou e pediu para seguir os aplicativos oficiais). Ficou como no hub: chave "Travel Test" e barra vertical com régua de 0 a 4 mm dos dois lados (`src/regua.js`). Não voltar a inventar desenho aqui.
 0.3.31 (2026-12-22): Travel Test com cores: azul = apertada sem acionar, verde = acionada (barra, número e tecla do desenho). Triângulos e linhas "Acionou em" (verde) e "Soltou em" (vermelho), contagem e selo Rapid Trigger. Vem do estado do teclado (`getKeyStatus` = byte 9 da tecla no firmware: 1 e 2 acionada, 11 acabou de soltar, 0 solta), não de conta nossa.
 0.3.32 (2026-12-22): Travel Test simplificado pelo vídeo do Victor no hub: só a barra com a régua, azul-claro = apertada sem acionar, azul forte = acionada (vale para o rapid trigger). Saíram painel, triângulos, contagem e o verde da 0.3.31.
+0.3.33 (2026-12-23): **Configurações > Gravar firmware**. `src/gravador.js` (protocolo, sem o SDK), `src/firmware.js` (tela), `src/mockgravacao.js` (teclado simulado). Sequência igual à captura do hub: `08 01`, 2886 blocos `08 02`, `08 03`, `08 04`; o VID/PID não muda no modo de gravação e o byte 16 do `01 02` vira 255.
+Cada resposta é comparada byte a byte (a rotina `upgrade` do SDK não confere). Antes de gravar: placa, tamanho, CRC32, limite de 0x28000 bytes. Versões novas: incluir o CRC em `CONHECIDOS`. Falhou no meio: o teclado segue no modo de gravação e o app recomeça do bloco 0; ao conectar um teclado assim, abre a tela de recuperação.
+Testes: `?demo&falha=bloco|mudo|cabo|validar|sumiu|permissao|perdida` e `?demo&recuperar`. **Falta provar no MK60.**

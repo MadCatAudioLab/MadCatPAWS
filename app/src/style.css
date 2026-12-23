@@ -291,3 +291,17 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .rg { width: 270px; max-width: 100%; margin: 16px auto 0; line-height: 0; } .rg svg { width: 100%; height: auto; } .rg text { font-family: inherit; }
 .rg-cheio { fill: #6f97ff; } .rg.acionada .rg-cheio { fill: #1f5cff; }
 .page-performance .key[style*="background: rgb"] .badge { color: inherit; } /* número legível sobre a tecla pintada */
+
+/* ---------- gravação do firmware ---------- */
+.painel-fw { max-width: 760px; width: 100%; margin: 0 auto; text-align: center; }
+.page .painel-fw { max-width: none; }
+.painel-fw .solta { border: 1px dashed var(--key-line); border-radius: 10px; padding: 22px; cursor: pointer; }
+.painel-fw .solta:hover, .painel-fw .solta.em { border-color: var(--acc); background: var(--acc-soft); }
+.painel-fw .acoes { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+.painel-fw .erro { color: #ff8f8f; }
+.gravando { position: fixed; inset: 0; z-index: 1000; background: #000d; display: grid; place-items: center; padding: 20px; }
+.gravando .caixa { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px; width: min(480px, 100%); text-align: center; }
+.gravando progress { width: 100%; height: 10px; appearance: none; border: 0; }
+.gravando progress::-webkit-progress-bar { background: var(--key); border-radius: 9px; }
+.gravando progress::-webkit-progress-value { background: var(--acc); border-radius: 9px; }
+.gravando .pct { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0; }

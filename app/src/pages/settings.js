@@ -2,6 +2,7 @@
 // firmware | restaurar padrão de fábrica | tempo de repouso da luz | taxa de polling
 import { h, run, log } from '../ui.js';
 import { icon } from '../icons.js';
+import { painelFirmware } from '../firmware.js';
 
 const SLEEP = [[0, 'Nunca'], [1, '1 min'], [2, '2 min'], [3, '3 min'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min']];
 const RATE_LABEL = (k) => k.replace(/^R/, '').replace('KHz', ' kHz').replace('Hz', ' Hz');
@@ -28,9 +29,8 @@ export default {
       ),
       h('div', { class: 'panel' },
         h('div', { class: 'center' }, h('button', { class: 'ghost', onClick: factory }, icon('RotateCcw'), 'Restaurar padrão de fábrica')),
-        h('h3', { style: { marginTop: '18px' } }, 'Atualização de firmware'),
-        h('p', { class: 'muted small' }, 'Ainda não implementada aqui — por segurança, atualize o firmware pelo webdriver oficial.'),
       ),
+      painelFirmware(),
       h('div', { class: 'panel row' },
         h('label', { class: 'sel-pill' }, 'Repouso da luz:', sleepSel),
         h('label', { class: 'sel-pill' }, 'Taxa de polling:', rateSel),
