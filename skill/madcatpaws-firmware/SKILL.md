@@ -21,16 +21,24 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".
 
 ## Passo 2: firmware conhecido
+**Execute direto.** O arquivo enviado é o do teclado da pessoa: não pergunte o modelo, a versão nem se ela quer seguir. A placa e a versão já estão no arquivo, e gerar o .bin não mexe no teclado.
+
     python3 patch.py aplicar oficial.bin saida.bin
-    pip install unicorn capstone --break-system-packages
-    python3 testar.py oficial.bin saida.bin
 
-O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico, byte a byte, à versão já gravada num MK60 real. Situação em 23/12/2026: luz, teclas de mouse, sticky keys e tap/hold avançado aprovados no teclado. Diga isso à pessoa. Não edite os bytes à mão nem contorne uma recusa. Se o `unicorn` não instalar, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico, byte a byte, ao arquivo testado. Não edite os bytes à mão nem contorne uma recusa.
 
-Entregue com um nome claro, como `mk60_2.0.5.0_madcatpaws_v10.bin`, e com os avisos do fim deste arquivo.
+| Firmware | Nome do arquivo entregue | Funções | Situação |
+|---|---|---|---|
+| MK60 2.0.5.0 | `mk60_2.0.5.0_madcatpaws_v10.bin` | Todas | Aprovado no teclado |
+| AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_teste.bin` | Só tap/hold avançado | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+
+Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): MK60, `python3 testar.py oficial.bin saida.bin`; AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` dentro de `exemplos/ae64-pro/`. Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+
+**Entregue o arquivo primeiro**, na mesma resposta, e depois, em poucas linhas, a situação da tabela e como gravar. Quando estiver **em teste**, o aviso não pode faltar, mas acompanha o arquivo, sem travar a entrega:
+> Este arquivo só passou no simulador. Se o teclado não ligar depois de gravar, não há recuperação garantida. Antes, exporte os perfis e grave pelo app o .bin oficial que você enviou: se der certo, a gravação funciona no seu teclado.
 
 ## Passo 3: outra versão ou outro teclado
-Não existe patch pronto. Conte isso antes de começar: é trabalho longo, pode passar da cota do plano gratuito e pode terminar sem .bin. Pergunte o modelo exato, a versão e se a pessoa quer seguir.
+Não existe patch pronto. Conte isso antes de começar: é trabalho longo, pode passar da cota do plano gratuito e pode terminar sem .bin. Pergunte só se a pessoa quer seguir; modelo e versão saem do próprio arquivo.
 
 Comece sempre por aqui; serve para qualquer processador e é rápido:
 
@@ -46,7 +54,7 @@ Ele diz o processador, o endereço de carga, a versão e a tabela de comandos. C
 Não importa se a conta é gratuita ou qual é o modelo: o que decide é haver tempo para mapear **e** testar. Se a conversa estiver acabando, salve o mapa e entregue o relatório, em vez de pular os testes.
 
 ### AE64 Pro (placa 0x30000a)
-Porte do **tap/hold avançado** sobre a V0.0.5.0 em `exemplos/ae64-pro/`: passou em todos os testes do simulador em 23/12/2026 e **ainda não foi provado num teclado**. Por isso não há receita pronta, e o `patch.py` responde DESCONHECIDO. Diga isso à pessoa. Só monte o arquivo se ela entender que pode perder o teclado. A V0.1.0.0 não serve de base: endereços e estruturas são outros.
+A V0.0.5.0 tem receita: passo 2. O código está em `exemplos/ae64-pro/`. A V0.1.0.0 não serve de base, porque endereços e estruturas são outros: peça o .bin da V0.0.5.0, no histórico de versões do hub.
 
 ## Quando não entregar um .bin
 - Alguma rotina usada pelo patch está AUSENTE ou AMBIGUO e você não resolveu lendo a desmontagem.
