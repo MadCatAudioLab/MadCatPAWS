@@ -7,7 +7,8 @@ export const PLACA_MK60 = 0x00150004, PLACA_AE64 = 0x0030000a;
 // Espaço do firmware e começo do programa, por tipo de processador. Medidos no MK60 (área 0x08008000 a 0x08030000) e no AE64 Pro (0x80020000 a 0x80060000); logo depois vem a cópia de reserva.
 const ARM = { limite: 0x28000, valido: (u32, n) => { const pilha = u32(INICIO_DADOS), partida = u32(INICIO_DADOS + 4); return pilha >>> 20 === 0x200 && !!(partida & 1) && partida >= 0x08009000 && partida < 0x08008000 + n; } };
 const RISCV = { limite: 0x40000, valido: (u32) => (u32(INICIO_DADOS) & 0xfff) === 0x197 && (u32(INICIO_DADOS + 4) & 0xfffff) === 0x18193 }; // auipc gp; addi gp,gp
-const tipo = (placa) => (placa === PLACA_AE64 ? RISCV : ARM); // placa desconhecida segue a regra do MK60: se for diferente, é recusada
+// o tipo sai do começo do programa, para aceitar portes de outros modelos; a placa continua tendo de ser a do teclado
+const tipo = (placa, u32) => (placa === PLACA_AE64 || (placa !== PLACA_MK60 && RISCV.valido(u32)) ? RISCV : ARM);
 
 const CONHECIDOS = {
   '722563f7': 'Oficial 2.0.5.0',
@@ -32,10 +33,10 @@ export function examinar(bin, placa = PLACA_MK60) {
   if (u32(0) !== 0xbeaf5aa5) throw new Error('Este arquivo não é um firmware deste tipo de teclado.');
   if (u32(4) !== placa) throw new Error('Este firmware é de outro teclado.');
   if (u32(8) !== INICIO_DADOS || u32(12) !== bin.length - INICIO_DADOS) throw new Error('O arquivo está incompleto ou tem bytes a mais.');
-  if (bin.length > tipo(placa).limite) throw new Error('O firmware é maior que o espaço do teclado.');
+  if (bin.length > tipo(placa, u32).limite) throw new Error('O firmware é maior que o espaço do teclado.');
   const crc = crc32(bin.subarray(INICIO_DADOS));
   if (crc !== u32(16)) throw new Error('O arquivo está corrompido: a soma de verificação não bate.');
-  if (!tipo(placa).valido(u32, bin.length)) throw new Error('O começo do programa não é válido.');
+  if (!tipo(placa, u32).valido(u32, bin.length)) throw new Error('O começo do programa não é válido.');
   const id = crc.toString(16).padStart(8, '0');
   return { id, nome: CONHECIDOS[id] ?? null, tamanho: bin.length };
 }

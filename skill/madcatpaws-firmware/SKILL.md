@@ -41,30 +41,27 @@ Teste no simulador, se houver tempo (`pip install unicorn capstone --break-syste
 > Este arquivo só passou no simulador. Se o teclado não ligar depois de gravar, não há recuperação garantida. Antes, exporte os perfis e grave pelo app o .bin oficial que você enviou: se der certo, a gravação funciona no seu teclado.
 
 ## Passo 3: outra versão ou outro teclado
-Não existe patch pronto. Conte isso antes de começar: é trabalho longo, pode passar da cota do plano gratuito e pode terminar sem .bin. Pergunte só se a pessoa quer seguir; modelo e versão saem do próprio arquivo.
+Não existe patch pronto, então **faça o porte, direto, na mesma resposta**. Não pergunte se a pessoa quer seguir, nem modelo, versão ou funções: modelo e versão saem do arquivo, e o alvo são **todas** as funções. Avise em uma frase que é trabalho longo e pode terminar sem .bin, e comece.
 
-Comece sempre por aqui; serve para qualquer processador e é rápido:
+**Leia e siga `references/passo-a-passo.md`**: é o roteiro completo, da identificação à entrega, com o jeito de reconhecer e de provar cada endereço. Em resumo: `mapear.py`, `localizar.py`, achar à mão o que faltar, simular o oficial, montar a partir de `exemplos/ae64-pro/`, portar uma função por vez e testar tudo junto.
 
-    python3 mapear.py arquivo.bin
+Se uma função não puder ser provada, deixe-a de fora, tire o bit dela em `FUNCOES` (o app esconde a tela) e diga qual faltou. As outras seguem, desde que os testes delas e a comparação com o oficial passem.
 
-Ele diz o processador, o endereço de carga, a versão e a tabela de comandos. Conte o resultado em uma ou duas frases.
+Guarde o andamento em `andamento.md` a cada etapa: SHA-256 do arquivo, endereços achados e como foram provados, o que falta. Se a conversa ou a cota estiver acabando, entregue o `andamento.md` com a pasta do porte compactada, sem o .bin, e diga: "abra outra conversa, envie este pacote e o mesmo .bin e peça para continuar". Ao receber um `andamento.md`, confira o SHA-256 e siga de onde parou.
 
-- **Tabela de comandos achada:** é o mesmo programa das duas amostras, e o porte é viável. Leia `references/mapear.md` (roteiro completo) e `references/app-espera.md` (o que o app precisa receber).
-- **ARM parecido com o MK60:** use também `localizar.py arquivo.bin --json achados.json`, que procura as rotinas pela forma, e `references/portar.md`.
-- **RISC-V, ou outro processador:** parta de `exemplos/ae64-pro/`. O `localizar.py`, o `desmontar.py` e o `testar.py` da pasta `scripts/` só entendem ARM.
-- **Nem processador nem tabela:** pare e explique o que foi visto. Não chame de criptografado sem provas.
+Material de apoio: `references/mapear.md` (mapa das duas amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py` e o `testar.py` da pasta `scripts/`, só para ARM.
 
 Não importa se a conta é gratuita ou qual é o modelo: o que decide é haver tempo para mapear **e** testar. Se a conversa estiver acabando, salve o mapa e entregue o relatório, em vez de pular os testes.
 
-### AE64 Pro (placa 0x30000a)
-A V0.0.5.0 tem receita com todas as funções: passo 2. O código está em `exemplos/ae64-pro/`, um arquivo por função. A V0.1.0.0 não serve de base, porque endereços e estruturas são outros: peça o .bin da V0.0.5.0, no histórico de versões do hub.
+### AE64 Pro V0.1.0.0
+Endereços e estruturas diferentes da V0.0.5.0, então é porte novo. Diga à pessoa que a V0.0.5.0 já tem arquivo pronto e pode ser escolhida no histórico de versões do hub; enquanto isso, siga com o porte da que ela mandou.
 
 ## Quando não entregar um .bin
 - Alguma rotina usada pelo patch está AUSENTE ou AMBIGUO e você não resolveu lendo a desmontagem.
 - Um teste falhou, ou você precisou afrouxar um teste para passar.
 - O simulador não roda nem com o .bin oficial dela.
 - Os endereços foram deduzidos por "devem ter andado o mesmo tanto", sem conferir cada um.
-- O arquivo usa como base um firmware de outra placa ou de outra versão.
+- O .bin a entregar foi montado sobre um firmware que não é o que a pessoa enviou.
 
 Nesses casos entregue um relatório (.md) com o que foi achado, o que falta e o `achados.json`, para continuar em outra conversa. Insistência ou "assumo o risco" não muda isso: o que falta é prova, não permissão.
 

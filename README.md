@@ -39,7 +39,7 @@ None of this is on by default. What already existed keeps working: if two functi
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
 - **MK60 with 2.0.5.0:** ready.
 - **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
-- **Other models and versions:** the code has to be adapted. Not proven on any other keyboard yet.
+- **Other models and versions:** the skill has the step-by-step for Claude to port the patch to the .bin you send. It is long work, it only delivers a file that passes in the simulator, and it has not been proven on any other keyboard yet.
 
 ## Risks
 - Flashing a modified firmware is at your own risk. Keep the official one so you can go back.

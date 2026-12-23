@@ -1,5 +1,7 @@
 # Abrir e mapear o firmware de qualquer teclado Sparklink
 
+A ordem do trabalho está em `passo-a-passo.md`. Aqui ficam o mapa das duas amostras e as explicações.
+
 Base deste roteiro: MK60 (ARM Cortex-M4) e AE64 Pro (RISC-V, família HPMicro HPM53xx por dedução). São processadores diferentes, mas **o programa é o mesmo**, compilado para cada um. As estruturas, a ordem das rotinas e a tabela de comandos se repetem. O que muda são endereços, tamanhos e, entre versões, alguns campos. Com duas amostras isso é uma boa aposta, não uma garantia: confira cada item.
 
 ## 1. O arquivo

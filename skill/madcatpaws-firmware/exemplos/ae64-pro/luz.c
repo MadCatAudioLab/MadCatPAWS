@@ -7,8 +7,8 @@ typedef struct { u32 inicio,ativo,rodando,proxima; } Luz;
 #define Q2 ((volatile u32*)QUADRO2)
 #define COR_MIN 0x1000000 /* A = 0: nao pinta */
 static const u32 PRETO[90];
-/* copia da descricao da zona das teclas, com o quadro do segundo motor (0x8003b730: 15 x 6) */
-static const u32 ZONA2[13]={0x60f,QUADRO2,(u32)PRETO,(u32)PRETO,QUADRO2,0x8c430,0,0,0x8003b7c0,0x14,0xaaaaaaaa,0,0};
+/* copia da descricao da zona das teclas, com o quadro do segundo motor (15 x 6 LEDs) */
+static const u32 ZONA2[13]={0x60f,QUADRO2,(u32)PRETO,(u32)PRETO,QUADRO2,LEDS,0,0,EFEITOS,0x14,0xaaaaaaaa,0,0};
 static u32 max3(u32 v){ u32 a=v>>16&255,b=v>>8&255,c=v&255; if(b>a) a=b; return c>a?c:a; }
 
 static void poe(u32 l,u32 c,u32 i){ u32 v=W[i]; if(v>=COR_MIN&&c<COL_LED) Q1[l*COL_LED+c]=v; }

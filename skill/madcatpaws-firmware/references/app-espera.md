@@ -30,4 +30,4 @@ Sticky keys (45), mouse (44), luz e cores (0 a 43): tabela em `portar.md`. O com
 
 ## Gravação pelo app
 - `08 01` entra no modo de gravação; `08 02 endereço(4) tamanho(2) dados(até 56)` manda blocos desde o byte 0 do arquivo; `08 03` valida; `08 04` volta. Medido no MK60. No AE64, os comandos existem no firmware, mas a sequência ainda não foi vista no teclado.
-- O app recusa arquivo com placa diferente da do teclado, tamanho ou CRC32 errado, ou começo de programa que ele não conhece. Hoje conhece o MK60 (ARM, até 0x28000 bytes) e o AE64 Pro (RISC-V, até 0x40000). Outro processador ou endereço exige mudar `app/src/gravador.js`.
+- O app recusa arquivo com placa diferente da do teclado, tamanho ou CRC32 errado, ou começo de programa que não reconhece. O tipo sai do próprio arquivo: ARM como o MK60 (até 0x28000 bytes) ou RISC-V como o AE64 Pro (até 0x40000). Outro processador ou endereço de carga exige mudar `app/src/gravador.js`.

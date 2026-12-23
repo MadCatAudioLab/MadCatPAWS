@@ -42,6 +42,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define AJUSTES_LUZ 0x80f10
 #define ZONA 0x8003b730
 #define QUADRO 0x8d12c
+#define LEDS 0x8c430            /* memoria enviada aos LEDs */
+#define EFEITOS 0x8003b7c0      /* tabela de efeitos, 20 x 8 bytes */
 #define PINTURA 0x8cfc4
 #define MOSTRADO 0x8ccf4
 #define VAR_EFEITOS 0x8d2f0     /* 16 bytes que L8 e L14 guardam fora do estado */
