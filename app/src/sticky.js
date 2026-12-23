@@ -17,7 +17,7 @@ export function painelSticky(aoMudar = () => {}) {
     if (store.currentConfig !== perfil) return; // trocou de perfil no meio: não grava o ajuste de um no outro
     Object.assign(v, p); estado.textContent = 'Salvando…'; desenhar();
     try { await gravarSticky(v); estado.textContent = 'Salvo no teclado.'; if (store.currentConfig === perfil) aoMudar(v.mods); }
-    catch (e) { log('✗ Sticky keys: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log.'; }
+    catch (e) { log('✗ Sticky keys: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log (clique na versão, embaixo do menu).'; }
   }
   // liga ou desliga um modificador: o que conflita fica inativo e volta quando deixar de conflitar
   async function alternar(bit) {
@@ -32,7 +32,7 @@ export function painelSticky(aoMudar = () => {}) {
       await inativar(c);
       await mudou({ mods });
       if (store.currentConfig === perfil && (await lerSticky())?.mods === mods) await reativar(mods);
-    } catch (e) { log('✗ Sticky keys: ' + (e?.message || e)); estado.textContent = 'Não foi possível concluir. Veja o Log.'; }
+    } catch (e) { log('✗ Sticky keys: ' + (e?.message || e)); estado.textContent = 'Não foi possível concluir. Veja o Log (clique na versão, embaixo do menu).'; }
     finally { ocupado = false; desenhar(); }
   }
   const bts = MODS.map(([bit, n]) => h('button', { class: 'mode', 'aria-pressed': 'false', onClick: () => alternar(bit) }, n));

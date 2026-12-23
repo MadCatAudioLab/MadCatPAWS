@@ -169,7 +169,7 @@ export default {
         await loadLayer(0);
         await selectLayer(0);
         log(`Preset "${p.nome}" carregado. Teste a digitação.`);
-      } catch (e) { log('Preset interrompido:', String(e?.message || e)); alert('Não foi possível aplicar o preset por completo. Veja o log e tente de novo.'); }
+      } catch (e) { log('Preset interrompido:', String(e?.message || e)); alert('Não foi possível aplicar o preset por completo. Veja o log (clique na versão, embaixo do menu) e tente de novo.'); }
     }
 
     async function restore() {

@@ -21,7 +21,7 @@ import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.54';
+const VERSION = '0.3.55';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -180,6 +180,24 @@ async function connect(escolhido) {
 }
 
 // ---------------- shell (cabeçalho + barra lateral) ----------------
+// clicar na versão mostra ou esconde o Log; escondido, ele continua registrando. O navegador lembra a escolha
+let logSim = false;
+try { logSim = localStorage.getItem('log-visivel') === '1'; } catch {}
+const logVisivel = () => logSim;
+function mostrarLog() {
+  const box = app.querySelector(':scope > .logbox');
+  if (!box) return;
+  box.hidden = !logSim; box.open = logSim;
+  app.classList.toggle('sem-log', !logSim);
+  app.querySelector('.ver')?.setAttribute('aria-expanded', String(logSim));
+}
+function alternarLog() {
+  logSim = !logSim;
+  try { localStorage.setItem('log-visivel', logSim ? '1' : '0'); } catch {}
+  mostrarLog();
+  if (logSim) app.querySelector(':scope > .logbox').scrollIntoView({ block: 'end' });
+}
+
 function renderShell() {
   const { dev, info } = store;
   app.replaceChildren(
@@ -202,12 +220,13 @@ function renderShell() {
             h('a', { href: `#${page.id}`, class: 'menu-item', 'data-id': page.id }, icon(ic, 20), h('span', {}, page.title)),
           ),
         ),
-        h('div', { class: 'ver' }, `Versão: ${VERSION}`),
+        h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`),
       ),
       h('main', { id: 'page' }),
     ),
     logBox(),
   );
+  mostrarLog();
 }
 
 function configButton() {

@@ -12,7 +12,7 @@ export function painelMouse() {
   async function gravar() {
     clearTimeout(espera); espera = null;
     try { await gravarMouse(v); estado.textContent = 'Salvo no teclado.'; }
-    catch (e) { log('✗ Mouse: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log.'; }
+    catch (e) { log('✗ Mouse: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log (clique na versão, embaixo do menu).'; }
   }
   const mudou = (p) => { Object.assign(v, p); estado.textContent = 'Salvando…'; clearTimeout(espera); espera = setTimeout(gravar, 250); desenhar(); };
   const sDpi = stepper({ label: 'DPI do cursor', min: 50, max: 4000, step: 50, value: 800, onChange: (x) => mudou({ dpi: x }) });

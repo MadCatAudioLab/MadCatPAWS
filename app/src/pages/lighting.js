@@ -219,7 +219,7 @@ export default {
       } catch (e) {
         log('✗ Luz avançada: ' + (e?.message || e));
         avisoFw.textContent = temFw
-          ? 'O teclado não confirmou a mudança. Veja o Log.'
+          ? 'O teclado não confirmou a mudança. Veja o Log (clique na versão, embaixo do menu).'
           : 'O teclado recusou: o firmware oficial do MK60 não aceita isto. Grave o firmware modificado para usar.';
       }
       controles.forEach((c) => { c.disabled = false; });

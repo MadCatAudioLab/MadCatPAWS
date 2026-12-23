@@ -43,7 +43,7 @@ export function criarAviso({ board, leds, redesenhar }) {
     if (salvarJa === gravar) salvarJa = null;
     if (store.currentConfig !== perfil) return; // o perfil mudou pelo teclado: não grava no perfil errado
     try { await gravarAviso(p, v); estado.textContent = 'Salvo no teclado.'; }
-    catch (e) { log('✗ Luz do perfil: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log.'; }
+    catch (e) { log('✗ Luz do perfil: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log (clique na versão, embaixo do menu).'; }
   }
   function mudou(patch = {}) {
     Object.assign(v, patch);

@@ -120,8 +120,8 @@ export async function exportConfig() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     log('Perfil exportado.');
-    if (semLuz) alert('O perfil foi exportado, mas o teclado não informou uma das luzes decorativas, que ficou de fora. Veja o log.');
-  } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log.'); } finally { done.close(); }
+    if (semLuz) alert('O perfil foi exportado, mas o teclado não informou uma das luzes decorativas, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
+  } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log (clique na versão, embaixo do menu).'); } finally { done.close(); }
 }
 
 export function importConfig(after) {
@@ -150,7 +150,7 @@ export function importConfig(after) {
       const c = await conflitos(await modsSticky());
       if (c.length) { const nomes = c.map(descreve).join('\n'); await inativar(c); alert(`Este perfil usa sticky keys, então estas funções do arquivo ficaram inativas:\n\n${nomes}\n\nPara habilitar, desative o sticky keys em Teclas > Especial.`); }
       log('Configuração importada.');
-    } catch (e) { log('Importação interrompida:', String(e?.message || e)); alert('A importação parou no meio e o perfil pode estar incompleto. Veja o log e importe de novo.'); } finally {
+    } catch (e) { log('Importação interrompida:', String(e?.message || e)); alert('A importação parou no meio e o perfil pode estar incompleto. Veja o log (clique na versão, embaixo do menu) e importe de novo.'); } finally {
       done.close();
       await loadLayout().catch(() => {});
       after?.();
