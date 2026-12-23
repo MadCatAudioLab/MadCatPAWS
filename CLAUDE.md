@@ -109,3 +109,5 @@ Status lido no firmware (`0x08018649`, tipo 2): 0 nunca calibrada, 1 calibrada a
 0.3.33 (2026-12-23): **Configurações > Gravar firmware**. `src/gravador.js` (protocolo, sem o SDK), `src/firmware.js` (tela), `src/mockgravacao.js` (teclado simulado). Sequência igual à captura do hub: `08 01`, 2886 blocos `08 02`, `08 03`, `08 04`; o VID/PID não muda no modo de gravação e o byte 16 do `01 02` vira 255.
 Cada resposta é comparada byte a byte (a rotina `upgrade` do SDK não confere). Antes de gravar: placa, tamanho, CRC32, limite de 0x28000 bytes. Versões novas: incluir o CRC em `CONHECIDOS`. Falhou no meio: o teclado segue no modo de gravação e o app recomeça do bloco 0; ao conectar um teclado assim, abre a tela de recuperação.
 Testes: `?demo&falha=bloco|mudo|cabo|validar|sumiu|permissao|perdida` e `?demo&recuperar`. **Falta provar no MK60.**
+0.3.34 (2026-12-23): o Log não se perde mais quando a tela é refeita (reconectar, trocar de perfil): as linhas ficam em `src/ui.js`.
+Também na 0.3.34: aviso de calibração no fim da gravação; `src/respostas.js` confere se a resposta é do comando pedido (tecla "0x52a0" e fileira sumida ao trocar de perfil).

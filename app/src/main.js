@@ -1,7 +1,7 @@
 import { gravacao } from './gravador.js'; // antes do SDK: o ouvinte de conexão dele precisa vir depois
 import XDKeyboardV2 from '@sparklinkplayjoy/sdk-keyboard-v2';
 import { deviceFilters } from './devices.js';
-import { h, log, run } from './ui.js';
+import { h, log, run, linhasLog } from './ui.js';
 import { icon } from './icons.js';
 import { store, loadLayout, loadConfigs } from './store.js';
 import config from './pages/config.js';
@@ -14,9 +14,10 @@ import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 import { garantirAmbos } from './pawsluz.js';
 import { painelFirmware } from './firmware.js';
+import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.33';
+const VERSION = '0.3.34';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -36,6 +37,7 @@ store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilt
 const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getADCSample|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
 const short = (v) => { try { const t = JSON.stringify(v); return t && t.length > 160 ? t.slice(0, 160) + '…' : t; } catch { return String(v); } };
 const rawKb = store.kb;
+if (!DEMO) conferirRespostas(rawKb);
 store.kb = new Proxy(rawKb, {
   get(t, prop) {
     const v = t[prop];
@@ -105,7 +107,7 @@ function logBox() {
     h('div', { class: 'row', style: { margin: '8px 0' } },
       h('button', { class: 'ghost', onClick: diagnose }, 'Diagnóstico'),
       h('button', { class: 'ghost', onClick: () => navigator.clipboard?.writeText(document.getElementById('log').textContent) }, 'Copiar log')),
-    h('pre', { id: 'log' }));
+    h('pre', { id: 'log' }, linhasLog()));
 }
 
 // teste: lê o brilho, muda, lê de novo e devolve o valor original
@@ -208,8 +210,9 @@ function configButton() {
 
 export async function switchConfig(key) {
   if (key === store.currentConfig) return;
-  await run('setConfig', () => store.kb.setConfig(key));
-  store.currentConfig = key;
+  const antes = store.currentConfig;
+  store.currentConfig = key; // antes de mandar: a resposta também chega como aviso e recarregaria tudo em dobro
+  try { await run('setConfig', () => store.kb.setConfig(key)); } catch (e) { store.currentConfig = antes; throw e; }
   log('Perfil:', key);
   await loadLayout();
   await garantirAmbos();

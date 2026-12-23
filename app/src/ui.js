@@ -15,13 +15,18 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+const linhas = []; // o Log sobrevive quando a tela é refeita (ex.: reconectar depois de gravar o firmware)
+export const linhasLog = () => linhas.slice();
 export function log(...a) {
   const line = a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ');
   const el = $('log');
-  el.append(`[${new Date().toLocaleTimeString()}] ${line}\n`);
+  linhas.push(`[${new Date().toLocaleTimeString()}] ${line}\n`);
+  if (linhas.length > 2000) linhas.shift();
+  console.log(...a);
+  if (!el) return;
+  el.append(linhas.at(-1));
   while (el.childNodes.length > 2000) el.firstChild.remove(); // guarda só as últimas linhas, senão a tela pesa
   el.scrollTop = el.scrollHeight;
-  console.log(...a);
 }
 
 export function debounce(fn, ms) {

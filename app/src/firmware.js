@@ -74,7 +74,7 @@ export function painelFirmware() {
 
     const reconectar = () => { tela.remove(); store.reconectar(); };
     if (!erro) {
-      nota.textContent = 'Firmware gravado e conferido.';
+      nota.textContent = 'Firmware gravado e conferido. A calibração continua salva: não precisa refazer. Se alguma tecla responder diferente, recalibre em Performance > Calibration.';
       acoes.replaceChildren(h('button', { onClick: reconectar }, 'Continuar'));
       return;
     }
