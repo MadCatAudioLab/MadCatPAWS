@@ -164,7 +164,7 @@ export default {
         } }, get() ? nomeSaida(get()) : 'Nenhuma'));
       const duplo = [vaga('Toque duplo', () => form.duplo, (c) => (form.duplo = c), true)];
       const tempos = [ms('Tempo para contar como segurar', 'time')];
-      if (form.duplo) tempos.push(stepper({ label: 'Espera pelo segundo toque', min: 80, max: 500, step: 10, value: form.espera, unit: 'ms', onChange: (v) => (form.espera = v) }),
+      if (form.duplo) tempos.push(ms('Espera pelo segundo toque', 'espera'), // mesma régua do tempo de segurar: valores iguais ficam no mesmo ponto
         h('p', { class: 'muted small' }, 'O toque simples só sai depois dessa espera, ou assim que você apertar outra tecla.'));
       if (!v10) return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c))), tempos[0],
         h('p', { class: 'warn small' }, 'Caracteres como ( e {, atalhos, camada Fn, perfis, macros e toque duplo precisam do firmware modificado v10.')];
