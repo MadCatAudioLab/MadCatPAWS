@@ -321,3 +321,11 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .balao b { display: block; font-size: 13px; }
 .balao-nome { color: #9a9aa8; margin-right: 6px; }
 .balao-nome::after { content: ':'; }
+/* Performance: números do acionamento nos cantos da tecla, como no hub; os títulos das barras usam as mesmas cores */
+.key .canto { position: absolute; font-size: 9px; font-weight: 700; line-height: 1; }
+.key .c1 { top: 4px; right: 4px; }
+.key .c2 { bottom: 4px; left: 4px; }
+.key .c3 { bottom: 4px; right: 4px; }
+.key .c1, .cor-cantos .row-center > :nth-child(1) > label { color: #cf7bff; }
+.key .c2, .cor-cantos .row-center > :nth-child(2) > label { color: #ff6b4a; }
+.key .c3, .cor-cantos .row-center > :nth-child(3) > label { color: #ffb52e; }

@@ -49,7 +49,24 @@ export default {
         if (sub === 'travel') return depth.get(id(k)) > 0.05 ? depth.get(id(k)).toFixed(2) : '';
         if (sub === 'calibration') return '';
         if (sub === 'axis') return String(axes.length ? axes[p.axis] ?? p.axis : switchOf(p.axisV2Id)?.name ?? p.axisV2Id ?? '');
-        return p.mode === 1 ? 'RT' : fmt(p.normalPress);
+        return '';
+      },
+      // como no hub: acionamento em cima à direita; com RT, pressionar embaixo à esquerda e soltar embaixo à direita
+      cantos: (k) => {
+        const p = perf.get(id(k));
+        if (!p || !['trigger', 'deadzone'].includes(sub)) return null;
+        return p.mode === 1 ? [p.rtFirstTouch, p.rtPress, p.rtRelease].map(fmt) : [fmt(p.normalPress)];
+      },
+      dica: (k) => {
+        const p = perf.get(id(k));
+        if (!p || !['trigger', 'deadzone'].includes(sub)) return null;
+        const curso = p.mode === 1
+          ? [['Primeiro acionamento', p.rtFirstTouch], ['Sensibilidade ao pressionar', p.rtPress], ['Sensibilidade ao soltar', p.rtRelease]]
+          : [['Curso de acionamento', p.normalPress]];
+        return {
+          titulo: rotulo(k).trim() + (p.mode === 1 ? ' · RT' : ''),
+          linhas: [...curso, ['Zona morta ao pressionar', p.pressDeadStroke], ['Zona morta ao soltar', p.releaseDeadStroke]].map(([n, v]) => [n, `${fmt(v ?? 0)} mm`]),
+        };
       },
       color: (k) => (sub === 'travel' && depth.get(id(k)) > 0.05 ? (down.has(id(k)) ? '#1f5cff' : '#6f97ff') : null),
       info: (k) => {
@@ -113,7 +130,7 @@ export default {
       const MAX = maxOf(first);
       if (sub === 'trigger') {
         const rt = first?.mode === 1;
-        const box = h('div', { class: 'trigger' },
+        const box = h('div', { class: 'trigger cor-cantos' },
           h('div', { class: 'rt-head' }, toggle({ label: 'Rapid Trigger (RT)', value: rt, onChange: async (v) => { await apply({ mode: v ? 1 : 0 }); renderSub(); } })),
         );
         if (!rt) {
@@ -305,4 +322,4 @@ export default {
   },
 };
 
-const fmt = (v) => (v == null ? '' : Number(v).toFixed(2).replace(/0$/, ''));
+const fmt = (v) => (v == null ? '' : String(+Number(v).toFixed(3)));

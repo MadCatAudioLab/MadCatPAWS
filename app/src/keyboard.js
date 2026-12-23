@@ -22,6 +22,7 @@ export const keyName = (code) => {
  *  badge(key) -> texto pequeno no canto (ex.: curso)
  *  color(key) -> cor de fundo (iluminação)
  *  info(key) -> { topo, pe, classe } textos em cima e embaixo da tecla (calibração), ou null
+ *  cantos(key) -> [cima à direita, baixo à esquerda, baixo à direita], números do acionamento (Performance)
  *  dica(key) -> { titulo, linhas } do balão que aparece com o mouse parado (balao.js)
  *  selectable: permite seleção múltipla (clique/arrastar)
  *  onSelect(selectedKeys)
@@ -50,7 +51,8 @@ export function createKeyboard(opts = {}) {
     const el = h('div', {
       class: 'key',
       style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
-    }, h('span', { class: 'lbl' }), h('span', { class: 'badge' }), opts.info ? [h('span', { class: 'topo' }), h('span', { class: 'pe' })] : null);
+    }, h('span', { class: 'lbl' }), h('span', { class: 'badge' }), opts.info ? [h('span', { class: 'topo' }), h('span', { class: 'pe' })] : null,
+      opts.cantos ? ['c1', 'c2', 'c3'].map((c) => h('span', { class: `canto ${c}` })) : null);
     el.dataset.rc = id(k);
     if (opts.dica) el.dica = () => opts.dica(k);
     el.addEventListener('mousedown', (e) => {
@@ -64,7 +66,7 @@ export function createKeyboard(opts = {}) {
     });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); opts.onRightClick?.(k); });
     els.set(id(k), el);
-    partes.set(id(k), { lbl: el.querySelector('.lbl'), badge: el.querySelector('.badge'), topo: el.querySelector('.topo'), pe: el.querySelector('.pe'), classe: '', fundo: '' });
+    partes.set(id(k), { lbl: el.querySelector('.lbl'), badge: el.querySelector('.badge'), topo: el.querySelector('.topo'), pe: el.querySelector('.pe'), cantos: [...el.querySelectorAll('.canto')], classe: '', fundo: '' });
     board.append(el);
   }
 
@@ -77,6 +79,7 @@ export function createKeyboard(opts = {}) {
         const p = partes.get(id(k));
         escreve(p.lbl, opts.label ? opts.label(k) : '');
         escreve(p.badge, opts.badge ? opts.badge(k) ?? '' : '');
+        if (opts.cantos) { const c = opts.cantos(k); p.cantos.forEach((e, i) => escreve(e, c?.[i] ?? '')); }
         if (opts.info) {
           const i = opts.info(k), c = i?.classe ?? '';
           escreve(p.topo, i?.topo ?? '');
