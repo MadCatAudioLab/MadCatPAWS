@@ -6,7 +6,7 @@ import { createKeyboard, keyName } from '../keyboard.js';
 import { icon } from '../icons.js';
 import { switchArt } from '../switchart.js';
 import { graficoCurso } from '../graficocurso.js';
-import { switchVivo } from '../switchvivo.js';
+import { regua } from '../regua.js';
 import { savedSwitches, pasteSwitches, savedNames, saveName } from '../switches.js';
 
 const WASD = [26, 4, 22, 7];
@@ -36,9 +36,8 @@ export default {
     let switches = savedSwitches(), names = savedNames(), swQuery = ''; // lista colada e nomes dados pelo usuário
     let live = null; // leitura contínua em andamento (Calibration / Travel Test)
     const depth = new Map(), peak = new Map(), calib = new Map(), adc = new Map(), down = new Set();
-    const grafico = graficoCurso(), vivo = switchVivo();
+    const grafico = graficoCurso(), vivo = regua();
     let atual = null; // tecla mostrada no Travel Test
-    vivo.limpar();
 
     const board = createKeyboard({
       selectable: true,
@@ -273,20 +272,15 @@ export default {
         grafico.el));
     }
 
-    // ---- Travel Test: o switch desenhado desce com a última tecla apertada ----
+    // ---- Travel Test: a barra acompanha a última tecla apertada ----
     function renderTravel() {
-      const lista = h('div', { class: 'sv-lista' });
       const draw = () => {
-        const ks = active.filter((k) => peak.get(id(k)) > 0), igual = ks.map((k) => id(k) + peak.get(id(k))).join() + '|' + (atual ? id(atual) : '');
-        if (igual !== lista.igual) lista.igual = igual, lista.replaceChildren(...ks.map((k) => h('span', { class: 'sv-chip' + (atual === k ? ' on' : '') }, h('b', {}, keyName(layer0[k.row][k.col])), ` ${peak.get(id(k)).toFixed(2).replace('.', ',')}`)));
-        lista.hidden = !ks.length;
         if (!atual) return;
         const p = perf.get(id(atual));
-        if (p?.axisV2Id !== lista.sw) vivo.cor(switchOf(lista.sw = p?.axisV2Id)?.color || undefined);
         vivo.mostrar({ nome: keyName(layer0[atual.row][atual.col]), mm: depth.get(id(atual)) ?? 0, max: peak.get(id(atual)) ?? 0, ponto: p?.mode === 1 ? p.rtFirstTouch : p?.normalPress, apertada: down.has(id(atual)) });
       };
-      const btn = h('button', { class: live ? 'danger' : '', onClick: async () => {
-        btn.disabled = true;
+      const chave = toggle({ label: 'Travel Test', value: !!live, onChange: async () => {
+        chave.inert = true;
         if (live) { await stopLive(); down.clear(); depth.clear(); board.refresh(); return renderSub(); }
         peak.clear(); atual = null; vivo.limpar();
         startLive({
@@ -303,13 +297,12 @@ export default {
             for (const k of keys) data[k.col] ? down.add(id(k)) : down.delete(id(k));
           },
           linha: () => atual?.row,
-          pintar: () => content.sv?.(),
+          pintar: () => content.draw?.(),
         });
         renderSub();
-      } }, live ? 'Parar teste' : 'Iniciar teste');
-      vivo.cor(switchOf([...perf.values()][0]?.axisV2Id)?.color || undefined);
-      content.sv = draw;
-      content.replaceChildren(h('div', { class: 'live-box' }, btn, h('p', { class: 'muted small' }, live ? 'Aperte uma tecla devagar para ver a haste descer.' : 'Mostra o quanto cada tecla desce e onde ela aciona.')), vivo.el, lista);
+      } });
+      content.draw = draw;
+      content.replaceChildren(h('div', { class: 'live-box' }, chave), vivo.el);
       draw();
     }
   },
