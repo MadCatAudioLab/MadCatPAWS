@@ -42,6 +42,7 @@ export function createMock() {
   let calDesde = 0;
   const calTeclas = codes.flatMap((r, i) => r.map((v, c) => (v ? `${i}-${c}` : null)).filter(Boolean)), calTempo = () => (Date.now() - calDesde) / 1000;
   const calFundo = (r, c) => { const t = calTempo(), f = t % 1; return calDesde && calTeclas[Math.floor(t)] === `${r}-${c}` ? Math.round(3400 * Math.min(1, Math.max(0, f < 0.3 ? 0 : f < 0.4 ? (f - 0.3) * 10 : f < 0.8 ? 1 : (0.9 - f) * 10))) : 0; };
+  const demoFundo = (r, c) => { const t = Date.now() / 2000, f = t % 1; return calTeclas[(Math.floor(t) * 7) % calTeclas.length] === `${r}-${c}` ? Math.round(3400 * Math.max(0, Math.sin(f * Math.PI * 1.2))) : 0; };
   const pawsSticky = {}; // por perfil: 800 ms, nada selecionado
   const pawsZona = {}; let perfil = 'Config1'; // a zona é salva por perfil, padrão 1 (sul)
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
@@ -104,8 +105,8 @@ export function createMock() {
     calibrationStart: () => { calDesde = Date.now(); return wait({ key: 'Open' }); }, calibrationEnd: () => { calDesde = 0; return wait({ key: 'Close' }); },
     getCalibrationStatus: ({ row }) => wait({ row, data: codes[row].map((_, c) => (calDesde && calTeclas.indexOf(`${row}-${c}`) >= 0 && calTeclas.indexOf(`${row}-${c}`) < calTempo() - 0.6 ? 2 : row === 4 && c === 0 ? 0 : 1)) }),
     getADCSample: ({ row }) => wait({ row, data: codes[row].map((v, c) => (v ? 2300 + ((row * 31 + c * 17) % 100) - Math.round(calFundo(row, c) * 0.44) : 0)) }),
-    getRoute: ({ row }) => wait({ row, data: calDesde ? codes[row].map((_, c) => calFundo(row, c)) : wave(row) }),
-    getKeyStatus: ({ row }) => wait({ row, data: wave(row).map((v) => (v > 1200 ? 1 : 0)) }),
+    getRoute: ({ row }) => wait({ row, data: codes[row].map((_, c) => calDesde ? calFundo(row, c) : demoFundo(row, c)) }),
+    getKeyStatus: ({ row }) => wait({ row, data: codes[row].map((_, c) => (demoFundo(row, c) > 1800 ? 1 : 0)) }),
     getLightingSleepTime: () => wait(2), setLightingSleepTime: () => wait(0),
     getRateOfReturnList: () => wait({ total: 4, list: ['R8KHz', 'R4KHz', 'R2KHz', 'R1KHz'] }),
     getRateOfReturn: () => wait({ key: 'R8KHz' }), setRateOfReturn: () => wait({}),

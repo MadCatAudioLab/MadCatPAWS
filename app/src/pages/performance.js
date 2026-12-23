@@ -6,6 +6,7 @@ import { createKeyboard, keyName } from '../keyboard.js';
 import { icon } from '../icons.js';
 import { switchArt } from '../switchart.js';
 import { graficoCurso } from '../graficocurso.js';
+import { switchVivo } from '../switchvivo.js';
 import { savedSwitches, pasteSwitches, savedNames, saveName } from '../switches.js';
 
 const WASD = [26, 4, 22, 7];
@@ -35,7 +36,9 @@ export default {
     let switches = savedSwitches(), names = savedNames(), swQuery = ''; // lista colada e nomes dados pelo usuário
     let live = null; // leitura contínua em andamento (Calibration / Travel Test)
     const depth = new Map(), peak = new Map(), calib = new Map(), adc = new Map(), down = new Set();
-    const grafico = graficoCurso();
+    const grafico = graficoCurso(), vivo = switchVivo();
+    let atual = null; // tecla mostrada no Travel Test
+    vivo.limpar();
 
     const board = createKeyboard({
       selectable: true,
@@ -43,7 +46,7 @@ export default {
       badge: (k) => {
         const p = perf.get(id(k));
         if (!p) return '';
-        if (sub === 'travel') return fmt(depth.get(id(k)) ?? 0);
+        if (sub === 'travel') return depth.get(id(k)) > 0.05 ? depth.get(id(k)).toFixed(2) : '';
         if (sub === 'calibration') return '';
         if (sub === 'axis') return String(axes.length ? axes[p.axis] ?? p.axis : switchOf(p.axisV2Id)?.name ?? p.axisV2Id ?? '');
         return p.mode === 1 ? 'RT' : fmt(p.normalPress);
@@ -257,31 +260,40 @@ export default {
         grafico.el));
     }
 
-    // ---- Travel Test ----
+    // ---- Travel Test: o switch desenhado desce com a última tecla apertada ----
     function renderTravel() {
-      const bars = h('div', { class: 'bars' });
-      const draw = () => (content.querySelector('.bars') ?? bars).replaceChildren(...active.filter((k) => peak.get(id(k)) > 0).map((k) => {
-        const v = depth.get(id(k)) ?? 0, max = (perf.get(id(k))?.axisRangeMax || 3400) / 1000;
-        return h('div', { class: 'bar' }, h('b', {}, keyName(layer0[k.row][k.col])), h('div', { class: 'bar-track' }, h('i', { style: { width: `${Math.min(100, (v / max) * 100)}%` } })), h('span', {}, `${v.toFixed(2)} mm`), h('span', { class: 'muted' }, `máx. ${peak.get(id(k)).toFixed(2)}`));
-      }));
+      const lista = h('div', { class: 'sv-lista' });
+      const draw = () => {
+        const ks = active.filter((k) => peak.get(id(k)) > 0);
+        lista.replaceChildren(...ks.map((k) => h('span', { class: 'sv-chip' + (atual === k ? ' on' : '') }, h('b', {}, keyName(layer0[k.row][k.col])), ` ${peak.get(id(k)).toFixed(2).replace('.', ',')}`)));
+        lista.hidden = !ks.length;
+        if (!atual) return;
+        const p = perf.get(id(atual));
+        vivo.cor(switchOf(p?.axisV2Id)?.color || undefined);
+        vivo.mostrar({ nome: keyName(layer0[atual.row][atual.col]), mm: depth.get(id(atual)) ?? 0, max: peak.get(id(atual)) ?? 0, ponto: p?.mode === 1 ? p.rtFirstTouch : p?.normalPress, apertada: down.has(id(atual)) });
+      };
       const btn = h('button', { class: live ? 'danger' : '', onClick: async () => {
+        btn.disabled = true;
         if (live) { await stopLive(); down.clear(); depth.clear(); board.refresh(); return renderSub(); }
-        peak.clear();
+        peak.clear(); atual = null; vivo.limpar();
         startLive(async (row, keys) => {
           const route = (await run('getRoute', () => kb.getRoute({ row }))).data;
           const status = (await run('getKeyStatus', () => kb.getKeyStatus({ row }))).data;
           for (const k of keys) {
-            const v = (route[k.col] || 0) / 1000;
+            const v = (route[k.col] || 0) / 1000, antes = depth.get(id(k)) ?? 0;
+            if (v > 0.05 && antes <= 0.05) atual = k; // a que acabou de ser apertada
             depth.set(id(k), v);
-            peak.set(id(k), Math.max(v, peak.get(id(k)) || 0));
+            if (v > 0.05) peak.set(id(k), Math.max(v, peak.get(id(k)) || 0));
             status[k.col] ? down.add(id(k)) : down.delete(id(k));
           }
-          draw();
+          if (row === rows[rows.length - 1]) content.sv?.();
         });
         renderSub();
       } }, live ? 'Parar teste' : 'Iniciar teste');
-      content.replaceChildren(h('div', { class: 'live-box' }, h('p', {}, 'Pressione as teclas para ver o curso de cada uma. Ficam azuis quando acionam.'), btn), bars);
-      if (peak.size) draw();
+      vivo.cor(switchOf([...perf.values()][0]?.axisV2Id)?.color || undefined);
+      content.sv = draw;
+      content.replaceChildren(h('div', { class: 'live-box' }, btn, h('p', { class: 'muted small' }, live ? 'Aperte uma tecla devagar para ver a haste descer.' : 'Mostra o quanto cada tecla desce e onde ela aciona.')), vivo.el, lista);
+      draw();
     }
   },
 };
