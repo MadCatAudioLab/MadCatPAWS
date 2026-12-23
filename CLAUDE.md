@@ -88,5 +88,5 @@ Mapa de teclas na RAM do firmware: `[sistema*4 + camada]`, 0x200045ED = sistema 
 Prévia no desenho: `src/previas.js`, medida no simulador do firmware. L17 a L20 de fora (só acendem ao digitar); arco-íris bloqueado em L5 a L7.
 Fade: começa depois do tempo aceso (0 a 3 s), separado do "Acendendo aos poucos".
 0.3.17 (2026-12-22): Luz do perfil: todos os tempos com 2 casas e a mesma régua (0 a 2,50 s; o fade anda de 0,10 em 0,10, limite do firmware; Duração vai a 10 s). O Victor gravou a v7 no MK60.
-0.3.18 (2026-12-22): Luz do perfil: "Cor parada" virou **L1** (pedido do Victor). Não confundir com o L1 do RGB original: este é a cor parada SÓ nas teclas escolhidas,
-com a cor da luz do perfil e gravado no índice 31; o do RGB normal vale para o teclado todo e tem ajustes próprios. Um não mexe no outro.
+0.3.19 (2026-12-22): Luz do perfil: efeitos L1 a L16; o **L1** tem dois jeitos, **Estático** (antes "Cor parada", efeito 1 no índice 31) e **Piscar** (efeito 0 = piscadas, índice 13+p).
+Não confundir com o L1 do RGB original: o daqui vale SÓ nas teclas escolhidas, com a cor da luz do perfil; o do RGB normal vale no teclado todo e tem ajustes próprios. (A 0.3.18 tinha só renomeado Cor parada.)

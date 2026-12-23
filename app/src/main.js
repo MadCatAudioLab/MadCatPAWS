@@ -13,7 +13,7 @@ import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 import { garantirAmbos } from './pawsluz.js';
 
-const VERSION = '0.3.18';
+const VERSION = '0.3.19';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },

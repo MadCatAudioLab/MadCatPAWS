@@ -266,4 +266,5 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .tipo { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 18px; text-align: left; border-radius: 12px; }
 .tipo b { font-size: 15px; font-weight: 600; } .tipo small { font-size: 13px; opacity: .75; font-weight: 400; }
 .efeitos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
-.efeitos .mode { padding: 12px 4px; font-size: 14px; } .efeitos .mode:first-child { grid-column: span 2; }
+.efeitos .mode { padding: 12px 4px; font-size: 14px; }
+.jeito-l1 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .jeito-l1 .mode { padding: 10px 4px; font-size: 14px; }

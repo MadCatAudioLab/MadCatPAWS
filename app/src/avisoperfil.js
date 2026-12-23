@@ -24,7 +24,8 @@ export async function irParaPerfil(p) {
 
 // cor na intensidade l (0 a 1); apagada ainda mostra um tom, para se ver quais teclas estão escolhidas
 const mistura = (hex, l) => { const c = hexToRgb(hex), f = (v) => Math.round((28 + v / 4) * (1 - l) + v * l); return rgbToHex({ R: f(c.R), G: f(c.G), B: f(c.B) }); };
-const EFEITOS = [[0, 'Piscar'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `L${i + 1}`])]; // L1 = cor parada só nas teclas escolhidas (não é o L1 do RGB normal); L17 a L20 só acendem ao digitar
+const EFEITOS = Array.from({ length: 16 }, (_, i) => [i + 1, `L${i + 1}`]); // L17 a L20 só acendem ao digitar
+// L1 daqui = cor nas teclas escolhidas, estática (efeito 1 do firmware) ou piscando (efeito 0 = piscadas). Não é o L1 do RGB normal
 const SEM_ARCO = [5, 6, 7]; // o firmware usa a cor escolhida nestes
 
 // leds(k): posições (linha*15+coluna) que uma tecla ocupa; redesenhar(): pinta o teclado de cima
@@ -61,7 +62,10 @@ export function criarAviso({ board, leds, redesenhar }) {
   const btLimpar = h('button', { class: 'ghost', onClick: () => { v.cores = [{ cor: v.cores[0].cor, teclas: new Set() }]; sel = 0; mudou({ tambem: false }); } }, 'Voltar para a tecla do perfil');
   const pintar = (hex) => { v.cores[sel].cor = hex; mudou(); };
 
-  const btEfeitos = EFEITOS.map(([n, nome]) => h('button', { class: 'mode', 'data-efeito': n, onClick: () => mudou({ efeito: n }) }, nome));
+  const btEfeitos = EFEITOS.map(([n, nome]) => h('button', { class: 'mode', 'data-efeito': n, onClick: () => mudou({ efeito: n === 1 ? modoL1 : n }) }, nome));
+  let modoL1 = 0; // último jeito usado no L1
+  const btL1 = [[1, 'Estático'], [0, 'Piscar']].map(([n, t]) => h('button', { class: 'mode', 'data-l1': n, onClick: () => mudou({ efeito: n }) }, t));
+  const jeitoL1 = h('div', { class: 'jeito-l1', role: 'group', 'aria-label': 'Jeito do L1' }, btL1);
   const efeitos = h('div', { class: 'efeitos' }, btEfeitos);
   const btQuando = [[false, 'Só ao entrar no perfil', 'Depois tudo volta ao RGB normal'], [true, 'Manter nestas teclas', 'Enquanto você estiver neste perfil']].map(([m, t, d]) =>
     h('button', { class: 'ghost tipo', 'data-manter': String(m), onClick: () => mudou({ manter: m }) }, h('b', {}, t), h('small', {}, d)));
@@ -82,7 +86,7 @@ export function criarAviso({ board, leds, redesenhar }) {
   const corpo = h('div', { class: 'aviso-grade' },
     h('section', {}, h('h4', {}, '1. Teclas e cores'), h('p', { class: 'muted small' }, 'Clique ou arraste no teclado acima para escolher quaisquer teclas.'), grupos, onde,
       h('div', { class: 'cores' }, btCores, h('label', { class: 'cor outra', title: 'Outra cor' }, livre)), swArco, swTambem, btLimpar),
-    h('section', {}, h('h4', {}, '2. Efeito nessas teclas'), efeitos, h('h4', {}, '3. Quando'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
+    h('section', {}, h('h4', {}, '2. Efeito nessas teclas'), efeitos, jeitoL1, h('h4', {}, '3. Quando'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
   );
   const semFw = h('p', { class: 'warn', hidden: true });
   const topo = h('div', { class: 'aviso-pe' }, h('div', { class: 'aviso-linha' }, swLigado, resumo, ritmo), h('div', { class: 'row tight' }, estado, btTestar));
@@ -138,7 +142,9 @@ export function criarAviso({ board, leds, redesenhar }) {
     livre.parentElement.style.background = pronta ? '' : g.cor;
     // efeito e quando
     const ver = (x, on) => { x.style.display = on ? '' : 'none'; };
-    btEfeitos.forEach((b) => b.classList.toggle('on', +b.dataset.efeito === v.efeito));
+    btEfeitos.forEach((b) => b.classList.toggle('on', +b.dataset.efeito === (v.efeito || 1)));
+    ver(jeitoL1, v.efeito < 2); if (v.efeito < 2) modoL1 = v.efeito;
+    btL1.forEach((b) => b.classList.toggle('on', +b.dataset.l1 === v.efeito));
     btQuando.forEach((b) => b.classList.toggle('on', b.dataset.manter === String(v.manter)));
     ver(sN, pisca && !v.manter); ver(sOn, pisca); ver(sOff, pisca && (v.manter || v.n > 1)); ver(swFica, pisca && !v.manter);
     ver(sDur, !pisca && !v.manter); ver(sVel, v.efeito > 1); ver(swContra, v.efeito > 1);
@@ -153,7 +159,7 @@ export function criarAviso({ board, leds, redesenhar }) {
       const fim = i === n - 1 && !v.manter, d = fim ? (v.fica ? 0 : fd) : Math.min(fd, v.off);
       return [h('b', { style: { flexGrow: v.on } }), d ? some(d) : null, !fim && v.off > d ? h('i', { style: { flexGrow: v.off - d } }) : null];
     }).flat().filter(Boolean), v.manter ? '' : v.fica ? h('b', { class: 'fica', style: { flexGrow: 60 } }) : h('i', { style: { flexGrow: 20 } }));
-    const num = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = `o efeito L${v.efeito} roda`;
+    const num = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = v.efeito === 1 ? 'a luz fica acesa, sem piscar,' : `o efeito L${v.efeito} roda`;
     resumo.textContent = !v.ligado ? 'Este perfil não acende nada quando você entra nele.'
       : pisca ? (v.manter ? 'Pisca nestas teclas enquanto você estiver neste perfil.' : `Ao entrar, pisca ${v.n} ${v.n === 1 ? 'vez' : 'vezes'} e ${v.fica ? 'fica aceso nestas teclas' : 'tudo volta ao RGB normal'}.`)
       : v.manter ? `${nomeEf[0].toUpperCase() + nomeEf.slice(1)} nestas teclas enquanto você estiver neste perfil.` : `Ao entrar, ${nomeEf} nestas teclas por ${num(v.dur / 10)} s e tudo volta ao RGB normal.`;
