@@ -19,6 +19,7 @@ import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
 const FN_KEYS = [61696, 61697, 61698, 61699];
 const CATS = [
+  ['presets', 'Predefinições'],
   ['basic', 'Básico'],
   ['special', 'Especial'],
   ['media', 'Mídia'],
@@ -57,7 +58,7 @@ export default {
     });
 
     const layerBtns = LAYERS.map((t, i) => h('button', { class: 'ghost side-btn' + (i === 0 ? ' on' : ''), onClick: () => selectLayer(i) }, t));
-    const sysBtns = ['WIN', 'MAC'].map((s) => h('button', { class: 'ghost side-btn' + (s === system ? ' on' : ''), onClick: () => setSystem(s) }, s));
+    const sysBtns = ['WIN', 'MAC'].map((s) => h('button', { class: 'ghost' + (s === system ? ' on' : ''), onClick: () => setSystem(s) }, s));
     const catBtns = CATS.map(([key, t]) => h('button', { class: 'ghost' + (key === cat ? ' on' : ''), onClick: () => { cat = key; catBtns.forEach((b, i) => b.classList.toggle('on', CATS[i][0] === cat)); renderPicker(); } }, t));
     const search = h('input', { type: 'text', placeholder: 'Buscar tecla', style: { width: '260px' } });
     search.addEventListener('input', () => renderPicker());
@@ -77,20 +78,19 @@ export default {
         h('button', { class: 'ghost', onClick: () => irParaPerfil(p) }, icon('Sparkles'), 'Configurar a luz do aviso'));
     }
 
+    let cabeca;
     root.append(
-      h('div', { class: 'panel top-panel' },
+      h('div', { class: 'panel top-panel teclas-topo' },
         h('div', { class: 'left' }, layerBtns),
         board.el,
         h('div', { class: 'right' },
-          ...Object.keys(PRESETS).map((id) => h('button', { class: 'ghost side-btn', title: PRESETS[id].desc, onClick: () => applyPreset(id) }, icon('Keyboard'), PRESETS[id].nome)),
-          h('button', { class: 'ghost side-btn', onClick: restore }, icon('RotateCcw'), 'Restaurar'),
-          sysBtns,
+          h('button', { class: 'ghost small-btn', onClick: restore }, icon('RotateCcw', 14), 'Restaurar'),
         ),
       ),
       h('div', { class: 'panel bottom-panel' },
         h('div', { class: 'subtabs' }, catBtns),
         h('div', { class: 'content' },
-          h('div', { class: 'picker-head' }, h('h3', {}, 'Todas as teclas'), h('span', { class: 'muted small' }, 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.'), search),
+          cabeca = h('div', { class: 'picker-head' }, h('h3', {}, 'Todas as teclas'), h('span', { class: 'muted small' }, 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.'), search),
           atalho,
           picker,
         ),
@@ -201,9 +201,18 @@ export default {
       await assign(combine(mods, comboKey));
     }
 
+    function renderPresets() {
+      const cartao = (titulo, texto, ...bts) => h('div', { class: 'card' }, h('h3', {}, titulo), h('p', { class: 'muted small' }, texto), h('div', { class: 'row tight' }, bts));
+      picker.append(h('h3', {}, 'Predefinições'), h('div', { class: 'presets-teclas' },
+        madcat() && Object.keys(PRESETS).map((id) => cartao(PRESETS[id].nome, descPreset(id), h('button', { onClick: () => applyPreset(id) }, icon('Keyboard'), 'Carregar'))),
+        cartao('Sistema', 'O teclado guarda um mapa de teclas para Windows e outro para Mac. Escolha qual usar.', ...sysBtns)));
+    }
+
     function renderPicker() {
       const q = search.value.trim().toLowerCase();
       picker.replaceChildren();
+      cabeca.hidden = cat === 'presets';
+      if (cat === 'presets') { renderPresets(); return; }
       if (cat === 'basic' && !q) { picker.append(fullKeyboard(assign)); return; }
       if (cat === 'combine' && !q) { renderCombine(); return; }
       const codes = q

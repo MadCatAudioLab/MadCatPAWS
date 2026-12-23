@@ -1,6 +1,7 @@
 // exportar / importar o perfil atual em JSON, no formato aceito pelo SDK (os arquivos servem nos dois sentidos)
 import { h, run, log } from './ui.js';
 import { modsSticky, conflitos, inativar, descreve, esquecerInativas } from './conflitos.js';
+import { lerPaws, gravarPaws } from './arquivopaws.js';
 import { usaV10, gravarMT } from './taphold.js';
 import { store, ROWS, COLS, loadAdvanced, loadLayout, physicalKeys } from './store.js';
 
@@ -104,6 +105,8 @@ export async function exportConfig() {
     for (const [i, a] of areas.slice(1, 6).entries()) {
       try { v2light[DECORATIVAS[i]] = await lerLuz(DECORATIVAS[i], 'SingleLighting', a); } catch { semLuz = true; } // o resto do perfil sai assim mesmo
     }
+    done.step('Funções MadCat');
+    const paws = await lerPaws();
     const zero = Object.fromEntries(PERF.map((f) => [f, 0]));
     const keyboards = grid((row, col) => ({
       col, row, keyValue: layers[system][0][row]?.[col] ?? 0, customLight: customLight?.[row]?.[col] ?? { R: 0, G: 0, B: 0, isCustom: false },
@@ -114,12 +117,13 @@ export async function exportConfig() {
     const file = {
       keyboards, macro: { v2list }, v2light, config: { configName: name },
       system: { isAxisStatus: [...real].some((k) => perf[k]?.axisV2Id) ? 'v2' : 'v1', pid: dev.productId, vid: dev.vendorId, keyboardName: dev.productName, usage: 1, usagePage: 0xffb0, currentKeyboardSystem: system },
-      version: 'v2', firmwareVersion: info.appVersion,
+      version: 'v2', firmwareVersion: info.appVersion, ...(paws ? { paws: paws.bloco } : {}),
     };
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' })), download: `${name.replace(/[^\p{L}\p{N} ._-]/gu, '') || 'perfil'}.json` });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     log('Perfil exportado.');
+    if (paws?.faltou.length) alert('O perfil foi exportado, mas o teclado não informou uma das funções MadCat, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
     if (semLuz) alert('O perfil foi exportado, mas o teclado não informou uma das luzes decorativas, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
   } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log (clique na versão, embaixo do menu).'); } finally { done.close(); }
 }
@@ -146,6 +150,11 @@ export function importConfig(after) {
         if (!r?.success) throw new Error(r?.error || 'arquivo recusado');
       } else await write(j, done);
       esquecerInativas(); // eram do perfil que acabou de ser substituído
+      if (!encrypted && j.paws) {
+        done.step('Funções MadCat');
+        const falhou = await gravarPaws(j.paws);
+        if (falhou.length) alert(`O perfil foi importado, menos: ${falhou.join(', ')}. Veja o log (clique na versão, embaixo do menu).`);
+      }
       await loadLayout();
       const c = await conflitos(await modsSticky());
       if (c.length) { const nomes = c.map(descreve).join('\n'); await inativar(c); alert(`Este perfil usa sticky keys, então estas funções do arquivo ficaram inativas:\n\n${nomes}\n\nPara habilitar, desative o sticky keys em Teclas avançadas > Sticky keys.`); }

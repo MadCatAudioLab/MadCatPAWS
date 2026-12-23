@@ -21,7 +21,7 @@ import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.58';
+const VERSION = '0.3.59';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -198,14 +198,24 @@ function alternarLog() {
   if (logSim) app.querySelector(':scope > .logbox').scrollIntoView({ block: 'end' });
 }
 
+// clicar no nome do teclado mostra ou esconde o número de série, como o Log na versão
+let serieSim = false;
+try { serieSim = localStorage.getItem('serie-visivel') === '1'; } catch {}
+function alternarSerie() {
+  serieSim = !serieSim;
+  try { localStorage.setItem('serie-visivel', serieSim ? '1' : '0'); } catch {}
+  app.querySelector('.serie').hidden = !serieSim;
+  app.querySelector('.devname').setAttribute('aria-expanded', String(serieSim));
+}
+
 function renderShell() {
   const { dev, info } = store;
   app.replaceChildren(
     h('header', { class: 'top' },
       h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
       h('div', { class: 'devinfo' },
-        h('span', {}, 'KEYBOARD SN: ', h('b', { title: info.sn }, String(info.sn ?? '—').slice(0, 13) + '…')),
-        h('span', { class: 'devname' }, dev.productName),
+        h('button', { class: 'devname', title: 'Mostrar ou esconder o número de série', 'aria-expanded': String(serieSim), onClick: alternarSerie }, dev.productName),
+        h('span', { class: 'serie', hidden: !serieSim }, h('span', {}, 'Número de série:'), ' ', h('b', {}, String(info.sn ?? '—'))),
       ),
       h('div', { class: 'top-actions' }, botaoChave(), botaoIdioma(),
         h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
@@ -238,7 +248,7 @@ function configButton() {
     ),
   );
   const btn = h('button', { class: 'config-btn', onClick: () => { location.hash = '#config'; } },
-    icon('Keyboard', 20), h('span', {}, cur?.name ?? 'Perfil'), icon('ChevronRight'));
+    icon('Keyboard', 20), h('span', {}, 'Perfis', cur ? h('small', { title: cur.name }, cur.name) : null), icon('ChevronRight'));
   // espera um pouco antes de fechar: o mouse pode cortar caminho por fora até a lista
   let fechar;
   btn.addEventListener('mouseenter', () => (pop.hidden = false));

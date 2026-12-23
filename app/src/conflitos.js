@@ -35,6 +35,7 @@ export async function conflitos(mods) {
 const chave = () => `inativas-${store.info?.sn ?? store.dev?.productId}-${store.currentConfig}`;
 export const inativas = () => { try { return JSON.parse(localStorage.getItem(chave())) || []; } catch { return []; } };
 const guardar = (l) => (l.length ? localStorage.setItem(chave(), JSON.stringify(l)) : localStorage.removeItem(chave()));
+export const guardarInativas = (l) => { try { guardar(l); } catch {} };
 export const esquecerInativas = () => { try { guardar([]); } catch {} };
 
 async function reler({ row, col }) {
