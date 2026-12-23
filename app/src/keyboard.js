@@ -70,6 +70,15 @@ export function createKeyboard(opts = {}) {
     board.append(el);
   }
 
+  // dois números longos embaixo (ex.: RT de 0,001 mm) não cabem lado a lado: diminui a letra só nessa tecla
+  function encolher(p, largura) {
+    const [, a, b] = p.cantos.map((e) => e.dito || ''), em = [...a + b].reduce((s, x) => s + (/\d/.test(x) ? 0.63 : 0.3), 0);
+    const px = a && b ? Math.min(9, Math.floor((largura - 4 - 2 - 4 - 3) / em * 10) / 10) : 9; // 4 vão entre teclas, 2 borda, 4 margens, 3 entre os números
+    if (p.letra === px) return;
+    p.letra = px;
+    p.cantos.forEach((e, i) => { if (!i) return; e.style.fontSize = px < 9 ? `${px}px` : ''; e.classList.toggle('justo', px < 9); });
+  }
+
   const api = {
     el: h('div', { class: 'kb-wrap' }, board),
     keys,
@@ -79,7 +88,7 @@ export function createKeyboard(opts = {}) {
         const p = partes.get(id(k));
         escreve(p.lbl, opts.label ? opts.label(k) : '');
         escreve(p.badge, opts.badge ? opts.badge(k) ?? '' : '');
-        if (opts.cantos) { const c = opts.cantos(k); p.cantos.forEach((e, i) => escreve(e, c?.[i] ?? '')); }
+        if (opts.cantos) { const c = opts.cantos(k); p.cantos.forEach((e, i) => escreve(e, c?.[i] ?? '')); encolher(p, k.w * U); }
         if (opts.info) {
           const i = opts.info(k), c = i?.classe ?? '';
           escreve(p.topo, i?.topo ?? '');
