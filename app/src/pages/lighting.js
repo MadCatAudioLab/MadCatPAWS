@@ -260,7 +260,7 @@ export default {
     ];
     let parte = 'aviso';
     const btPartes = PARTES.map(([id, nome]) => h('button', { class: 'ghost', 'data-parte': id, onClick: () => abrirParte(id) }, nome));
-    const avancadoPanel = h('div', { class: 'panel avancado', style: { display: 'none' } },
+    const avancadoPanel = h('div', { class: 'avancado', style: { display: 'none' } },
       h('div', { class: 'center' }, h('div', { class: 'area-tabs' }, btPartes)), PARTES.map(([, , corpo]) => corpo));
     function abrirParte(id) {
       parte = id;
@@ -270,11 +270,10 @@ export default {
       if (id === 'caps') abrirAvancado();
       board.recolor();
     }
-    const viewTabs = h('div', { class: 'panel', style: { padding: '8px' } },
-      h('div', { class: 'area-tabs' },
-        h('button', { class: 'ghost on', 'data-v': 'basico', onClick: () => switchView('basico') }, 'Básico'),
-        h('button', { class: 'ghost', 'data-v': 'avancado', onClick: () => switchView('avancado') }, 'Avançado'),
-      ),
+    // à esquerda dos ajustes, no mesmo painel, para não gastar altura
+    const viewTabs = h('div', { class: 'area-tabs luz-abas' },
+      h('button', { class: 'ghost on', 'data-v': 'basico', onClick: () => switchView('basico') }, 'Básico'),
+      h('button', { class: 'ghost', 'data-v': 'avancado', onClick: () => switchView('avancado') }, 'Avançado'),
     );
     function switchView(v) {
       basicoPanel.style.display = v === 'basico' ? '' : 'none';
@@ -293,7 +292,7 @@ export default {
     }
     const dicaPintar = h('p', { class: 'muted small' });
     const chaves = h('div', { class: 'row' });
-    const basicoPanel = h('div', { class: 'panel' },
+    const basicoPanel = h('div', {},
         h('div', { class: 'center', style: { marginBottom: '16px' } }, tabs),
         h('div', { class: 'cards light-cards' },
           h('div', { class: 'card' },
@@ -315,7 +314,7 @@ export default {
         ),
       );
 
-    root.append(topPanel, madcat(LUZ) ? viewTabs : '', basicoPanel, avancadoPanel); // o Avançado só existe no firmware modificado
+    root.append(topPanel, h('div', { class: 'panel' + (madcat(LUZ) ? ' luz-corpo' : '') }, madcat(LUZ) ? viewTabs : '', basicoPanel, avancadoPanel)); // o Avançado só existe no firmware modificado
 
     // ---- comandos ----
     async function setBase(patch) {
