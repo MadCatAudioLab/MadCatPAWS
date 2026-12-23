@@ -23,8 +23,9 @@ export function painelSticky() {
   const cartoes = h('div', { class: 'mouse-cartoes' },
     h('div', { class: 'card' }, h('h3', {}, 'Teclas'), h('div', { class: 'sticky-mods' }, bts), exemplo),
     h('div', { class: 'card' }, h('h3', {}, 'Tempo'), sTempo, btPadrao));
+  const jogos = h('p', { class: 'warn small', hidden: true }, 'Atenção nos jogos: depois de um toque, a tecla continua valendo por um instante e pode atrapalhar correr, agachar ou mirar. Deixe tudo desligado no perfil que você usa para jogar.');
   const el = h('div', { class: 'mouse-painel' },
-    h('div', { class: 'picker-head' }, h('h3', {}, `Sticky keys do perfil ${nome}`), estado), aviso, cartoes,
+    h('div', { class: 'picker-head' }, h('h3', {}, `Sticky keys do perfil ${nome}`), estado), aviso, cartoes, jogos,
     h('p', { class: 'muted small' }, 'Segurar a tecla funciona como sempre. Usar a Fn cancela. O tempo conta desde o aperto. Inspirado no EPKL, de DreymaR.'));
 
   function desenhar() {
@@ -36,6 +37,7 @@ export function painelSticky() {
     exemplo.textContent = !m ? 'Tudo desligado. Selecione as teclas que serão sticky.'
       : m & 0x22 ? 'Toque no Shift, solte e aperte A: sai A maiúsculo. A letra seguinte volta ao normal.'
         : 'Toque na tecla, solte e aperte outra: as duas valem juntas, uma vez só.';
+    jogos.hidden = !m;
     if (v) sTempo.set(v.ms);
   }
   desenhar(); aviso.hidden = true;
