@@ -417,3 +417,9 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v1-luz { display: grid; gap: 16px; max-width: 720px; margin: 0 auto; }
 .v1-dados button { padding: 4px 12px; }
 .v1-painel .row-center { gap: 24px; }
+.v1-painel > .row { flex-wrap: wrap; }
+.v1-cores { gap: 12px; }
+.v1-cor { display: grid; gap: 6px; justify-items: center; padding: 6px; border: 1px solid transparent; border-radius: 8px; }
+.v1-cor.on { border-color: var(--acc); }
+.v1 input[type=color] { width: 44px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+.content-av { display: grid; gap: 16px; }

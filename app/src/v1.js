@@ -1,11 +1,20 @@
 // Família antiga (v1, interface FFA0). Pacote de 64 bytes: 5C, tamanho, comando, soma, dados. A resposta vem com o comando + 0x80.
-// Formatos lidos no SDK público @sparklinkplayjoy/sdk-keyboard 1.0.25 (MIT). FALTA PROVAR em um teclado de verdade.
+// Formatos lidos no SDK público @sparklinkplayjoy/sdk-keyboard 1.0.25 (MIT). Conferidos rodando o firmware 1.1.1 do WIN 60 HE MAX num simulador; FALTA PROVAR em um teclado de verdade.
+// O teclado salva sozinho, cerca de 0,5 s depois da última mudança.
 // `podeEnviar` é a lista fechada do que o app manda. As gravações só passam depois da identificação (`liberado`), e cada uma é conferida lendo de volta.
 // Nada de firmware aqui: os comandos de gravação de firmware (8 a 14) e de tela (48, 49) nunca passam.
-const ORDEM = 0, IDENTIDADE = 1, LUZ = 24, TECLA = 35, CURSO = 41, POSICOES = 43;
+const ORDEM = 0, IDENTIDADE = 1, VIVO = 18, LUZ = 24, MACRO = 32, MACRO_MODO = 33, TECLA = 35, CURSO = 41, COR = 42, POSICOES = 43;
+// funções avançadas: número do modo (4 bits de baixo do campo 8) e comando. O próprio comando liga o modo
+export const AV = { DKS: 1, MPT: 2, MT: 3, TGL: 4, END: 5, MACRO: 6, SOCD: 8, RS: 9 };
+const CMD_AV = { DKS: 38, MPT: 39, MT: 36, TGL: 37, END: 40, SOCD: 44, RS: 45 };
+export const POR_TECLA = 21; // modo de luz com uma cor em cada tecla
+export const MACRO_ACOES = 84; // por tecla
+// Combine desta família: 0x6000 | modificadores << 8 | tecla (Ctrl 1, Shift 2, Alt 4, Win 8), lido no firmware
+export const combineV1 = (mods, tecla) => 0x6000 | (mods << 8) | tecla;
+export const ehCombineV1 = (c) => c >> 12 === 6;
 const LER = 0, GRAVAR = 1; // primeiro byte dos dados
 const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112 }; // ordens que só consultam
-const TROCAS = { padraoFabrica: 17, usarWindows: 48, usarMac: 49 };
+const TROCAS = { iniciarCalibracao: 12, encerrarCalibracao: 13, padraoFabrica: 17, usarWindows: 48, usarMac: 49 };
 export const MODO = { geral: 0, tecla: 1, rt: 2 };
 export const CAMPO = { modo: 8, curso: 4, pressionar: 20, soltar: 21, mortaPressionar: 22, mortaSoltar: 23 }; // e 0 a 3 = camadas
 const FF = [255, 255];
@@ -18,21 +27,21 @@ export function montar(cmd, dados) {
 }
 export function podeGravar(p) {
   const cmd = p[2], d = p[4];
-  if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === TROCAS.padraoFabrica && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && p[5] === 1);
+  if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && p[5] === 1);
   if (d !== GRAVAR) return false;
-  if (cmd === TECLA) return p[1] === 5 && p[5] > 0 && [0, 1, 2, 3, ...Object.values(CAMPO)].includes(p[6]); // uma tecla e um campo por vez
-  return cmd === LUZ && (p[1] === 43 || p[1] === 44);
+  if (cmd === TECLA) return p[1] === 5 && p[5] > 0 && [0, 1, 2, 3, 7, ...Object.values(CAMPO)].includes(p[6]); // uma tecla e um campo por vez
+  return (cmd === LUZ && (p[1] === 43 || p[1] === 44)) || [MACRO, MACRO_MODO, CURSO, COR, ...Object.values(CMD_AV)].includes(cmd);
 }
 export function podeEnviar(p) {
   const cmd = p[2], d = p[4];
   if (cmd === IDENTIDADE) return true;
   if (cmd === ORDEM) return Object.values(PERGUNTAS).includes(d) && p[5] === 255; // com outro argumento, 80 e 112 trocariam o ajuste
-  return [LUZ, TECLA, CURSO, POSICOES].includes(cmd) && d === LER;
+  return (cmd === VIVO && [2, 3, 6].includes(d)) || ([LUZ, TECLA, CURSO, POSICOES, MACRO, MACRO_MODO, COR, ...Object.values(CMD_AV)].includes(cmd) && d === LER);
 }
 // confere cabeçalho, tamanho, comando e soma; devolve só os dados
-export function abrirResposta(r, cmd) {
+export function abrirResposta(r, cmd, max = 60) {
   const n = r[1];
-  if (r.length < 5 || r[0] !== 0x5c || n < 1 || n > 60 || r.length < n + 4) throw new Error('resposta fora do formato');
+  if (r.length < 5 || r[0] !== 0x5c || n < 1 || n > max || r.length < n + 4) throw new Error('resposta fora do formato');
   if (r[2] !== (cmd | 0x80)) throw new Error('o teclado recusou o comando');
   const d = r.slice(4, 4 + n);
   if (r[3] !== soma(n, r[2], d[n - 1])) throw new Error('a soma de verificação não bate');
@@ -40,27 +49,44 @@ export function abrirResposta(r, cmd) {
 }
 
 const texto = (b) => new TextDecoder().decode(b).replace(/[^\x20-\x7e]/g, '').trim();
-const u16 = (d, i) => d[i] | (d[i + 1] << 8);
+const u16 = (d, i) => d[i] | (d[i + 1] << 8), par = (v) => [v & 255, (v >> 8) & 255];
+const dorme = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 export class TecladoV1 {
   constructor(dev) { this.dev = dev; this.fila = Promise.resolve(); this.trafego = []; }
+  // teclado que reiniciou (polling, padrão de fábrica): espera voltar e identifica de novo
+  async voltar(hid) {
+    const { vendorId, productId, collections } = this.dev, pagina = collections[0].usagePage;
+    await this.fechar();
+    for (let vez = 0; vez < 25; vez++) {
+      await dorme(400);
+      const d = (await hid.getDevices()).find((x) => x.vendorId === vendorId && x.productId === productId && x.collections?.some((c) => c.usagePage === pagina && c.usage === 1));
+      if (!d) continue;
+      this.dev = d; this.fila = Promise.resolve();
+      try { await this.abrir(); await this.identificar(); return true; } catch { await this.fechar(); }
+    }
+    throw new Error('o teclado não voltou depois de reiniciar');
+  }
   async abrir() { if (!this.dev.opened) await this.dev.open(); }
   async fechar() { try { await this.dev.close(); } catch {} }
 
   // um comando por vez; espera só a resposta deste comando, os outros avisos passam
-  pedir(cmd, dados, ms = 1000) {
+  pedir(cmd, dados, ms = 1000, { longa = false } = {}) {
     const p = montar(cmd, dados);
     if (!podeEnviar(p) && !(this.liberado && podeGravar(p))) return Promise.reject(new Error('comando bloqueado'));
+    let longo = null, tem = 0;
     const r = this.fila.then(() => new Promise((ok, falha) => {
       const fim = (f, v) => { clearTimeout(t); this.dev.removeEventListener('inputreport', ouvir); f(v); };
       const ouvir = (e) => {
         const b = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+        if (longo) { longo.set(b.subarray(0, longo.length - tem), tem); tem += b.length; if (tem >= longo.length) fim(ok, longo); return; } // continuação: vem sem cabeçalho
+        if (longa && b[0] === 0x5c && b[2] === (cmd | 0x80) && b[1] + 4 > b.length) { longo = new Uint8Array(b[1] + 4); longo.set(b); tem = b.length; return; }
         if (b[0] === 0x5c && (b[2] === (cmd | 0x80) || (b[2] === 255 && b[1] === 2 && b[5] === cmd))) fim(ok, b.slice());
       };
       const t = setTimeout(() => fim(falha, new Error('sem resposta')), ms);
       this.dev.addEventListener('inputreport', ouvir);
       this.dev.sendReport(0, p).catch((e) => fim(falha, e));
-    })).then((b) => { this.trafego.push([p, b]); return abrirResposta(b, cmd); });
+    })).then((b) => { if (!longa) { this.trafego.push([p, b]); if (this.trafego.length > 400) this.trafego.shift(); } return abrirResposta(b, cmd, longa ? 252 : 60); });
     this.fila = r.catch(() => {});
     return r;
   }
@@ -80,7 +106,8 @@ export class TecladoV1 {
     return d;
   }
   async nome() { return texto((await this.ordem('nome')).slice(2, 34)); }
-  async protocolo() { const d = await this.ordem('protocolo'); return `${d[3] & 15}.${d[2] >> 4}.${d[2] & 15}`; }
+  async protocolo() { const d = await this.ordem('protocolo'), v = [d[3] & 15, d[2] >> 4, d[2] & 15]; this.versao = v[0] * 1e4 + v[1] * 100 + v[2]; return v.join('.'); }
+  async desde(v) { if (this.versao == null) await this.protocolo().catch(() => { this.versao = 0; }); return this.versao >= v; }
   async perfil() { return (await this.ordem('perfil'))[2]; }
   async polling() { return ['8 kHz', '4 kHz', '2 kHz', '1 kHz', '500 Hz', '250 Hz', '125 Hz'][(await this.ordem('polling'))[2]] ?? null; }
   async sistema() { return ['Mac', 'Windows'][(await this.ordem('windows'))[2]] ?? null; }
@@ -112,7 +139,7 @@ export class TecladoV1 {
   async luz() {
     const d = await this.pedir(LUZ, [LER, ...Array(14).fill(0)]);
     if (d.length < 41) throw new Error('resposta incompleta');
-    return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], cru: d };
+    return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], fixa: d[42], cores: Array.from({ length: 7 }, (_, i) => ({ B: d[5 + i * 4], G: d[6 + i * 4], R: d[7 + i * 4] })), cru: d };
   }
 
   // ---- gravações ----
@@ -132,21 +159,138 @@ export class TecladoV1 {
     if (await this.sistema() !== (mac ? 'Mac' : 'Windows')) throw new Error('o teclado não confirmou');
   }
   // parte sempre do que está no teclado: cores, repouso e o resto voltam iguais
-  async mudarLuz({ ligada, brilho, modo, velocidade }) {
+  async mudarLuz({ ligada, brilho, modo, velocidade, cores, fixa }) {
     const { cru } = await this.luz();
-    const [a, b, c] = (await this.protocolo().catch(() => '1.0.0')).split('.').map(Number), comDinamica = a * 1e4 + b * 100 + c >= 10009;
+    const comDinamica = await this.desde(10009);
     const d = Array(comDinamica ? 44 : 43).fill(0);
     d[0] = GRAVAR;
     for (let i = 0; i < 7; i++) { const o = 5 + i * 4; d[o] = cru[o]; d[o + 1] = cru[o + 1]; d[o + 2] = cru[o + 2]; d[o + 3] = 255; }
+    cores?.forEach(({ R, G, B }, i) => { d.splice(5 + i * 4, 3, B, G, R); });
     for (let i = 37; i < d.length; i++) d[i] = cru[i] ?? 0;
     d[37] = (cru[37] & 0x12) | ((ligada ?? !!(cru[37] & 1)) ? 1 : 0);
     if (brilho != null) d[38] = brilho;
     if (modo != null) { d[39] = modo; if (modo > 0 && modo <= 20) d[42] = 0; }
     if (velocidade != null) d[40] = velocidade;
+    if (fixa != null) d[42] = fixa;
     await this.pedir(LUZ, d);
     const l = await this.luz();
     if ([37, 38, 39, 40].some((i) => (i === 37 ? (l.cru[i] ^ d[i]) & 1 : l.cru[i] !== d[i]))) throw new Error('o teclado não confirmou');
     return l;
   }
+  // os dois reiniciam o teclado: quem chama usa voltar() depois
   padraoFabrica() { return this.pedir(ORDEM, [TROCAS.padraoFabrica, ...FF], 5000); }
+  async trocarPolling(i) { await this.pedir(ORDEM, [PERGUNTAS.polling, i, ...FF]); }
+
+  async mudarCursoGeral(mm) {
+    const g = await this.cursoGeral(), um = (v) => par(Math.round(v * 1000));
+    await this.pedir(CURSO, [GRAVAR, 0, 0, ...um(mm), ...um(g.mortaPressionar), ...um(g.mortaSoltar), ...Array(6).fill(0)]);
+    const lido = await this.cursoGeral();
+    if (Math.abs(lido.curso - mm) > 0.0005) throw new Error('o teclado não confirmou');
+    return lido;
+  }
+
+  // ---- cor de cada tecla (vale no modo POR_TECLA) ----
+  async cores(teclas) {
+    const out = new Map();
+    for (let i = 0; i < teclas.length; i += 14) {
+      const lote = teclas.slice(i, i + 14), d = await this.pedir(COR, [LER, ...lote.flatMap((t) => [t, 0, 0, 0])]);
+      for (let k = 1; k + 3 < d.length; k += 4) if (lote.includes(d[k])) out.set(d[k], { R: d[k + 1], G: d[k + 2], B: d[k + 3] });
+    }
+    return out;
+  }
+  async pintar(teclas, cor) { // cor: uma para todas, ou Map(tecla -> cor)
+    const de = (t) => (cor instanceof Map ? cor.get(t) : cor);
+    teclas = teclas.filter(de);
+    for (let i = 0; i < teclas.length; i += 14) await this.pedir(COR, [GRAVAR, ...teclas.slice(i, i + 14).flatMap((t) => [t, de(t).R, de(t).G, de(t).B])]);
+    await this.pedir(COR, [GRAVAR, 254, 254, 254, 254]); // salvar
+    const lido = await this.cores(teclas);
+    if (teclas.some((t) => ['R', 'G', 'B'].some((c) => lido.get(t)?.[c] !== de(t)[c]))) throw new Error('o teclado não confirmou');
+    return lido;
+  }
+
+  // ---- curso ao vivo e calibração. Tabelas de 6 fileiras por 21 colunas ----
+  async tabela(tipo) {
+    const out = [];
+    for (const parte of tipo === 3 ? [1] : [1, 2]) {
+      const d = await this.pedir(VIVO, [tipo, parte, ...FF], 1000, { longa: true });
+      if (d.length < 128) throw new Error('resposta incompleta');
+      if (tipo === 3) for (let l = 0; l < 6; l++) out.push([...d.slice(2 + l * 21, 23 + l * 21)]);
+      else for (let l = 0; l < 3; l++) out.push(Array.from({ length: 21 }, (_, c) => u16(d, 2 + (l * 21 + c) * 2)));
+    }
+    return out;
+  }
+  cursos() { return this.tabela(2); } // µm
+  estados() { return this.tabela(3); } // 0 = solta
+  fundos() { return this.tabela(6); } // o valor de fundo de cada tecla, da calibração
+  iniciarCalibracao() { return this.pedir(ORDEM, [TROCAS.iniciarCalibracao, ...FF]); }
+  encerrarCalibracao() { return this.pedir(ORDEM, [TROCAS.encerrarCalibracao, ...FF]); }
+
+  // ---- funções avançadas ----
+  async lerAvancada(tecla, tipo) {
+    if (tipo === 'MACRO') return this.lerMacro(tecla);
+    const d = await this.pedir(CMD_AV[tipo], [LER, tecla, 0, 0, 0, 0, 0, 0]), k = (n, o = 2) => Array.from({ length: n }, (_, i) => u16(d, o + i * 2));
+    if (tipo === 'MT') return { teclas: k(2), tempo: d[6] * 10 };
+    if (tipo === 'TGL') return { teclas: k(1), tempo: d[4] * 10 };
+    if (tipo === 'END') return { teclas: k(1), atraso: await this.desde(10007) ? u16(d, 4) : 0 };
+    if (tipo === 'MPT') return { teclas: k(3), pontos: k(3, 8).map((v) => v / 1000) };
+    if (tipo === 'DKS') { const f = await this.campo([tecla], 7); return { teclas: k(4), fases: [...d.slice(10, 14)], pontos: [u16(d, 14) / 1000, (f.get(tecla) ?? 0) / 1000] }; }
+    if (tipo === 'SOCD' && d[1]) return { par: [d[1], d[2]], teclas: k(2, 3), modo: d[8], atraso: await this.desde(10007) ? u16(d, 9) : 0 };
+    if (tipo === 'SOCD') { // com curso próprio ou RT na tecla, o comando volta vazio (medido na 1.1.1): lê os campos. Posição = fileira << 5 | coluna
+      const f = await Promise.all([9, 10, 11, 12].map(async (c) => (await this.campo([tecla], c)).get(tecla) ?? 0));
+      this.lugares ??= await this.posicoes();
+      const de = (b) => this.lugares.find((p) => p.linha === b >> 5 && p.coluna === (b & 31))?.tecla ?? 0;
+      return { par: [de(f[0] >> 8), de(f[0] & 255)], teclas: [f[1], f[2]], modo: f[3] & 255, atraso: 0 };
+    }
+    return { par: [d[1], d[2]] }; // RS
+  }
+  async gravarAvancada(tecla, tipo, f) {
+    const k = (f.teclas ?? []).flatMap(par), um = (v) => par(Math.round(v * 1000)), [a, b] = f.par ?? [];
+    if (tipo === 'MACRO') return this.gravarMacro(tecla, f);
+    const dados = {
+      MT: () => [tecla, ...k, f.tempo / 10], TGL: () => [tecla, ...k, f.tempo / 10], END: () => [tecla, ...k, ...(this.versao >= 10007 ? par(f.atraso) : [])],
+      MPT: () => [tecla, ...k, ...f.pontos.flatMap(um)], DKS: () => [tecla, ...k, ...f.fases, ...f.pontos.flatMap(um)],
+      SOCD: () => [a, b, ...k, 1, f.modo, ...(this.versao >= 10007 ? par(f.atraso) : [])], RS: () => [a, b, b, a],
+    }[tipo];
+    await this.desde(0);
+    const d = dados();
+    await this.pedir(CMD_AV[tipo], [GRAVAR, ...d]);
+    if (tipo === 'DKS') await this.gravar(tecla, 7, Math.round(f.pontos[1] * 1000)); // o comando só guarda o primeiro ponto (medido na 1.1.1)
+    const lido = await this.lerAvancada(tecla, tipo), modos = await this.campo(f.par ?? [tecla], CAMPO.modo);
+    const igual = (x, y) => (Array.isArray(x) ? x.every((v, i) => igual(v, y?.[i])) : Math.abs(x - y) < 0.0005);
+    if (Object.keys(lido).some((c) => c !== 'atraso' && !igual(lido[c], f[c])) || [...modos.values()].some((m) => (m & 15) !== AV[tipo])) throw new Error('o teclado não confirmou');
+  }
+  // tira a função, e a da outra tecla quando é um par; o modo de acionamento fica
+  async tirarAvancada(tecla, tipo) {
+    const teclas = ['SOCD', 'RS'].includes(tipo) ? [...new Set([tecla, ...(await this.lerAvancada(tecla, tipo)).par])] : [tecla];
+    const modos = await this.campo(teclas, CAMPO.modo);
+    for (const [t, m] of modos) if ((m & 15) === AV[tipo]) await this.gravar(t, CAMPO.modo, m & 0xf0);
+    return teclas;
+  }
+
+  // ---- macros: um por tecla, com até 84 ações ----
+  // As ações vão para uma área de passagem (MACRO) e o MACRO_MODO copia essa área para a tecla. O teclado não devolve as ações de uma
+  // tecla depois: só o modo, as repetições e quantas são. Quem quiser mostrar o conteúdo precisa guardar uma cópia.
+  async lerMacro(tecla) {
+    const d = await this.pedir(MACRO_MODO, [LER, tecla]), n = (await this.campo([tecla], 11)).get(tecla) ?? 0; // o comando devolve 0 no lugar de n (medido na 1.1.1)
+    return { n: d[4] || n, modo: d[5], vezes: u16(d, 6), intervalo: d[8] | (d[9] << 8) | (d[10] << 16) };
+  }
+  async gravarMacro(tecla, { acoes, modo, vezes, intervalo }) {
+    if (!acoes.length || acoes.length > MACRO_ACOES) throw new Error(`um macro tem de 1 a ${MACRO_ACOES} ações`);
+    const bytes = (l) => l.flatMap((a) => [...par(a.tecla), ...par(a.tempo), 0, a.aperta ? 1 : 8]);
+    for (let i = 0; i < acoes.length; i += 9) {
+      const lote = acoes.slice(i, i + 9), b = bytes(lote);
+      await this.pedir(MACRO, [GRAVAR, i, 1, lote.length, ...b]);
+      const d = await this.pedir(MACRO, [LER, i, 1, lote.length]);
+      if (d[0] !== 0 || b.some((v, k) => d[4 + k] !== v)) throw new Error('o teclado recusou o macro');
+    }
+    const atual = (await this.campo([tecla], CAMPO.modo)).get(tecla) ?? 0;
+    await this.gravar(tecla, CAMPO.modo, (atual & 0xf0) | AV.MACRO);
+    await this.pedir(MACRO_MODO, [GRAVAR, tecla, 0, 1, acoes.length, modo, ...par(vezes), ...par(intervalo), 0]);
+    for (let vez = 0; vez < 8; vez++) { // o teclado aplica esta parte um instante depois
+      const m = await this.lerMacro(tecla);
+      if (m.n === acoes.length && m.modo === modo && m.vezes === vezes) return;
+      await dorme(150);
+    }
+    throw new Error('o teclado não confirmou');
+  }
 }

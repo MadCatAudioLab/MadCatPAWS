@@ -24,7 +24,7 @@ import { criarHidV1 } from './mockv1.js';
 import { acharTeclado, escolher, identificar, interfaces } from './familia.js';
 import { mostrarV1 } from './telav1.js';
 
-const VERSION = '0.3.64';
+const VERSION = '0.3.65';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -169,7 +169,7 @@ async function connect(escolhido) {
     if (familia === 'v1') {
       tecladoV1 = teclado;
       log('Família antiga (v1):', teclado.info);
-      return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), rodape: logBox, sair: disconnect });
+      return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), rodape: logBox, sair: disconnect, hid: store.hid });
     }
     if (!familia) return renderConnect(NAO_RECONHECIDO);
     const devices = await kb.getDevices();
