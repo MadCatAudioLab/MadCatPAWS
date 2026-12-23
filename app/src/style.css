@@ -274,7 +274,7 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 @media (min-width: 1101px) { .caps-parte .light-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Teclas > Mouse */
 .mouse-painel { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
-.mouse-cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; align-items: start; }
+.mouse-cartoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; align-items: start; }
 .mouse-cartoes.desligado { opacity: .35; }
 .mouse-cartoes .card { background: var(--panel); }
 .mouse-dpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 12px; }
