@@ -38,6 +38,7 @@ export default {
     const depth = new Map(), peak = new Map(), calib = new Map(), adc = new Map(), down = new Set();
     const grafico = graficoCurso(), vivo = regua();
     let atual = null; // tecla mostrada no Travel Test
+    const marcas = new Map(); // onde cada tecla acionou e soltou por último, e quantas vezes acionou
 
     const board = createKeyboard({
       selectable: true,
@@ -50,7 +51,7 @@ export default {
         if (sub === 'axis') return String(axes.length ? axes[p.axis] ?? p.axis : switchOf(p.axisV2Id)?.name ?? p.axisV2Id ?? '');
         return p.mode === 1 ? 'RT' : fmt(p.normalPress);
       },
-      color: (k) => (sub === 'travel' && down.has(id(k)) ? '#2f6bff' : null),
+      color: (k) => (sub === 'travel' && depth.get(id(k)) > 0.05 ? (down.has(id(k)) ? '#1a9150' : '#2a4a9c') : null),
       info: (k) => {
         const c = sub === 'calibration' ? calib.get(id(k)) : null;
         return c == null ? null : { topo: c === 2 ? 'Calibrada' : 'A calibrar', pe: adc.get(id(k)) ?? '', classe: c === 2 ? 'cal-sim' : 'cal-nao' };
@@ -276,13 +277,13 @@ export default {
     function renderTravel() {
       const draw = () => {
         if (!atual) return;
-        const p = perf.get(id(atual));
-        vivo.mostrar({ nome: keyName(layer0[atual.row][atual.col]), mm: depth.get(id(atual)) ?? 0, max: peak.get(id(atual)) ?? 0, ponto: p?.mode === 1 ? p.rtFirstTouch : p?.normalPress, apertada: down.has(id(atual)) });
+        const p = perf.get(id(atual)), m = marcas.get(id(atual)) ?? { n: 0 };
+        vivo.mostrar({ nome: keyName(layer0[atual.row][atual.col]), mm: depth.get(id(atual)) ?? 0, max: peak.get(id(atual)) ?? 0, ponto: p?.mode === 1 ? p.rtFirstTouch : p?.normalPress, apertada: down.has(id(atual)), rt: p?.mode === 1, on: m.on, off: m.off, vezes: m.n });
       };
       const chave = toggle({ label: 'Travel Test', value: !!live, onChange: async () => {
         chave.inert = true;
         if (live) { await stopLive(); down.clear(); depth.clear(); board.refresh(); return renderSub(); }
-        peak.clear(); atual = null; vivo.limpar();
+        peak.clear(); marcas.clear(); atual = null; vivo.limpar();
         startLive({
           curso: (keys, d) => {
             for (const k of keys) {
@@ -294,7 +295,14 @@ export default {
           },
           extra: async (row, keys) => {
             const { data } = await run('getKeyStatus', () => kb.getKeyStatus({ row }));
-            for (const k of keys) data[k.col] ? down.add(id(k)) : down.delete(id(k));
+            // o teclado diz se a tecla está valendo (1 acabou de acionar, 2 segue acionada, 11 acabou de soltar); a altura vem da leitura de curso da mesma volta
+            for (const k of keys) {
+              const i = id(k), sim = !!data[k.col] && data[k.col] !== 11;
+              if (sim === down.has(i)) continue;
+              const m = marcas.get(i) ?? { n: 0 }, v = depth.get(i) ?? 0;
+              marcas.set(i, sim ? { ...m, on: v, n: m.n + 1 } : { ...m, off: v });
+              sim ? down.add(i) : down.delete(i);
+            }
           },
           linha: () => atual?.row,
           pintar: () => content.draw?.(),
