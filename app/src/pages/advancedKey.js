@@ -1,8 +1,13 @@
 // Teclas avançadas: SOCD, DKS, MPT, MT, TGL, END e RS
-import { h, run, log, stepper } from '../ui.js';
+import { h, run, log, stepper, toggle } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
-import { pickKey } from '../keypicker.js';
+import { pickKey, CATS_V10 } from '../keypicker.js';
 import { loadAdvanced } from '../store.js';
+import { abrirCategoria } from './customKey.js';
+import { modsSticky, ehSticky, conflitos, inativar, inativas, descreve } from '../conflitos.js';
+import { lerAvancada, gravarMT, ESPERA } from '../taphold.js';
+import { nomeSaida } from '../caracteres.js';
+import { versaoPaws } from '../pawsluz.js';
 import { codeToHid } from '../hidcodes.js';
 
 // número do modo no firmware
@@ -12,7 +17,7 @@ const TABS = [
   ['SOCD', 'Duas teclas opostas (ex.: A e D): define qual delas vale quando as duas estão pressionadas.'],
   ['DKS', 'Até 4 teclas, cada uma ligada em pontos diferentes da descida e da subida.'],
   ['MPT', 'Até 3 teclas, uma para cada profundidade.'],
-  ['MT', 'Um toque envia uma tecla; segurar envia outra.'],
+  ['MT', 'Um toque envia uma função, segurar envia outra e o toque duplo, uma terceira.'],
   ['TGL', 'Um toque mantém a tecla pressionada; outro toque solta.'],
   ['END', 'Uma tecla ao pressionar e outra ao soltar.'],
   ['RS', 'Entre duas teclas, vale a que estiver mais funda.'],
@@ -32,6 +37,8 @@ export default {
     let form = null; // null = lista
     let adv = new Map();
     let busy = false;
+    let versao = 0; // do firmware modificado
+    let sticky = 0, emConflito = []; // modificadores com sticky ligado neste perfil; funções que já estavam gravadas e conflitam
     const type = () => TABS[sub][0];
 
     const board = createKeyboard({
@@ -56,18 +63,19 @@ export default {
       h('div', { class: 'panel adv-panel' }, h('div', { class: 'subtabs' }, btns), content, test.el),
     );
     content.append(h('p', { class: 'muted' }, 'Lendo teclas avançadas…'));
-    try { adv = await loadAdvanced(); } catch { content.replaceChildren(h('p', { class: 'warn' }, 'Não foi possível ler as teclas avançadas.')); return; }
+    try { adv = await loadAdvanced(); versao = await versaoPaws(); sticky = await modsSticky(); emConflito = await conflitos(sticky); } catch { content.replaceChildren(h('p', { class: 'warn' }, 'Não foi possível ler as teclas avançadas.')); return; }
 
     function blank() {
       const [a, b] = picks.map(codeAt);
       return {
         SOCD: { kcs: [a, b], delay: 0, socdMode: 0 }, RS: { kcs: [a, b], delay: 0 },
         DKS: { kcs: [a, 0, 0, 0], trps: [0x1f, 0, 0, 0], dbs: [1.5, 3] }, MPT: { kcs: [a, 0, 0], dbs: [0.5, 1.5, 2.5] },
-        MT: { kcs: [a, 0], time: 200 }, TGL: { kcs: a, time: 200 }, END: { kcs: [a, 0], delay: 0 },
+        MT: { kcs: [a, 0], time: 200, duplo: 0, espera: ESPERA, outra: false }, TGL: { kcs: a, time: 200 }, END: { kcs: [a, 0], delay: 0 },
       }[type()];
     }
     function edit(item) {
       const d = structuredClone(item.data);
+      if (NAME[item.mode] === 'MT') Object.assign(d, { duplo: d.duplo ?? 0, espera: d.espera ?? ESPERA, outra: !!d.outra });
       if (NAME[item.mode] === 'MPT') d.dbs = d.dbs.map((v) => v / 1000); // o SDK lê em µm e grava em mm
       picks = [board.keys.find((k) => id(k) === id(item))];
       if (d.row2 != null) picks.push(board.keys.find((k) => k.row === d.row2 && k.col === d.col2));
@@ -76,8 +84,25 @@ export default {
       render();
     }
 
+    // com o sticky keys ligado: END não vale em tecla nenhuma, e a tecla do modificador não aceita função avançada
+    const bloqueio = () => {
+      if (!sticky) return null;
+      if (type() === 'END') return 'Para habilitar o END, desative o sticky keys.';
+      const k = picks.find((p) => ehSticky(codeAt(p), sticky));
+      return k ? `Para habilitar o ${type()} no ${keyName(codeAt(k))}, desative o sticky keys do ${keyName(codeAt(k))}.` : null;
+    };
+    const irAoSticky = () => h('button', { class: 'ghost small-btn', onClick: () => { abrirCategoria.cat = 'special'; location.hash = '#customKey'; } }, 'Abrir sticky keys');
+    const faixa = (texto, ...bts) => h('div', { class: 'warn conflito' }, h('span', {}, texto), ...bts);
+    async function desativar() {
+      if (busy) return;
+      busy = true;
+      try { await inativar(emConflito); } catch (e) { log('✗ ' + (e?.message || e)); }
+      emConflito = await conflitos(sticky).catch(() => emConflito); busy = false; picks = []; form = null; render();
+    }
+
     function render() {
-      btns.forEach((b, i) => b.classList.toggle('on', i === sub));
+      const trava = bloqueio(), paradas = sticky ? inativas() : [];
+      btns.forEach((b, i) => { b.classList.toggle('on', i === sub); b.classList.toggle('travado', !!sticky && TABS[i][0] === 'END'); });
       board.select((k) => picks.some((p) => id(p) === id(k)));
       board.refresh();
       const list = [...adv.values()].filter((x) => NAME[x.mode] === type());
@@ -89,7 +114,9 @@ export default {
       });
       content.replaceChildren(
         h('p', { class: 'muted' }, TABS[sub][1]),
-        !form ? h('div', { class: 'add-adv' }, PAIR.includes(type()) ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar') : editor(),
+        emConflito.length ? faixa(`O sticky keys está ativo e conflita com: ${emConflito.map(descreve).join(', ')}.`, h('button', { class: 'small-btn', onClick: desativar }, 'Deixar inativo'), irAoSticky()) : '',
+        paradas.length ? faixa(`Inativo por causa do sticky keys: ${paradas.map(descreve).join(', ')}. Para habilitar, desative o sticky keys.`, irAoSticky()) : '',
+        trava ? faixa(trava, irAoSticky()) : !form ? h('div', { class: 'add-adv' }, PAIR.includes(type()) ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar') : editor(),
         rows.length ? h('div', { class: 'adv-list' }, rows.map((x) => h('div', { class: 'adv-item' }, h('b', {}, summary(x)),
           h('button', { class: 'ghost small-btn', onClick: () => edit(x) }, 'Editar'),
           h('button', { class: 'ghost small-btn', onClick: () => remove(x) }, 'Excluir')))) : '',
@@ -97,7 +124,8 @@ export default {
     }
     const at = (r, c) => keyName(store.layers[0]?.[r]?.[c]);
     const summary = (x) => (PAIR.includes(NAME[x.mode]) ? `${at(x.row, x.col)} ↔ ${at(x.data.row2, x.data.col2)}`
-      : `${at(x.row, x.col)}: ${[x.data.kcs].flat().filter(Boolean).map(keyName).join(' / ')}`);
+      : `${at(x.row, x.col)}: ${x.mode === MODE.MT ? resumoMT(x.data) : [x.data.kcs].flat().filter(Boolean).map(keyName).join(' / ')}`);
+    const resumoMT = (d) => [['toque', d.kcs[0]], ['segurar', d.kcs[1]], ['duplo', d.duplo]].filter(([, c]) => c).map(([n, c]) => `${n} ${nomeSaida(c)}`).join(' · ');
 
     // ---- formulário ----
     const slot = (label, get, set) => h('div', { class: 'slot' }, h('span', { class: 'muted small' }, label),
@@ -117,13 +145,32 @@ export default {
         if (t === 'SOCD') box.append(h('div', { class: 'grid-btns' }, SOCD_MODES.map((n, i) => h('div', { class: 'mode-opt' + (form.socdMode === i ? ' on' : ''), onClick: () => { form.socdMode = i; render(); } }, n))));
         box.append(ms('Atraso', 'delay'));
       }
-      if (t === 'MT') box.append(h('div', { class: 'slots' }, kc(0, 'Ao tocar'), kc(1, 'Ao segurar')), ms('Tempo para contar como segurar', 'time'));
+      if (t === 'MT') box.append(...tapHold());
       if (t === 'TGL') box.append(h('div', { class: 'slots' }, slot('Tecla', () => form.kcs, (c) => (form.kcs = c))), ms('Tempo', 'time'));
       if (t === 'END') box.append(h('div', { class: 'slots' }, kc(0, 'Ao pressionar'), kc(1, 'Ao soltar')), ms('Atraso', 'delay'));
       if (t === 'MPT') box.append(h('div', { class: 'slots' }, [0, 1, 2].map((i) => h('div', {}, kc(i, `Ponto ${i + 1}`), mm('Profundidade', i)))));
       if (t === 'DKS') box.append(dks());
       box.append(h('div', { class: 'row tight' }, h('button', { onClick: save }, 'Salvar'), h('button', { class: 'ghost', onClick: () => { picks = []; form = null; render(); } }, 'Cancelar')));
       return box;
+    }
+    // tap/hold: com o firmware v10, qualquer código, toque duplo e a opção "outra tecla"; sem ele, o MT de fábrica
+    function tapHold() {
+      const v10 = versao >= 10;
+      const nao = (camada) => (c) => c === 0 || c === 1 || c === 0xf200 || (!camada && c >= 0xf100 && c < 0xf200) || (c >= 0x4600 && c < 0x5000); // Reset e mover o cursor ficam de fora
+      const vaga = (label, get, set, camada) => h('div', { class: 'slot' }, h('span', { class: 'muted small' }, label),
+        h('button', { class: 'ghost', onClick: async () => {
+          const c = await pickKey(v10 ? { title: label, cats: camada ? CATS_V10 : CATS_V10.filter(([k]) => k !== 'special'), fora: nao(camada) } : { title: label, cats: [['basic', 'Básico']] });
+          if (c != null) { set(c); render(); }
+        } }, get() ? nomeSaida(get()) : 'Nenhuma'));
+      const duplo = [vaga('Toque duplo', () => form.duplo, (c) => (form.duplo = c), true)];
+      const tempos = [ms('Tempo para contar como segurar', 'time')];
+      if (form.duplo) tempos.push(stepper({ label: 'Espera pelo segundo toque', min: 80, max: 500, step: 10, value: form.espera, unit: 'ms', onChange: (v) => (form.espera = v) }),
+        h('p', { class: 'muted small' }, 'O toque simples só sai depois dessa espera, ou assim que você apertar outra tecla.'));
+      if (!v10) return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c))), tempos[0],
+        h('p', { class: 'warn small' }, 'Caracteres como ( e {, atalhos, camada Fn, perfis, macros e toque duplo precisam do firmware modificado v10.')];
+      return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c), true), duplo), ...tempos,
+        toggle({ label: 'Apertar outra tecla no meio também conta como segurar', value: form.outra, onChange: (v) => (form.outra = v) }),
+        h('p', { class: 'muted small' }, 'Ligue para Shift, Ctrl ou Fn ao segurar: evita errar digitando rápido.')];
     }
     // trps: 8 bits por tecla. 0–3 = descendo, 4–7 = subindo
     function dks() {
@@ -136,7 +183,7 @@ export default {
 
     // ---- gravação ----
     const reread = async (k) => {
-      const r = await run('getHigherKey', () => kb.getHigherKey({ row: k.row, col: k.col }));
+      const r = await lerAvancada(k);
       r?.mode ? adv.set(id(k), r) : adv.delete(id(k));
       return r;
     };
@@ -146,8 +193,10 @@ export default {
     async function save() {
       if (busy) return;
       const t = type(), [a, b] = picks, first = Array.isArray(form.kcs) ? form.kcs : [form.kcs];
-      if (PAIR.includes(t) || t === 'MT' ? first.slice(0, 2).some((c) => !c) : !first.some(Boolean)) return log('Escolha todas as teclas antes de salvar.');
+      if (t === 'MT' ? !form.kcs[0] || !(form.kcs[1] || form.duplo) : PAIR.includes(t) ? first.slice(0, 2).some((c) => !c) : !first.some(Boolean)) return log('Escolha todas as teclas antes de salvar.');
       busy = true;
+      sticky = await modsSticky();
+      if (bloqueio()) { busy = false; log(bloqueio()); return render(); }
       try {
         // desfaz pares antigos que ficariam pela metade
         for (const p of picks) { const o = partner(adv.get(id(p))); if (o && !picks.some((q) => id(q) === id(o))) await clear(o); }
@@ -155,7 +204,8 @@ export default {
         if (t === 'SOCD') {
           const r = await run('setHigherKeySOCD', () => kb.setHigherKeySOCD({ ...pos, row2: b.row, col2: b.col, kcs: form.kcs, delay: form.delay, socdMode: form.socdMode }));
           if (r instanceof Error) throw r;
-        } else {
+        } else if (t === 'MT') await gravarMT({ ...pos, data: form });
+        else {
           const data = t === 'RS' ? { ...form, row2: b.row, col2: b.col } : form;
           await run(`setHigherKey${t}`, () => kb[`setHigherKey${t}`]({ ...pos, mode: t, data }));
         }
@@ -169,7 +219,7 @@ export default {
     async function remove(x) {
       if (busy) return;
       busy = true;
-      try { const o = partner(x); await clear(x); if (o) await clear(o); log('Tecla avançada excluída.'); } catch {} finally { busy = false; }
+      try { const o = partner(x); await clear(x); if (o) await clear(o); emConflito = await conflitos(sticky); log('Tecla avançada excluída.'); } catch {} finally { busy = false; }
       picks = []; form = null;
       render();
     }

@@ -12,6 +12,7 @@ const CONHECIDOS = {
   '4a3d7864': 'MadCatPAWS v7 (sobre a 2.0.5.0)',
   '27cf293c': 'MadCatPAWS v8 (sobre a 2.0.5.0)',
   'a6326820': 'MadCatPAWS v9 (sobre a 2.0.5.0)',
+  '9c7567fa': 'MadCatPAWS v10 (sobre a 2.0.5.0)',
 };
 
 const TABELA = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });

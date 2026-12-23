@@ -9,6 +9,7 @@ import { loadLayer, loadAdvanced } from '../store.js';
 import { PRESETS, aplicarPreset } from '../presets.js';
 import { icon } from '../icons.js';
 import { painelMouse } from '../mouse.js';
+import { modsSticky, ehSticky } from '../conflitos.js';
 import { painelSticky } from '../sticky.js';
 import { arrastavel } from '../arrastar.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
@@ -26,6 +27,8 @@ const CATS = [
   ['combine', 'Combine'],
 ];
 
+export const abrirCategoria = { cat: null }; // outra tela pede para abrir numa categoria
+
 export default {
   id: 'customKey',
   title: 'Teclas',
@@ -33,7 +36,8 @@ export default {
     const { kb } = store;
     let layer = 0;
     let target = null; // tecla física selecionada
-    let cat = 'basic';
+    let cat = abrirCategoria.cat ?? 'basic';
+    abrirCategoria.cat = null;
     let system = 'WIN';
     let mods = 1, comboKey = 0; // aba Combine
     try { system = (await run('getSystemType', () => kb.getSystemType())).key || 'WIN'; } catch {}
@@ -98,10 +102,18 @@ export default {
     // troca as funções de duas teclas da camada aberta
     async function trocar(a, b) {
       const ca = codeAt(a), cb = codeAt(b);
-      if (ca === cb) return;
+      if (ca === cb || await barrada(a, cb) || await barrada(b, ca)) return; // confere as duas antes, para não trocar pela metade
       target = a; await assign(cb);
       target = b; await assign(ca);
       board.setActive(b);
+    }
+
+    // modificador com sticky ligado não pode ir para uma tecla com função avançada
+    async function barrada(k, code) {
+      if (layer !== 0 || !(code >= 0xe0 && code <= 0xe7) || !ehSticky(code, await modsSticky()) || !(await loadAdvanced()).has(`${k.row}-${k.col}`)) return false;
+      const n = keyName(code);
+      alert(`Esta tecla tem uma função avançada, que conflita com o sticky keys do ${n}. Para habilitar o ${n} nela, exclua a função em Teclas avançadas ou desative o sticky keys do ${n}.`);
+      return true;
     }
 
     async function selectLayer(i) {
@@ -115,6 +127,7 @@ export default {
     async function assign(code) {
       if (!target) return log('Selecione primeiro uma tecla no teclado de cima.');
       const { row, col } = target;
+      if (await barrada(target, code)) return;
       await run('setKeyCode', () => kb.setKeyCode({ layer, row, col, keycode: code }));
       store.layers[layer][row][col] = code;
       // teclas Fn: camadas acima ficam "transparentes" (1), como no webdriver oficial

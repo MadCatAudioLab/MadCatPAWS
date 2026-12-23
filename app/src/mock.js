@@ -79,10 +79,19 @@ export function createMock(hid) {
     getLightingPalette: () => wait(palette), setLightingPalette: (p) => wait(p.data),
     getLightingColorCorrection: () => wait({ R: 100, G: 100, B: 100 }), setLightingColorCorrection: (p) => wait(p.data),
     deviceBase: { sendData: (p) => {
+      if (p[0] === 6) { // tap/hold da v10: guarda os 16 bytes como o teclado
+        const id = `${p[2]}-${p[3]}`, r = new Uint8Array(64); r.set(p.slice(0, 4));
+        if (p[1] === 2) {
+          if (!paws || p[16] !== 0xa5) { r[4] = 0xff; return wait(r); }
+          adv[id] = { row: p[2], col: p[3], mode: 3, cru: [...p.slice(5, 21)], data: { kcs: [p[5] | (p[6] << 8), p[7] | (p[8] << 8)], time: p[9] | (p[10] << 8) } };
+        }
+        const x = adv[id]; r[4] = x?.mode ?? 0; if (x?.cru) r.set(x.cru, 5);
+        return wait(r);
+      }
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
-      if (paws && p[6] === 30 && p[7]) { r[2] = 9; r[6] = 30; r[7] = 0x4d; }
+      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? 10); r[6] = 30; r[7] = 0x4d; }
       if (paws && p[6] >= 9 && p[6] <= 29) { if (!p[7]) pawsAviso[p[6]] = [...p.slice(2, 6)]; r.set(pawsAviso[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] >= 31 && p[6] <= 43) { const e = (pawsAviso[perfil] ||= {}); if (!p[7]) e[p[6]] = [...p.slice(2, 6)]; r.set(e[p[6]] ?? [0, 0, 0, 0], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 44) { if (!p[7]) pawsMouse = [...p.slice(2, 6)]; r.set(pawsMouse, 2); r[6] = 44; r[7] = 0x4d; }
@@ -102,7 +111,7 @@ export function createMock(hid) {
     setMacroMode: ({ macroId, ...head }) => { (macros[macroId] ||= {}).head = { ...head, valid: !!head.valid }; return wait({}); },
     getAxisList: () => wait({ total: 0, list: [] }),
     getDefaultKeyLayout: ({ system, fn, row }) => wait({ system, fn, row, keyCodes: codes[row] }),
-    getHigherKey: ({ row, col }) => wait(adv[`${row}-${col}`] ?? { row, col, mode: 0 }),
+    getHigherKey: ({ row, col }) => { const { cru, ...x } = adv[`${row}-${col}`] ?? { row, col, mode: 0 }; return wait(x); },
     ...Object.fromEntries(MODES.map((n, i) => [`setHigherKey${n}`, setAdv(i)])),
     setHigherKeySOCD: ({ row, col, row2, col2, kcs, delay, socdMode }) => {
       adv[`${row}-${col}`] = { row, col, mode: 6, data: { row2, col2, kcs, delay, socdMode } };

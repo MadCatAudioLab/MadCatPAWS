@@ -111,3 +111,6 @@ Cada resposta é comparada byte a byte (a rotina `upgrade` do SDK não confere).
 Testes: `?demo&falha=bloco|mudo|cabo|validar|sumiu|permissao|perdida` e `?demo&recuperar`. **Falta provar no MK60.**
 0.3.34 (2026-12-23): o Log não se perde mais quando a tela é refeita (reconectar, trocar de perfil): as linhas ficam em `src/ui.js`.
 Também na 0.3.34: aviso de calibração no fim da gravação; `src/respostas.js` confere se a resposta é do comando pedido (tecla "0x52a0" e fileira sumida ao trocar de perfil).
+0.3.35 (2026-12-23): regra do Victor: **sticky keys ligado = o que conflita fica inativo**, com aviso "para habilitar X, desative Y" (`src/conflitos.js`). Conflitam END em qualquer tecla e qualquer função avançada na própria tecla do modificador. Inativar = tirar do teclado e guardar a cópia no navegador; volta ao desligar o sticky.
+0.3.36 (2026-12-23): **tap/hold avançado** em Teclas avançadas > MT (`src/taphold.js`, `src/caracteres.js`): toque, segurar e toque duplo, com caracteres secundários, atalhos, Fn, perfis, macros. Precisa do firmware **v10** (índice 30 responde 10; dados em `06 02 linha coluna 3` + 16 bytes com 0xA5 no byte 11). MT comum continua indo pelo SDK. A v10 não tem mais os modos de mouse "Pela força" e "Acelerando".
+**Regra: função nova não quebra a antiga; se conflitarem, ele escolhe uma e as duas continuam possíveis.**

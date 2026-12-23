@@ -1,5 +1,7 @@
 // exportar / importar o perfil atual em JSON, no formato aceito pelo SDK (os arquivos servem nos dois sentidos)
 import { h, run, log } from './ui.js';
+import { modsSticky, conflitos, inativar, descreve, esquecerInativas } from './conflitos.js';
+import { usaV10, gravarMT } from './taphold.js';
 import { store, ROWS, COLS, loadAdvanced, loadLayout, physicalKeys } from './store.js';
 
 const SYSTEMS = ['WIN', 'MAC'];
@@ -31,11 +33,11 @@ async function eachSystem(fn) {
   return before;
 }
 
-const toFile = (x) => {
+export const toFile = (x) => {
   const d = x?.data, base = { advancedType: x?.mode ?? '', value: 0, dks: null, mpt: null, mt: null, tgl: null, end: null, socd: null, rs: null, macro: null };
   if (x?.mode === 1) base.dks = { type: 'dks', mode: 1, dks: d.kcs, trps: d.trps, db: d.dbs[0], db2: d.dbs[1] };
   if (x?.mode === 2) base.mpt = { type: 'mpt', mode: 2, dks: d.kcs, dbs: d.dbs.map((v) => v / 1000) };
-  if (x?.mode === 3) base.mt = { type: 'mt', mode: 3, mt: { delay: d.time, dksAll: d.kcs } };
+  if (x?.mode === 3) base.mt = { type: 'mt', mode: 3, mt: { delay: d.time, dksAll: d.kcs, ...(usaV10(d) ? { paws: { duplo: d.duplo, espera: d.espera, outra: d.outra } } : {}) } };
   if (x?.mode === 4) base.tgl = { type: 'tgl', mode: 4, tgl: { kc: d.kcs, delay: d.time } };
   if (x?.mode === 5) base.end = { type: 'end', mode: 5, end: { dks: d.kcs, delay: d.delay } };
   if (x?.mode === 6) base.socd = { type: 'socd', mode: 6, socdMode: d.socdMode, socd: { ...d } };
@@ -43,12 +45,12 @@ const toFile = (x) => {
   return base;
 };
 // -> [método do SDK, parâmetros, segunda tecla]
-const fromFile = (a, pos) => {
+export const fromFile = (a, pos) => {
   const one = (v) => (Array.isArray(v) ? v[0] : v);
   switch (+a?.advancedType) {
     case 1: return ['DKS', { ...pos, mode: 'DKS', data: { kcs: a.dks.dks, trps: a.dks.trps, dbs: [a.dks.db, a.dks.db2] } }];
     case 2: return ['MPT', { ...pos, mode: 'MPT', data: { kcs: a.mpt.dks, dbs: a.mpt.dbs } }];
-    case 3: return ['MT', { ...pos, mode: 'MT', data: { kcs: a.mt.mt.dksAll, time: a.mt.mt.delay } }];
+    case 3: return ['MT', { ...pos, mode: 'MT', data: { kcs: a.mt.mt.dksAll, time: a.mt.mt.delay, ...a.mt.mt.paws } }];
     case 4: return ['TGL', { ...pos, mode: 'TGL', data: { kcs: one(a.tgl.tgl.kc), time: a.tgl.tgl.delay } }];
     case 5: return ['END', { ...pos, mode: 'END', data: { kcs: a.end.end.dks, delay: a.end.end.delay } }];
     case 6: { const d = a.socd.socd; return ['SOCD', { ...pos, row2: d.row2, col2: d.col2, kcs: d.kcs, delay: d.delay, socdMode: a.socd.socdMode ?? d.socdMode ?? 0 }, d]; }
@@ -122,6 +124,10 @@ export function importConfig(after) {
         const r = await run('importConfiguration', () => store.kb.importConfiguration(file, [], { vid, pid }));
         if (!r?.success) throw new Error(r?.error || 'arquivo recusado');
       } else await write(j, done);
+      esquecerInativas(); // eram do perfil que acabou de ser substituído
+      await loadLayout();
+      const c = await conflitos(await modsSticky());
+      if (c.length) { const nomes = c.map(descreve).join('\n'); await inativar(c); alert(`Este perfil usa sticky keys, então estas funções do arquivo ficaram inativas:\n\n${nomes}\n\nPara habilitar, desative o sticky keys em Teclas > Especial.`); }
       log('Configuração importada.');
     } catch (e) { log('Importação interrompida:', String(e?.message || e)); alert('A importação parou no meio e o perfil pode estar incompleto. Veja o log e importe de novo.'); } finally {
       done.close();
@@ -175,6 +181,7 @@ async function write(j, done) {
     const x = !skip.has(`${row}-${col}`) && fromFile(advancedKeys, { row, col });
     if (!x) continue;
     if (x[2]) skip.add(`${x[2].row2}-${x[2].col2}`); // o par é gravado de uma vez
+    if (x[0] === 'MT') { try { await gravarMT(x[1]); } catch (e) { log(`✗ Tap/hold da tecla ${row}-${col} não foi importado: ${e?.message || e}`); } continue; }
     await run(`setHigherKey${x[0]}`, () => kb[`setHigherKey${x[0]}`](x[1]));
   }
 }

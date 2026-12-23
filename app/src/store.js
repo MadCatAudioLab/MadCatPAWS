@@ -1,5 +1,6 @@
 // estado compartilhado entre as telas: SDK, dispositivo, layout físico e keycodes
 import { run, log } from './ui.js';
+import { lerAvancada } from './taphold.js';
 
 export const ROWS = 6;
 export const COLS = 21;
@@ -42,7 +43,7 @@ export async function loadAdvanced(force = false) {
   if (store.advanced && !force) return store.advanced;
   const map = new Map();
   for (const { row, col } of physicalKeys()) {
-    const res = await run('getHigherKey', () => store.kb.getHigherKey({ row, col }));
+    const res = await lerAvancada({ row, col });
     if (res?.mode) map.set(`${row}-${col}`, res);
   }
   store.advanced = map;
