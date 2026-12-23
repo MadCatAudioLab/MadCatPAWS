@@ -175,6 +175,12 @@ button.danger { background: #c62f3c; }
 .soon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
 .content { min-width: 0; overflow-x: auto; }
 .picker .key { font-size: 11px; }
+/* Teclas > Básico e Combine: o teclado completo enche o espaço que sobra, centralizado (22,5 x 6,25 teclas) */
+.teclas-lista { display: flex; flex-direction: column; }
+.teclas-lista > .picker { flex: 1; display: flex; flex-direction: column; }
+.kb-wrap.cheio { flex: 1; min-height: 275px; container-type: size; display: grid; place-content: safe center; overflow: auto hidden; }
+.cheio .kb { --u: clamp(40px, min(100cqw / 22.5, 100cqh / 6.25), 64px); }
+.picker .cheio .key { font-size: calc(var(--u) * .23); }
 /* ---------- teclas avançadas, Combine e leituras ao vivo ---------- */
 .row.tight { gap: 8px; align-items: center; }
 .combine { margin-bottom: 16px; }

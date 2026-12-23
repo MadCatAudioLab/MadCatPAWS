@@ -7,14 +7,15 @@ import { fullKeyboardLayout } from './fullkeyboard.js';
 
 const CATS = [['basic', 'Básico'], ['special', 'Especial'], ['media', 'Mídia'], ['mouse', 'Mouse'], ['macro', 'Macro'], ['system', 'Sistema']];
 
-// desenha o teclado completo; onPick(code)
-export function fullKeyboard(onPick, U = 44) {
+// desenha o teclado completo; onPick(code). Sem U, cresce até encher o espaço (.cheio no CSS, que calcula --u) e fica no centro
+export function fullKeyboard(onPick, U) {
   const keys = fullKeyboardLayout();
   const W = Math.max(...keys.map((k) => k.x + k.w)), H = Math.max(...keys.map((k) => k.y + k.h));
-  return h('div', { class: 'kb-wrap flat' }, h('div', { class: 'kb', style: { width: `${W * U}px`, height: `${H * U}px` } },
+  const px = (n, menos = 0) => (U ? `${n * U - menos}px` : `calc(var(--u) * ${n} - ${menos}px)`);
+  return h('div', { class: 'kb-wrap flat' + (U ? '' : ' cheio') }, h('div', { class: 'kb', style: { width: px(W), height: px(H) } },
     keys.map((k) => h('div', {
       class: 'key', 'data-code': k.code,
-      style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
+      style: { left: px(k.x), top: px(k.y), width: px(k.w, 4), height: px(k.h, 4) },
       onClick: () => onPick(k.code),
     }, h('span', { class: 'lbl' }, keyName(k.code))))));
 }

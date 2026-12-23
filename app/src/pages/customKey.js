@@ -89,7 +89,7 @@ export default {
       ),
       h('div', { class: 'panel bottom-panel' },
         h('div', { class: 'subtabs' }, catBtns),
-        h('div', { class: 'content' },
+        h('div', { class: 'content teclas-lista' },
           cabeca = h('div', { class: 'picker-head' }, h('h3', {}, 'Todas as teclas'), h('span', { class: 'muted small' }, 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.'), search),
           atalho,
           picker,
