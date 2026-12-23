@@ -46,7 +46,7 @@ const FUNCOES = [
 ];
 const PASSOS = [
   'Baixe a skill e adicione às skills do seu Claude, nas configurações dele.',
-  'Consiga o .bin oficial do seu teclado. No MK60, use a versão 2.0.5.0; nos outros, a que está no teclado.', // COMO_BIN entra embaixo deste
+  'Consiga o .bin oficial do seu teclado.', // COMO_BIN entra embaixo deste
   'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
   'Grave o arquivo que ele devolver em Configurações > Gravar firmware. Guarde o oficial para voltar.',
   'Reconecte o teclado e ligue a chave MadCat, no topo.',
