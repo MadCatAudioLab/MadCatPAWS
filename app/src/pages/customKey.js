@@ -40,11 +40,14 @@ export default {
     abrirCategoria.cat = null;
     let system = 'WIN';
     let mods = 1, comboKey = 0; // aba Combine
+    let sticky = 0; // modificadores com sticky ligado neste perfil
     try { system = (await run('getSystemType', () => kb.getSystemType())).key || 'WIN'; } catch {}
 
     const codeAt = (k) => store.layers[layer]?.[k.row]?.[k.col];
     const board = createKeyboard({
       label: (k) => { const c = codeAt(k); return c === 1 ? '△' : keyName(c); },
+      // com função avançada na tecla (só na camada principal), o sticky dela não vale
+      badge: (k) => (ehSticky(codeAt(k), sticky) && !(layer === 0 && store.advanced?.has(`${k.row}-${k.col}`)) ? 'Sticky' : ''),
       onClick: (k) => {
         target = k; board.setActive(k); mostrarAtalho();
         const c = codeAt(k);
@@ -86,7 +89,9 @@ export default {
         ),
       ),
     );
+    const marcarSticky = (m) => { sticky = m; board.refresh(); };
     renderPicker();
+    modsSticky().then(marcarSticky);
 
     const teclaDe = (el) => board.keys.find((k) => `${k.row}-${k.col}` === el.dataset.rc);
     arrastavel(picker, {
@@ -198,7 +203,7 @@ export default {
       picker.append(h('div', { class: 'keygrid' }, codes.map((c) =>
         h('button', { class: 'keybtn', 'data-code': c, title: keyMap[c]?.c || '', onClick: () => assign(c) }, keyName(c)))));
       if (cat === 'mouse' && !q) picker.append(painelMouse());
-      if (cat === 'special' && !q) picker.append(painelSticky());
+      if (cat === 'special' && !q) picker.append(painelSticky(marcarSticky));
     }
   },
 };

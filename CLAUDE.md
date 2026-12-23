@@ -122,3 +122,4 @@ Correção: a v10 responde 0 no byte do modo ao gravar tap/hold (`06 02`); a 0.3
 0.3.39 (2026-12-23): no tap/hold, os dois tempos usam a mesma régua (0 a 1000 ms), para valores iguais ficarem no mesmo ponto da barra (pedido do Victor; vale para telas novas com barras lado a lado ou empilhadas).
 0.3.40 (2026-12-23): Teclas > Mídia: três teclas tinham o nome errado, herdado da documentação da Sparklink: 0x218A = E-mail, 0x2194 = Meu PC, 0x2223 = Navegador (eram "Vol-", "Mute" e "Vol+"). Só o nome mudou.
 0.3.41 (2026-12-23): Teclas > Especial: o título "Sticky keys do perfil X" parecia dizer que a função era só daquele perfil. Agora o título é "Sticky keys" e a nota explica que funciona em qualquer perfil, com ajuste próprio em cada um. Só texto.
+0.3.42 (2026-12-23): Teclas: etiqueta "Sticky" no desenho, em toda tecla que é um modificador com sticky ligado na camada aberta (pedido do Victor). Muda na hora ao ligar ou desligar.

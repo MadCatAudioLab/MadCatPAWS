@@ -8,14 +8,15 @@ import { lerSticky, gravarSticky, STICKY_MS } from './pawsluz.js';
 // bit de cada modificador no teclado; nomes iguais aos do desenho das teclas
 const MODS = [[1, 'L-Shift'], [5, 'R-Shift'], [0, 'L-Ctrl'], [4, 'R-Ctrl'], [2, 'L-Alt'], [6, 'R-Alt'], [3, 'L-Gui'], [7, 'R-Gui']];
 
-export function painelSticky() {
+// aoMudar(mods): modificadores que estão gravados no teclado
+export function painelSticky(aoMudar = () => {}) {
   let v = null, ocupado = false;
   const perfil = store.currentConfig, nome = store.configs.find((c) => c.key === perfil)?.name ?? 'atual';
   const estado = h('span', { class: 'muted small', role: 'status' }), aviso = h('p', { class: 'warn', hidden: true }), exemplo = h('p', { class: 'muted small' });
   async function mudou(p) {
     if (store.currentConfig !== perfil) return; // trocou de perfil no meio: não grava o ajuste de um no outro
     Object.assign(v, p); estado.textContent = 'Salvando…'; desenhar();
-    try { await gravarSticky(v); estado.textContent = 'Salvo no teclado.'; }
+    try { await gravarSticky(v); estado.textContent = 'Salvo no teclado.'; if (store.currentConfig === perfil) aoMudar(v.mods); }
     catch (e) { log('✗ Sticky keys: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log.'; }
   }
   // liga ou desliga um modificador: o que conflita fica inativo e volta quando deixar de conflitar
