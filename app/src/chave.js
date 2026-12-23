@@ -60,7 +60,7 @@ const COMO_BIN = [
   'Vá até a tela de firmware (Update/Restore), sem escolher a versão ainda.',
   'Aperte F12, abra a aba Console, cole o script e aperte Enter. Se o navegador bloquear, digite allow pasting, aperte Enter e cole de novo.',
   'Escolha a versão na lista (history version). O .bin vai para Downloads. Não precisa iniciar a gravação.',
-  'Confira o nome. No MK60 tem de ser mk60_2.0.5.0_oficial.bin; se vier 2.0.9.0, escolha a 2.0.5.0 na lista.',
+  'Confira o nome: é o mesmo da lista. No MK60 tem de começar com v2.0.5.0; se vier 2.0.9.0, escolha a 2.0.5.0 na lista.',
   'Feche a aba do hub e recarregue esta.',
 ];
 function comoConseguirBin() {
@@ -72,7 +72,7 @@ function comoConseguirBin() {
   return h('details', { class: 'como-bin' }, h('summary', {}, 'Como conseguir o .bin oficial'),
     h('ol', {}, COMO_BIN.map((t) => h('li', {}, t))),
     h('div', { class: 'acoes' }, h('button', { class: 'ghost', onClick: copiar }, 'Copiar o script'), h('a', { class: 'link-hub', href: HUB, target: '_blank', rel: 'noopener' }, 'Abrir o hub oficial'), estado), codigo,
-    h('p', { class: 'muted small' }, 'Testado só no MK60. Em outros modelos, a versão pode não aparecer na lista ou o arquivo pode vir com outro nome.'));
+    h('p', { class: 'muted small' }, 'Testado só no MK60. Em outros modelos, a versão pode não aparecer na lista.'));
 }
 
 // o que o patch permite, passo a passo e downloads: no guia da chave e em Configurações. pronto() = o teclado passou a ter o patch
