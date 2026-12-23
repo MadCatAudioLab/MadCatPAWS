@@ -15,7 +15,7 @@ Rode `patch.py identificar`, depois `mapear.py`.
 | Processador reconhecido, sem a tabela | Outro programa, como a família antiga (FFA0). Só o passo 1 e os testes se aproveitam: ache varredura, lista de teclas, relatório e comandos do zero. Avise que a chance é bem menor e que o app talvez não fale com esse teclado |
 | Não é `a5 5a af be`, ou não reconhece o processador | Pare e conte o que viu |
 
-Arquivo de versão que já traz defeito conhecido (no AE64 V0.1.0.0 e no MK60 2.0.9.0, o Combine falha): porte nele se foi o que a pessoa mandou, e avise que o defeito é do oficial e continua.
+Arquivo de versão que já traz defeito conhecido (no AE64 V0.1.0.0 e no MK60 2.0.9.0, o Combine falha): porte nele se foi o que a pessoa mandou, corrija o defeito junto (passo 7) e avise que ele vem do oficial.
 
 ## 1. Achar as rotinas
 `python3 localizar.py BIN --json achados.json`. Funciona para ARM (formas do MK60) e RISC-V (formas do AE64). Para cada rotina ele dá o endereço e, embaixo, `antigo->novo` dos endereços que ela usa: **é daí que sai a RAM nova**.
@@ -57,6 +57,8 @@ Linhas, colunas do mapa, colunas de LED, posição do Caps e número de LEDs mud
 ## 4. Simulador com o oficial
 Adapte `exemplos/ae64-pro/simulador.py` (RISC-V) ou `scripts/simulador.py` (ARM). Troque por imitações só a flash, a espera dos sensores, o envio USB e o `printf`. **Prova:** apertar e soltar uma tecla pelo valor do sensor gera os dois relatórios certos; a luz muda o quadro; salvar e ler funciona. Sem isso, nada do que vem depois vale.
 
+**Aproveite e procure o erro do Combine:** com o oficial no simulador, aperte uma tecla 0x1106 (Ctrl+C) e veja se o modificador sai antes da tecla. Como decidir e corrigir: `combine.md`. Em ARM, `combine.py procurar` já aponta o lugar.
+
 ## 5. Espaço
 - **Arquivo:** código novo no fim. Limites medidos: 0x28000 bytes no MK60 e 0x40000 no AE64. Em outra placa, procure a rotina de cópia de reserva ("App backup start"): o tamanho que ela copia é o limite. O patch usa cerca de 6,5 KB.
 - **RAM:** 1400 bytes. Procure a sobra logo depois da área zerada ao ligar e confirme, por todas as referências, que não é pilha, heap nem memória do USB. Aumente o limite do laço que zera. Se não houver sobra, tire do topo da pilha depois de medir o uso (como no MK60).
@@ -69,10 +71,10 @@ Em ARM Thumb, compile o mesmo C (`--target=thumbv7em-none-eabi`) e refaça os ga
 Ligue em `FUNCOES` só o que estiver portado: 1 tap/hold, 2 sticky, 4 mouse, 8 luz.
 
 ## 7. Uma função por vez
-Tap/hold, sticky, mouse, comando `05 06` com memória, luz. Depois de cada uma, rode os testes dela **e** a comparação com o oficial.
+Correção do Combine, se o erro existir (`combine.md`), tap/hold, sticky, mouse, comando `05 06` com memória, luz. Depois de cada uma, rode os testes dela **e** a comparação com o oficial.
 
 ## 8. Provar tudo
-`testar.py` inteiro e `testar_novas.py` inteiro, adaptados. Obrigatórios: funções desligadas = oficial idêntico; sorteio com tudo ligado sem nada preso; memória lida pelo oficial; pilha medida; fora dos ganchos, nenhum byte mudado. Troque o modificado pelo oficial e veja os testes das funções novas falharem.
+`testar.py` inteiro e `testar_novas.py` inteiro, adaptados. Obrigatórios: funções desligadas = oficial idêntico; sorteio com tudo ligado sem nada preso; memória lida pelo oficial; pilha medida; fora dos ganchos, nenhum byte mudado; Combine com o modificador antes da tecla. Troque o modificado pelo oficial e veja os testes das funções novas falharem.
 
 ## 9. Entregar
 O .bin com a versão no nome e `_teste`, o aviso de porte novo do `SKILL.md`, a lista do que funciona e do que ficou de fora, e a pasta do porte com o `andamento.md` (sem o .bin). Com essa pasta, a próxima pessoa com o mesmo firmware não começa do zero.

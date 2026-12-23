@@ -74,7 +74,7 @@ Estado da tecla (0x20004B24 + linha × 0x690 + coluna × 0x50): situação em +9
 - L5, L6 e L7 com arco-íris leem um ponteiro nulo no simulador; o patch bloqueia essa combinação.
 - L8 e L14 usam variáveis fixas (0x2000A100 a 0x2000A10F), trocadas em volta da segunda cópia do efeito.
 - `aviso_1` aparece como AMBIGUO até no próprio 2.0.5.0: o certo é o primeiro dos dois.
-- No 2.0.9.0 do MK60 o Combine parou de funcionar no teclado real, sem patch. O patch não conserta isso.
+- No 2.0.9.0 do MK60 o Combine parou de funcionar no teclado real, sem patch. Causa e correção em `combine.md`: procure o mesmo erro em todo firmware.
 
 ## Porte aprovado
 Gere uma receita nova em `assets/patch-<modelo>-<versão>.json`, no formato da existente, com o SHA-256 do oficial e do resultado. Trechos do firmware original entram como `copia` (posição e tamanho no arquivo dela), nunca como bytes. Só chame de aprovado depois que um dono gravar e confirmar no teclado.

@@ -1,6 +1,6 @@
 ---
 name: madcatpaws-firmware
-description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60, e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
+description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
 ---
 
 # Patch de firmware MadCatPAWS
@@ -18,7 +18,8 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 - **CONHECIDO**: passo 2.
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
 - **JA TEM O PATCH**: se for a v10, não há o que fazer. Se for a v9, peça o .bin **oficial**: a v10 é feita a partir dele, e os ajustes salvos no teclado continuam valendo.
-- **DESCONHECIDO**, sem problema no arquivo: passo 3.
+- **DESCONHECIDO** com SHA-256 `ff0b9062...8de42b2`: é a MK60 2.0.9.0, que está na tabela do passo 2.
+- **DESCONHECIDO** nos outros casos, sem problema no arquivo: passo 3.
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".
 
 ## Passo 2: firmware conhecido
@@ -34,6 +35,9 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 |---|---|---|---|
 | MK60 2.0.5.0 | `mk60_2.0.5.0_madcatpaws_v10.bin` | Todas | Aprovado no teclado |
 | AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_completo.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+| MK60 2.0.9.0 | `mk60_2.0.9.0_combine_teste.bin` | **Só a correção do Combine** | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+
+A 2.0.9.0 não tem receita no `patch.py`: gere com `combine.py corrigir`, prove com `combine.py testar` e faça a validação obrigatória de `references/combine.md`; os endereços estão no fim dela. O patch completo não cabe nela (sobram 4184 bytes, ele usa 6592). Entregue a correção e diga que **todas** as funções estão na 2.0.5.0, que a pessoa escolhe no histórico de versões do hub e onde o Combine já funciona. Só tente o porte completo dela se a pessoa pedir.
 
 Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): MK60, `python3 testar.py oficial.bin saida.bin`; AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 
@@ -45,21 +49,24 @@ Não existe patch pronto, então **faça o porte, direto, na mesma resposta**. N
 
 **Leia e siga `references/passo-a-passo.md`**: é o roteiro completo, da identificação à entrega, com o jeito de reconhecer e de provar cada endereço. Em resumo: `mapear.py`, `localizar.py`, achar à mão o que faltar, simular o oficial, montar a partir de `exemplos/ae64-pro/`, portar uma função por vez e testar tudo junto.
 
+**Procure o erro do Combine em todo firmware deste passo**, mesmo sem reclamação: `python3 combine.py procurar arquivo.bin` em ARM, e a conferência no simulador de `references/combine.md` em qualquer processador. Se houver, **valide você mesmo o erro e a correção no simulador, com o arquivo da pessoa** (as quatro provas de `combine.md`); só então a correção entra no arquivo entregue. Conte à pessoa que o defeito é do firmware oficial e foi corrigido. Se o porte das outras funções não der certo, entregue o arquivo só com a correção, desde que os testes dela passem.
+
 Se uma função não puder ser provada, deixe-a de fora, tire o bit dela em `FUNCOES` (o app esconde a tela) e diga qual faltou. As outras seguem, desde que os testes delas e a comparação com o oficial passem.
 
 Guarde o andamento em `andamento.md` a cada etapa: SHA-256 do arquivo, endereços achados e como foram provados, o que falta. Se a conversa ou a cota estiver acabando, entregue o `andamento.md` com a pasta do porte compactada, sem o .bin, e diga: "abra outra conversa, envie este pacote e o mesmo .bin e peça para continuar". Ao receber um `andamento.md`, confira o SHA-256 e siga de onde parou.
 
-Material de apoio: `references/mapear.md` (mapa das duas amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py` e o `testar.py` da pasta `scripts/`, só para ARM.
+Material de apoio: `references/mapear.md` (mapa das duas amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber), `references/combine.md` (erro do Combine). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py` e o `testar.py` da pasta `scripts/`, só para ARM.
 
 Não importa se a conta é gratuita ou qual é o modelo: o que decide é haver tempo para mapear **e** testar. Se a conversa estiver acabando, salve o mapa e entregue o relatório, em vez de pular os testes.
 
 ### AE64 Pro V0.1.0.0
-Endereços e estruturas diferentes da V0.0.5.0, então é porte novo. Diga à pessoa que a V0.0.5.0 já tem arquivo pronto e pode ser escolhida no histórico de versões do hub; enquanto isso, siga com o porte da que ela mandou.
+Endereços e estruturas diferentes da V0.0.5.0, então é porte novo. Ela tem o erro do Combine: inclua a correção (`references/combine.md`). Diga à pessoa que a V0.0.5.0 já tem arquivo pronto e pode ser escolhida no histórico de versões do hub; enquanto isso, siga com o porte da que ela mandou.
 
 ## Quando não entregar um .bin
 - Alguma rotina usada pelo patch está AUSENTE ou AMBIGUO e você não resolveu lendo a desmontagem.
 - Um teste falhou, ou você precisou afrouxar um teste para passar.
 - O simulador não roda nem com o .bin oficial dela.
+- A correção do Combine foi incluída sem as quatro provas de `combine.md` (sem ela, o resto do patch pode seguir).
 - Os endereços foram deduzidos por "devem ter andado o mesmo tanto", sem conferir cada um.
 - O .bin a entregar foi montado sobre um firmware que não é o que a pessoa enviou.
 

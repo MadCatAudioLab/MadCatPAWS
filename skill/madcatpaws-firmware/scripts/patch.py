@@ -26,7 +26,7 @@ if __name__=='__main__':
     if velho: print('PATCH ANTIGO:',velho['nome'],'com uma versao anterior e incompleta. Peca o .bin oficial e aplique a atual.')
     elif f: print('JA TEM O PATCH:',f['nome'],f['versao'])
     elif r: print('CONHECIDO:',r['nome'],'-> patch',r['versao'],'disponivel'); print('ESTADO:',r.get('estado','aprovado num teclado de verdade'))
-    else: print('DESCONHECIDO: nao ha patch pronto.',('Mesma placa do MK60, outra versao.' if placa==0x150004 else 'Outra placa.')+' Proximo passo: mapear.py' if not e else 'Leia as linhas PROBLEMA acima.')
+    else: print('DESCONHECIDO: nao ha patch pronto.',('Mesma placa do MK60, outra versao.' if placa==0x150004 else 'Outra placa.')+' Proximo passo: mapear.py e combine.py procurar' if not e else 'Leia as linhas PROBLEMA acima.')
     if sys.argv[1]=='aplicar':
         if not r: raise SystemExit('RECUSADO: nada foi gravado')
         o=aplica(b,r); open(sys.argv[3],'wb').write(o); print('OK: gravado',sys.argv[3],len(o),'bytes, SHA-256',sha(o))

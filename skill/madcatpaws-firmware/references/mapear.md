@@ -89,5 +89,5 @@ Rode `exemplos/ae64-pro/testar.py` (tap/hold e comparação com o oficial) e `te
 4. Salvar, desligar e ler de volta, no novo e no oficial.
 5. O teste com oficial contra oficial tem de falhar, senão não prova nada.
 
-## Pista: por que o Combine falha em versões novas
-No AE64, a V0.0.5.0 manda o Combine no relatório comum, com o modificador no primeiro byte. A V0.1.0.0 manda em outro relatório (NKRO), em que o descritor USB declara as teclas **antes** dos modificadores, e Ctrl e C chegam no mesmo relatório. É provável que o computador leia o C antes do Ctrl. Medido no simulador, sem confirmação no Windows. Por isso o patch usa como base a versão antiga. No MK60 (2.0.9.0) o sintoma é igual, mas essa causa não foi conferida.
+## O Combine falha em versões novas
+Causa conhecida e com correção: `combine.md`. A V0.1.0.0 do AE64 e a 2.0.9.0 do MK60 mandam Ctrl e C no mesmo relatório NKRO, com os modificadores depois das teclas.

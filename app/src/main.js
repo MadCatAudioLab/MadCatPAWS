@@ -24,7 +24,7 @@ import { criarHidV1 } from './mockv1.js';
 import { acharTeclado, escolher, identificar, interfaces } from './familia.js';
 import { mostrarV1 } from './telav1.js';
 
-const VERSION = '0.3.69';
+const VERSION = '0.3.70';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
