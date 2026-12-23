@@ -5,7 +5,6 @@ import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui
 import { colorWheel } from '../colorwheel.js';
 import { CAPS, FN, lerCores, gravarCor } from '../pawsluz.js';
 import { criarAviso, abrirAvancado as pedido, irParaPerfil } from '../avisoperfil.js';
-import { icon } from '../icons.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -218,23 +217,22 @@ export default {
       h('p', { class: 'muted small' }, 'Com o RGB ligado, acende nos mesmos LEDs que ele. Com o RGB desligado, acende nos dois.'),
     );
 
-    const capsFnParte = h('div', {}, avisoFw, h('div', { class: 'cards light-cards' }, fnCard, capsCard));
+    const capsFnParte = h('div', { class: 'caps-parte' }, avisoFw, h('div', { class: 'cards light-cards' }, fnCard, capsCard));
     // tudo aqui é do perfil em uso; escolher outro troca o perfil também no teclado
-    const perfis = h('div', { class: 'perfis' }, h('span', {}, 'Perfil'),
-      h('div', { class: 'area-tabs' }, store.configs.slice(0, 4).map((c, i) => h('button', { class: 'ghost' + (c.key === store.currentConfig ? ' on' : ''), onClick: () => c.key !== store.currentConfig && irParaPerfil(i) }, c.name))));
+    const perfis = h('div', { class: 'perfis', style: { display: 'none' } }, h('span', {}, 'Perfil'),
+      h('div', { class: 'perfis-lista' }, store.configs.slice(0, 4).map((c, i) => h('button', { class: 'ghost' + (c.key === store.currentConfig ? ' on' : ''), onClick: () => c.key !== store.currentConfig && irParaPerfil(i) }, c.name))));
     const PARTES = [
-      ['aviso', 'Luz do perfil', 'Escolha as teclas e o efeito que mostram em que perfil você está.', aviso.el, 'aviso'],
-      ['caps', 'Caps Lock e Fn', 'A cor do Caps ligado e a luz ao segurar a Fn.', capsFnParte, 'nada'],
+      ['aviso', 'Luz do perfil', aviso.el, 'aviso'],
+      ['caps', 'Caps Lock e Fn', capsFnParte, 'nada'],
     ];
     let parte = 'aviso';
-    const secoes = PARTES.map(([id, nome, frase, corpo]) => h('section', { class: 'parte', 'data-parte': id },
-      h('button', { class: 'parte-topo', 'aria-expanded': 'false', onClick: () => abrirParte(id) }, h('span', {}, h('b', {}, nome), h('small', {}, frase)), icon('ChevronRight')),
-      h('div', { class: 'parte-corpo' }, corpo)));
-    const avancadoPanel = h('div', { class: 'panel avancado', style: { display: 'none' } }, perfis, secoes);
+    const btPartes = PARTES.map(([id, nome]) => h('button', { class: 'ghost', 'data-parte': id, onClick: () => abrirParte(id) }, nome));
+    const avancadoPanel = h('div', { class: 'panel avancado', style: { display: 'none' } },
+      h('div', { class: 'center' }, h('div', { class: 'area-tabs' }, btPartes)), PARTES.map(([, , corpo]) => corpo));
     function abrirParte(id) {
       parte = id;
-      modo = PARTES.find(([i]) => i === id)[4];
-      secoes.forEach((s) => { const on = s.dataset.parte === id; s.classList.toggle('aberta', on); s.firstChild.setAttribute('aria-expanded', String(on)); });
+      modo = PARTES.find(([i]) => i === id)[3];
+      PARTES.forEach(([i, , corpo], k) => { corpo.style.display = i === id ? '' : 'none'; btPartes[k].classList.toggle('on', i === id); });
       if (id === 'aviso') aviso.abrir(); else aviso.fechar();
       if (id === 'caps') abrirAvancado();
       board.recolor();
@@ -247,12 +245,13 @@ export default {
     );
     function switchView(v) {
       basicoPanel.style.display = v === 'basico' ? '' : 'none';
+      perfis.style.display = v === 'avancado' ? '' : 'none';
       avancadoPanel.style.display = v === 'avancado' ? '' : 'none';
       viewTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
       if (v === 'avancado') abrirParte(parte); else { aviso.fechar(); modo = 'pintar'; board.recolor(); }
     }
 
-    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, aviso.paleta), board.el, h('div', { class: 'right' }, swLive));
+    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive));
     const basicoPanel = h('div', { class: 'panel' },
         h('div', { class: 'center', style: { marginBottom: '16px' } }, tabs),
         h('div', { class: 'cards light-cards' },

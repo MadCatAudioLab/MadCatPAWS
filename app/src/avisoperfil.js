@@ -67,7 +67,7 @@ export function criarAviso({ board, leds, redesenhar }) {
   let modoL1 = 0; // último jeito usado no L1
   const btL1 = [[1, 'Estático'], [0, 'Piscar']].map(([n, t]) => h('button', { class: 'mode', 'data-l1': n, onClick: () => mudou({ efeito: n }) }, t));
   const jeitoL1 = h('div', { class: 'jeito-l1', role: 'group', 'aria-label': 'Jeito do L1' }, btL1);
-  const efeitos = h('div', { class: 'efeitos' }, btEfeitos);
+  const efeitos = h('div', { class: 'modes' }, btEfeitos);
   const btQuando = [[false, 'Só ao entrar no perfil', 'Depois tudo volta ao RGB normal'], [true, 'Manter nestas teclas', 'Enquanto você estiver neste perfil']].map(([m, t, d]) =>
     h('button', { class: 'ghost tipo', 'data-manter': String(m), onClick: () => mudou({ manter: m }) }, h('b', {}, t), h('small', {}, d)));
   const quando = h('div', { class: 'tipos' }, btQuando);
@@ -84,10 +84,10 @@ export function criarAviso({ board, leds, redesenhar }) {
   const sSuave = stepper({ ...TEMPO, label: 'Acendendo aos poucos', value: 0.15, onChange: seg('suave') });
   const sFade = stepper({ ...TEMPO, step: 0.1, label: 'Fade: apagando aos poucos', value: 0.4, onChange: (x) => mudou({ fade: Math.round(x * 10) }) });
 
-  // paleta ao lado do teclado: arrastar uma cor até a tecla, sem rolar a página
-  const DICA = 'Arraste a cor até a tecla. Clicar troca a cor marcada abaixo.';
+  // arrastar uma cor até a tecla. As cores vêm logo no começo do cartão, para caberem na tela junto com o teclado
+  const DICA = 'Arraste a cor até a tecla, ou clique nas teclas para usar a cor marcada abaixo.';
   const outra = h('label', { class: 'cor outra', title: 'Outra cor' }, livre), dica = h('p', { class: 'muted small', role: 'status' }, DICA);
-  const paleta = h('div', { class: 'paleta', style: { display: 'none' } }, h('h4', {}, 'Cores do perfil'), h('div', { class: 'cores' }, btCores, outra), dica, grupos);
+  const paleta = h('div', { class: 'paleta' }, h('div', { class: 'cores' }, btCores, outra), dica, grupos);
   arrastavel(paleta, {
     seletor: '.cor, .grupo[data-hex]', alvo: '.kb .key',
     // "Outra cor" só tem o que arrastar depois de escolhida
@@ -109,10 +109,11 @@ export function criarAviso({ board, leds, redesenhar }) {
     mudou({ cores, arco: v.arco && sel > 0 && cores[0] === antes[0] }); // o arco-íris é só da primeira cor
   }
 
-  const corpo = h('div', { class: 'aviso-grade' },
-    h('section', {}, h('h4', {}, '1. Teclas'), h('p', { class: 'muted small' }, 'Arraste uma cor até a tecla, ou clique nas teclas para usar a cor marcada ao lado do teclado.'), onde,
-      swArco, swTambem, btLimpar),
-    h('section', {}, h('h4', {}, '2. Efeito nessas teclas'), efeitos, jeitoL1, h('h4', {}, '3. Quando'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
+  // mesma organização da aba Básico: cores | modo de luz | ajustes
+  const corpo = h('div', { class: 'cards light-cards aviso-grade' },
+    h('div', { class: 'card' }, h('h3', {}, 'Cores'), paleta, onde, swArco, swTambem, btLimpar),
+    h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), efeitos, jeitoL1),
+    h('div', { class: 'card' }, h('h3', {}, 'Ajustes'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
   );
   const semFw = h('p', { class: 'warn', hidden: true });
   const topo = h('div', { class: 'aviso-pe' }, h('div', { class: 'aviso-linha' }, swLigado, resumo, ritmo), h('div', { class: 'row tight' }, estado, btTestar));
@@ -145,10 +146,8 @@ export function criarAviso({ board, leds, redesenhar }) {
     semFw.textContent = velho ? `O teclado está com o firmware v${v.versao}. Grave a v7 para usar esta tela.` : 'Isto precisa do firmware modificado v7 gravado no teclado.';
     const pode = v && !velho;
     topo.style.display = corpo.style.display = pode ? '' : 'none';
-    paleta.style.display = pode && visivel ? '' : 'none';
     if (!pode) { redesenhar(); return; }
     dica.textContent = DICA;
-    paleta.classList.toggle('desligado', !v.ligado); paleta.inert = !v.ligado;
     corpo.classList.toggle('desligado', !v.ligado); corpo.inert = !v.ligado; btTestar.disabled = !v.ligado;
     swLigado.set(v.ligado); swTambem.set(v.tambem);
     // cores em uso
@@ -216,7 +215,7 @@ export function criarAviso({ board, leds, redesenhar }) {
   function animar() { if (!quieto.matches) redesenhar(); }
 
   return {
-    el, paleta,
+    el,
     cor(k) {
       if (!v || v.versao < 7) return null;
       if (!quadro) { quadro = mapaCores(); queueMicrotask(() => { quadro = null; }); } // um mapa por desenho
@@ -233,7 +232,6 @@ export function criarAviso({ board, leds, redesenhar }) {
     },
     async abrir() {
       visivel = true;
-      if (v) desenhar();
       if (!v) {
         try { v = await lerAviso(p); v.fade = Math.min(v.fade, 25); } catch { v = null; }
         desenhar();
@@ -246,6 +244,6 @@ export function criarAviso({ board, leds, redesenhar }) {
       clearInterval(tempo);
       if (visivel) tempo = setInterval(() => (el.isConnected ? v && animar() : clearInterval(tempo)), 33);
     },
-    fechar() { visivel = false; paleta.style.display = 'none'; clearInterval(tempo); if (espera) gravar(); },
+    fechar() { visivel = false; clearInterval(tempo); if (espera) gravar(); },
   };
 }
