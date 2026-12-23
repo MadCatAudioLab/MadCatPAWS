@@ -24,7 +24,7 @@ export async function irParaPerfil(p) {
 
 // cor na intensidade l (0 a 1); apagada ainda mostra um tom, para se ver quais teclas estão escolhidas
 const mistura = (hex, l) => { const c = hexToRgb(hex), f = (v) => Math.round((28 + v / 4) * (1 - l) + v * l); return rgbToHex({ R: f(c.R), G: f(c.G), B: f(c.B) }); };
-const EFEITOS = [[0, 'Piscar'], [1, 'Cor parada'], ...Array.from({ length: 15 }, (_, i) => [i + 2, `L${i + 2}`])]; // L17 a L20 só acendem ao digitar
+const EFEITOS = [[0, 'Piscar'], ...Array.from({ length: 16 }, (_, i) => [i + 1, `L${i + 1}`])]; // L1 = cor parada só nas teclas escolhidas (não é o L1 do RGB normal); L17 a L20 só acendem ao digitar
 const SEM_ARCO = [5, 6, 7]; // o firmware usa a cor escolhida nestes
 
 // leds(k): posições (linha*15+coluna) que uma tecla ocupa; redesenhar(): pinta o teclado de cima
@@ -153,7 +153,7 @@ export function criarAviso({ board, leds, redesenhar }) {
       const fim = i === n - 1 && !v.manter, d = fim ? (v.fica ? 0 : fd) : Math.min(fd, v.off);
       return [h('b', { style: { flexGrow: v.on } }), d ? some(d) : null, !fim && v.off > d ? h('i', { style: { flexGrow: v.off - d } }) : null];
     }).flat().filter(Boolean), v.manter ? '' : v.fica ? h('b', { class: 'fica', style: { flexGrow: 60 } }) : h('i', { style: { flexGrow: 20 } }));
-    const num = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = v.efeito === 1 ? 'a cor fica parada' : `o efeito L${v.efeito} roda`;
+    const num = (x) => x.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = `o efeito L${v.efeito} roda`;
     resumo.textContent = !v.ligado ? 'Este perfil não acende nada quando você entra nele.'
       : pisca ? (v.manter ? 'Pisca nestas teclas enquanto você estiver neste perfil.' : `Ao entrar, pisca ${v.n} ${v.n === 1 ? 'vez' : 'vezes'} e ${v.fica ? 'fica aceso nestas teclas' : 'tudo volta ao RGB normal'}.`)
       : v.manter ? `${nomeEf[0].toUpperCase() + nomeEf.slice(1)} nestas teclas enquanto você estiver neste perfil.` : `Ao entrar, ${nomeEf} nestas teclas por ${num(v.dur / 10)} s e tudo volta ao RGB normal.`;
