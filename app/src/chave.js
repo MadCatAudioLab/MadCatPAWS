@@ -57,9 +57,9 @@ const HUB = 'https://hub.xsyd.top/keyboard';
 const COMO_BIN = [
   'Copie o script abaixo. Ele só salva o arquivo que o hub baixar: não grava nada no teclado e não envia nada.',
   'Abra o hub oficial no Chrome ou Edge e conecte o teclado lá. Não use esta aba enquanto isso.',
-  'Vá até a tela de firmware (Update/Restore), sem escolher a versão ainda.',
-  'Aperte F12, abra a aba Console, cole o script e aperte Enter. Se o navegador bloquear, digite allow pasting, aperte Enter e cole de novo.',
-  'Escolha a versão na lista (history version). O .bin vai para Downloads. Não precisa iniciar a gravação.',
+  'Antes de abrir a tela de firmware, aperte F12, abra a aba Console, cole o script e aperte Enter. Se o navegador bloquear, digite allow pasting, aperte Enter e cole de novo.',
+  'Vá até a tela de firmware (Update/Restore). Se já estava nela, saia e entre de novo.',
+  'Escolha a versão na lista (history version) e confirme: o .bin vai para Downloads. Para ter todas de uma vez, use o botão roxo no canto da página, que baixa um .zip. Não precisa iniciar a gravação.',
   'Confira o nome: é o mesmo da lista. No MK60 tem de começar com v2.0.5.0; se vier 2.0.9.0, escolha a 2.0.5.0 na lista.',
   'Feche a aba do hub e recarregue esta.',
 ];
