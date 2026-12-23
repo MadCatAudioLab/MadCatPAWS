@@ -120,3 +120,4 @@ Também na 0.3.34: aviso de calibração no fim da gravação; `src/respostas.js
 Correção: a v10 responde 0 no byte do modo ao gravar tap/hold (`06 02`); a 0.3.36 dizia que não salvou. Agora confere lendo de volta. `?demo&outro` = outro modelo, para testar as travas.
 0.3.38 (2026-12-23): tap/hold (MT) novo já abre com 120 ms para segurar e 100 ms de espera do segundo toque, "outra tecla" desligada (pedido do Victor). O que já está salvo não muda. O botão Salvar fica: ele desistiu de salvar sozinho.
 0.3.39 (2026-12-23): no tap/hold, os dois tempos usam a mesma régua (0 a 1000 ms), para valores iguais ficarem no mesmo ponto da barra (pedido do Victor; vale para telas novas com barras lado a lado ou empilhadas).
+0.3.40 (2026-12-23): Teclas > Mídia: três teclas tinham o nome errado, herdado da documentação da Sparklink: 0x218A = E-mail, 0x2194 = Meu PC, 0x2223 = Navegador (eram "Vol-", "Mute" e "Vol+"). Só o nome mudou.
