@@ -19,7 +19,7 @@ Tudo fica salvo no próprio teclado. Nenhum programa precisa ficar aberto.
 | Macros e perfis | Gravação de macros, exportar e importar perfis, com as luzes decorativas (aceita arquivos do oficial) |
 | Firmware | Gravação pelo app, conferindo o arquivo, o modelo e cada bloco |
 
-O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2. **Só o MK60 foi testado de verdade.**
+O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2. **Só o MK60 foi testado de verdade.** Os teclados da família antiga da Sparklink (230 modelos na lista de hub.sparklinkplayjoy.com) também são reconhecidos, ainda sem teste em um de verdade.
 
 ## O que o firmware modificado acrescenta
 | Função | Situação |

@@ -404,3 +404,9 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .faixa-wrap { width: 878px; max-width: 100%; min-height: 320px; }
 .faixa-wrap > p { display: none; text-align: center; }
 .faixa-wrap.sem-leds > p { display: block; }
+
+/* teclado da família antiga (v1), só leitura */
+.v1-nome { margin: 0; font-size: 22px; }
+.v1-dados { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; }
+.v1-dados > div { display: grid; gap: 2px; text-align: center; }
+.connect > .warn { max-width: 760px; margin: 0; }

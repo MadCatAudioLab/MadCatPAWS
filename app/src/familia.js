@@ -1,0 +1,43 @@
+// Qual família de teclado está ligada. Duas etapas: (1) as interfaces USB que ele oferece; (2) a resposta dele à pergunta de identificação.
+//   v2 (MK60, AE64 Pro): interface FFB0, SDK keyboard-v2 · v1 (hub.sparklinkplayjoy.com): interface FFA0, pacotes 5C, src/v1.js
+// A interface sozinha não basta: o SDK v1 prevê teclado antigo com uma segunda interface FFB0 (animações). Por isso, havendo FFA0, pergunta antes de decidir.
+import { deviceFilters } from './devices.js';
+import { TecladoV1 } from './v1.js';
+
+const V2 = 0xffb0, V1 = 0xffa0;
+const tem = (d, pagina) => !!d.collections?.some((c) => c.usagePage === pagina && c.usage === 1);
+const mesmo = (a, b) => a.vendorId === b.vendorId && a.productId === b.productId;
+
+// Lista do hub antigo, lida em 23/12/2026. Os VIDs da Sparklink entram inteiros (o hub faz isso com cinco deles): quem decide é a resposta do teclado.
+const V1_VIDS = [0x1ca2, 0x1ca3, 0x1ca4, 0x1ca5, 0x1ca6, 0x1ca7, 0x1ca8, 0x1ca9];
+const V1_OUTROS = [[0x1c4f, 0xee88], [0x373b, 0x1089], [0x373b, 0x108a], [0x373b, 0x2039], [0x373b, 0x10b4], [0x373b, 0x205a], [0x373b, 0x109f], [0x373b, 0x10a0], [0x373b, 0x10a1], [0x25aa, 0x1001], [0x8800, 0x0c45]];
+export const filtros = [...deviceFilters,
+  ...V1_VIDS.map((vendorId) => ({ vendorId, usagePage: V1, usage: 1 })),
+  ...V1_OUTROS.map(([vendorId, productId]) => ({ vendorId, productId, usagePage: V1, usage: 1 }))];
+
+const conhecido = (d) => filtros.some((f) => f.vendorId === d.vendorId && (f.productId == null || f.productId === d.productId) && tem(d, f.usagePage));
+export const interfaces = (lista) => [...new Set(lista.flatMap((d) => [...(d.collections ?? [])].map((c) => c.usagePage.toString(16).toUpperCase().padStart(4, '0'))))].join(', ');
+
+// as interfaces do teclado a usar: o escolhido, ou o primeiro autorizado (os da v2 antes, como sempre foi). Sem nenhum, abre a lista do navegador
+export async function acharTeclado(hid, escolhido) {
+  let todos = await hid.getDevices(), dev = escolhido;
+  const primeiro = (l) => l.find((d) => conhecido(d) && tem(d, V2)) ?? l.find(conhecido);
+  dev ??= primeiro(todos);
+  if (!dev) {
+    const novos = await hid.requestDevice({ filters: filtros });
+    dev = primeiro(novos);
+    todos = [...new Set([...(await hid.getDevices()), ...novos])];
+  }
+  return dev ? todos.filter((d) => mesmo(d, dev)) : [];
+}
+export const escolher = async (hid) => { const l = await hid.requestDevice({ filters: filtros }); return l.find(conhecido) ?? null; };
+
+// { familia: 'v1', teclado } | { familia: 'v2', dev } | { familia: null }. Só lê; na dúvida, null e nada mais é enviado
+export async function identificar(lista) {
+  for (const d of lista.filter((x) => tem(x, V1))) {
+    const teclado = new TecladoV1(d);
+    try { await teclado.abrir(); await teclado.identificar(); return { familia: 'v1', teclado }; } catch (e) { await teclado.fechar(); var motivo = e?.message || String(e); }
+  }
+  const dev = lista.find((x) => tem(x, V2));
+  return dev ? { familia: 'v2', dev, motivo } : { familia: null, motivo };
+}

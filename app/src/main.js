@@ -20,8 +20,11 @@ import { verPatch, botaoChave, aoMudarChave } from './chave.js';
 import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
+import { criarHidV1 } from './mockv1.js';
+import { acharTeclado, escolher, identificar, interfaces } from './familia.js';
+import { mostrarV1 } from './telav1.js';
 
-const VERSION = '0.3.60';
+const VERSION = '0.3.61';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -34,7 +37,7 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 
 // mesma configuração do webdriver oficial: usagePage 0xFFB0, usage 0x01
 const DEMO = new URLSearchParams(location.search).has('demo');
-store.hid = DEMO ? criarHidSimulado() : navigator.hid;
+store.hid = !DEMO ? navigator.hid : new URLSearchParams(location.search).has('v1') ? criarHidV1() : criarHidSimulado();
 store.reconectar = connect; // depois de gravar o firmware
 store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
@@ -146,21 +149,36 @@ async function diagnose() {
 // "Conectar" vai direto para o primeiro teclado já autorizado; com dois plugados, este abre a lista do navegador
 async function escolherTeclado() {
   try {
-    const lista = await store.hid.requestDevice({ filters: deviceFilters });
-    const d = lista.find((x) => x.collections?.some((c) => c.usagePage === 0xffb0 && c.usage === 1));
+    const d = await escolher(store.hid);
     if (d) await connect(d);
   } catch (e) { log('Erro ao escolher o teclado:', String(e?.message || e)); }
 }
 
+let tecladoV1 = null; // conexão com um teclado da família antiga (só leitura)
+const NAO_RECONHECIDO = 'O app não reconheceu este teclado, então não mudou nada nele. Copie o log e envie para vermos.';
 async function connect(escolhido) {
   const { kb } = store;
   try {
+    await tecladoV1?.fechar(); tecladoV1 = null;
+    const partes = await acharTeclado(store.hid, escolhido);
+    if (!partes.length) return log('Nenhum dispositivo selecionado.');
+    log('Interfaces do teclado:', partes[0].productName, interfaces(partes));
+    // qual família é: ver familia.js. Na dúvida, para aqui, sem mandar mais nada
+    const { familia, dev, teclado, motivo } = await identificar(partes);
+    if (motivo) log('Não é da família antiga:', motivo);
+    if (familia === 'v1') {
+      tecladoV1 = teclado;
+      log('Família antiga (v1):', teclado.info);
+      return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), rodape: logBox, sair: disconnect });
+    }
+    if (!familia) return renderConnect(NAO_RECONHECIDO);
     const devices = await kb.getDevices();
-    if (!devices?.length) return log('Nenhum dispositivo selecionado.');
-    store.dev = (escolhido && devices.find((d) => d.data === escolhido)) || devices[0];
+    store.dev = devices.find((d) => d.data === dev) || devices[0];
+    if (!store.dev) return renderConnect(NAO_RECONHECIDO);
     await kb.init(store.dev.id);
     log('Conectado:', store.dev.productName);
     try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }
+    if (!store.info?.appVersion) { try { await kb.closeDevice(); } catch {} store.dev = null; return renderConnect(NAO_RECONHECIDO); }
     // gravação interrompida antes: o teclado não digita até receber um firmware inteiro
     if (store.info.runModeVersion === 255) return renderRecuperacao();
     // igual ao site oficial: pergunta logo se o teclado tem LED duplo (em cima/embaixo da tecla).
@@ -272,7 +290,8 @@ export async function switchConfig(key) {
 window.__switchConfig = switchConfig;
 
 async function disconnect() {
-  try { await store.kb.closeDevice(); } catch {}
+  await tecladoV1?.fechar(); tecladoV1 = null;
+  if (store.dev) try { await store.kb.closeDevice(); } catch {}
   store.dev = null;
   renderConnect();
 }
