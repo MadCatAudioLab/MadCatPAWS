@@ -1,6 +1,7 @@
 // Balão que explica a tecla sob o mouse. Um só para a página, na camada de cima do navegador (aparece também sobre as janelas de escolha).
 // Teclas do desenho trazem el.dica(); teclas das listas, data-code.
 import { h } from './ui.js';
+import { escala } from './escala.js';
 import { keyName } from './keyboard.js';
 import { descricao } from './rotulo.js';
 
@@ -18,8 +19,8 @@ function mostrar(t) {
   if (el.matches(':popover-open')) el.hidePopover();
   el.showPopover();
   const r = t.getBoundingClientRect(), b = el.getBoundingClientRect(), acima = r.top - b.height - 8;
-  el.style.left = `${Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2))}px`;
-  el.style.top = `${acima >= 8 ? acima : r.bottom + 8}px`;
+  el.style.left = `${Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2)) / escala}px`;
+  el.style.top = `${(acima >= 8 ? acima : r.bottom + 8) / escala}px`;
 }
 document.addEventListener('mouseover', (e) => {
   const x = e.target.closest?.('.key, .keybtn'), t = x && (x.dica || x.dataset.code) ? x : null;

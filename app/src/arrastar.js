@@ -1,4 +1,5 @@
 // arrastar e soltar com o mouse, a caneta ou o dedo. Um clique simples continua funcionando como antes.
+import { escala } from './escala.js';
 import { h } from './ui.js';
 
 /**
@@ -22,7 +23,7 @@ export function arrastavel(origem, { seletor, dado, alvo, soltar }) {
         document.body.classList.add('arrastando');
       }
       ev.preventDefault();
-      fantasma.style.transform = `translate(${ev.clientX + 12}px, ${ev.clientY + 12}px)`;
+      fantasma.style.transform = `translate(${ev.clientX / escala + 12}px, ${ev.clientY / escala + 12}px)`;
       const t = achar(ev);
       if (t !== sobre) { sobre?.classList.remove('soltar-aqui'); t?.classList.add('soltar-aqui'); sobre = t; }
     };

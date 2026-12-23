@@ -115,7 +115,7 @@ export function criarAviso({ board, leds, redesenhar }) {
   const corpo = h('div', { class: 'cards light-cards aviso-grade' },
     h('div', { class: 'card' }, h('h3', {}, 'Cores'), paleta, onde, swArco, swTambem, btLimpar),
     h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), efeitos, jeitoL1),
-    h('div', { class: 'card' }, h('h3', {}, 'Ajustes'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
+    h('div', { class: 'card aviso-ajustes' }, h('h3', {}, 'Ajustes'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
   );
   const semFw = h('p', { class: 'warn', hidden: true });
   const topo = h('div', { class: 'aviso-pe' }, h('div', { class: 'aviso-linha' }, swLigado, resumo, ritmo), h('div', { class: 'row tight' }, estado, btTestar));

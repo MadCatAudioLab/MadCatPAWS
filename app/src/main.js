@@ -4,6 +4,7 @@ import { deviceFilters } from './devices.js';
 import { h, log, run, linhasLog } from './ui.js';
 import { icon } from './icons.js';
 import { idiomaApp, mudarIdiomaApp } from './i18n.js';
+import './escala.js';
 import './balao.js';
 import { store, loadLayout, loadConfigs } from './store.js';
 import config from './pages/config.js';
@@ -20,7 +21,7 @@ import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 
-const VERSION = '0.3.53';
+const VERSION = '0.3.54';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },

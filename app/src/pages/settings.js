@@ -1,7 +1,8 @@
 // Configurações — mesma organização da tela /settings oficial:
 // firmware | restaurar padrão de fábrica | tempo de repouso da luz | taxa de polling
-import { h, run, log } from '../ui.js';
+import { h, run, log, toggle } from '../ui.js';
 import { conteudoPatch } from '../chave.js';
+import { ajustaJanela, mudarAjuste } from '../escala.js';
 import { icon } from '../icons.js';
 import { painelFirmware } from '../firmware.js';
 
@@ -36,6 +37,7 @@ export default {
       h('div', { class: 'panel row' },
         h('label', { class: 'sel-pill' }, 'Repouso da luz:', sleepSel),
         h('label', { class: 'sel-pill' }, 'Taxa de polling:', rateSel),
+        toggle({ label: 'Ajustar o tamanho do app à janela', value: ajustaJanela(), onChange: mudarAjuste }),
       ),
     );
 
