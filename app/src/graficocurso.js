@@ -7,15 +7,22 @@ export function graficoCurso() {
   const e = Math.min(3, window.devicePixelRatio || 1), g = cv.getContext('2d');
   cv.width = L * e; cv.height = A * e; g.scale(e, e);
   const y = (mm) => Y0 + (A - 2 * Y0) * (1 - Math.min(MM, mm) / MM);
-  let pts = [], ini = 0;
+  let pts = [], ini = 0, grade = null;
   function desenhar(agora = 0) {
     g.clearRect(0, 0, L, A);
+    if (grade) g.drawImage(grade, 0, 0, L, A); else fazerGrade();
+    if (pts.length < 2) return;
+    curva(agora);
+  }
+  function fazerGrade() {
     g.font = '11px Inter, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
     for (let mm = 0; mm <= MM; mm += 0.5) {
       g.fillStyle = '#8b8f9c'; g.fillText(`${mm.toFixed(2)} mm`, X0 - 8, y(mm));
       g.fillStyle = mm ? '#1b1b21' : '#5a5a68'; g.fillRect(X0, y(mm), L - X0, 1);
     }
-    if (pts.length < 2) return;
+    grade = document.createElement('canvas'); grade.width = cv.width; grade.height = cv.height; grade.getContext('2d').drawImage(cv, 0, 0);
+  }
+  function curva(agora) {
     const de = Math.max(ini, agora - JANELA), x = (t) => X0 + ((t - de) / JANELA) * (L - X0);
     g.save(); g.beginPath(); g.rect(X0, 0, L - X0, A); g.clip();
     const cam = () => { g.beginPath(); pts.forEach(([t, mm], i) => g[i ? 'lineTo' : 'moveTo'](x(t), y(mm))); };
@@ -29,8 +36,9 @@ export function graficoCurso() {
     el: cv,
     limpar() { pts = []; ini = 0; desenhar(); },
     ponto(mm) {
-      const t = performance.now(); ini ||= t;
-      pts.push([t, mm]);
+      const t = performance.now(), u = pts.length; ini ||= t;
+      // trecho parado: estica o último ponto em vez de juntar pontos iguais
+      if (u > 1 && pts[u - 1][1] === mm && pts[u - 2][1] === mm) pts[u - 1][0] = t; else pts.push([t, mm]);
       while (pts.length > 2 && pts[1][0] < t - JANELA) pts.shift();
       desenhar(t);
     },

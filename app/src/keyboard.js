@@ -32,7 +32,8 @@ export function createKeyboard(opts = {}) {
   const W = Math.max(...keys.map((k) => k.x + k.w)), H = Math.max(...keys.map((k) => k.y + k.h));
   const board = h('div', { class: 'kb', style: { width: `${W * U}px`, height: `${H * U}px` } });
   const selected = new Set();
-  const els = new Map();
+  const els = new Map(), partes = new Map(); // tecla -> elemento; tecla -> textos dela
+  const escreve = (el, t) => { t = String(t); if (el && el.dito !== t) el.textContent = el.dito = t; };
   let dragging = false;
 
   const id = (k) => `${k.row}-${k.col}`;
@@ -61,22 +62,24 @@ export function createKeyboard(opts = {}) {
     });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); opts.onRightClick?.(k); });
     els.set(id(k), el);
+    partes.set(id(k), { lbl: el.querySelector('.lbl'), badge: el.querySelector('.badge'), topo: el.querySelector('.topo'), pe: el.querySelector('.pe'), classe: '', fundo: '' });
     board.append(el);
   }
 
   const api = {
     el: h('div', { class: 'kb-wrap' }, board),
     keys,
+    // chamado a cada quadro nas leituras ao vivo: só mexe no que mudou
     refresh() {
       for (const k of keys) {
-        const el = els.get(id(k));
-        el.querySelector('.lbl').textContent = opts.label ? opts.label(k) : '';
-        el.querySelector('.badge').textContent = opts.badge ? opts.badge(k) ?? '' : '';
+        const p = partes.get(id(k));
+        escreve(p.lbl, opts.label ? opts.label(k) : '');
+        escreve(p.badge, opts.badge ? opts.badge(k) ?? '' : '');
         if (opts.info) {
-          const i = opts.info(k);
-          el.querySelector('.topo').textContent = i?.topo ?? '';
-          el.querySelector('.pe').textContent = i?.pe ?? '';
-          el.dataset.info = i?.classe ?? '';
+          const i = opts.info(k), c = i?.classe ?? '';
+          escreve(p.topo, i?.topo ?? '');
+          escreve(p.pe, i?.pe ?? '');
+          if (p.classe !== c) els.get(id(k)).dataset.info = p.classe = c;
         }
       }
       api.recolor();
@@ -84,8 +87,12 @@ export function createKeyboard(opts = {}) {
     // só as cores (usado na animação da luz); color(k) devolve '#rrggbb', uma lista de cores ou null
     recolor() {
       for (const k of keys) {
-        const c = opts.color?.(k), list = Array.isArray(c) ? c : null, mid = list ? list[list.length >> 1] : c, st = els.get(id(k)).style;
-        st.background = list ? `linear-gradient(90deg, ${list.join(', ')})` : c || '';
+        const c = opts.color?.(k), list = Array.isArray(c) ? c : null, mid = list ? list[list.length >> 1] : c, p = partes.get(id(k));
+        const fundo = list ? `linear-gradient(90deg, ${list.join(', ')})` : c || '';
+        if (p.fundo === fundo) continue;
+        p.fundo = fundo;
+        const st = els.get(id(k)).style;
+        st.background = fundo;
         st.color = mid ? (lum(mid) > 140 ? '#000' : '#fff') : '';
       }
     },

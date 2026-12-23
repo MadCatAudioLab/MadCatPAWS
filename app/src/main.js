@@ -13,7 +13,7 @@ import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 import { garantirAmbos } from './pawsluz.js';
 
-const VERSION = '0.3.28';
+const VERSION = '0.3.29';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -28,7 +28,7 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 const DEMO = new URLSearchParams(location.search).has('demo');
 store.kb = DEMO ? createMock() : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
-const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
+const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getADCSample|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
 const short = (v) => { try { const t = JSON.stringify(v); return t && t.length > 160 ? t.slice(0, 160) + '…' : t; } catch { return String(v); } };
 const rawKb = store.kb;
 store.kb = new Proxy(rawKb, {
@@ -36,6 +36,7 @@ store.kb = new Proxy(rawKb, {
     const v = t[prop];
     if (typeof v !== 'function' || typeof prop !== 'string') return v;
     return (...args) => {
+      if (DEMO) { const c = (window.__cont ||= {}); c[prop] = (c[prop] || 0) + 1; }
       const r = v.apply(t, args);
       if (QUIET.test(prop) || !(r instanceof Promise)) return r;
       log(`→ ${prop} ${args.map(short).join(' ')}`);

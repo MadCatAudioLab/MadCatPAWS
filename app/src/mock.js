@@ -7,7 +7,14 @@ const ROWS60 = [
   [[224,1.25],[227,1.25],[226,1.25],[44,6.25],[230,1.25],[61697,1.25],[101,1.25],[228,1.25]],
 ];
 const W2R = { 1: 1, 1.25: 2, 1.5: 3, 1.75: 4, 2: 5, 2.25: 6, 2.5: 7, 2.75: 8, 6.25: 9 };
-const wait = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 5));
+// ?lat=N: responde em N ms (padrão 5). Abaixo de 5 ms o setTimeout do navegador é impreciso: espera pelo relógio.
+const LAT = Number(new URLSearchParams(location.search).get('lat') ?? 5);
+const wait = (v) => new Promise((r) => {
+  if (LAT >= 5) return setTimeout(() => r(structuredClone(v)), LAT);
+  const fim = performance.now() + LAT, c = new MessageChannel();
+  c.port1.onmessage = () => { if (performance.now() < fim) c.port2.postMessage(0); else { c.port1.close(); r(structuredClone(v)); } };
+  c.port2.postMessage(0);
+});
 
 export function createMock() {
   const styles = [], codes = [];

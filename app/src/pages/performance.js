@@ -203,16 +203,27 @@ export default {
       renderSub();
     }
 
-    // ---- leitura contínua, uma linha por vez ----
-    function startLive(step, onStop) {
-      const job = { on: true };
+    // ---- leitura contínua ----
+    // Ler e desenhar andam separados: o teclado é lido sem pausa e a tela é pintada no ritmo do monitor.
+    // O curso de todas as linhas é lido em toda volta; os dados que mudam pouco (extra), só na linha da tecla em uso e em mais uma, em rodízio.
+    function startLive({ curso, extra, linha, pintar, fim }) {
+      const job = { on: true }, vivoAinda = () => job.on && board.el.isConnected && store.dev;
+      const teclas = new Map(rows.map((r) => [r, active.filter((k) => k.row === r)]));
+      const quadro = (t) => { if (!vivoAinda()) return; pintar(t); board.refresh(); requestAnimationFrame(quadro); };
+      requestAnimationFrame(quadro);
       job.done = (async () => {
-        while (job.on && board.el.isConnected && store.dev) {
-          try { for (const r of rows) { if (!job.on) break; await step(r, active.filter((k) => k.row === r)); } } catch { break; }
-          if (job.on) board.refresh();
-          await new Promise((res) => setTimeout(res, 20));
-        }
-        try { await onStop?.(); } catch {}
+        let vez = 0;
+        try {
+          for (const r of rows) if (vivoAinda()) await extra(r, teclas.get(r));
+          while (vivoAinda()) {
+            for (const r of rows) { if (!job.on) break; curso(teclas.get(r), (await run('getRoute', () => kb.getRoute({ row: r }))).data); }
+            const foco = linha(), outra = rows[vez++ % rows.length];
+            if (job.on && foco != null) await extra(foco, teclas.get(foco));
+            if (job.on && outra !== foco) await extra(outra, teclas.get(outra));
+          }
+        } catch (e) { log('✗ Leitura ao vivo: ' + (e?.message || e)); }
+        job.on = false;
+        try { await fim?.(); } catch {}
         if (live === job) live = null;
       })();
       live = job;
@@ -236,20 +247,22 @@ export default {
         calib.clear(); adc.clear(); grafico.limpar();
         try { await run('calibrationStart', () => kb.calibrationStart()); }
         catch (e) { log('✗ Calibração: ' + (e?.message || e)); return renderSub(); }
-        let fundo = 0;
-        startLive(async (row, keys) => {
-          const st = (await run('getCalibrationStatus', () => kb.getCalibrationStatus({ row }))).data;
-          const raw = (await run('getADCSample', () => kb.getADCSample({ row }))).data;
-          const route = (await run('getRoute', () => kb.getRoute({ row }))).data;
-          for (const k of keys) {
-            calib.set(id(k), st[k.col]); adc.set(id(k), raw[k.col]);
-            fundo = Math.max(fundo, (route[k.col] || 0) / 1000);
-          }
-          if (row !== rows[rows.length - 1]) return;
-          grafico.ponto(fundo); fundo = 0; // um ponto por volta: a tecla mais funda
-          const el = content.querySelector('.live-box b');
-          if (el) el.textContent = `${n()} de ${active.length}`;
-        }, () => run('calibrationEnd', () => kb.calibrationEnd()));
+        const mm = new Map(); let foco = null;
+        startLive({
+          curso: (keys, d) => { for (const k of keys) { const v = (d[k.col] || 0) / 1000; if (v > 0.05 && !(mm.get(k) > 0.05)) foco = k.row; mm.set(k, v); } },
+          extra: async (row, keys) => {
+            const st = (await run('getCalibrationStatus', () => kb.getCalibrationStatus({ row }))).data;
+            const raw = (await run('getADCSample', () => kb.getADCSample({ row }))).data;
+            for (const k of keys) { calib.set(id(k), st[k.col]); adc.set(id(k), raw[k.col]); }
+          },
+          linha: () => foco,
+          pintar: () => {
+            grafico.ponto(Math.max(0, ...mm.values())); // a tecla mais funda
+            const el = content.querySelector('.live-box b'), t = `${n()} de ${active.length}`;
+            if (el && el.textContent !== t) el.textContent = t;
+          },
+          fim: () => run('calibrationEnd', () => kb.calibrationEnd()),
+        });
         renderSub();
       } }, on ? 'Parar calibração' : 'Iniciar calibração');
       content.replaceChildren(h('div', { class: 'live-box' },
@@ -264,29 +277,33 @@ export default {
     function renderTravel() {
       const lista = h('div', { class: 'sv-lista' });
       const draw = () => {
-        const ks = active.filter((k) => peak.get(id(k)) > 0);
-        lista.replaceChildren(...ks.map((k) => h('span', { class: 'sv-chip' + (atual === k ? ' on' : '') }, h('b', {}, keyName(layer0[k.row][k.col])), ` ${peak.get(id(k)).toFixed(2).replace('.', ',')}`)));
+        const ks = active.filter((k) => peak.get(id(k)) > 0), igual = ks.map((k) => id(k) + peak.get(id(k))).join() + '|' + (atual ? id(atual) : '');
+        if (igual !== lista.igual) lista.igual = igual, lista.replaceChildren(...ks.map((k) => h('span', { class: 'sv-chip' + (atual === k ? ' on' : '') }, h('b', {}, keyName(layer0[k.row][k.col])), ` ${peak.get(id(k)).toFixed(2).replace('.', ',')}`)));
         lista.hidden = !ks.length;
         if (!atual) return;
         const p = perf.get(id(atual));
-        vivo.cor(switchOf(p?.axisV2Id)?.color || undefined);
+        if (p?.axisV2Id !== lista.sw) vivo.cor(switchOf(lista.sw = p?.axisV2Id)?.color || undefined);
         vivo.mostrar({ nome: keyName(layer0[atual.row][atual.col]), mm: depth.get(id(atual)) ?? 0, max: peak.get(id(atual)) ?? 0, ponto: p?.mode === 1 ? p.rtFirstTouch : p?.normalPress, apertada: down.has(id(atual)) });
       };
       const btn = h('button', { class: live ? 'danger' : '', onClick: async () => {
         btn.disabled = true;
         if (live) { await stopLive(); down.clear(); depth.clear(); board.refresh(); return renderSub(); }
         peak.clear(); atual = null; vivo.limpar();
-        startLive(async (row, keys) => {
-          const route = (await run('getRoute', () => kb.getRoute({ row }))).data;
-          const status = (await run('getKeyStatus', () => kb.getKeyStatus({ row }))).data;
-          for (const k of keys) {
-            const v = (route[k.col] || 0) / 1000, antes = depth.get(id(k)) ?? 0;
-            if (v > 0.05 && antes <= 0.05) atual = k; // a que acabou de ser apertada
-            depth.set(id(k), v);
-            if (v > 0.05) peak.set(id(k), Math.max(v, peak.get(id(k)) || 0));
-            status[k.col] ? down.add(id(k)) : down.delete(id(k));
-          }
-          if (row === rows[rows.length - 1]) content.sv?.();
+        startLive({
+          curso: (keys, d) => {
+            for (const k of keys) {
+              const v = (d[k.col] || 0) / 1000, antes = depth.get(id(k)) ?? 0;
+              if (v > 0.05 && antes <= 0.05) atual = k; // a que acabou de ser apertada
+              depth.set(id(k), v);
+              if (v > 0.05) peak.set(id(k), Math.max(v, peak.get(id(k)) || 0));
+            }
+          },
+          extra: async (row, keys) => {
+            const { data } = await run('getKeyStatus', () => kb.getKeyStatus({ row }));
+            for (const k of keys) data[k.col] ? down.add(id(k)) : down.delete(id(k));
+          },
+          linha: () => atual?.row,
+          pintar: () => content.sv?.(),
         });
         renderSub();
       } }, live ? 'Parar teste' : 'Iniciar teste');

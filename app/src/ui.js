@@ -18,7 +18,8 @@ export function h(tag, attrs = {}, ...children) {
 export function log(...a) {
   const line = a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ');
   const el = $('log');
-  el.textContent += `[${new Date().toLocaleTimeString()}] ${line}\n`;
+  el.append(`[${new Date().toLocaleTimeString()}] ${line}\n`);
+  while (el.childNodes.length > 2000) el.firstChild.remove(); // guarda só as últimas linhas, senão a tela pesa
   el.scrollTop = el.scrollHeight;
   console.log(...a);
 }

@@ -60,7 +60,7 @@ export function switchVivo() {
     mm.textContent = br(pos);
   }
   function passo() { // suaviza entre uma leitura e outra
-    pos += (alvo - pos) * 0.5;
+    pos += (alvo - pos) * 0.65;
     if (Math.abs(alvo - pos) < 0.005) pos = alvo;
     pintar();
     quadro = pos === alvo ? 0 : requestAnimationFrame(passo);
