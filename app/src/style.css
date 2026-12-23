@@ -189,7 +189,7 @@ button.danger { background: #c62f3c; }
 .test-area { height: 380px; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
 .test-area:focus { outline: 2px solid var(--acc); }
 .live-box { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.live-box p { margin: 0; max-width: 60ch; }
+.live-box p { margin: 0; max-width: 78ch; }
 .bars { display: grid; gap: 6px; margin-top: 18px; }
 .bar { display: grid; grid-template-columns: 90px 1fr 70px 90px; gap: 12px; align-items: center; font-size: 13px; }
 .bar-track { height: 10px; border-radius: 99px; background: #08080a; overflow: hidden; }
@@ -283,3 +283,11 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .sticky-mods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
 .sticky-mods .mode { padding: 10px 0; font-size: 13px; }
 @media (max-width: 1300px) { .mouse-cartoes { grid-template-columns: 1fr; } }
+/* Performance > Calibration */
+.key .topo, .key .pe { position: absolute; font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.key .topo { top: 5px; left: 0; right: 0; text-align: center; }
+.key .pe { bottom: 5px; left: 5px; color: #ff8a4c; }
+.key[data-info="cal-nao"] .topo, .cal-azul { color: #7fa6ff; }
+.key[data-info="cal-sim"] .topo, .cal-verde { color: #4be08a; }
+.key[data-info="cal-sim"] { background: #0f3d26; border-color: #2a9d5f; }
+.grafico-curso { width: 620px; max-width: 100%; aspect-ratio: 620 / 220; margin-top: 6px; }

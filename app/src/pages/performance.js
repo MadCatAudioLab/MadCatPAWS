@@ -5,6 +5,7 @@ import { h, run, log, toggle, stepper } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { icon } from '../icons.js';
 import { switchArt } from '../switchart.js';
+import { graficoCurso } from '../graficocurso.js';
 import { savedSwitches, pasteSwitches, savedNames, saveName } from '../switches.js';
 
 const WASD = [26, 4, 22, 7];
@@ -33,7 +34,8 @@ export default {
     try { axes = (await run('getAxisList', () => kb.getAxisList())).list || []; } catch {}
     let switches = savedSwitches(), names = savedNames(), swQuery = ''; // lista colada e nomes dados pelo usuário
     let live = null; // leitura contínua em andamento (Calibration / Travel Test)
-    const depth = new Map(), peak = new Map(), calib = new Map(), down = new Set();
+    const depth = new Map(), peak = new Map(), calib = new Map(), adc = new Map(), down = new Set();
+    const grafico = graficoCurso();
 
     const board = createKeyboard({
       selectable: true,
@@ -42,11 +44,15 @@ export default {
         const p = perf.get(id(k));
         if (!p) return '';
         if (sub === 'travel') return fmt(depth.get(id(k)) ?? 0);
-        if (sub === 'calibration') return calib.get(id(k)) ? '✓' : '';
+        if (sub === 'calibration') return '';
         if (sub === 'axis') return String(axes.length ? axes[p.axis] ?? p.axis : switchOf(p.axisV2Id)?.name ?? p.axisV2Id ?? '');
         return p.mode === 1 ? 'RT' : fmt(p.normalPress);
       },
-      color: (k) => (sub === 'travel' && down.has(id(k)) ? '#2f6bff' : sub === 'calibration' && calib.get(id(k)) ? '#1f7a4d' : null),
+      color: (k) => (sub === 'travel' && down.has(id(k)) ? '#2f6bff' : null),
+      info: (k) => {
+        const c = sub === 'calibration' ? calib.get(id(k)) : null;
+        return c == null ? null : { topo: c === 2 ? 'Calibrada' : 'A calibrar', pe: adc.get(id(k)) ?? '', classe: c === 2 ? 'cal-sim' : 'cal-nao' };
+      },
       onSelect: (keys) => { sel = keys; renderSub(); },
     });
 
@@ -211,23 +217,44 @@ export default {
     async function stopLive() { const job = live; if (!job) return; job.on = false; await job.done; }
 
     // ---- Calibration ----
+    // O teclado responde, por tecla: 0 nunca calibrada, 1 calibrada antes, 2 calibrada desde que esta calibração começou.
+    // Ao encerrar, ele mesmo salva as teclas em 2 (as outras ficam como estavam).
     function renderCalibration() {
-      const count = h('b', {}, `${[...calib.values()].filter(Boolean).length} de ${active.length}`);
-      const btn = h('button', { class: live ? 'danger' : '', onClick: async () => {
-        if (live) { await stopLive(); log('Calibração encerrada.'); board.refresh(); return renderSub(); }
-        calib.clear();
-        await run('calibrationStart', () => kb.calibrationStart());
+      const on = !!live, n = () => active.filter((k) => calib.get(id(k)) === 2).length;
+      const count = h('b', {}, `${n()} de ${active.length}`);
+      const btn = h('button', { class: 'cal-btn' + (on ? ' danger' : ''), onClick: async () => {
+        btn.disabled = true;
+        if (live) {
+          await stopLive();
+          log(`Calibração encerrada: ${n()} tecla(s) calibrada(s).`);
+          calib.clear(); adc.clear(); grafico.limpar(); board.refresh();
+          return renderSub();
+        }
+        calib.clear(); adc.clear(); grafico.limpar();
+        try { await run('calibrationStart', () => kb.calibrationStart()); }
+        catch (e) { log('✗ Calibração: ' + (e?.message || e)); return renderSub(); }
+        let fundo = 0;
         startLive(async (row, keys) => {
-          const { data } = await run('getCalibrationStatus', () => kb.getCalibrationStatus({ row }));
-          keys.forEach((k) => calib.set(id(k), data[k.col]));
+          const st = (await run('getCalibrationStatus', () => kb.getCalibrationStatus({ row }))).data;
+          const raw = (await run('getADCSample', () => kb.getADCSample({ row }))).data;
+          const route = (await run('getRoute', () => kb.getRoute({ row }))).data;
+          for (const k of keys) {
+            calib.set(id(k), st[k.col]); adc.set(id(k), raw[k.col]);
+            fundo = Math.max(fundo, (route[k.col] || 0) / 1000);
+          }
+          if (row !== rows[rows.length - 1]) return;
+          grafico.ponto(fundo); fundo = 0; // um ponto por volta: a tecla mais funda
           const el = content.querySelector('.live-box b');
-          if (el) el.textContent = `${[...calib.values()].filter(Boolean).length} de ${active.length}`;
+          if (el) el.textContent = `${n()} de ${active.length}`;
         }, () => run('calibrationEnd', () => kb.calibrationEnd()));
         renderSub();
-      } }, live ? 'Encerrar calibração' : 'Iniciar calibração');
+      } }, on ? 'Parar calibração' : 'Iniciar calibração');
       content.replaceChildren(h('div', { class: 'live-box' },
-        h('p', {}, 'Com a calibração iniciada, pressione cada tecla até o fundo e solte. As concluídas ficam verdes. Ao terminar, encerre a calibração.'),
-        h('p', { class: 'muted' }, 'Teclas concluídas: ', count), btn));
+        h('h3', {}, 'Calibração do teclado'), btn,
+        h('p', { class: 'small' }, on ? ['Aperte cada tecla até o fundo e solte. ', h('span', { class: 'cal-azul' }, 'Azul'), ': ainda não calibrada. ', h('span', { class: 'cal-verde' }, 'Verde'), ': calibrada.']
+          : 'Inicie sem nenhuma tecla apertada. Só as teclas que você apertar são recalibradas.'),
+        on ? h('p', { class: 'muted small' }, 'Calibradas agora: ', count) : null,
+        grafico.el));
     }
 
     // ---- Travel Test ----

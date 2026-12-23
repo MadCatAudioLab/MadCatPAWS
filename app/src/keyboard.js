@@ -21,6 +21,7 @@ export const keyName = (code) => {
  *  label(key) -> texto da tecla
  *  badge(key) -> texto pequeno no canto (ex.: curso)
  *  color(key) -> cor de fundo (iluminação)
+ *  info(key) -> { topo, pe, classe } textos em cima e embaixo da tecla (calibração), ou null
  *  selectable: permite seleção múltipla (clique/arrastar)
  *  onSelect(selectedKeys)
  *  onClick(key)
@@ -47,7 +48,7 @@ export function createKeyboard(opts = {}) {
     const el = h('div', {
       class: 'key',
       style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
-    }, h('span', { class: 'lbl' }), h('span', { class: 'badge' }));
+    }, h('span', { class: 'lbl' }), h('span', { class: 'badge' }), opts.info ? [h('span', { class: 'topo' }), h('span', { class: 'pe' })] : null);
     el.dataset.rc = id(k);
     el.addEventListener('mousedown', (e) => {
       e.preventDefault();
@@ -71,6 +72,12 @@ export function createKeyboard(opts = {}) {
         const el = els.get(id(k));
         el.querySelector('.lbl').textContent = opts.label ? opts.label(k) : '';
         el.querySelector('.badge').textContent = opts.badge ? opts.badge(k) ?? '' : '';
+        if (opts.info) {
+          const i = opts.info(k);
+          el.querySelector('.topo').textContent = i?.topo ?? '';
+          el.querySelector('.pe').textContent = i?.pe ?? '';
+          el.dataset.info = i?.classe ?? '';
+        }
       }
       api.recolor();
     },
