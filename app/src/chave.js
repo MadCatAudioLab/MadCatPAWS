@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 import { store } from './store.js';
 import CAPTURA from './captura-bin.js?raw'; // só o texto: roda no Console do hub, nunca aqui
 import { idiomaApp } from './i18n.js';
-import { versaoPaws, outroModelo, marcadoPaws } from './pawsluz.js';
+import { versaoPaws, temFuncao, outroModelo, marcadoPaws } from './pawsluz.js';
 
 let versao = 0, refazer = () => {};
 export const aoMudarChave = (f) => { refazer = f; };
@@ -20,7 +20,7 @@ export async function verPatch() {
   log(versao ? `Firmware MadCatPAWS v${versao}: chave MadCat disponível.` : 'Firmware oficial: a chave MadCat precisa do patch.');
   return versao;
 }
-export const madcat = () => versao > 0 && (ligada || lembrada() === '1');
+export const madcat = (funcao = 0) => versao > 0 && (ligada || lembrada() === '1') && temFuncao(funcao); // funcao: TAPHOLD, STICKYKEYS, MOUSEKEYS ou LUZ (pawsluz.js)
 
 // liga; sem o patch, mostra o guia. Lê a versão de novo: uma resposta perdida ao conectar não pode travar a chave
 export async function ligarChave() {
@@ -93,7 +93,7 @@ export function conteudoPatch(pronto = refazer) {
     h('div', { class: 'acoes' },
       h('button', { onClick: () => baixar('madcatpaws-firmware.skill') }, icon('Download'), 'Baixar a skill'),
       h('button', { class: 'ghost', onClick: () => baixar(idiomaApp() === 'en' ? 'MadCatPAWS-summary.md' : 'MadCatPAWS-resumo.md') }, icon('Download'), 'Baixar o resumo do que o patch permite')),
-    h('p', { class: 'warn small' }, 'MK60 com a 2.0.5.0: pronto. Luzes, teclas de mouse, sticky keys e tap/hold avançado já foram aprovados no teclado. Outros modelos e versões: o Claude precisa adaptar o código, e isso ainda não foi provado em nenhum teclado de verdade.'),
+    h('p', { class: 'warn small' }, 'MK60 com a 2.0.5.0: pronto. Luzes, teclas de mouse, sticky keys e tap/hold avançado já foram aprovados no teclado. Outros modelos e versões: o Claude precisa adaptar o código, e isso ainda não foi provado em nenhum teclado de verdade. No AE64 Pro (V0.0.5.0), o tap/hold avançado já passou no simulador e falta provar no teclado.'),
     h('p', { class: 'muted small' }, 'Gravar firmware modificado é por sua conta. Não sabemos recuperar um teclado que não liga mais.'),
     outroModelo() ? h('div', { class: 'outro-modelo' }, marca, nota) : null,
   ].filter(Boolean);

@@ -136,7 +136,15 @@ export const gravarMouse = ({ dpi, roda }) => gravarPalavra(MOUSE, [dpi & 255, d
 // Índice 45, do perfil em uso: [tempo em ms (2 bytes, 100 a 5000), contado do aperto; bit de cada modificador, na ordem HID (LCtrl, LShift, LAlt, LWin, RCtrl…); 0].
 const STICKY = 45;
 // versão do firmware modificado (0 = oficial)
-export const versaoPaws = async () => (ehMk60() && (await lerPalavra(30).catch(() => null))?.B) || 0;
+// O byte G do índice 30 diz quais funções o firmware tem (bit 0 tap/hold, 1 sticky keys, 2 mouse, 3 luz). G = 0: MK60, que tem todas as da sua versão.
+export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8;
+let funcoes = 0;
+export const temFuncao = (f) => (funcoes & f) === f;
+export async function versaoPaws() {
+  const c = ehMk60() ? await lerPalavra(30).catch(() => null) : null;
+  funcoes = c?.B ? c.G || 15 : 0;
+  return c?.B || 0;
+}
 export const STICKY_MS = 800; // padrão do EPKL
 export async function lerSticky() {
   if (!ehMk60()) return null;

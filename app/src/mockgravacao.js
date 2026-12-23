@@ -6,7 +6,7 @@ export function criarHidSimulado(falha = new URLSearchParams(location.search).ge
   const hid = new EventTarget(), est = { gravando: new URLSearchParams(location.search).has('recuperar'), memoria: new Uint8Array(0x28000).fill(0xff), blocos: 0, falhou: false, liberado: true, comandos: [] };
   let dev = null;
   class Dev extends EventTarget {
-    vendorId = 0x1ca6; productId = 0x1504; opened = false; vivo = true;
+    vendorId = 0x1ca6; productId = new URLSearchParams(location.search).has('ae64') ? 0x300a : 0x1504; opened = false; vivo = true;
     collections = [{ usagePage: 0xffb0, usage: 1 }];
     get productName() { return est.gravando ? 'keyboard' : 'MorkBlade mk60'; }
     async open() { if (!this.vivo) throw new Error('Failed to open the device.'); this.opened = true; }
@@ -16,7 +16,7 @@ export function criarHidSimulado(falha = new URLSearchParams(location.search).ge
       p = new Uint8Array(p); const r = new Uint8Array(p);
       est.comandos.push(p[0] * 256 + p[1]);
       const uma = (n) => falha === n && !est.falhou && est.blocos === 1000 && (est.falhou = true);
-      if (p[0] === 1) r.set([1, 0, 0, 0x15, 0, 4, ...(est.gravando ? [1, 0, 2, 0] : [2, 0, 5, 0]), 1, 0, 0, 0, est.gravando ? 255 : 0], 2);
+      if (p[0] === 1) r.set([1, 0, 0, this.productId === 0x300a ? 0x30 : 0x15, 0, this.productId === 0x300a ? 0x0a : 4, ...(est.gravando ? [1, 0, 2, 0] : [2, 0, 5, 0]), 1, 0, 0, 0, est.gravando ? 255 : 0], 2);
       if (p[0] === 8 && p[1] === 2) {
         if (!est.gravando) return;
         const o = p[2] | (p[3] << 8) | (p[4] << 16), n = p[6];

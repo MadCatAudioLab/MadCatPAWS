@@ -50,6 +50,7 @@ export function createMock(hid) {
   // ?demo&paws simula o firmware modificado (cores do Caps e da Fn); só ?demo, o original
   const outro = new URLSearchParams(location.search).has('outro'); // outro modelo, para testar as travas
   const paws = new URLSearchParams(location.search).has('paws');
+  const ae64 = new URLSearchParams(location.search).has('ae64'); // ?demo&paws&ae64: AE64 Pro com o patch que só tem tap/hold; recusa os outros índices
   const pawsCores = [[255, 255, 255], [0, 255, 255], [255, 255, 0], [255, 0, 0], [255, 0, 255], [255, 255, 255], [0, 255, 0], [0, 0, 0]].map((c) => [...c, 255]);
   const pawsAviso = Object.fromEntries(Array.from({ length: 21 }, (_, i) => [i + 9, i < 4 ? [0, 0, 255, 255] : i < 8 ? [1, 50, 25, 0] : [0, 0, 0, 0]])), pawsEfeito = {};
   let pawsMouse = [32, 3, 15, 0]; // 800 DPI, roda 15, constante
@@ -63,10 +64,10 @@ export function createMock(hid) {
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
   const palette = { staticColors: ['#ffffff', '#ff6600', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#ff00ff', '#ffffff'].map((h) => ({ R: parseInt(h.slice(1, 3), 16), G: parseInt(h.slice(3, 5), 16), B: parseInt(h.slice(5, 7), 16) })) };
   return {
-    getDevices: async () => [{ id: 'demo', productName: outro ? 'Outro modelo' : 'Teclado demo (60%)', vendorId: 0x1ca6, productId: outro ? 0x0a24 : 0x1504 }],
+    getDevices: async () => [{ id: 'demo', productName: ae64 ? 'AE64 Pro' : outro ? 'Outro modelo' : 'Teclado demo (60%)', vendorId: 0x1ca6, productId: ae64 ? 0x300a : outro ? 0x0a24 : 0x1504 }],
     init: async () => ({}),
     closeDevice: async () => {},
-    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: outro ? 0x00990001 : 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
+    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: ae64 ? 0x0030000a : outro ? 0x00990001 : 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
     getConfigList: () => wait({ total: 4, list: ['Config1', 'Config2', 'Config3', 'Config4'] }),
     getConfigName: (i) => wait(['ColemakDH', 'Valorant', 'Qwerty', 'Empty'][i]),
     getConfig: () => wait({ key: 'Config1', value: 0 }),
@@ -99,6 +100,7 @@ export function createMock(hid) {
         return wait(r);
       }
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
+      if (paws && ae64) { if (p[6] === 30 && p[7]) { r[2] = 10; r[3] = 1; r[6] = 30; r[7] = 0x4d; } else if (p[6] || p[7]) r[2] = 0xff; return wait(r); }
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
       if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? 10); r[6] = 30; r[7] = 0x4d; }

@@ -3,8 +3,11 @@
 // O teclado devolve cada bloco igualzinho: aqui a resposta é comparada byte a byte (a rotina do SDK não confere).
 // Fala direto com o WebHID, sem o SDK. Nada aqui baixa nem guarda .bin: o arquivo vem do computador da pessoa.
 const BLOCO = 56, MODO_GRAVACAO = 0xff, INICIO_DADOS = 0x1000;
-export const LIMITE = 0x28000; // área do firmware (0x08008000 a 0x08030000); logo depois vem a cópia de reserva dele
-export const PLACA_MK60 = 0x00150004;
+export const PLACA_MK60 = 0x00150004, PLACA_AE64 = 0x0030000a;
+// Espaço do firmware e começo do programa, por tipo de processador. Medidos no MK60 (área 0x08008000 a 0x08030000) e no AE64 Pro (0x80020000 a 0x80060000); logo depois vem a cópia de reserva.
+const ARM = { limite: 0x28000, valido: (u32, n) => { const pilha = u32(INICIO_DADOS), partida = u32(INICIO_DADOS + 4); return pilha >>> 20 === 0x200 && !!(partida & 1) && partida >= 0x08009000 && partida < 0x08008000 + n; } };
+const RISCV = { limite: 0x40000, valido: (u32) => (u32(INICIO_DADOS) & 0xfff) === 0x197 && (u32(INICIO_DADOS + 4) & 0xfffff) === 0x18193 }; // auipc gp; addi gp,gp
+const tipo = (placa) => (placa === PLACA_AE64 ? RISCV : ARM); // placa desconhecida segue a regra do MK60: se for diferente, é recusada
 
 const CONHECIDOS = {
   '722563f7': 'Oficial 2.0.5.0',
@@ -13,6 +16,9 @@ const CONHECIDOS = {
   '27cf293c': 'MadCatPAWS v8 (sobre a 2.0.5.0)',
   'a6326820': 'MadCatPAWS v9 (sobre a 2.0.5.0)',
   '9c7567fa': 'MadCatPAWS v10 (sobre a 2.0.5.0)',
+  '872a56bd': 'Oficial V0.0.5.0 do AE64 Pro',
+  'e7e8a423': 'Oficial V0.1.0.0 do AE64 Pro',
+  'c5a24f4c': 'MadCatPAWS v10 do AE64 Pro, só tap/hold (sobre a V0.0.5.0)',
 };
 
 const TABELA = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -25,11 +31,10 @@ export function examinar(bin, placa = PLACA_MK60) {
   if (u32(0) !== 0xbeaf5aa5) throw new Error('Este arquivo não é um firmware deste tipo de teclado.');
   if (u32(4) !== placa) throw new Error('Este firmware é de outro teclado.');
   if (u32(8) !== INICIO_DADOS || u32(12) !== bin.length - INICIO_DADOS) throw new Error('O arquivo está incompleto ou tem bytes a mais.');
-  if (bin.length > LIMITE) throw new Error('O firmware é maior que o espaço do teclado.');
+  if (bin.length > tipo(placa).limite) throw new Error('O firmware é maior que o espaço do teclado.');
   const crc = crc32(bin.subarray(INICIO_DADOS));
   if (crc !== u32(16)) throw new Error('O arquivo está corrompido: a soma de verificação não bate.');
-  const pilha = u32(INICIO_DADOS), partida = u32(INICIO_DADOS + 4); // o programa roda a partir de 0x08009000
-  if (pilha >>> 20 !== 0x200 || !(partida & 1) || partida < 0x08009000 || partida >= 0x08008000 + bin.length) throw new Error('O começo do programa não é válido.');
+  if (!tipo(placa).valido(u32, bin.length)) throw new Error('O começo do programa não é válido.');
   const id = crc.toString(16).padStart(8, '0');
   return { id, nome: CONHECIDOS[id] ?? null, tamanho: bin.length };
 }

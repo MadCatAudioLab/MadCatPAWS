@@ -24,7 +24,7 @@ if __name__=='__main__':
     rs=receitas(); r=next((r for r in rs if r['sha256_oficial']==h),None); f=next((r for r in rs if r['sha256_final']==h),None)
     if f: print('JA TEM O PATCH:',f['nome'],f['versao'])
     elif r: print('CONHECIDO:',r['nome'],'-> patch',r['versao'],'disponivel')
-    else: print('DESCONHECIDO: nao ha patch pronto.',('Mesma placa do MK60, outra versao.' if placa==0x150004 else 'Outra placa.') if not e else 'Arquivo com problema.')
+    else: print('DESCONHECIDO: nao ha patch pronto.',('Mesma placa do MK60, outra versao.' if placa==0x150004 else 'Outra placa.')+' Proximo passo: mapear.py' if not e else 'AE64 Pro: porte em teste, sem receita pronta. Leia o passo 3 do SKILL.md.' if placa==0x30000a else 'Leia as linhas PROBLEMA acima.')
     if sys.argv[1]=='aplicar':
         if not r: raise SystemExit('RECUSADO: nada foi gravado')
         o=aplica(b,r); open(sys.argv[3],'wb').write(o); print('OK: gravado',sys.argv[3],len(o),'bytes, SHA-256',sha(o))

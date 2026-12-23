@@ -12,7 +12,8 @@ def cabecalho(b):
     if crc!=zlib.crc32(b[CAB:]): e.append('CRC32 nao confere (arquivo alterado ou corrompido)')
     if len(b)>LIMITE: e.append(f'{len(b)} bytes passa do limite medido no MK60 ({LIMITE})')
     sp,rst=struct.unpack_from('<2I',b,CAB)
-    if sp>>20!=0x200 or not CARGA<=rst<CARGA+len(b): e.append(f'vetor inicial estranho (pilha {sp:#x}, inicio {rst:#x}): criptografado ou outro endereco de carga')
+    if sp&0xfff==0x197: e.append('processador RISC-V, nao ARM: o arquivo pode estar perfeito, mas nao ha patch pronto; use mapear.py')
+    elif sp>>20!=0x200 or not CARGA<=rst<CARGA+len(b): e.append(f'vetor inicial estranho (pilha {sp:#x}, inicio {rst:#x}): criptografado ou outro endereco de carga')
     return placa,e
 def fecha(img):
     """Refaz tamanho e CRC32 depois de editar."""

@@ -11,6 +11,7 @@ import { icon } from '../icons.js';
 import { madcat } from '../chave.js';
 import { painelMouse } from '../mouse.js';
 import { modsSticky, ehSticky } from '../conflitos.js';
+import { LUZ, MOUSEKEYS, STICKYKEYS } from '../pawsluz.js';
 import { painelSticky } from '../sticky.js';
 import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotulo.js';
 import { arrastavel } from '../arrastar.js';
@@ -75,7 +76,7 @@ export default {
           h('button', { class: 'ghost', onClick: () => { location.hash = '#advancedKey'; } }, 'Abrir Teclas avançadas'));
       }
       const p = target ? codeAt(target) - TECLA_PERFIL : -1;
-      atalho.hidden = !(madcat() && p >= 0 && p < 4);
+      atalho.hidden = !(madcat(LUZ) && p >= 0 && p < 4);
       if (!atalho.hidden) atalho.replaceChildren(h('span', {}, `Esta tecla entra no perfil ${store.configs[p]?.name ?? p + 1}.`),
         h('button', { class: 'ghost', onClick: () => irParaPerfil(p) }, icon('Sparkles'), 'Configurar a luz do aviso'));
     }
@@ -215,8 +216,8 @@ export default {
         : keysByType[cat] || [];
       picker.append(h('div', { class: 'keygrid' }, codes.map((c) =>
         h('button', { class: 'keybtn', 'data-code': c, onClick: () => assign(c) }, keyName(c)))));
-      if (cat === 'mouse' && !q && madcat()) picker.append(painelMouse());
-      if (cat === 'special' && !q && madcat()) picker.append(painelSticky(marcarSticky));
+      if (cat === 'mouse' && !q && madcat(MOUSEKEYS)) picker.append(painelMouse());
+      if (cat === 'special' && !q && madcat(STICKYKEYS)) picker.append(painelSticky(marcarSticky));
     }
   },
 };
