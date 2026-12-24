@@ -4,10 +4,11 @@
 
 *Purrs After Wicked Sessions*
 
-An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
+An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards and qmk.top keyboards, plus a modified firmware, for the Sparklink ones, with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
-- **Use it:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome or Edge, on a computer)
+- **Use it:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome or Edge, on a computer; WebHID does not work in Firefox, Safari or on phones)
 - **Code:** https://github.com/MadCatAudioLab/MadCatPAWS
+- **Project summary:** [MadCatPAWS-summary.md](app/public/MadCatPAWS-summary.md)
 
 Everything is saved in the keyboard itself. No program has to stay open.
 
@@ -21,11 +22,18 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Macros and profiles | Macro recording, profile export and import (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
-The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Of these, only the MK60 has been tested for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
+This table is about the Sparklink keyboards. The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2; **of these, only the MK60 and the AE64 Pro have been used for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
 
-Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are supported with the same groups as the site: key settings (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, local profile, calibration and other settings. **Under test: apart from the G84 HE below, not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
+Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) have the same areas as the site: keys (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, profiles, calibration and other settings. On the Fn layer, the app also lets you change the functions the site keeps fixed. **Under test: apart from the G84 HE, not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
 
-**Epomaker G84 HE: tested on the real keyboard** (firmware 405, Dec 24, 2026): keys, the Fn key moved to another place, the Fn layer, profiles and lighting. Actuation, advanced keys, macros, calibration and import/export have not been proven on it yet.
+## Tested keyboards
+| Keyboard | VID:PID | Protocol | Firmware | Status |
+|---|---|---|---|---|
+| MorkBlade MK60 | 0x1CA6:0x1504 | 1.2.1.0 | 2.0.5.0 and 2.0.9.0 | Tested ✔ with the official and the modified firmware |
+| AE64 Pro | 0x1CA6:0x300A | Sparklink v2 | official | Connects and works ✔ (Dec 23, 2026). The modified firmware has not been flashed on it yet |
+| Epomaker G84 HE (qmk.top, model 2959) | 0x3151:0x5030 | gen2 | 405 | Tested ✔ (Dec 24, 2026): keys, the Fn key moved to another place, the Fn layer, profiles and lighting. Not proven yet: actuation, advanced keys, macros, calibration, export and import |
+
+Features that need protocol 1.3.1.0 or newer, such as two-color lighting, do not apply to the MK60.
 
 ## What the modified firmware adds
 | Function | Status |
@@ -50,7 +58,7 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 ## Risks
 - Flashing a modified firmware is at your own risk. Keep the official one so you can go back.
 - We do not know how to recover a keyboard that no longer turns on.
-- Independent project, not affiliated with Sparklink or MorkBlade.
+- Independent project, not affiliated with Sparklink, MorkBlade or the qmk.top manufacturers.
 
 ## Acknowledgments
 A huge, huge thank you to my brother **Pedro Vasconcelos**. Without him I could not have tested the **Epomaker G84 HE (tested ✔)** or tuned the interface for the qmk.top family of keyboards. And thank you for walking the road of life with me.
@@ -60,8 +68,25 @@ A huge, huge thank you to my brother **Pedro Vasconcelos**. Without him I could 
 - qmk.top keyboards (RongYuan): protocol facts from the public notes of sharkfin, by dniminenn, and from the qmk.top site. None of their code was used.
 - Sticky keys: idea from EPKL, by DreymaR. None of its code was used.
 
-## Repository
-- `app/`: the configurator (Vite, plain JS and the official SDK from npm). Add `?demo` to the address to try the interface with a simulated keyboard, or `?demo&paws` for one with the modified firmware.
-- `app/src/i18n.js` and `app/src/en.js`: language. Texts are written in Portuguese in the code; English lives in the dictionary.
-- `skill/`: the Claude skill that prepares the modified firmware.
-- Run locally: `cd app && npm install && npm run dev`, then open http://localhost:5173.
+## Repository structure
+- `app/`: the configurator (Vite, plain JS and the official SDK from npm). Add `?demo` to the address to see the interface with a simulated keyboard, `?demo&paws` for one with the modified firmware or `?demo&v3=gen2zero` for a qmk.top one.
+  - `src/main.js`: page logic
+  - `src/i18n.js` and `src/en.js`: language. Texts are written in Portuguese in the code; English lives in the dictionary
+  - `src/devices.js`: accepted Sparklink VID/PID (the same as the official webdriver; usagePage 0xFFB0, usage 0x01)
+  - `src/v3*.js` and `src/telav3.js`: qmk.top keyboards
+- `skill/`: the Claude skill that prepares the modified firmware. After changing it, run `tools/empacotar-skill.sh`
+- `referencia/vendor/`: official npm packages (@sparklinkplayjoy/*, MIT license) as published
+- `referencia/vendor-pretty/`: the same packages, formatted for reading
+- `referencia/docs-upstream/`: SDK documentation (github.com/sparklinkplayjoy/keyboard-docs, in Chinese)
+- `tools/baixar-webdriver-console.js`: script that downloads the complete official webdriver, for study; the copy is not kept in this repository
+
+## How to edit
+- **On GitHub:** press `.` on the repository page to open the editor, make the change and commit to `main`. GitHub Actions builds and publishes by itself (**Actions** tab, 1 to 2 minutes).
+- **On your computer:** `cd app && npm install && npm run dev`, then open http://localhost:5173 (WebHID requires localhost or https).
+- **For testing:** on Sparklink keyboards, the `keyboard` object in the browser Console (F12) gives direct access to the SDK, for example `await keyboard.getDevicesInfo()`.
+
+## Findings about the official Sparklink webdriver (v2-dev.xsyd.top)
+- Vite, Vue 3, Pinia, vue-router, vue-i18n and TDesign; the HID SDK is embedded in the main file.
+- It creates the SDK with `new XDKeyboardV2({ configs: <VID/PID list>, usage: 1, usagePage: [65456] })`.
+- Routes: /connect, /performance, /lighting, /customKey, /advancedKey, /macro, /settings, /handle, /threeD, /voice, /config.
+- Part of the configuration comes encrypted (AES-CBC through WebCrypto), probably profiles and layouts downloaded from the server.
