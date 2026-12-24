@@ -443,7 +443,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     function painelAjustes() {
       const o = d.opcoes, nota = (x) => h('p', { class: 'muted small' }, x), box = h('div', { class: 'v3-cartoes' });
       const tem = (campo) => !o?.nao?.includes(campo), chave = (rotulo, campo) => tem(campo) && toggle({ label: rotulo, value: o[campo], onChange: (v) => mudar(`${campo} ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ [campo]: v }); painel(); }) });
-      const min = (rotulo, i) => stepper({ label: rotulo, min: 0, max: 120, step: 1, value: Math.round(d.repouso[i] / 60), unit: 'min', onChange: (v) => { const l = d.repouso.slice(); l[i] = v * 60; mudar(`repouso ${l}`, async () => { d.repouso = await t.mudarRepouso(l); painel(); }); } });
+      const min = (rotulo, i) => stepper({ label: rotulo, min: 0, max: 300, step: 1, value: Math.round(d.repouso[i] / 60), unit: 'min', onChange: (v) => { const l = d.repouso.slice(); l[i] = v * 60; mudar(`repouso ${l}`, async () => { d.repouso = await t.mudarRepouso(l); painel(); }); } });
       const cartao = (nome, l) => { l = l.flat(2).filter(Boolean); if (l.length) box.append(h('div', { class: 'card v3-coluna' }, h('h3', {}, nome), l)); return box.lastChild; };
       cartao('Resposta', [
         g2 && POLLING[d.polling] && [h('label', {}, 'Taxa de polling ', h('select', { onChange: (e) => { const n = +e.target.value; mudar(`polling ${POLLING[n]}`, async () => { d.polling = await t.mudarPolling(n); painel(); }); } }, POLLING.map((x, i) => (ficha?.hz && !ficha.hz.includes(x) && i !== d.polling ? null : h('option', { value: i, selected: i === d.polling }, x >= 1000 ? `${x / 1000} kHz` : `${x} Hz`))))),

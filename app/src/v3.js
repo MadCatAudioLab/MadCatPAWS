@@ -36,6 +36,7 @@ export function podeEnviar(p, sub) {
   if (cmd === IDENTIDADE) return resto(1);
   if (!sub) return (cmd === LER.yc500.mapa && resto(1)) || (cmd === LER.gen2.mapa && a === 0 && b === 0xff && resto(3)); // só a primeira página, para descobrir a subfamília
   if (sub === 'gen2' && ((cmd === AUTO && a === MARCA && resto(2)) || (cmd === LER.gen2.opcoes && !a && !b && p.slice(3, 7).every((x) => x === MARCA) && p.slice(8).every((x) => !x)))) return true; // as marcas não são valores: ver MARCA
+  if (sub === 'gen2' && cmd === LER.gen2.repouso && p.slice(1, 7).every((x) => !x) && p.slice(8, 16).every((x) => x === MARCA) && p.slice(16).every((x) => !x)) return true;
   if ([LUZ, LATERAL, AUTO, ...['perfil', 'debounce', 'repouso', 'opcoes', 'polling'].map((k) => LER[sub][k])].includes(cmd) && resto(1)) return true;
   if (cmd === MACRO) return ((a < MACROS && b < 4) || (sub === 'gen2' && a === 0 && b < MACROS * 4)) && resto(3);
   if (cmd === RECURSOS) return sub === 'gen2' && resto(1);
@@ -116,14 +117,14 @@ export class TecladoV3 {
   // (visto no Epomaker G84 HE, 24/12/2026). Nos comandos de PODE_ZERO, o pedido devolvido em todas as tentativas vale como zeros
   // comando não suportado não dá erro: o teclado repete a resposta ANTERIOR, ou devolve o próprio pedido. Com eco, confere o comando no byte 0;
   // nas páginas (sem eco), pergunta antes a identidade: se vier ela de volta, não houve resposta
-  pedir(cmd, args = [], { eco = true } = {}) {
+  pedir(cmd, args = [], { eco = true, dados = null } = {}) {
     return this.emFila(async () => {
       const antes = eco ? null : await this.#trocar(IDENTIDADE, [], (r) => r[0] === IDENTIDADE);
-      return this.#trocar(cmd, args, eco ? (r) => r[0] === cmd : (r) => !igual(r, antes));
+      return this.#trocar(cmd, args, eco ? (r) => r[0] === cmd : (r) => !igual(r, antes), dados);
     });
   }
-  async #trocar(cmd, args, serve) {
-    const p = montarV3(cmd, args);
+  async #trocar(cmd, args, serve, dados = null) {
+    const p = montarV3(cmd, args, dados);
     if (!podeEnviar(p, this.sub)) throw new Error(`comando ${cmd.toString(16)} fora da lista de leitura`);
     await this.#mandar(p);
     let r, iguais = 0;
@@ -283,7 +284,8 @@ export class TecladoV3 {
   async debounce() { return (await this.pedir(LER[this.sub].debounce))[this.sub === 'yc500' ? 2 : 1]; }
   async mudarDebounce(n) { await this.gravar(POR[this.sub].debounce, this.sub === 'yc500' ? [0, n] : [n]); return this.conferir('debounce', () => this.debounce(), (v) => v === n); }
   // segundos: repouso Bluetooth, repouso 2.4G, sono profundo Bluetooth, sono profundo 2.4G
-  async repouso() { const r = await this.pedir(LER[this.sub].repouso), i = this.sub === 'yc500' ? 1 : 8; return [0, 1, 2, 3].map((k) => r[i + 2 * k] | (r[i + 2 * k + 1] << 8)); }
+  // gen2: vai com MARCA nos tempos; sem ela, os quatro em zero voltariam iguais ao pedido e pareceriam falta de resposta
+  async repouso() { const y = this.sub === 'yc500', r = await this.pedir(LER[this.sub].repouso, [], y ? {} : { dados: new Uint8Array(8).fill(MARCA) }), i = this.sub === 'yc500' ? 1 : 8; return [0, 1, 2, 3].map((k) => r[i + 2 * k] | (r[i + 2 * k + 1] << 8)); }
   async mudarRepouso(l) { await this.gravar(POR[this.sub].repouso, [], Uint8Array.from(l.flatMap((v) => [v & 255, v >> 8]))); return this.conferir('repouso', () => this.repouso(), (v) => igual(v, l)); }
   // null = este teclado não tem
   async autoSistema() { const r = await this.pedir(AUTO, this.sub === 'gen2' ? [MARCA] : []); return r[1] === MARCA ? null : r[1] === 1; }

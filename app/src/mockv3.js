@@ -22,7 +22,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
     for (const a of m.ajustes) { const d = gen2 ? { 0: 200, 1: 280, 2: 50, 3: 50, 4: 50, 5: 0, 6: 30, 7: 0, 9: 255, 251: 0, 252: 1 } : { 0: 18, 1: 28, 2: 2, 3: 2, 4: 2, 5: 30, 6: 33, 7: 0, 9: 255 }; for (const k in d) a[k] = Array(128).fill(d[k]); a[8] = Array.from({ length: 128 }, () => [0, 0, 0, 0]); }
   };
   fabrica();
-  if (zero) { m.debounce = 0; m.polling = 0; m.op2.fill(0); for (const a of m.ajustes) for (const k of [0, 1]) a[k].fill(39); }
+  if (zero) { m.debounce = 0; m.polling = 0; m.op2.fill(0); m.repouso.fill(0); for (const a of m.ajustes) for (const k of [0, 1]) a[k].fill(39); }
   hid.mem = () => m;
   let ultima = zeros(64), vivo = null; const larga = (c) => gen2 && [0, 1, 2, 3, 4, 6].includes(c);
   class Dev extends EventTarget {
