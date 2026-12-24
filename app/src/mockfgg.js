@@ -1,5 +1,5 @@
 // Teclado MADLIONS/FGG simulado, com memória (?demo&fgg). Formatos da documentação pública (madlions-control, MIT); os valores são inventados.
-// ?fgg=60 (MAD60 HE, 5 x 14) · mudo · surdo (não grava) · versao (protocolo desconhecido) · coluna (modelo de 14 colunas que responde como 15) · mix (MIX68, em milésimos) · avisos (manda avisos soltos no meio) · cego (não informa parte das funções) · lateral (NANO68 desta família, com luz lateral) · smart (MAD Smart, 5 x 6) · nano e fire (outro protocolo, arbiter.js) · boot (já no modo de gravação)
+// ?fgg=60 (MAD60 HE, 5 x 14) · mudo · surdo (não grava) · versao (protocolo desconhecido) · coluna (modelo de 14 colunas que responde como 15) · mix (MIX68, em milésimos) · avisos (manda avisos soltos no meio) · cego (não informa parte das funções) · lateral (NANO68 desta família, com luz lateral) · smart (MAD Smart, 5 x 6) · nano e fire (outro protocolo, arbiter.js) · iso e iso1 (MAD60 ISO, com o Enter na linha 2 ou na 1) · boot (já no modo de gravação)
 // O modo de gravação simulado confere a soma, a ordem e os endereços de cada pacote e junta o que recebeu em hid.gravado.
 const L65 = [[41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 73], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 76], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40, 75], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 82, 78], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 0x5221, 228, 80, 81, 79]];
 const L60 = [...L65.slice(0, 3).map((l) => l.slice(0, 14)), [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 0, 229], [224, 227, 226, 0, 0, 0, 44, 0, 0, 0, 230, 0x5221, 101, 228]];
@@ -7,7 +7,7 @@ const L60B = [...L60.slice(0, 3), [0, 225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 
 const MIX = [...L65.slice(0, 2), [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 0, 52, 40, 75], [225, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 0, 82, 78], [224, 227, 226, 0, 0, 44, 0, 0, 0, 230, 0x5221, 228, 80, 81, 79]];
 export function criarHidFgg(jeito = new URLSearchParams(globalThis.location?.search).get('fgg'), pid) {
   if (['nano', 'fire'].includes(jeito)) return criarHidArb(jeito);
-  const hid = new EventTarget(), sessenta = jeito === '60', smart = jeito === 'smart', cols = smart ? 6 : sessenta ? 14 : 15, mix = jeito === 'mix', base = smart ? [[41, 58, 59, 0, 0, 127], [0, 4, 5, 6, 0, 0], [0, 0, 7, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0x5221, 0, 0, 0, 0]] : sessenta ? L60 : mix ? MIX : jeito === 'coluna' ? L60B : L65, k = mix ? 10 : 1, n = 5 * cols;
+  const iso = /^iso/.test(jeito ?? ''), hid = new EventTarget(), sessenta = jeito === '60' || iso, smart = jeito === 'smart', cols = smart ? 6 : sessenta ? 14 : 15, mix = jeito === 'mix', base = iso ? L60.map((l, r) => l.map((v, c) => (r === 2 && c === 12 ? 50 : r === 3 && c === 1 ? 100 : c === 13 && (r === 1 || r === 2) ? (r === (jeito === 'iso1' ? 1 : 2) ? 40 : 0) : v))) : smart ? [[41, 58, 59, 0, 0, 127], [0, 4, 5, 6, 0, 0], [0, 0, 7, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0x5221, 0, 0, 0, 0]] : sessenta ? L60 : mix ? MIX : jeito === 'coluna' ? L60B : L65, k = mix ? 10 : 1, n = 5 * cols;
   hid.enviados = []; hid.desconhecidos = []; hid.calibradas = new Set(Array.from({ length: n }, (_, i) => i));
   const par = (v) => [(v >> 8) & 255, v & 255];
   const m = {
@@ -56,7 +56,7 @@ export function criarHidFgg(jeito = new URLSearchParams(globalThis.location?.sea
     hid.desconhecidos.push([...p]); return [255, ...p.slice(1)];
   }
   class Dev extends EventTarget {
-    vendorId = 0x373b; productId = pid ?? (sessenta ? 0x1053 : smart ? 0x107d : jeito === 'lateral' ? 0x10a3 : jeito === 'mix' ? 0x1132 : jeito === 'coluna' ? 0x10bc : 0x1058); productName = sessenta ? 'MAD 60 HE' : 'MAD 68 RGB'; opened = false; oninputreport = null;
+    vendorId = 0x373b; productId = pid ?? (iso ? 0x1202 : sessenta ? 0x1053 : smart ? 0x107d : jeito === 'lateral' ? 0x10a3 : jeito === 'mix' ? 0x1132 : jeito === 'coluna' ? 0x10bc : 0x1058); productName = sessenta ? 'MAD 60 HE' : 'MAD 68 RGB'; opened = false; oninputreport = null;
     collections = [{ usagePage: 0xff60, usage: 0x61, type: 1, children: [], inputReports: [{ reportId: 0, items: [{ reportCount: 32, reportSize: 8 }] }], outputReports: [{ reportId: 0, items: [{ reportCount: 32, reportSize: 8 }] }], featureReports: [] }];
     async open() { this.opened = true; }
     async close() { this.opened = false; }

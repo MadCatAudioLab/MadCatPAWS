@@ -521,3 +521,11 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .fgg-macros { max-height: 100%; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
 .fgg-efeitos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
 .fgg-efeitos .mode { padding: 7px 6px; }
+/* Enter ISO: um "L" feito de duas peças (a de cima, larga; a da direita, alta) que herdam a cor e a borda da tecla */
+.key.enter-iso { --n: calc((100% + 4px) / 6); --m: calc(50% - 2px); border-width: 0; box-shadow: none; isolation: isolate; clip-path: polygon(0 6px, 1.8px 1.8px, 6px 0, calc(100% - 6px) 0, calc(100% - 1.8px) 1.8px, 100% 6px, 100% calc(100% - 6px), calc(100% - 1.8px) calc(100% - 1.8px), calc(100% - 6px) 100%, calc(var(--n) + 6px) 100%, calc(var(--n) + 1.8px) calc(100% - 1.8px), var(--n) calc(100% - 6px), var(--n) var(--m), 6px var(--m), 1.8px calc(var(--m) - 1.8px), 0 calc(var(--m) - 6px)); }
+.key.enter-iso::before, .key.enter-iso::after { content: ''; position: absolute; inset: 0; box-sizing: border-box; border: 1px solid; border-color: inherit; background: inherit; z-index: -1; }
+.key.enter-iso::before { bottom: auto; height: var(--m); border-radius: 6px 6px 0 6px; }
+.key.enter-iso::after { left: var(--n); border-radius: 0 6px 6px 6px; clip-path: polygon(2px 0, 100% 0, 100% 100%, 0 100%, 0 calc(var(--m) - 1px), 2px calc(var(--m) - 1px)); }
+/* o texto fica no meio da parte alta */
+.key.enter-iso .lbl { position: relative; left: calc(var(--n) / 2); }
+.key.enter-iso.sel::before, .key.enter-iso.sel::after { border-width: 2px; }

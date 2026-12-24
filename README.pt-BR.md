@@ -26,7 +26,7 @@ A tabela é dos teclados Sparklink. O app aceita os 586 modelos do hub oficial (
 
 Os teclados do qmk.top (GearHub, do fabricante RongYuan: Akko, Epomaker, MonsGeek, Attack Shark e outros) têm as mesmas áreas do site: teclas (combinações, macros, DKS, MT, TGL, Snap), rapid trigger, iluminação, perfis, calibração e outros ajustes. Na camada Fn, o app também deixa trocar as funções que o site mantém fixas. **Em teste: fora o G84 HE, falta provar num teclado de verdade.** Ficam de fora a atualização de firmware, as imagens da telinha e os modelos que só funcionam sem fio.
 
-Os teclados MADLIONS (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68, MAD Smart e FGG MIX68; 95 modelos) têm teclas nas 4 camadas, acionamento, rapid trigger, zona morta, Travel Test, calibração, iluminação, cor por tecla, luz lateral, SOCD, RS, OKS, MT, TGL, DKS, macros, exportar e importar. O app também grava firmware oficial em boa parte dos modelos; ficam de fora o MIX68 e os 32 modelos que usam o protocolo do NANO68. **Em teste: falta provar com este app num teclado de verdade, principalmente a gravação de firmware.**
+Os teclados MADLIONS (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68, MAD Smart e FGG MIX68; 96 modelos) têm teclas nas 4 camadas, acionamento, rapid trigger, zona morta, Travel Test, calibração, iluminação, cor por tecla, luz lateral, SOCD, RS, OKS, MT, TGL, DKS, macros, exportar e importar. O app também grava firmware oficial em boa parte dos modelos; ficam de fora o MIX68 e os 32 modelos que usam o protocolo do NANO68. **Em teste: falta provar com este app num teclado de verdade, principalmente a gravação de firmware.**
 
 ## Teclados testados
 | Teclado | VID:PID | Protocolo | Firmware | Situação |

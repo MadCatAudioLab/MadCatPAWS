@@ -19,7 +19,7 @@ import { painelFirmwareFgg } from './fggfirmware.js';
 import { exportarFgg, abrirFgg, aplicarFgg } from './fggarquivo.js';
 
 const TESTADOS = []; // números de modelo confirmados num teclado de verdade (tiram a etiqueta "não testado")
-const NOMES = { 0: '', 1: '△', 0xa5: 'Desligar', 0xa6: 'Suspender', 0xa7: 'Acordar', 0xa8: 'Mudo', 0xa9: 'Vol+', 0xaa: 'Vol-', 0xab: 'Próxima', 0xac: 'Anterior', 0xad: 'Stop', 0xae: 'Play', 0xaf: 'Player', 0xb1: 'E-mail', 0xb2: 'Calculadora', 0xb3: 'Meu PC', 0xb4: 'Buscar', 0xb5: 'Navegador', 0xb6: 'Voltar', 0xb7: 'Avançar', 0xbd: 'Tela +', 0xbe: 'Tela -', 0xc2: 'Launchpad',
+const NOMES = { 0: '', 1: '△', 0x64: '\\ |', 0xa5: 'Desligar', 0xa6: 'Suspender', 0xa7: 'Acordar', 0xa8: 'Mudo', 0xa9: 'Vol+', 0xaa: 'Vol-', 0xab: 'Próxima', 0xac: 'Anterior', 0xad: 'Stop', 0xae: 'Play', 0xaf: 'Player', 0xb1: 'E-mail', 0xb2: 'Calculadora', 0xb3: 'Meu PC', 0xb4: 'Buscar', 0xb5: 'Navegador', 0xb6: 'Voltar', 0xb7: 'Avançar', 0xbd: 'Tela +', 0xbe: 'Tela -', 0xc2: 'Launchpad',
   0xcd: 'Mouse ↑', 0xce: 'Mouse ↓', 0xcf: 'Mouse ←', 0xd0: 'Mouse →', 0xd1: 'Clique esq.', 0xd2: 'Clique dir.', 0xd3: 'Clique do meio', 0xd4: 'Botão 4', 0xd5: 'Botão 5', 0xd9: 'Roda +', 0xda: 'Roda -',
   0x7820: 'Luz', 0x7821: 'Luz modo+', 0x7822: 'Luz modo-', 0x7823: 'Cor +', 0x7824: 'Cor -', 0x7827: 'Luz +', 0x7828: 'Luz -', 0x7829: 'Luz veloc.+', 0x782a: 'Luz veloc.-', 0x7e01: 'WASD ↔ setas', 0x7e02: 'WIN ↔ MAC', 0x7e03: 'Trava Win', 0x7e04: 'NKRO ↔ 6KRO',
   0xb8: 'Parar página', 0xb9: 'Atualizar', 0xba: 'Favoritos', 0xe002: 'Fn2', 0xe003: 'Fn3', 0xe010: 'Principal', 0xf002: 'Trava Win', 0xf003: 'WASD ↔ setas', 0xf004: 'Modo WIN', 0xf005: 'Modo MAC', 0xf006: 'WIN ↔ MAC', 0xf008: 'Reset (segurar)', 0xf010: 'Lateral +', 0xf011: 'Lateral -', 0xf012: 'Lateral veloc.+', 0xf013: 'Lateral veloc.-', 0xf014: 'Lateral modo+', 0xf015: 'Lateral modo-', 0xf016: 'Lateral cor+', 0xf017: 'Lateral cor-', 0xf02e: 'Luz modo+', 0xf02f: 'Luz modo-', 0xf030: 'Luz modo', 0xf032: 'Luz +', 0xf033: 'Luz -', 0xf035: 'Luz', 0xf036: 'Luz veloc.+', 0xf037: 'Luz veloc.-', 0xf03c: 'Cor +', 0xf03d: 'Cor -', 0xf0a0: 'NKRO ↔ 6KRO' };
@@ -135,14 +135,14 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     const rotulo = (c, i) => { const v = vagaDe(c); if (!v) return nome(c); const x = v[0] === 'DKS' ? d.dks[v[1]]?.find((y) => y.tecla)?.tecla : d.toques[v[0] === 'TGL' ? v[1] + t.vagas : v[1]]?.tocar; return x ? nome(x) : nome(fab.get(i)); };
     const mostrada = (i) => { const c = pagina === 'teclas' ? camada : base(); return ehFn() && vazia(d.camadas[c][i]) ? d.camadas[c - 1][i] : d.camadas[c][i]; };
     const emPerf = (...l) => pagina === 'performance' && l.includes(aba), mmDe = (v) => String(Math.round(v / t.passo * 1000) / 1000), agora = new Map();
-    let lugares = []; for (const [y, f] of t.desenho.entries()) { let x = 0; for (const [l, c, w] of f) { if (l >= 0) lugares.push(c * ROWS + l, x * 20, y * 20, w * 20, 20); x += w; } }
+    let lugares = []; for (const [y, f] of t.desenho.entries()) { let x = 0; for (const [l, c, w, alt = 1] of f) { if (l >= 0) lugares.push(c * ROWS + l, x * 20, y * 20, w * 20, alt * 20); x += w; } }
     store.styles = desenharModelo(lugares, []).estilos;
     unidade = () => { const ks = physicalKeys(), m = (f) => Math.max(...ks.map(f)); return Math.max(34, Math.min(54, 0.3 * innerHeight / escala / m((k) => k.y + k.h), (innerWidth / escala - 740) / m((k) => k.x + k.w))); };
     const kb = createKeyboard({
       selectable: true, arrasta: () => pagina === 'teclas', unit: (tamanho = unidade()),
       label: (k) => rotulo(mostrada(idx(k)), idx(k)).replace(/([+/])(?=.)/g, '$1\u200b'),
       badge: (k) => { const i = idx(k); return ehFn() ? (vazia(d.camadas[camada][i]) ? '' : rotulo(d.camadas[camada - 1][i], i)) : tipoDaTecla(i) ?? ''; },
-      classe: (k) => { const i = idx(k); return [ehFn() && (vazia(d.camadas[camada][i]) ? 'herdada' : 'na-fn'), k.w < 1.4 && rotulo(mostrada(i), i).length > (ehFn() ? 5 : 7) && 'longa'].filter(Boolean).join(' '); },
+      classe: (k) => { const i = idx(k); return [k.h > 1 && k.w === 1.5 && 'enter-iso', ehFn() && (vazia(d.camadas[camada][i]) ? 'herdada' : 'na-fn'), k.w < 1.4 && rotulo(mostrada(i), i).length > (ehFn() ? 5 : 7) && 'longa'].filter(Boolean).join(' '); },
       cantos: (k) => { const i = idx(k), r = d.rt?.[i]; return !emPerf('curso', 'rt') || !d.curso ? null : r?.liga ? [mmDe(d.curso[i]), mmDe(r.apertar), mmDe(r.soltar)] : [mmDe(d.curso[i])]; },
       color: (k) => { const i = idx(k), a = agora.get(i); if (vivo?.calib) return vivo.calib[i]?.ok ? '#1f8f4d' : '#1f4f9f'; if (vivo) return a > 0.05 ? (a * t.passo >= d.curso[i] ? '#1f5cff' : '#6f97ff') : null; return pagina === 'luz' && corTecla() && d.cores ? rgbToHex(d.cores[i]) : null; },
       onSelect: (l) => {
@@ -164,7 +164,7 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     const redesenhar = () => { menu(); kb.refresh(); painel(); };
     async function ir(p, a) { if (p === pagina && (!a || a === aba)) return; await pararVivo(); agora.clear(); const fica = p === pagina; pagina = p; if (a) aba = a; form = null; if (!fica && sel.length) kb.select(() => false); redesenhar(); }
 
-    const LISTA = (arb ? LISTAS_ARB : LISTAS).filter(([n]) => n !== 'Iluminação' || !t.semLuz);
+    const LISTA = (arb ? LISTAS_ARB : LISTAS).filter(([n]) => n !== 'Iluminação' || !t.semLuz).map(([n, l]) => (n === 'Fn e sistema' && t.tipo === '60iso' ? [n, [...l, 0x32, 0x64]] : [n, l]));
     function menu() {
       itens.forEach((b) => b.classList.toggle('on', b.dataset.pagina === pagina));
       const ab = PAGINAS.find(([id]) => id === pagina)[3] ?? []; abas.hidden = !ab.length;

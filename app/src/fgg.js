@@ -2,7 +2,7 @@
 // Fontes: documentação pública conferida em teclado de verdade (madlions-control, MIT; mad68-linux, MIT; OpenMAD, GPL-3, só os fatos) e as leituras do hub oficial com um teclado simulado (24/12/2026). Nenhum código copiado.
 // Na 0.4.1 as telas dele abriram com o simulado: calibração, OKS, SOCD, MT, TGL, DKS e luz lateral foram conferidos pacote a pacote.
 // FALTA PROVAR NUM TECLADO DE VERDADE com este app. `podeLer` e `podeGravar` são listas fechadas: reset (06, 0A, 10, 15), bootloader (0B) e firmware (98) nunca passam; calibração (18, 19) só por `calibrar`. Firmware: fgggravador.js.
-import { MODELOS, DESENHO, colunasDe, fabricaDe } from './fggmodelos.js';
+import { MODELOS, DESENHO, colunasDe, fabricaDe, desenhoIso, fabricaIso } from './fggmodelos.js';
 
 export const PROTOCOLO = 9, LINHAS = 5, CAMADAS = 4, VAGAS = 20, BRILHO_MAX = 210;
 const S = { versao: 0, curso: 0x0d, rt: 0x0e, dks: 0x0f, opcoes: 0x11, salvarLuz: 0x12, vivo: 0x17, fundo: 0x1d, jogo: 0x1e, avancada: 0x20, limites: 0x24, morta: 0x0b, lateral: 0x21, calibracao: 0x1c, luz: 0x41, pintar: 0x42, cores: 0x45 };
@@ -25,7 +25,7 @@ export class TecladoFgg {
   constructor(dev) {
     this.dev = dev; this.fila = Promise.resolve(); this.liberado = false; this.trafego = [];
     const m = MODELOS.get(dev.productId);
-    this.nome = m?.nome ?? dev.productName; this.tipo = m?.tipo; this.semLuz = !!m?.semLuz; this.cols = m ? colunasDe(m.tipo) : 0; this.passo = 100; this.desenho = DESENHO[this.tipo]; this.fabrica = this.desenho && fabricaDe(this.tipo); // passo: unidades por mm
+    this.nome = m?.nome ?? dev.productName; this.tipo = m?.tipo; this.semLuz = !!m?.semLuz; this.cols = m ? colunasDe(m.tipo) : 0; this.passo = 100; this.desenho = DESENHO[this.tipo]; this.fabrica = this.desenho && (this.tipo === '60iso' ? fabricaIso() : fabricaDe(this.tipo)); // passo: unidades por mm
   }
   async abrir() { if (!this.dev.opened) await this.dev.open(); }
   async fechar() { try { await this.dev.close(); } catch {} }
@@ -70,7 +70,7 @@ export class TecladoFgg {
   }
   // confere se o número de colunas da lista bate com o teclado: no lugar certo, toda tecla do desenho tem função e os vãos estão vazios
   acertaMatriz(cru) {
-    const teclas = new Set(DESENHO[this.tipo].flat().map(([l, c]) => `${l}-${c}`));
+    const teclas = new Set(this.desenho.flat().filter(([l]) => l >= 0).map(([l, c]) => `${l}-${c}`));
     const nota = (cols) => { let bom = 0, tot = 0; for (let l = 0; l < LINHAS; l++) for (let c = 0; c < cols; c++) { tot++; const cheio = [0, 1, 2, 3].some((k) => u16(cru, ((k * LINHAS + l) * cols + c) * 2)); if (cheio === teclas.has(`${l}-${c}`)) bom++; } return bom / tot; };
     const outra = this.cols === 14 ? 15 : 14, a = nota(this.cols), b = nota(outra);
     if (b > a) this.cols = outra;
@@ -85,6 +85,7 @@ export class TecladoFgg {
     }
     const cru = await this.memoria(0x12, CAMADAS * LINHAS * 15 * 2).catch(() => this.memoria(0x12, CAMADAS * LINHAS * this.cols * 2));
     cru.push(...Array(Math.max(0, 600 - cru.length)).fill(0));
+    if (this.tipo === '60iso') { const v = (k, l) => u16(cru, ((k * LINHAS + l) * 14 + 13) * 2), tem = (l) => [0, 2].some((k) => v(k, l) === 40), usa = (l) => [0, 1, 2, 3].some((k) => v(k, l)); if ((tem(1) && !tem(2)) || (usa(1) && !usa(2))) { this.desenho = desenhoIso(1); this.fabrica = fabricaIso(1); } }
     if (this.acertaMatriz(cru) < 0.93) this.travar('as teclas que ele informa não batem com o desenho do modelo');
     return Array.from({ length: CAMADAS }, (_, k) => Array.from({ length: LINHAS * this.cols }, (_, i) => u16(cru, (k * LINHAS * this.cols + i) * 2)));
   }

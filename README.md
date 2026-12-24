@@ -26,7 +26,7 @@ This table is about the Sparklink keyboards. The app accepts the 586 models of t
 
 Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) have the same areas as the site: keys (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, profiles, calibration and other settings. On the Fn layer, the app also lets you change the functions the site keeps fixed. **Under test: apart from the G84 HE, not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
 
-MADLIONS keyboards (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68, MAD Smart and FGG MIX68; 95 models) have keys on the 4 layers, actuation, rapid trigger, dead zone, Travel Test, calibration, lighting, per-key color, side light, SOCD, RS, OKS, MT, TGL, DKS, macros, export and import. The app also writes official firmware on most models; the MIX68 and the 32 models that use the NANO68 protocol are not covered. **Under test: not proven with this app on a real keyboard yet, firmware updates above all.**
+MADLIONS keyboards (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68, MAD Smart and FGG MIX68; 96 models) have keys on the 4 layers, actuation, rapid trigger, dead zone, Travel Test, calibration, lighting, per-key color, side light, SOCD, RS, OKS, MT, TGL, DKS, macros, export and import. The app also writes official firmware on most models; the MIX68 and the 32 models that use the NANO68 protocol are not covered. **Under test: not proven with this app on a real keyboard yet, firmware updates above all.**
 
 ## Tested keyboards
 | Keyboard | VID:PID | Protocol | Firmware | Status |

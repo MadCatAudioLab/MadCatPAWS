@@ -29,7 +29,7 @@ import { criarHidFgg } from './mockfgg.js';
 import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
