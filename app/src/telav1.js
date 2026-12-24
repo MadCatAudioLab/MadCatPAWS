@@ -4,6 +4,7 @@ import { painelAvancadas, painelMacro } from './v1avancadas.js';
 import { exportarV1, importarV1 } from './v1arquivo.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
+import { ajustaJanela, mudarAjuste } from './escala.js';
 import { fullKeyboard } from './keypicker.js';
 import { store, COLS, ROWS } from './store.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
@@ -115,7 +116,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid }) {
         },
         info: (k) => (aba === 'calibracao' && vivo ? { topo: fundo.get(tecla(k)) ? 'Apertada' : '', pe: fundo.get(tecla(k))?.toFixed(2) ?? '', classe: fundo.get(tecla(k)) ? 'cal-sim' : 'cal-nao' } : null),
         onSelect: (l) => {
-          if (['calibracao', 'travel'].includes(aba) || (aba === 'luz' && !naLuzTecla() && d.luz?.modo !== POR_TECLA)) return l.length && kb.select(() => false);
+          if (['calibracao', 'travel', 'config'].includes(aba) || (aba === 'luz' && !naLuzTecla() && d.luz?.modo !== POR_TECLA)) return l.length && kb.select(() => false);
           const nova = l.find((k) => !sel.includes(tecla(k))); // em Teclas, uma por vez: a troca não pode ir para duas sem querer
           if (['teclas', 'macros'].includes(aba) && l.length > 1) { sel = []; return kb.select((k) => k === (nova ?? l[0])); }
           if (aba === 'avancadas' && l.length > 2) { const velhas = l.filter((k) => k !== nova); return kb.select((k) => k === nova || k === velhas.at(-1)); }
@@ -125,7 +126,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid }) {
       });
     }
     const bts = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'].map((n, i) => h('button', { class: 'ghost' + (i === camada ? ' on' : ''), onClick: () => { camada = i; bts.forEach((b, j) => b.classList.toggle('on', i === j)); kb?.refresh(); } }, n));
-    const abas = [['teclas', 'Teclas'], ['curso', 'Performance'], ['calibracao', 'Calibration'], ['travel', 'Travel Test'], ['avancadas', 'Teclas avançadas'], ['macros', 'Macros'], ['luz', 'Iluminação']].map(([id, n]) => h('button', { class: 'ghost' + (id === aba ? ' on' : ''), onClick: async () => { await pararVivo(); agora.clear(); fundo.clear(); aba = id; kb?.select(() => false); abas.forEach((b) => b.classList.toggle('on', b.dataset.id === id)); kb?.refresh(); painel(); }, 'data-id': id }, n));
+    const abas = [['teclas', 'Teclas'], ['curso', 'Performance'], ['calibracao', 'Calibration'], ['travel', 'Travel Test'], ['avancadas', 'Teclas avançadas'], ['macros', 'Macros'], ['luz', 'Iluminação'], ['config', 'Configurações']].map(([id, n]) => h('button', { class: 'ghost' + (id === aba ? ' on' : ''), onClick: async () => { await pararVivo(); agora.clear(); fundo.clear(); aba = id; kb?.select(() => false); abas.forEach((b) => b.classList.toggle('on', b.dataset.id === id)); kb?.refresh(); painel(); }, 'data-id': id }, n));
 
     const atribuir = (code) => {
       if (!sel.length) return log('Selecione primeiro uma tecla no teclado de cima.');
@@ -149,6 +150,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid }) {
       if (aba === 'luz' && paws) conteudo.append(h('div', { class: 'row tight v1-listas' }, opcoes(['Luz do teclado', 'Luz da tecla e Caps'], luzTecla ? 1 : 0, (i) => { luzTecla = !!i; kb.select(() => false); kb.refresh(); painel(); })));
       if (naLuzTecla()) return conteudo.append(painelLuzV1({ t, d, sel, mudar, limpar: () => kb.select(() => false), redesenhar: () => { kb.refresh(); painel(); } }));
       if (aba === 'luz') return painelLuz();
+      if (aba === 'config') return conteudo.append(toggle({ label: 'Ajustar o tamanho do app à janela', value: ajustaJanela(), onChange: mudarAjuste }));
       if (aba === 'calibracao') return painelCalibracao();
       if (aba === 'travel') return painelTravel();
       if (aba === 'avancadas') return conteudo.append(painelAvancadas({ t, d, sel, mudar, limpar: () => kb.select(() => false), escolher: (l) => kb.select((k) => l.includes(tecla(k))), redesenhar: () => { kb.refresh(); painel(); } }));

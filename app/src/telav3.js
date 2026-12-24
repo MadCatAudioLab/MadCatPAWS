@@ -3,7 +3,7 @@
 import { icon } from './icons.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { store, ROWS, physicalKeys } from './store.js';
-import { escala } from './escala.js';
+import { escala, ajustaJanela, mudarAjuste } from './escala.js';
 import { createKeyboard } from './keyboard.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
@@ -319,6 +319,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           modelo ? null : h('p', { class: 'muted small' }, 'Este número não está na nossa lista de teclados.')),
         desenho ? null : h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Desenho do teclado'), toggle({ label: 'Mostrar lugares vazios no desenho', value: todos, onChange: (v) => { todos = v; sel = []; desenhar(); } }),
           h('p', { class: 'muted small' }, 'Ligue se faltar alguma tecla do seu teclado no desenho.')),
+        h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Configurações'), toggle({ label: 'Ajustar o tamanho do app à janela', value: ajustaJanela(), onChange: (v) => { mudarAjuste(v); dispatchEvent(new Event('resize')); } })), // o aviso faz o desenho das teclas acompanhar
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajuda'), h('p', { class: 'muted small' }, 'Se algo sair errado, copie o log e envie para vermos.'), h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: copiarLog }, 'Copiar log')),
           h('h3', {}, 'Restaurar'), h('p', { class: 'muted small' }, 'Apaga todas as suas mudanças no teclado: teclas, luz, curso e macros, em todos os perfis.'), h('div', { class: 'row tight' }, restaurar))));
     }

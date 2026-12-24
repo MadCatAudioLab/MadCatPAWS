@@ -294,7 +294,7 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 
 .caps-parte { width: 100%; max-width: 360px; margin: 0 auto; }
 .fn-lado { max-width: 320px; }
-.fn-lado p { margin-bottom: 0; }
+.fn-lado p { margin: 4px 0 0; }
 /* Teclas > Mouse */
 .mouse-painel { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
 .mouse-cartoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; align-items: start; }

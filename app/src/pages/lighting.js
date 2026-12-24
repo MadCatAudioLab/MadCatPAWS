@@ -213,11 +213,13 @@ export default {
     }
     async function gravar(fn) {
       controles.forEach((c) => { c.disabled = true; });
+      fnFalha.hidden = true;
       try {
         await fn();
         if (temFw) avisoFw.textContent = 'Salvo no teclado, no perfil atual.';
       } catch (e) {
         log('✗ Luz avançada: ' + (e?.message || e));
+        fnFalha.hidden = tela === 'caps'; // em Caps Lock, o aviso é o de cima
         avisoFw.textContent = temFw
           ? 'O teclado não confirmou a mudança. Veja o Log (clique na versão, embaixo do menu).'
           : 'O teclado recusou: o firmware oficial do MK60 não aceita isto. Grave o firmware modificado para usar.';
@@ -235,13 +237,13 @@ export default {
         ? 'As mudanças ficam salvas no teclado, no perfil atual.'
         : 'No firmware oficial do MK60 as cores do Caps e da Fn são fixas: os controles abaixo funcionam, mas o teclado vai recusar até você gravar o firmware modificado.';
       mostrarCapsFn();
+      controles.forEach((c) => { c.disabled = false; });
     }
     mostrarCapsFn();
-    const fnCard = h('div', { class: 'card fn-lado', style: { display: 'none' } }, // ao lado do teclado, só em Caps Lock
-      h('h3', {}, 'Camada Fn'),
-      swFn,
-      h('p', { class: 'muted small' }, 'Desligado, a sua iluminação continua igual enquanto você segura a Fn.'),
-    );
+    controles.forEach((c) => { c.disabled = true; }); // até ler do teclado
+    const fnFalha = h('p', { class: 'small', hidden: true }, 'O teclado não confirmou a mudança. Veja o Log (clique na versão, embaixo do menu).');
+    // ao lado do teclado, em todas as telas de luz, igual a "Mostrar efeito nas teclas"; só com a chave MadCat
+    const fnCard = h('div', { class: 'fn-lado', title: 'Desligado, a sua iluminação continua igual enquanto você segura a Fn.', style: { display: madcat(LUZ) ? '' : 'none' } }, swFn, fnFalha);
     const capsCard = h('div', { class: 'card' },
       h('h3', {}, 'Caps Lock'),
       swCaps,
@@ -270,7 +272,6 @@ export default {
       basicoPanel.style.display = basico ? '' : 'none';
       perfis.style.display = basico ? 'none' : '';
       avancadoPanel.style.display = basico ? 'none' : '';
-      fnCard.style.display = v === 'caps' ? '' : 'none';
       PARTES.forEach(([id, , corpo]) => { corpo.style.display = id === v ? '' : 'none'; });
       viewTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
       mostrarTopo(basico && decorativa()); // as nossas telas são sempre sobre as teclas
@@ -373,6 +374,7 @@ export default {
       sats.forEach((s, i) => s.set(state.sat['RGB'[i]]));
     }
     await selectArea(0);
+    if (madcat(LUZ)) await abrirCapsFn(); // o cartão Camada Fn está sempre à vista
     if (pedido.tela) { const abrir = pedido.tela; pedido.tela = null; if (madcat(LUZ)) switchView(abrir); }
 
     // acompanha mudanças feitas no próprio teclado (Fn + teclas de luz)
