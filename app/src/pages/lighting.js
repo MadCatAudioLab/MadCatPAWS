@@ -6,7 +6,7 @@ import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui
 import { colorWheel } from '../colorwheel.js';
 import { CAPS, FN, LUZ, lerCores, gravarCor } from '../pawsluz.js';
 import { madcat } from '../chave.js';
-import { criarAviso, abrirAvancado as pedido, irParaPerfil } from '../avisoperfil.js';
+import { criarAviso, telaPedida as pedido, irParaPerfil } from '../avisoperfil.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { criarFaixa } from '../faixa.js';
 
@@ -148,7 +148,7 @@ export default {
       areas.map((a, i) => h('button', { class: 'ghost', 'data-i': i, onClick: () => selectArea(i) }, i === 0 ? 'Teclado principal' : `Decorativa ${i}`)),
     );
 
-    // ---- Avançado: controles sempre habilitados; o firmware modificado confirma (assinatura 0x4D), o oficial recusa ----
+    // ---- Caps Lock e Fn: controles sempre habilitados; o firmware modificado confirma (assinatura 0x4D), o oficial recusa ----
     const CORES_PADRAO = Array.from({ length: 8 }, () => ({ R: 255, G: 255, B: 255, A: 255 }));
     let cores = CORES_PADRAO.map((c) => ({ ...c })), temFw = false, capsHex = '#ffffff';
     const avisoFw = h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Verificando o firmware do teclado…');
@@ -207,7 +207,7 @@ export default {
     let pendente = false;
     const aoAcender = () => (decorativa() ? lerLeds() : pendente ? despintarCaps() : relerPintura()).catch((e) => log('✗ Luz avançada: ' + (e?.message || e)));
     const controles = [swFn.querySelector('input'), swCaps.querySelector('input')];
-    function mostrarAvancado() {
+    function mostrarCapsFn() {
       controles[0].checked = FN.some((i) => cores[i].A > 0);
       controles[1].checked = cores[CAPS].A > 0;
     }
@@ -223,9 +223,9 @@ export default {
           : 'O teclado recusou: o firmware oficial do MK60 não aceita isto. Grave o firmware modificado para usar.';
       }
       controles.forEach((c) => { c.disabled = false; });
-      mostrarAvancado();
+      mostrarCapsFn();
     }
-    async function abrirAvancado() {
+    async function abrirCapsFn() {
       let lido = null;
       try { lido = await lerCores(); } catch { lido = null; }
       temFw = !!lido;
@@ -234,10 +234,10 @@ export default {
       avisoFw.textContent = temFw
         ? 'As mudanças ficam salvas no teclado, no perfil atual.'
         : 'No firmware oficial do MK60 as cores do Caps e da Fn são fixas: os controles abaixo funcionam, mas o teclado vai recusar até você gravar o firmware modificado.';
-      mostrarAvancado();
+      mostrarCapsFn();
     }
-    mostrarAvancado();
-    const fnCard = h('div', { class: 'card' },
+    mostrarCapsFn();
+    const fnCard = h('div', { class: 'card fn-lado', style: { display: 'none' } }, // ao lado do teclado, só em Caps Lock e Fn
       h('h3', {}, 'Camada Fn'),
       swFn,
       h('p', { class: 'muted small' }, 'Desligado, a sua iluminação continua igual enquanto você segura a Fn.'),
@@ -250,41 +250,37 @@ export default {
       h('p', { class: 'muted small' }, 'Com o RGB ligado, acende nos mesmos LEDs que ele. Com o RGB desligado, acende nos dois.'),
     );
 
-    const capsFnParte = h('div', { class: 'caps-parte' }, avisoFw, h('div', { class: 'cards light-cards' }, fnCard, capsCard));
+    const capsFnParte = h('div', { class: 'caps-parte' }, avisoFw, capsCard);
     // tudo aqui é do perfil em uso; escolher outro troca o perfil também no teclado
     const perfis = h('div', { class: 'perfis', style: { display: 'none' } }, h('span', {}, 'Perfil'),
-      h('div', { class: 'perfis-lista' }, store.configs.slice(0, 4).map((c, i) => h('button', { class: 'ghost' + (c.key === store.currentConfig ? ' on' : ''), onClick: () => c.key !== store.currentConfig && irParaPerfil(i) }, c.name))));
+      h('div', { class: 'perfis-lista' }, store.configs.slice(0, 4).map((c, i) => h('button', { class: 'ghost' + (c.key === store.currentConfig ? ' on' : ''), onClick: () => c.key !== store.currentConfig && irParaPerfil(i, tela) }, c.name))));
+    // cada tela nossa tem o seu botão abaixo de Básico: [id, nome, corpo, o que o teclado de cima faz]
     const PARTES = [
       ['aviso', 'Luz do perfil', aviso.el, 'aviso'],
       ['caps', 'Caps Lock e Fn', capsFnParte, 'nada'],
     ];
-    let parte = 'aviso';
-    const btPartes = PARTES.map(([id, nome]) => h('button', { class: 'ghost', 'data-parte': id, onClick: () => abrirParte(id) }, nome));
-    const avancadoPanel = h('div', { class: 'avancado', style: { display: 'none' } },
-      h('div', { class: 'center' }, h('div', { class: 'area-tabs' }, btPartes)), PARTES.map(([, , corpo]) => corpo));
-    function abrirParte(id) {
-      parte = id;
-      modo = PARTES.find(([i]) => i === id)[3];
-      PARTES.forEach(([i, , corpo], k) => { corpo.style.display = i === id ? '' : 'none'; btPartes[k].classList.toggle('on', i === id); });
-      if (id === 'aviso') aviso.abrir(); else aviso.fechar();
-      if (id === 'caps') abrirAvancado();
-      board.recolor();
-    }
+    let tela = 'basico';
+    const avancadoPanel = h('div', { class: 'avancado', style: { display: 'none' } }, PARTES.map(([, , corpo]) => corpo));
     // à esquerda dos ajustes, no mesmo painel, para não gastar altura
     const viewTabs = h('div', { class: 'area-tabs luz-abas' },
-      h('button', { class: 'ghost on', 'data-v': 'basico', onClick: () => switchView('basico') }, 'Básico'),
-      h('button', { class: 'ghost', 'data-v': 'avancado', onClick: () => switchView('avancado') }, 'Avançado'),
-    );
+      [['basico', 'Básico'], ...PARTES].map(([id, nome]) => h('button', { class: 'ghost' + (id === tela ? ' on' : ''), 'data-v': id, onClick: () => switchView(id) }, nome)));
     function switchView(v) {
-      basicoPanel.style.display = v === 'basico' ? '' : 'none';
-      perfis.style.display = v === 'avancado' ? '' : 'none';
-      avancadoPanel.style.display = v === 'avancado' ? '' : 'none';
+      tela = v;
+      const basico = v === 'basico';
+      basicoPanel.style.display = basico ? '' : 'none';
+      perfis.style.display = basico ? 'none' : '';
+      avancadoPanel.style.display = basico ? 'none' : '';
+      fnCard.style.display = v === 'caps' ? '' : 'none';
+      PARTES.forEach(([id, , corpo]) => { corpo.style.display = id === v ? '' : 'none'; });
       viewTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-      mostrarTopo(v === 'basico' && decorativa()); // o Avançado é sempre sobre as teclas
-      if (v === 'avancado') abrirParte(parte); else { aviso.fechar(); modo = 'pintar'; board.recolor(); }
+      mostrarTopo(basico && decorativa()); // as nossas telas são sempre sobre as teclas
+      modo = basico ? 'pintar' : PARTES.find(([id]) => id === v)[3];
+      if (v === 'aviso') aviso.abrir(); else aviso.fechar();
+      if (v === 'caps') abrirCapsFn();
+      board.recolor();
     }
 
-    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive));
+    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive, fnCard));
     function mostrarTopo(deco) {
       const sai = deco ? board.el : faixa.el, entra = deco ? faixa.el : board.el;
       if (sai.isConnected) sai.replaceWith(entra);
@@ -314,7 +310,7 @@ export default {
         ),
       );
 
-    root.append(topPanel, h('div', { class: 'panel' + (madcat(LUZ) ? ' luz-corpo' : '') }, madcat(LUZ) ? viewTabs : '', basicoPanel, avancadoPanel)); // o Avançado só existe no firmware modificado
+    root.append(topPanel, h('div', { class: 'panel' + (madcat(LUZ) ? ' luz-corpo' : '') }, madcat(LUZ) ? viewTabs : '', basicoPanel, avancadoPanel)); // Luz do perfil e Caps Lock e Fn só existem no firmware modificado
 
     // ---- comandos ----
     async function setBase(patch) {
@@ -377,7 +373,7 @@ export default {
       sats.forEach((s, i) => s.set(state.sat['RGB'[i]]));
     }
     await selectArea(0);
-    if (pedido.sim) { pedido.sim = false; if (madcat(LUZ)) switchView('avancado'); }
+    if (pedido.tela) { const abrir = pedido.tela; pedido.tela = null; if (madcat(LUZ)) switchView(abrir); }
 
     // acompanha mudanças feitas no próprio teclado (Fn + teclas de luz)
     const onEvent = (ev) => {

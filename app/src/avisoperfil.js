@@ -1,4 +1,4 @@
-// Iluminação > Avançado > Luz do perfil: como o teclado mostra em que perfil você está. Teclas, cores e ritmo livres, por perfil.
+// Iluminação > Luz do perfil: como o teclado mostra em que perfil você está. Teclas, cores e ritmo livres, por perfil.
 // Fica salvo no teclado (firmware modificado v7). Sem tecla escolhida, acende a própria tecla do perfil (0xF205 + perfil).
 import { rotulo } from './rotulo.js';
 import { h, log, toggle, stepper, rgbToHex, hexToRgb } from './ui.js';
@@ -12,13 +12,13 @@ import { numero } from './i18n.js';
 const CORES = [['Vermelho', '#ff0000'], ['Laranja', '#ff6000'], ['Amarelo', '#ffff00'], ['Verde', '#00ff00'], ['Ciano', '#00ffff'], ['Azul', '#0000ff'], ['Roxo', '#8000ff'], ['Rosa', '#ff00ff'], ['Branco', '#ffffff']];
 const CAMADAS = ['camada principal', 'Fn1', 'Fn2', 'Fn3'];
 export const TECLA_PERFIL = 0xf205;
-export const abrirAvancado = { sim: false }; // pedido para a tela de Iluminação abrir direto no Avançado
+export const telaPedida = { tela: null }; // a tela de Iluminação abre direto nesta: 'aviso' ou 'caps'
 let salvarJa = null; // gravação pendente: precisa sair antes de trocar de perfil
 
-// troca o perfil no teclado e abre (ou recarrega) Iluminação > Avançado nele
-export async function irParaPerfil(p) {
+// troca o perfil no teclado e abre (ou recarrega) a tela pedida da Iluminação nele
+export async function irParaPerfil(p, tela = 'aviso') {
   const key = store.configs[p]?.key;
-  abrirAvancado.sim = true;
+  telaPedida.tela = tela;
   if (!key || key === store.currentConfig) { location.hash = '#lighting'; return; }
   await salvarJa?.();
   history.replaceState(null, '', '#lighting');
