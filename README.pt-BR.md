@@ -44,5 +44,11 @@ ex.: `await keyboard.getDevicesInfo()`.
 | Teclado | VID:PID | Protocolo | Firmware (appVersion) | PCB | Polling | Status |
 |---|---|---|---|---|---|---|
 | MorkBlade mk60 | 0x1CA6:0x1504 | 1.2.1.0 | 2.0.5.0 | 1-0-0-0 | 8 kHz | conecta e lê infos ✔ (03/12/2026) |
+| Epomaker G84 HE (qmk.top, modelo 2959) | 0x3151:0x5030 | gen2 | 405 | — | 8 kHz | testado ✔ (24/12/2026): teclas, tecla Fn mudada de lugar, camada Fn, perfis e iluminação |
 
 Obs.: protocolo 1.2.x — recursos que exigem ≥ 1.3.1.0 (ex.: iluminação de duas cores) não se aplicam ao MK60.
+
+No G84 HE ainda falta provar: acionamento, teclas avançadas, macros, calibração, exportar e importar.
+
+## Agradecimentos
+Um grande, grandíssimo obrigado ao meu irmão **Pedro Vasconcelos**. Sem ele eu não teria conseguido testar o Epomaker G84 HE nem ajustar a interface para a família de teclados do qmk.top. E obrigado pela caminhada na estrada da vida.

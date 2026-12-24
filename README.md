@@ -21,9 +21,11 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Macros and profiles | Macro recording, profile export and import (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
-The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Only the MK60 has been tested for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
+The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Of these, only the MK60 has been tested for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
 
-Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are supported with the same groups as the site: key settings (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, local profile, calibration and other settings. **Under test: not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
+Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are supported with the same groups as the site: key settings (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, local profile, calibration and other settings. **Under test: apart from the G84 HE below, not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
+
+**Epomaker G84 HE: tested on the real keyboard** (firmware 405, Dec 24, 2026): keys, the Fn key moved to another place, the Fn layer, profiles and lighting. Actuation, advanced keys, macros, calibration and import/export have not been proven on it yet.
 
 ## What the modified firmware adds
 | Function | Status |
@@ -49,6 +51,9 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 - Flashing a modified firmware is at your own risk. Keep the official one so you can go back.
 - We do not know how to recover a keyboard that no longer turns on.
 - Independent project, not affiliated with Sparklink or MorkBlade.
+
+## Acknowledgments
+A huge, huge thank you to my brother **Pedro Vasconcelos**. Without him I could not have tested the Epomaker G84 HE or tuned the interface for the qmk.top family of keyboards. And thank you for walking the road of life with me.
 
 ## Credits
 - Keyboard communication: the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).

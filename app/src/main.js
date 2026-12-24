@@ -26,7 +26,7 @@ import { mostrarV1 } from './telav1.js';
 import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
 
-const VERSION = '0.3.96';
+const VERSION = '0.3.97';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -262,8 +262,8 @@ function renderShell() {
 
 // a mesma moldura (cabeçalho, menu e Log) para os teclados do qmk.top; o que vai dentro é da telav3.js
 const cascaV3 = {
-  cabecalho: ({ nome, detalhe, sair }) => h('header', { class: 'top' }, h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
-    h('div', { class: 'devinfo' }, h('span', { title: dicaSerie() }, nome), h('span', { class: 'familia nao-testado', title: 'Ainda não confirmado em todos os modelos desta família. Exporte o perfil antes de mudar; se algo sair errado, copie o log em Mais e envie.' }, 'não testado'), detalhe ? h('span', { class: 'muted' }, detalhe) : null),
+  cabecalho: ({ nome, detalhe, sair, testado }) => h('header', { class: 'top' }, h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
+    h('div', { class: 'devinfo' }, h('span', { title: dicaSerie() }, nome), testado ? null : h('span', { class: 'familia nao-testado', title: 'Ainda não confirmado em todos os modelos desta família. Exporte o perfil antes de mudar; se algo sair errado, copie o log em Mais e envie.' }, 'não testado'), detalhe ? h('span', { class: 'muted' }, detalhe) : null),
     h('div', { class: 'top-actions' }, botaoIdioma(),
       h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
       h('button', { class: 'icon-btn', title: 'Desconectar', onClick: sair }, icon('Usb')))),

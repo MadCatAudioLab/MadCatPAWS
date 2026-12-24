@@ -24,7 +24,6 @@ export const keyName = (code) => {
  *  info(key) -> { topo, pe, classe } textos em cima e embaixo da tecla (calibração), ou null
  *  cantos(key) -> [cima à direita, baixo à esquerda, baixo à direita], números do acionamento (Performance)
  *  classe(key) -> classes extras da tecla, separadas por espaço
- *  travada(key) -> true se a tecla não pode ser selecionada
  *  dica(key) -> { titulo, linhas } do balão que aparece com o mouse parado (balao.js)
  *  selectable: permite seleção múltipla (clique/arrastar)
  *  arrasta() -> true quando arrastar move a função da tecla (arrastar.js), em vez de selecionar várias
@@ -46,7 +45,6 @@ export function createKeyboard(opts = {}) {
   const toggle = (k, force) => {
     const i = id(k);
     const on = force ?? !selected.has(i);
-    if (on && opts.travada?.(k)) return;
     on ? selected.add(i) : selected.delete(i);
     els.get(i).classList.toggle('sel', on);
   };
@@ -61,11 +59,11 @@ export function createKeyboard(opts = {}) {
     if (opts.dica) el.dica = () => opts.dica(k);
     el.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      if (opts.selectable) { dragging = !selected.has(id(k)); if (!opts.travada?.(k)) { toggle(k, dragging); emit(); } }
+      if (opts.selectable) { dragging = !selected.has(id(k)); toggle(k, dragging); emit(); }
       opts.onClick?.(k, e);
     });
     el.addEventListener('mouseenter', (e) => {
-      if (opts.selectable && e.buttons === 1 && !opts.arrasta?.() && !opts.travada?.(k)) { toggle(k, dragging); emit(); }
+      if (opts.selectable && e.buttons === 1 && !opts.arrasta?.()) { toggle(k, dragging); emit(); }
       if (e.buttons === 1) opts.onDrag?.(k, e);
     });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); opts.onRightClick?.(k); });
