@@ -27,6 +27,7 @@ export const keyName = (code) => {
  *  travada(key) -> true se a tecla não pode ser selecionada
  *  dica(key) -> { titulo, linhas } do balão que aparece com o mouse parado (balao.js)
  *  selectable: permite seleção múltipla (clique/arrastar)
+ *  arrasta() -> true quando arrastar move a função da tecla (arrastar.js), em vez de selecionar várias
  *  onSelect(selectedKeys)
  *  onClick(key)
  */
@@ -64,7 +65,7 @@ export function createKeyboard(opts = {}) {
       opts.onClick?.(k, e);
     });
     el.addEventListener('mouseenter', (e) => {
-      if (opts.selectable && e.buttons === 1 && !opts.travada?.(k)) { toggle(k, dragging); emit(); }
+      if (opts.selectable && e.buttons === 1 && !opts.arrasta?.() && !opts.travada?.(k)) { toggle(k, dragging); emit(); }
       if (e.buttons === 1) opts.onDrag?.(k, e);
     });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); opts.onRightClick?.(k); });

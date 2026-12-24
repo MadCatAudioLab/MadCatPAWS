@@ -5,8 +5,9 @@ import { h } from './ui.js';
 /**
  * origem: elemento que contém os itens; seletor: o que pode ser arrastado
  * dado(el) -> { texto, cor (opcional: mostra uma bolinha), ...} ou null para não arrastar; alvo: seletor de onde soltar; soltar(dado, elAlvo)
+ * pode(dado, elAlvo) -> false se não dá para soltar ali (opcional)
  */
-export function arrastavel(origem, { seletor, dado, alvo, soltar }) {
+export function arrastavel(origem, { seletor, dado, alvo, soltar, pode = () => true }) {
   origem.addEventListener('pointerdown', (e) => {
     const el = e.target.closest?.(seletor);
     if (e.button !== 0 || !el || !origem.contains(el)) return;
@@ -14,7 +15,7 @@ export function arrastavel(origem, { seletor, dado, alvo, soltar }) {
     if (!d) return;
     const x0 = e.clientX, y0 = e.clientY;
     let fantasma = null, sobre = null;
-    const achar = (ev) => { const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.(alvo); return t && t !== el ? t : null; };
+    const achar = (ev) => { const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.(alvo); return t && t !== el && pode(d, t) ? t : null; };
     const mover = (ev) => {
       if (!fantasma) {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;

@@ -491,9 +491,11 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v3-topo .key.na-fn .lbl, .v3-topo .key.do-teclado .lbl { margin-top: 7px; font-size: 10px; }
 .v3-topo .key.na-fn.longa .lbl, .v3-topo .key.do-teclado.longa .lbl { font-size: 8.5px; }
 .v3-topo .key.herdada { color: #7d7d88; }
-.v3-topo .key.do-teclado { background: transparent; border: 1px dashed #b0555c; color: #d98a90; cursor: not-allowed; }
+.v3-topo .key.do-teclado { background: #ffffff08; border: 1px dashed #ffffff2e; color: #ffffff73; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none'%3E%3Cg stroke='%23000' stroke-opacity='.55' stroke-width='3.4'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='M3.8 3.8l6.4 6.4'/%3E%3C/g%3E%3Cg stroke='%23fff' stroke-opacity='.85' stroke-width='1.4'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='M3.8 3.8l6.4 6.4'/%3E%3C/g%3E%3C/svg%3E") 7 7, not-allowed; } /* cursor próprio, de 14 px: o do sistema é grande e cobre a tecla */
+.v3-topo .key.do-teclado .badge { color: #ffffff59; }
+.v3-casca [data-v], .v3-casca .content [data-code], .v3-topo .key { touch-action: none; }
 .v3-legenda { display: flex; align-items: center; gap: 8px; color: var(--muted); margin: 0; }
-.v3-legenda i { width: 18px; height: 18px; flex: none; border: 1px dashed #b0555c; border-radius: 4px; }
+.v3-legenda i { width: 18px; height: 18px; flex: none; background: #ffffff08; border: 1px dashed #ffffff2e; border-radius: 4px; }
 .v3-aviso { color: #ffb52e; margin: 0 0 12px; }
 .v3-espera { opacity: .6; display: flex; flex-direction: column; gap: 16px; }
 .v3-embaixo .content > .v3-espera:has(> .v3-lista) { flex: 1; }

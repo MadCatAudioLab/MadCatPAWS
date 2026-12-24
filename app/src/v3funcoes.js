@@ -43,6 +43,10 @@ export function nomeV3(s) {
 // o teclado guarda até três códigos por tecla: modificadores primeiro, a tecla por último
 export function atalho(mods, c) { const l = [...[0, 1, 2, 3].filter((i) => mods >> i & 1).map((i) => 224 + i), c]; return l.length > 3 ? null : [0, ...(l.length === 1 ? [0, c, 0] : [...l, 0].slice(0, 3))]; }
 
+// o que um item das listas põe na tecla (arrastar): botão com data-v (os 4 bytes) ou tecla do teclado de escolha, com os modificadores marcados. null = passa de três teclas
+export const doItem = (el) => (el.dataset.v ? el.dataset.v.match(/../g).map((x) => parseInt(x, 16)) : atalho(mods, +el.dataset.code));
+export const PASSOU = 'Estes teclados aceitam até três teclas por combinação.';
+
 const CATS = ['Combinações', 'Mídia', 'Mouse', 'Especial', 'Macros', 'Perfis'];
 let cat = 0, mods = 0, modoMacro = 0; // a escolha continua quando a tela é refeita
 export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {}) {
@@ -54,7 +58,7 @@ export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {
     el.replaceChildren(quais.length < 2 ? '' : h('div', { class: 'row tight v1-listas' }, quais.map((i) => h('button', { class: 'ghost' + (i === c ? ' on' : ''), onClick: () => { cat = i; desenha(); } }, CATS[i]))),
       ...(c === 0 ? [h('div', { class: 'row tight combine' }, MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; desenha(); } }, n)), h('span', { class: 'muted' }, '+ clique na tecla abaixo')),
           h('p', { class: 'muted small center' }, 'Sem modificador, vale a tecla sozinha. Cabem até três teclas ao todo.'),
-          fullKeyboard((k) => { const v = atalho(mods, k); if (v) ao(v); else alert('Estes teclados aceitam até três teclas por combinação.'); }, juntas ? undefined : 42)]
+          fullKeyboard((k) => { const v = atalho(mods, k); if (v) ao(v); else alert(PASSOU); }, juntas ? undefined : 42)]
         : c === 1 ? [grade(MIDIA)] : c === 2 ? [grade(MOUSE)] : c === 3 ? [grade(ESPECIAIS)]
         : [h('div', { class: 'row tight v1-listas' }, MODOS_MACRO.map((n, i) => h('button', { class: 'ghost' + (i === modoMacro ? ' on' : ''), onClick: () => { modoMacro = i; desenha(); } }, n))), grade(Array.from({ length: MACROS }, (_, i) => [`Macro ${i + 1}`, [9, modoMacro, i, 0]]))]));
   };

@@ -5,10 +5,11 @@ import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from '
 import { store, ROWS, physicalKeys } from './store.js';
 import { escala, ajustaJanela, mudarAjuste } from './escala.js';
 import { createKeyboard } from './keyboard.js';
+import { arrastavel } from './arrastar.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
 import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
-import { nomeV3, explicaV3, doTeclado, ehFn, listaFuncoes, NADA } from './v3funcoes.js';
+import { nomeV3, explicaV3, doTeclado, ehFn, listaFuncoes, doItem, PASSOU, NADA } from './v3funcoes.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
 import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
 import { rodaV3 } from './v3cor.js';
@@ -76,7 +77,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   log('v3 desenho:', desenho ? `do modelo, ${desenho.length / 5} teclas` : 'aproximado');
   const [nome, marca] = (modelo ?? '').split('|'), titulo = nome || nomeUsb || 'Teclado';
   log('v3 modelo:', t.info.id, modelo ?? 'fora da lista');
-  let pagina = 'teclas', camada = 'base', aba = 'combo', sel = [], ocupado = false, d, todos = false, conhecidas = new Set(), pincel = null, aoSair = null;
+  let pagina = 'teclas', camada = 'base', aba = 'combo', sel = [], ocupado = false, d, todos = false, conhecidas = new Set(), pincel = null, aoSair = null, lendo = false, olhando = false;
   // cor fixa = 7 e arco-íris = 8 na maioria; em Akko e MonsGeek costuma ser o contrário. O teclado não diz
   const trocada = /akko|monsgeek/i.test(modelo ?? '');
   const FIXA = () => (trocada ? 8 : 7), ARCO = () => (trocada ? 7 : 8), aviso = h('p', { class: 'muted' }, 'Lendo o teclado…');
@@ -90,6 +91,10 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   }
   async function parar() { const f = aoSair; aoSair = null; try { await f?.(); } catch (e) { log(`✗ v3 leitura ao vivo: ${e?.message || e}`); } }
   async function carregar() {
+    lendo = true;
+    try { await lerEDesenhar(); } finally { lendo = false; }
+  }
+  async function lerEDesenhar() {
     await parar(); sel = [];
     app.replaceChildren(h('div', { class: 'connect' }, topo(), aviso, rodape()));
     d = await lerTudoV3(t, (s) => { aviso.textContent = s; });
@@ -97,9 +102,32 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     d.ficha = ficha; d.cores = lembrar(`v3-cores-${t.info.id}`) ?? {}; // o teclado não devolve as cores por tecla: a cópia fica neste navegador
     desenhar();
   }
+  // o perfil trocado pelas teclas do teclado: relê tudo e mostra o novo. Pergunta quando o teclado avisa e, por garantia, a cada 2 s com a página à vista.
+  // Nunca no meio de uma leitura, gravação, calibração, leitura ao vivo, janela aberta ou arrasto; a próxima volta pega
+  const livre = () => !lendo && !ocupado && !t.calibrando && !aoSair && !document.hidden && t.dev?.opened && !document.querySelector('dialog[open]') && !document.body.classList.contains('arrastando');
+  async function verPerfil() {
+    if (olhando || !livre() || !d || d.perfil == null) return;
+    olhando = true;
+    try {
+      const n = await t.perfilQuieto();
+      if (n == null || n > 7 || n === d.perfil || !livre() || await t.perfilQuieto() !== n || !livre()) return; // duas respostas iguais, para uma leitura ruim não refazer a tela
+      log(`⇠ teclado: perfil ${n + 1}`);
+      await carregar();
+    } finally { olhando = false; }
+  }
+  async function acompanharPerfil() {
+    let espera = 0, ditos = 0, ultimo = '';
+    await t.ouvirAvisos((b, id) => {
+      const x = `${id}:${hexa(b.slice(0, 8))}`;
+      if (x !== ultimo && ditos++ < 60) log('⇠ teclado (v3):', ultimo = x); // no Log, para um dia sabermos o formato
+      clearTimeout(espera); espera = setTimeout(verPerfil, 150);
+    });
+    const volta = setInterval(() => { if (!t.avisos) return clearInterval(volta); verPerfil(); }, 2000); // desconectou: fechar() tira os avisos
+  }
+
   // uma gravação por vez; falhou, relê tudo para a tela mostrar o que ficou no teclado
   async function mudar(rotulo, f, { reler = false, falha = 'O teclado não confirmou a mudança. Copie o log e envie para vermos.' } = {}) {
-    if (ocupado) return;
+    if (ocupado || lendo) return;
     await parar(); ocupado = true; app.firstChild.inert = true;
     let falhou = false;
     try { log(`v3 → ${rotulo}`); await f(); log(`v3 ← ${rotulo}: ok`); } catch (e) { falhou = true; log(`✗ v3 ${rotulo}: ${e?.message || e}`); log('v3 pacotes:', t.trafego.slice(-30).map(([p, r]) => `${hexa(p)}>${r ? hexa(r) : '-'}`).join(' ')); }
@@ -171,7 +199,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       unidade = () => { const ks = physicalKeys(), max = (f) => Math.max(...ks.map(f)); return Math.max(34, Math.min(51, 0.3 * innerHeight / escala / max((k) => k.y + k.h), (innerWidth / escala - 740) / max((k) => k.x + k.w))); };
       const mm = (c, k) => `${t.emMm(c, d.col[c][k])}`, rt = (k) => !!(d.col?.[COL.modo][k] & RT);
       kb = createKeyboard({
-        selectable: true, unit: (tamanho = unidade()),
+        selectable: true, arrasta: () => MAPEAR.includes(aba), unit: (tamanho = unidade()),
         // na Fn: o nome da tecla no canto e a função no meio; sem função, só o nome da tecla, apagado
         label: (k) => nomeNaTela(lugar(k)).replace(/([+/])(?=.)/g, '$1\u200b'),
         badge: (k) => { const i = lugar(k); return camada === 'fn' ? (naFn(i) ? daBase(i) : '') : t.calibrando ? '' : tipoV3(d, i) ?? ''; },
@@ -228,6 +256,24 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const itens = PAGINAS.filter((p) => !p.foraDoMenu).map((p) => h('button', { class: 'menu-item', 'data-pagina': p.id, onClick: () => p.id !== pagina && abrir(p) }, icon(p.icone, 20), h('span', {}, p.nome)));
     const linhaG = h('div', { class: 'v3-abas' }), lista = h('div', { class: 'subtabs' }), topoKb = h('div', { class: 'panel top-panel v3-topo' }), embaixo = h('div', { class: 'panel bottom-panel' }, lista, conteudo);
     encaixar(conteudo);
+    // arrastar, como nos Sparklink v2: da lista até uma tecla atribui; tecla sobre tecla troca as duas, na camada aberta. Tecla fixa não sai do lugar nem recebe
+    const lugarDe = (el) => { const [l, c] = el.dataset.rc.split('-').map(Number); return c * ROWS + l; }, escolher = (i) => kb.select((k) => lugar(k) === i);
+    const solta = { alvo: '.v3-topo [data-rc]', pode: (_, el) => !travada(lugarDe(el)) };
+    if (kb) {
+      arrastavel(conteudo, { ...solta, seletor: '[data-v], [data-code]',
+        dado: (el) => { if (!MAPEAR.includes(aba) || ocupado) return null; const v = doItem(el); return { v, texto: aba === 'macros' ? nomeV3(v) : (v && nomeV3(v)) || el.textContent }; },
+        soltar: (x, el) => { const i = lugarDe(el); escolher(i); if (!x.v) return alert(PASSOU); if (!presa(i)) return atribuir(x.v); } }); // presa: a tela já mostra o aviso
+      arrastavel(kb.el, { ...solta, seletor: '[data-rc]',
+        dado: (el) => { const i = lugarDe(el); return !MAPEAR.includes(aba) || ocupado || travada(i) || vazio(d[camada][i]) ? null : { i, texto: nomeNaTela(i) }; }, // sem função não se arrasta
+        soltar: (x, el) => trocar(x.i, lugarDe(el)) });
+    }
+    function trocar(a, b) {
+      const fn = camada === 'fn', m = d[camada], va = m[a], vb = m[b], p = [a, b].find((i) => presa(i));
+      if (p != null) return escolher(p);
+      if (hexa(va) === hexa(vb)) return;
+      const passos = ehFn(vb) ? [[a, vb], [b, va]] : [[b, va], [a, vb]]; // se parar no meio, a função fica repetida, nunca perdida; a Fn vai sempre primeiro
+      return mudar(`${fn ? 'Fn' : 'tecla'} ${a} ↔ ${b}`, async () => { for (const [i, v] of passos) m[i] = await t.gravarTecla(d.perfil, i, v, { fn }); kb.refresh(); escolher(b); });
+    }
     const atalho = (id, n) => h('button', { class: 'ghost side-btn' + (id === aba ? ' on' : ''), 'data-atalho': id, onClick: () => ir(id, 'teclas') }, n);
     const menu = () => {
       const p = paginaAtual(), g = grupoAtual();
@@ -244,6 +290,9 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
 
     // sem tecla escolhida, as opções aparecem apagadas, com o aviso em cima (como no site)
     const esperar = (aviso, ...els) => conteudo.append(h('p', { class: 'v3-aviso center' }, aviso), h('div', { class: 'v3-espera', inert: true }, els));
+    // nas listas de funções, os itens continuam valendo para arrastar; o clique, sem tecla escolhida, só chama a atenção para o aviso
+    const esperarArrastando = (...els) => { esperar('Selecione uma tecla no teclado acima, ou arraste uma função até ela.', ...els); conteudo.lastChild.inert = false; };
+    const chamarAviso = () => conteudo.querySelector('.v3-aviso')?.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 250, iterations: 2 });
     function painel() {
       conteudo.replaceChildren();
       if (aba === 'luz') return painelLuz();
@@ -257,7 +306,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       if (aba === 'macros') return conteudo.append(painelMacroV3({ t, mudar, redesenhar: painel, usar: usarMacro }));
       if (AVANCADAS.includes(aba)) return conteudo.append(painelAvancadasV3({ t, d, qual: aba, sel, mudar, limpar: () => kb.select(() => false), escolher: (l) => kb.select((k) => l.includes(lugar(k))), redesenhar }));
       if (MAPEAR.includes(aba)) {
-        const preso = sel.length ? presa(sel[0]) : null, fn = camada === 'fn', por = (...els) => (sel.length ? conteudo.append(...els) : esperar('Selecione uma tecla no teclado acima.', ...els));
+        const preso = sel.length ? presa(sel[0]) : null, fn = camada === 'fn', por = (...els) => (sel.length ? conteudo.append(...els) : aba === 'desativar' ? esperar('Selecione uma tecla no teclado acima.', ...els) : esperarArrastando(...els));
         if (preso) return conteudo.append(preso);
         if (aba === 'desativar') return por(h('div', { class: 'live-box' }, h('p', {}, fn ? 'Limpar tira a função desta tecla na camada Fn: ela passa a valer o mesmo que na camada principal.' : 'Desativada, a tecla não faz nada ao ser apertada. Serve para evitar toques sem querer.'),
           h('button', { class: 'cal-btn', onClick: () => atribuir(NADA) }, fn ? 'Limpar na camada Fn' : 'Desativar esta tecla')));
@@ -266,10 +315,10 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       painelCurso();
     }
     const presa = (k) => { const n = tipoV3(d, k); return camada === 'base' && n && n !== 'SOCD' ? h('p', { class: 'warn' }, `Esta tecla usa ${n}. Mude na aba ${n}, ou exclua a função lá antes de trocar a tecla aqui.`) : null; };
-    const atribuir = (v) => { const k = sel[0], qual = camada, fn = qual === 'fn'; return mudar(`${fn ? 'Fn' : 'tecla'} ${k} = ${hexa(v)}`, async () => { d[qual][k] = await t.gravarTecla(d.perfil, k, v, { fn }); kb.refresh(); painel(); }); };
+    const atribuir = (v) => { if (!sel.length) return chamarAviso(); const k = sel[0], qual = camada, fn = qual === 'fn'; return mudar(`${fn ? 'Fn' : 'tecla'} ${k} = ${hexa(v)}`, async () => { d[qual][k] = await t.gravarTecla(d.perfil, k, v, { fn }); kb.refresh(); painel(); }); };
     function usarMacro(n) {
-      if (!sel.length) return h('p', { class: 'muted small center' }, 'Para usar o macro, selecione uma tecla no teclado acima.');
-      return presa(sel[0]) ?? h('div', { class: 'row v1-listas' }, h('span', {}, 'Usar este macro na tecla selecionada:'), ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'].map((r, i) => h('button', { class: 'ghost small-btn', onClick: () => atribuir([9, i, n, 0]) }, r)));
+      const semTecla = !sel.length;
+      return (semTecla ? null : presa(sel[0])) ?? h('div', { class: 'row v1-listas' }, h('span', semTecla ? { class: 'v3-aviso' } : {}, semTecla ? 'Para usar o macro, selecione uma tecla no teclado acima, ou arraste até ela:' : 'Usar este macro na tecla selecionada:'), ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'].map((r, i) => h('button', { class: 'ghost small-btn', 'data-v': hexa([9, i, n, 0]), onClick: () => atribuir([9, i, n, 0]) }, r)));
     }
     function painelSwitches() {
       const usados = [...new Set(d.lugares.map((k) => d.col[COL.switches][k]))];
@@ -405,4 +454,5 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     menu(); painel();
   }
   await carregar();
+  if (t.sub) await acompanharPerfil();
 }

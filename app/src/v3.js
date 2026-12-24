@@ -105,7 +105,7 @@ export function montarMacro({ vezes = 1, acoes }) {
 export class TecladoV3 {
   constructor(dev, partes = [dev]) { this.dev = dev; this.partes = partes; this.trafego = []; this.fila = Promise.resolve(); this.sub = null; this.magnetico = false; this.fnSistema = 0; this.fnPerfil = null; }
   async abrir() { if (!this.dev.opened) await this.dev.open(); }
-  async fechar() { try { await this.pararAoVivo(); } catch {} try { await this.dev.close(); } catch {} }
+  async fechar() { this.pararAvisos(); try { await this.pararAoVivo(); } catch {} try { await this.dev.close(); } catch {} }
   emFila(f) { const p = this.fila.then(f); this.fila = p.catch(() => {}); return p; }
 
   // o teclado monta a resposta por cima do pedido: se tudo o que ele tem a dizer é zero (perfil 1, 8000 Hz, tudo desligado), a resposta sai IGUAL ao pedido
@@ -189,6 +189,18 @@ export class TecladoV3 {
   mapaDe(perfil, sub = 0) { return this.quatro ? perfil * 4 + sub : perfil; } // número do mapa na yc500
 
   async perfil() { const n = (await this.pedir(LER[this.sub].perfil))[1]; return this.quatro ? n >> 2 : n; }
+  // o perfil também muda pelas teclas (Fn+Z a V no G84 HE). O teclado pode avisar por um relatório de entrada, cujo formato não conhecemos em todos os modelos:
+  // qualquer relatório que não seja o curso ao vivo (1B) só serve de sinal para perguntar o perfil. f(bytes)
+  async ouvirAvisos(f) {
+    this.pararAvisos();
+    const l = new Set([this.dev, ...this.partes.filter((x) => x.collections?.some((c) => c.usagePage === 0xffff && c.usage === 1))]);
+    const ouvir = (e) => { const b = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength); if (b[0] !== 0x1b) f(b, e.reportId); };
+    this.avisos = { l, ouvir };
+    for (const d of l) { d.addEventListener('inputreport', ouvir); if (!d.opened) try { await d.open(); } catch {} }
+  }
+  pararAvisos() { const a = this.avisos; if (!a) return; this.avisos = null; for (const d of a.l) d.removeEventListener('inputreport', a.ouvir); }
+  // pergunta que se repete: não ocupa a lista de pacotes que vai para o Log
+  async perfilQuieto() { const n = this.trafego.length; try { return await this.perfil(); } catch { return null; } finally { this.trafego.length = Math.min(n, this.trafego.length); } }
   async trocarPerfil(n) { await this.gravar(POR[this.sub].perfil, [this.mapaDe(n)]); return this.conferir('perfil', () => this.perfil(), (v) => v === n); }
 
   // ---- luz ----

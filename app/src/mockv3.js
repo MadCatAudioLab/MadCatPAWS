@@ -87,6 +87,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
     async receiveFeatureReport() { return new DataView(ultima.slice().buffer); }
   }
   const sim = criarHidSimulado(), devs = [new Dev(1, 6), ...(gen2 ? [new Dev(0xffff, 1, false)] : []), new Dev(0xffff, 2), ...(jeito === 'v2' ? [new Dev(0xffb0, 1)] : [])];
+  hid.teclaPerfil = (n, avisa = true) => { m.perfil = n; if (avisa && gen2) { const e = new Event('inputreport'); e.reportId = 5; e.data = new DataView(Uint8Array.from([1, n, 0, 0]).buffer); devs[1].dispatchEvent(e); } }; // trocar de perfil pela tecla; o formato do aviso é inventado
   hid.getDevices = async () => devs; hid.requestDevice = async () => devs; hid.est = sim.est;
   return hid;
 }
