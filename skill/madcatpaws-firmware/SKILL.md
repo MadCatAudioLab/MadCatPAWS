@@ -36,9 +36,9 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_completo.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
-| MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+| MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
 
-A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige. Se a pessoa não quiser arriscar um arquivo em teste, a 2.0.5.0 está aprovada, tem as mesmas funções e fica no histórico de versões do hub.
+A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige. A 2.0.5.0 também está aprovada, com as mesmas funções: gere a da versão que a pessoa enviou, sem mandar trocar.
 
 Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60 2.0.5.0, `python3 testar.py oficial.bin saida.bin`; MK60 2.0.9.0, veja `references/patch-em-c.md` (uns 5 minutos); AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 

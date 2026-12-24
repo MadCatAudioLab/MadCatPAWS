@@ -1,6 +1,6 @@
 # Fazer o patch em C (ARM)
 
-Use quando o `portar_arm.py` recusou, ou quando ele não coube no arquivo. Exemplo completo: `exemplos/mk60-2.0.9.0/`, com **todas** as funções da v10 e a correção do Combine em 4291 bytes; a mesma v10 em assembly ocupa 6592 e não caberia.
+Use quando o `portar_arm.py` recusou, ou quando ele não coube no arquivo. Exemplo completo: `exemplos/mk60-2.0.9.0/`, com **todas** as funções da v10 e a correção do Combine em 4291 bytes; a mesma v10 em assembly ocupa 6592 e não caberia. **Aprovado no teclado pelo dono de um MK60 em 24/12/2026.** Isso prova a lógica em C comum, não os endereços e ganchos de outro teclado.
 
 ## As peças
 | Arquivo | O que é | Muda por teclado? |

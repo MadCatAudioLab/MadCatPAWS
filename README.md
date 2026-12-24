@@ -40,7 +40,7 @@ None of this is on by default. What already existed keeps working: if two functi
 ## How to get the modified firmware
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
 - **MK60 with 2.0.5.0:** ready.
-- **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. It passed in the simulator and has not been flashed on a real keyboard yet.
+- **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. Approved on the MK60.
 - **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **VGN Flash Extreme with 2.0.0.2 or 1.1.3.2:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **Other models and versions:** the skill has the step-by-step for Claude to port the patch to the .bin you send. It is long work, it only delivers a file that passes in the simulator, and it has not been proven on any other keyboard yet.

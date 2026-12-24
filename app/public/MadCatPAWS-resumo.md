@@ -41,10 +41,10 @@ Nenhuma função vem ativada no teclado. O que já existia continua funcionando:
 Não distribuímos arquivos de firmware. No app, em Configurações, há uma skill para o Claude: você envia o .bin oficial do seu teclado e recebe o arquivo modificado.
 - **O .bin oficial:** o guia da chave MadCat mostra como salvá-lo pelo hub da Sparklink.
 - **MK60 com a 2.0.5.0:** pronto.
-- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Passou no simulador e ainda não foi gravado num teclado de verdade.
+- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60.
 - **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **VGN Flash Extreme com a 2.0.0.2 ou a 1.1.3.2:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
-- **Atalhos (Combine) que escrevem só a letra:** é um defeito do firmware oficial em algumas versões novas, como a 2.0.9.0 do MK60. A skill procura e corrige. Passou no simulador; falta provar num teclado.
+- **Atalhos (Combine) que escrevem só a letra:** é um defeito do firmware oficial em algumas versões novas, como a 2.0.9.0 do MK60. A skill procura e corrige. Aprovado no MK60; em outros modelos, falta provar num teclado.
 - **Outros modelos e versões:** nos teclados ARM parecidos com o MK60 e o VGN, um script da skill tenta o porte sozinho e recusa se tiver dúvida. Nos demais, a skill traz o passo a passo para o Claude fazer o porte com o .bin que você enviar. É trabalho longo, só entrega o arquivo se passar no simulador e ainda não foi provado em nenhum outro teclado.
 
 ## Riscos

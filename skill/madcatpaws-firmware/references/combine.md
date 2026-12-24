@@ -27,7 +27,7 @@ O teclado manda ao computador um relatório com as teclas apertadas. No relatór
 | AE64 Pro V0.0.5.0 | Relatório comum, modificador primeiro | Certo |
 | AE64 Pro V0.1.0.0 | Um NKRO só, modificadores declarados depois das teclas | **Erro** |
 
-Medido: a ordem dos bytes, executando os firmwares no simulador, e o sintoma relatado por um dono de MK60 e AE64. Dedução: que o computador lê nessa ordem. A correção **ainda não foi provada num teclado de verdade**: diga isso ao entregar.
+Medido: a ordem dos bytes, executando os firmwares no simulador, e o sintoma relatado por um dono de MK60 e AE64. Dedução: que o computador lê nessa ordem. A correção foi **aprovada num MK60 de verdade** (2.0.9.0, 24/12/2026, dentro do patch completo). Em outro modelo ou versão ela ainda não foi provada: diga isso ao entregar.
 
 ## ARM: automático
 
