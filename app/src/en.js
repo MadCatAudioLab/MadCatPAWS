@@ -259,6 +259,6 @@ export const EN = {
   'Ajuda': 'Help',
   'Se algo sair errado, copie o log e envie para vermos.': 'If something goes wrong, copy the log and send it to us.',
   'Apaga todas as suas mudanças no teclado: teclas, luz, curso e macros, em todos os perfis.': 'Erases all your changes on the keyboard: keys, light, travel and macros, in every profile.',
-  'Suporte em teste: exporte o perfil antes de mudar. Se algo sair errado, copie o log em Mais e envie.': 'Support under test: export the profile before changing anything. If something goes wrong, copy the log in More and send it.',
+  'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.': 'The light is set to Rainbow. Picking a color here switches to Single color.', 'Magenta': 'Magenta', 'não testado': 'untested', 'Ainda não confirmado em todos os modelos desta família. Exporte o perfil antes de mudar; se algo sair errado, copie o log em Mais e envie.': 'Not yet confirmed on every model of this family. Export the profile before changing anything; if something goes wrong, copy the log under More and send it.',
   'Entendi': 'Got it',
 };

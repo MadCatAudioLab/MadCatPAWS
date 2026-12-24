@@ -2,7 +2,8 @@
 // Firmware e imagens da telinha ficam de fora.
 import { icon } from './icons.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
-import { store, ROWS } from './store.js';
+import { store, ROWS, physicalKeys } from './store.js';
+import { escala } from './escala.js';
 import { createKeyboard } from './keyboard.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
@@ -10,6 +11,7 @@ import { COL, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
 import { nomeV3, listaFuncoes, NADA } from './v3funcoes.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
 import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
+import { rodaV3 } from './v3cor.js';
 import { exportarV3, importarV3 } from './v3arquivo.js';
 
 const LUZES = { 1: 'Cor fixa', 2: 'Respiração', 3: 'Espectro', 4: 'Onda', 5: 'Ondulação', 6: 'Gotas', 7: 'Cobra', 8: 'Ao apertar', 9: 'Convergir', 10: 'Senoide', 11: 'Caleidoscópio', 12: 'Linha', 13: 'Cor por tecla', 14: 'Laser', 15: 'Onda circular', 16: 'Colorido', 17: 'Chuva', 18: 'Meteoro', 19: 'Apaga ao apertar', 23: 'Trem', 24: 'Fogos' };
@@ -52,6 +54,17 @@ export async function lerTudoV3(t, passo = () => {}) {
   return d;
 }
 
+// a tela de baixo ocupa só o que sobra da janela: se não couber, diminui até caber; no limite de leitura, rola por dentro
+const MENOR = 0.7;
+function encaixar(el) {
+  let quadro = 0;
+  const cabe = () => el.scrollHeight <= el.clientHeight + 1;
+  const ajustar = () => { quadro = 0; if (!el.isConnected) return; for (let z = 1; z >= MENOR - 0.001; z -= 0.03) { el.style.zoom = z; if (cabe()) return; } el.style.zoom = MENOR; };
+  const pedir = () => { quadro ||= requestAnimationFrame(ajustar); };
+  new MutationObserver((l) => { if (l.some((m) => m.target === el)) ajustar(); else if (!cabe()) pedir(); }).observe(el, { childList: true, subtree: true }); // leitura ao vivo muda textos sem parar: só refaz se passar do tamanho
+  let antes = ''; new ResizeObserver(() => { const p = el.parentElement, agora = p && `${p.clientWidth}x${p.clientHeight}`; if (agora !== antes) { antes = agora; pedir(); } }).observe(el);
+}
+
 export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casca }) {
   let modelo = null;
   try { modelo = (await import('./v3nomes.json')).default[t.info.id]; } catch (e) { log(`✗ v3 lista de modelos: ${e?.message || e}`); }
@@ -86,22 +99,34 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     if (falhou || reler) await carregar();
   }
 
+  // a janela mudou de tamanho: refaz só se o teclado tiver de mudar, e nunca no meio da calibração ou de uma gravação
+  let unidade = null, tamanho = 0, espera = 0;
+  addEventListener('resize', function aoMudar() {
+    if (!t.dev?.opened && t.dev) return removeEventListener('resize', aoMudar);
+    clearTimeout(espera); espera = setTimeout(async () => { if (!app.querySelector('.v3-casca') || ocupado || t.calibrando || !unidade || Math.abs(unidade() - tamanho) < 1) return; await parar(); sel = []; desenhar(); }, 300);
+  });
+
   function desenhar() {
     const lugar = (k) => k.col * ROWS + k.row, conteudo = h('div', { class: 'content' }), dado = (n, v) => h('div', {}, h('span', { class: 'muted small' }, n), h('b', {}, v ?? '—'));
     const opcoes = (itens, atual, f) => itens.map((n, i) => h('button', { class: 'ghost' + (i === atual ? ' on' : ''), onClick: () => i !== atual && f(i) }, n));
     const vivo = new Map(), fundo = new Map(); let kb = null, fileiras = true;
     if (d.base) {
       fileiras = emFileiras(d.base);
-      for (let k = 0; k < LUGARES; k++) if (!vazio(d.base[k]) || !vazio(d.fn?.[k])) conhecidas.add(k);
+      // o mapa tem 126 lugares, mais do que o teclado tem de teclas. Só entra o que tem função; só na Fn, vale para quem não tem desenho próprio, e se forem poucos (há firmware que preenche a Fn inteira)
+      const soFn = desenho ? [] : Array.from({ length: LUGARES }, (_, k) => k).filter((k) => vazio(d.base[k]) && !vazio(d.fn?.[k]));
+      for (let k = 0; k < LUGARES; k++) if (!vazio(d.base[k])) conhecidas.add(k);
+      if (soFn.length <= 12) soFn.forEach((k) => conhecidas.add(k));
       if (fileiras && !desenho) ESSENCIAIS.forEach((k) => conhecidas.add(k));
-      const usados = todos ? new Set(Array.from({ length: LUGARES }, (_, k) => k)) : conhecidas;
+      const usados = todos && !desenho ? new Set(Array.from({ length: LUGARES }, (_, k) => k)) : conhecidas;
       if (desenho) {
-        const tem = new Set(desenho.filter((_, i) => i % 5 === 0)), r = desenharModelo(desenho, [...usados].filter((k) => !tem.has(k) && (todos || !semTecla.has(k))).sort((a, b) => a - b));
+        const tem = new Set(desenho.filter((_, i) => i % 5 === 0)), r = desenharModelo(desenho, [...usados].filter((k) => !tem.has(k) && !semTecla.has(k)).sort((a, b) => a - b));
         d.lugares = r.lugares; store.styles = r.estilos;
       } else { d.lugares = [...usados]; store.styles = formato(usados, fileiras); }
+      // até 51 px por tecla; menos nos modelos mais altos ou largos, para sobrar o mesmo lugar embaixo
+      unidade = () => { const ks = physicalKeys(), max = (f) => Math.max(...ks.map(f)); return Math.max(34, Math.min(51, 0.3 * innerHeight / escala / max((k) => k.y + k.h), (innerWidth / escala - 740) / max((k) => k.x + k.w))); };
       const mm = (c, k) => `${t.emMm(c, d.col[c][k])}`, rt = (k) => !!(d.col?.[COL.modo][k] & RT);
       kb = createKeyboard({
-        selectable: true, unit: 51, // um pouco menor que nos outros: aqui há seis fileiras e as abas embaixo
+        selectable: true, unit: (tamanho = unidade()),
         label: (k) => nomeV3(camada === 'base' && tipoV3(d, lugar(k)) === 'MT' ? d.sub[1][lugar(k)] : d[camada]?.[lugar(k)]),
         badge: (k) => (camada === 'base' && !t.calibrando ? tipoV3(d, lugar(k)) ?? '' : ''),
         cantos: (k) => { const i = lugar(k); return aba !== 'curso' || !d.col ? null : rt(i) ? [mm(COL.curso, i), mm(COL.pressionar, i), mm(COL.soltar, i)] : [mm(COL.curso, i)]; },
@@ -149,6 +174,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const abrir = (p) => ir(p.grupos[0][1][0][0], p.id);
     const itens = PAGINAS.map((p) => h('button', { class: 'menu-item', 'data-pagina': p.id, onClick: () => p.id !== pagina && abrir(p) }, icon(p.icone, 20), h('span', {}, p.nome)));
     const linhaG = h('div', { class: 'v3-abas' }), lista = h('div', { class: 'subtabs' }), topoKb = h('div', { class: 'panel top-panel v3-topo' }), embaixo = h('div', { class: 'panel bottom-panel' }, lista, conteudo);
+    encaixar(conteudo);
     const atalho = (id, n) => h('button', { class: 'ghost side-btn' + (id === aba ? ' on' : ''), 'data-atalho': id, onClick: () => ir(id, 'teclas') }, n);
     const menu = () => {
       const p = paginaAtual(), g = grupoAtual();
@@ -197,7 +223,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       if (!sel.length) return conteudo.append(h('p', { class: 'muted center' }, 'Trocou os switches? Selecione as teclas no teclado acima e escolha o modelo novo.'));
       const lista = ficha?.sw?.length ? ficha.sw : Object.keys(switches).map(Number), atual = d.col[COL.switches][sel.at(-1)];
       conteudo.append(ficha?.sw ? '' : h('p', { class: 'muted small center' }, 'Não sabemos quais destes o seu teclado aceita. Escolha só o modelo que você tem; depois, refaça a calibração.'),
-        h('div', { class: 'keygrid' }, lista.map((n) => h('button', { class: 'keybtn' + (n === atual ? ' on' : ''), 'data-sw': n, onClick: () => mudar(`switch ${n} em ${sel.join(' ')}`, async () => { const l = sel.map((k) => [COL.switches, k, n]); await t.gravarColunas(l); for (const [c, k, v] of l) d.col[c][k] = v; redesenhar(); }) }, switches[n]))));
+        h('div', { class: 'keygrid v3-switches' }, lista.map((n) => h('button', { class: 'keybtn' + (n === atual ? ' on' : ''), 'data-sw': n, onClick: () => mudar(`switch ${n} em ${sel.join(' ')}`, async () => { const l = sel.map((k) => [COL.switches, k, n]); await t.gravarColunas(l); for (const [c, k, v] of l) d.col[c][k] = v; redesenhar(); }) }, switches[n]))));
     }
     function painelPerfil() {
       conteudo.append(h('div', { class: 'live-box' }, h('p', {}, `O arquivo leva o perfil ${d.perfil + 1} inteiro: teclas, Fn, funções avançadas, curso, luz, cores e macros.`), h('div', { class: 'row' },
@@ -241,32 +267,36 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     function painelLuz() {
       if (!d.luz) return conteudo.append(h('p', { class: 'muted center' }, 'O teclado não informou a luz.'));
       const luz = (o) => { const n = { ...d.luz, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz ${JSON.stringify(o)}`, async () => { d.luz = await t.mudarLuz(n); if (sel.length) kb.select(() => false); redesenhar(); }); };
-      const cor = (valor, ao) => h('input', { type: 'color', value: valor, onChange: (e) => ao(e.target.value) }), arco = d.luz.cor === ARCO();
+      const arco = d.luz.cor === ARCO(), porTecla = d.luz.modo === POR_TECLA;
       const pintar = (l, c = hexToRgb(pincel)) => { for (const k of l) if (c) d.cores[k] = c; else delete d.cores[k]; lembrar(`v3-cores-${t.info.id}`, d.cores); kb.refresh(); };
       const enviar = () => mudar('cores por tecla', async () => { aviso.textContent = 'Enviando as cores…'; await t.mandarCores(d.cores); if (d.luz.modo !== POR_TECLA) d.luz = await t.mudarLuz({ ...d.luz, modo: POR_TECLA, cor: FIXA(), opcao: 0 }); redesenhar(); });
       conteudo.append(h('div', { class: 'v3-luz' },
+        h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), porTecla ? rodaV3({ valor: pincel, aoMover: (v) => { pincel = v; } }) : rodaV3({ valor: rgbToHex(d.luz.rgb), ao: (v) => luz({ cor: FIXA(), rgb: hexToRgb(v) }) }),
+          !porTecla && arco ? h('p', { class: 'muted small' }, 'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.') : null),
         h('div', { class: 'card' }, h('h3', {}, 'Efeito'), h('div', { class: 'keygrid' }, Object.entries(LUZES).map(([m, n]) => h('button', { class: 'keybtn' + (d.luz.modo === +m ? ' on' : ''), 'data-modo': m, onClick: () => luz({ modo: +m, opcao: 0 }) }, n)))),
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajustes'),
           slider({ label: 'Brilho', max: Math.max(4, d.luz.brilho), value: d.luz.brilho, onChange: (v) => luz({ brilho: v }) }), h('p', { class: 'muted small' }, 'Brilho 0 apaga a luz.'),
           slider({ label: 'Velocidade', max: 4, value: d.luz.velocidade, onChange: (v) => luz({ velocidade: v }) }),
           SENTIDOS[d.luz.modo] && h('div', { class: 'row tight' }, h('span', {}, 'Sentido'), opcoes(SENTIDOS[d.luz.modo], d.luz.opcao, (i) => luz({ opcao: i }))),
-          ...(d.luz.modo === POR_TECLA ? [h('div', { class: 'row tight' }, h('span', {}, 'Selecione teclas no teclado acima e escolha a cor.'), cor(pincel, (v) => { pincel = v; })),
+          ...(d.luz.modo === POR_TECLA ? [h('div', { class: 'row tight' }, h('span', {}, 'Selecione teclas no teclado acima e escolha a cor.')),
             h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: () => (sel.length ? pintar(sel) : log('Selecione uma ou mais teclas.')) }, 'Pintar as teclas selecionadas'), h('button', { class: 'ghost', onClick: () => pintar(d.lugares) }, 'Pintar todas'), h('button', { class: 'ghost', onClick: () => pintar(sel.length ? sel : d.lugares, null) }, 'Limpar'), h('button', { onClick: enviar }, 'Enviar ao teclado')),
             h('p', { class: 'muted small' }, 'Pinte tudo e envie uma vez só: cada envio leva alguns segundos, e envios seguidos travam estes teclados. Eles também não devolvem as cores, então a cópia fica neste navegador.')]
-            : [h('div', { class: 'row tight' }, opcoes(['Uma cor', 'Arco-íris'], +arco, (i) => luz({ cor: i ? ARCO() : FIXA() })), arco ? null : cor(rgbToHex(d.luz.rgb), (v) => luz({ cor: FIXA(), rgb: hexToRgb(v) }))),
+            : [h('div', { class: 'row tight' }, opcoes(['Uma cor', 'Arco-íris'], +arco, (i) => luz({ cor: i ? ARCO() : FIXA() }))),
               h('div', { class: 'row tight' }, h('button', { class: 'ghost small-btn', title: 'Alguns modelos usam os dois ao contrário', onClick: () => { trocada = !trocada; lembrar(`v3-cor-${t.info.id}`, trocada); painel(); } }, 'Os dois estão trocados?'))]))));
     }
     function painelLado() {
       const lado = (o) => { const n = { ...d.lado, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz lateral ${JSON.stringify(o)}`, async () => { d.lado = await t.mudarLuz(n, true); redesenhar(); }); }, arco = d.lado.cor === ARCO();
-      conteudo.append(h('div', { class: 'v1-luz' }, h('p', { class: 'muted small' }, 'Só faz diferença se o seu teclado tiver LEDs nas laterais.'), h('div', { class: 'row tight' }, opcoes(LADOS, d.lado.modo, (i) => lado({ modo: i }))),
+      conteudo.append(h('div', { class: 'v3-luz v3-lado' },
+        h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), rodaV3({ valor: rgbToHex(d.lado.rgb), ao: (v) => lado({ cor: FIXA(), rgb: hexToRgb(v) }) }), arco ? h('p', { class: 'muted small' }, 'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.') : null),
+        h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajustes'), h('p', { class: 'muted small' }, 'Só faz diferença se o seu teclado tiver LEDs nas laterais.'), h('div', { class: 'row tight' }, opcoes(LADOS, d.lado.modo, (i) => lado({ modo: i }))),
         slider({ label: 'Brilho', max: Math.max(4, d.lado.brilho), value: d.lado.brilho, onChange: (v) => lado({ brilho: v }) }), slider({ label: 'Velocidade', max: Math.max(4, d.lado.velocidade), value: d.lado.velocidade, onChange: (v) => lado({ velocidade: v }) }),
-        h('div', { class: 'row' }, opcoes(['Uma cor', 'Arco-íris'], +arco, (i) => lado({ cor: i ? ARCO() : FIXA() })), arco ? null : h('input', { type: 'color', value: rgbToHex(d.lado.rgb), onChange: (e) => lado({ cor: FIXA(), rgb: hexToRgb(e.target.value) }) }))));
+        h('div', { class: 'row' }, opcoes(['Uma cor', 'Arco-íris'], +arco, (i) => lado({ cor: i ? ARCO() : FIXA() }))))));
     }
     function painelAjustes() {
       const o = d.opcoes, nota = (x) => h('p', { class: 'muted small' }, x), box = h('div', { class: 'v3-cartoes' });
       const chave = (rotulo, campo) => toggle({ label: rotulo, value: o[campo], onChange: (v) => mudar(`${campo} ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ [campo]: v }); painel(); }) });
       const min = (rotulo, i) => stepper({ label: rotulo, min: 0, max: 120, step: 1, value: Math.round(d.repouso[i] / 60), unit: 'min', onChange: (v) => { const l = d.repouso.slice(); l[i] = v * 60; mudar(`repouso ${l}`, async () => { d.repouso = await t.mudarRepouso(l); painel(); }); } });
-      const cartao = (nome, l) => { l = l.flat().filter(Boolean); if (l.length) box.append(h('div', { class: 'card v3-coluna' }, h('h3', {}, nome), l)); };
+      const cartao = (nome, l) => { l = l.flat().filter(Boolean); if (l.length) box.append(h('div', { class: 'card v3-coluna' }, h('h3', {}, nome), l)); return box.lastChild; };
       cartao('Resposta', [
         g2 && POLLING[d.polling] && [h('label', {}, 'Taxa de polling ', h('select', { onChange: (e) => { const n = +e.target.value; mudar(`polling ${POLLING[n]}`, async () => { d.polling = await t.mudarPolling(n); painel(); }); } }, POLLING.map((x, i) => (ficha?.hz && !ficha.hz.includes(x) && i !== d.polling ? null : h('option', { value: i, selected: i === d.polling }, x >= 1000 ? `${x / 1000} kHz` : `${x} Hz`))))),
           nota('O teclado só alcança as taxas que o modelo dele suporta.')],
@@ -279,7 +309,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         o && !g2 && toggle({ label: 'Economia de energia (apaga as luzes)', value: !!o.energia, onChange: (v) => mudar(`economia ${v}`, async () => { d.opcoes = await t.mudarEconomia(v); painel(); }) }),
         d.auto != null && toggle({ label: 'Reconhecer Windows ou Mac sozinho', value: d.auto, onChange: (v) => mudar(`sistema automático ${v}`, async () => { d.auto = await t.mudarAutoSistema(v); painel(); }) }),
       ]);
-      if (d.repouso) cartao('Repouso sem fio', [nota('Só vale para teclados sem fio. Zero desliga o repouso.'), min('Bluetooth: apagar a luz', 0), min('2.4G: apagar a luz', 1), min('Bluetooth: sono profundo', 2), min('2.4G: sono profundo', 3)]);
+      if (d.repouso) cartao('Repouso sem fio', [nota('Só vale para teclados sem fio. Zero desliga o repouso.'), h('div', { class: 'v3-pares' }, min('Bluetooth: apagar a luz', 0), min('2.4G: apagar a luz', 1), min('Bluetooth: sono profundo', 2), min('2.4G: sono profundo', 3))]);
       conteudo.append(box);
     }
     function painelMais() {
@@ -287,7 +317,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       conteudo.append(h('div', { class: 'v3-cartoes' },
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Sobre o teclado'), linha('Nome', titulo), marca ? linha('Marca', marca) : null, linha('Modelo nº', String(t.info.id)), linha('Tipo', t.sub), linha('Firmware', t.info.versao),
           modelo ? null : h('p', { class: 'muted small' }, 'Este número não está na nossa lista de teclados.')),
-        h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Desenho do teclado'), toggle({ label: 'Mostrar lugares vazios no desenho', value: todos, onChange: (v) => { todos = v; sel = []; desenhar(); } }),
+        desenho ? null : h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Desenho do teclado'), toggle({ label: 'Mostrar lugares vazios no desenho', value: todos, onChange: (v) => { todos = v; sel = []; desenhar(); } }),
           h('p', { class: 'muted small' }, 'Ligue se faltar alguma tecla do seu teclado no desenho.')),
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajuda'), h('p', { class: 'muted small' }, 'Se algo sair errado, copie o log e envie para vermos.'), h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: copiarLog }, 'Copiar log')),
           h('h3', {}, 'Restaurar'), h('p', { class: 'muted small' }, 'Apaga todas as suas mudanças no teclado: teclas, luz, curso e macros, em todos os perfis.'), h('div', { class: 'row tight' }, restaurar))));
@@ -306,12 +336,11 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     // perfis: o mesmo botão dos outros teclados, com a lista ao lado
     const perfis = h('div', { class: 'popover', hidden: true }, Array.from({ length: Math.max(ficha?.p ?? 4, d.perfil + 1) }, (_, i) => h('div', { class: 'pop-item' + (i === d.perfil ? ' on' : ''), 'data-perfil': i, onClick: () => { perfis.hidden = true; if (t.calibrando) return alert('Termine a calibração antes de sair desta aba.'); if (i !== d.perfil) mudar(`perfil ${i + 1}`, () => t.trocarPerfil(i), { reler: true }); } }, h('span', {}, `Perfil ${i + 1}`), h('span', { class: 'radio' }, i === d.perfil ? icon('Check', 14) : null))));
     const btPerfil = h('button', { class: 'config-btn', onClick: () => { perfis.hidden = !perfis.hidden; } }, icon('Keyboard', 20), h('span', {}, 'Perfis', h('small', {}, `Perfil ${d.perfil + 1}`)), icon('ChevronRight'));
-    const visto = lembrar('v3-aviso'), recado = visto ? null : h('div', { class: 'warn v3-aviso' }, h('span', {}, 'Suporte em teste: exporte o perfil antes de mudar. Se algo sair errado, copie o log em Mais e envie.'), h('button', { class: 'ghost small-btn', onClick: () => { lembrar('v3-aviso', 1); recado.remove(); } }, 'Entendi'));
     topoKb.append(h('div', { class: 'left' }), kb.el, h('div', { class: 'right' }));
     casca.montar(h('div', { class: 'v1 v3 v3-casca' },
       casca.cabecalho({ nome: titulo, detalhe: marca || null, sair: desconectar }),
       h('div', { class: 'body' }, casca.lateral(h('div', { class: 'config-wrap', onMouseleave: () => { perfis.hidden = true; } }, btPerfil, perfis), h('nav', { class: 'menu' }, itens)),
-        h('main', { class: 'page' }, recado, semSensor, topoKb,
+        h('main', { class: 'page' }, semSensor, topoKb,
           desenho ? null : h('p', { class: 'muted small center' }, fileiras ? 'O desenho é aproximado: este teclado não informa a posição nem a largura das teclas.' : 'Ainda não temos o desenho deste modelo: as teclas aparecem na ordem em que o teclado as guarda.'),
           h('div', { class: 'v3-embaixo' }, linhaG, embaixo)))));
     menu(); painel();
