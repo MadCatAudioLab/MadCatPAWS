@@ -13,6 +13,8 @@ const PODE_ZERO = (sub) => [AUTO, RECURSOS, ...['perfil', 'opcoes', 'polling', '
 const PAGINAS = 8;
 export const LUGARES = 126; // 21 colunas de 6; os lugares 126 e 127 existem no mapa, mas não têm tecla
 export const MACROS = 50, MACRO_BYTES = 256;
+// gen2: o comando de leitura monta a resposta por cima do pedido. Campo que o firmware não tem volta com o que mandamos: esta marca diz que ele não existe
+const MARCA = 0xee;
 // colunas dos teclados magnéticos: um valor por tecla
 export const COL = { curso: 0, soltura: 1, pressionar: 2, soltar: 3, inicio: 4, tempo: 5, morta: 6, modo: 7, acoes: 8, par: 9, topo: 251, switches: 252, calibracao: 254 };
 export const OPCIONAIS = [COL.topo, COL.switches]; // só gen2 mais nova
@@ -33,8 +35,9 @@ export function podeEnviar(p, sub) {
   const [cmd, a, b, c, d] = p, resto = (n) => p.slice(n, 7).every((x) => !x) && p.slice(8).every((x) => !x);
   if (cmd === IDENTIDADE) return resto(1);
   if (!sub) return (cmd === LER.yc500.mapa && resto(1)) || (cmd === LER.gen2.mapa && a === 0 && b === 0xff && resto(3)); // só a primeira página, para descobrir a subfamília
+  if (sub === 'gen2' && ((cmd === AUTO && a === MARCA && resto(2)) || (cmd === LER.gen2.opcoes && !a && !b && p.slice(3, 7).every((x) => x === MARCA) && p.slice(8).every((x) => !x)))) return true; // as marcas não são valores: ver MARCA
   if ([LUZ, LATERAL, AUTO, ...['perfil', 'debounce', 'repouso', 'opcoes', 'polling'].map((k) => LER[sub][k])].includes(cmd) && resto(1)) return true;
-  if (cmd === MACRO) return a < MACROS && b < 4 && resto(3);
+  if (cmd === MACRO) return ((a < MACROS && b < 4) || (sub === 'gen2' && a === 0 && b < MACROS * 4)) && resto(3);
   if (cmd === RECURSOS) return sub === 'gen2' && resto(1);
   if (cmd === COLUNA) return a === COL.acoes ? b === 0 && c < LUGARES && resto(4) : (a <= COL.par || (sub === 'gen2' && [COL.calibracao, ...OPCIONAIS].includes(a))) && b === 1 && c < 4 && resto(4);
   if (sub === 'yc500') return ([VERSAO, PRESET].includes(cmd) && resto(1)) || (cmd === LER.yc500.mapa && a < 16 && b < PAGINAS && resto(3)) || (cmd === FN && a < 8 && b < PAGINAS && resto(3));
@@ -81,6 +84,7 @@ const PADRAO_CORES = [[255, 0, 0], [255, 128, 0], [255, 255, 0], [0, 255, 0], [0
 // ---- macros: repetições (2 bytes) e depois ação e espera, até quatro zeros ----
 export function lerMacro(b) {
   const acoes = []; let i = 2;
+  if (b.slice(0, 8).every((x) => x === 255)) return { vezes: 1, acoes }; // memória nunca gravada: vazio, não 127 ações de tecla 255
   while (i + 1 < b.length) {
     const c = b[i], v = b[i + 1];
     if (!c && !v) break;
@@ -234,7 +238,10 @@ export class TecladoV3 {
     return Array.from({ length: 16 }, (_, k) => [...r.slice(k * 4, k * 4 + 4)]);
   }
   async mapa(perfil, { sub = 0, fn = false } = {}) { const l = []; for (let i = 0; i < PAGINAS; i++) l.push(...await this.#pagina(perfil, sub, fn, i)); return l; }
+  // FUN60 comum (2299), até o firmware 302 (saiu mais novo? conferir: docs/firmwares-qmk.md): a Fn do Mac vai parar em cima dos macros 5 e 6 e não fica salva. Defeito do firmware oficial, visto no simulador
+  get fnEstraga() { return this.info?.id === 2299 && this.revisao <= 0x302 && this.fnSistema === 1; }
   async gravarTecla(perfil, lugar, v, { sub = 0, fn = false } = {}) {
+    if (fn && this.fnEstraga) throw new Error('neste modelo, gravar a camada Fn do Mac apagaria macros');
     const y = this.sub === 'yc500', G = POR[this.sub], certo = (x) => igual(x, v), ler = async () => (await this.#pagina(perfil, sub, fn, lugar >> 4))[lugar & 15];
     if (!(y && this.emLote)) {
       await this.gravar(fn ? G.fn : G.tecla, y ? [fn ? perfil : this.mapaDe(perfil, sub), lugar] : fn ? [this.fnSistema, this.fnPerfil ?? perfil, lugar] : [perfil, lugar, 0, 0, 1, sub], v);
@@ -247,13 +254,29 @@ export class TecladoV3 {
   }
 
   // ---- macros ----
-  async macro(n) { const b = []; for (let i = 0; i < 4; i++) b.push(...await this.pedir(MACRO, [n, i], { eco: false })); return b; }
+  // gen2: a maioria dos firmwares magnéticos grava o macro n em n x 256, mas lê [n, página] em n x 512: devolve outro macro (visto em 58 firmwares oficiais, 24/12/2026).
+  // A página (64 bytes) conta a partir do macro 0, então [0, 4n + página] acha o macro certo tanto neles quanto nos que já vieram consertados.
+  // Se o firmware só olhar a página de 0 a 3, a página 4 repete a 0 e não é o macro 1: aí vale o pedido comum. Os não magnéticos gravam e leem em n x 512: pedido comum
+  async #macroCorrido() {
+    if (this.sub !== 'gen2') return false;
+    if (this.corrido != null) return this.corrido;
+    if (!this.magnetico) return (this.corrido = false);
+    const p = async (...a) => this.pedir(MACRO, a, { eco: false }), zero = await p(0, 0), um = await p(1, 0), quatro = await p(0, 4);
+    if (igual(quatro, zero) && igual(quatro, um)) return true; // tudo igual (vazio): ainda não dá para saber
+    return (this.corrido = !igual(quatro, zero) || igual(quatro, um));
+  }
+  async macro(n, corrido) { const c = corrido ?? await this.#macroCorrido(), b = []; for (let i = 0; i < 4; i++) b.push(...await this.pedir(MACRO, c ? [0, n * 4 + i] : [n, i], { eco: false })); return b; }
   async lerMacro(n) { return lerMacro(await this.macro(n)); }
   async gravarMacro(n, m) {
     const b = m ? montarMacro(m) : new Uint8Array(MACRO_BYTES); let fim = b.length; while (fim > 1 && !b[fim - 1]) fim--;
-    const pags = Math.max(1, Math.ceil(fim / 56));
+    fim = Math.min(b.length, fim + 4); // os quatro zeros do fim vão junto: o firmware só garante dois, e o resto do macro anterior continuaria
+    const pags = Math.ceil(fim / 56);
     for (let i = 0; i < pags; i++) await this.gravar(POR[this.sub].macro, [n, i, 56, i === pags - 1 ? 1 : 0], b.slice(i * 56, i * 56 + 56));
-    await this.conferir('macro', () => this.macro(n), (r) => igual(r.slice(0, fim), [...b.slice(0, fim)]));
+    const certo = (r) => igual(r.slice(0, fim), [...b.slice(0, fim)]), c = await this.#macroCorrido();
+    try { await this.conferir('macro', () => this.macro(n, c), certo); } catch (e) { // o outro jeito de ler mostra o que gravamos? Então é o deste firmware
+      if (this.sub !== 'gen2' || !certo(await this.macro(n, !c))) throw e;
+      this.corrido = !c;
+    }
   }
 
   // ---- ajustes gerais ----
@@ -262,14 +285,16 @@ export class TecladoV3 {
   // segundos: repouso Bluetooth, repouso 2.4G, sono profundo Bluetooth, sono profundo 2.4G
   async repouso() { const r = await this.pedir(LER[this.sub].repouso), i = this.sub === 'yc500' ? 1 : 8; return [0, 1, 2, 3].map((k) => r[i + 2 * k] | (r[i + 2 * k + 1] << 8)); }
   async mudarRepouso(l) { await this.gravar(POR[this.sub].repouso, [], Uint8Array.from(l.flatMap((v) => [v & 255, v >> 8]))); return this.conferir('repouso', () => this.repouso(), (v) => igual(v, l)); }
-  async autoSistema() { return (await this.pedir(AUTO))[1] === 1; }
+  // null = este teclado não tem
+  async autoSistema() { const r = await this.pedir(AUTO, this.sub === 'gen2' ? [MARCA] : []); return r[1] === MARCA ? null : r[1] === 1; }
   async mudarAutoSistema(on) { await this.gravar(POR.auto, [on ? 1 : 0]); return this.conferir('sistema automático', () => this.autoSistema(), (v) => v === on); }
   // yc500: um bit por opção. gen2: um byte por opção, e o teclado diz também qual Fn está em uso (sistema e número)
   async opcoes() {
-    const r = await this.pedir(LER[this.sub].opcoes);
+    const y = this.sub === 'yc500', r = await this.pedir(LER[this.sub].opcoes, y ? [] : [0, 0, MARCA, MARCA, MARCA, MARCA]);
     if (this.sub === 'yc500') return { winLock: !!(r[2] & 1), wasd: !!(r[2] & 8), bits: r[2], fn: r[3], energia: r[4] };
     if (r[1] < 4 && r[2] < 8) { this.fnSistema = r[1]; this.fnPerfil = r[2]; }
-    return { sistema: r[1], fn: r[2], semQuerer: r[3] === 1, estavel: r[4] > 5 ? 0 : r[4] * 25, wasd: r[5] === 1, winLock: r[6] === 1, altTab: r[7] === 1, altF4: r[8] === 1 };
+    const nao = Object.entries({ semQuerer: 3, estavel: 4, wasd: 5, winLock: 6 }).filter(([, i]) => r[i] === MARCA).map(([n]) => n); // o que este firmware não tem
+    return { nao, sistema: r[1], fn: r[2], semQuerer: r[3] === 1, estavel: r[4] > 5 ? 0 : r[4] * 25, wasd: r[5] === 1, winLock: r[6] === 1, altTab: r[7] === 1, altF4: r[8] === 1 };
   }
   async mudarOpcoes(novo) {
     const o = { ...(await this.opcoes()), ...novo }, G = POR[this.sub].opcoes;

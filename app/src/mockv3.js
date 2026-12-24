@@ -1,13 +1,14 @@
 // Teclado simulado da terceira família, com memória: cumpre os comandos como a documentação descreve. Valores inventados.
 // ?demo&v3 = yc500 comum · gen2 = gen2 magnético · gen2comum · ycmag = yc500 magnético · lote = yc500 que só aceita a camada inteira
 // gen2zero = como o Epomaker G84 HE: resposta montada por cima do pedido (tudo zero = igual ao pedido) e curso em 0,39 mm
+// gen2fun = como o firmware oficial do FUN60 Ultra (2307 v306): lê o macro n em n x 512, não tem sistema automático, WASD nem trava Win
 // eco (devolve o próprio pedido) · mudo · duvida (as duas perguntas parecem mapa) · fora (modelo fora da lista) · embaralhado (sem fileiras) · v2 (também oferece FFB0) · surdo (não grava)
 import { criarHidSimulado } from './mockgravacao.js';
 const F = [[41, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 76, 74], [53, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 75], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 78], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40, 77], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 82], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, -1, 0, 80, 81, 79]];
 // mapa de fábrica do Epomaker G84 HE
 const G84 = [[41, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 76, 70, 72], [53, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 74, 75], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 77, 78], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 0, 229, 82], [224, 227, 226, 0, 0, 0, 44, 0, 0, 0, 230, -1, 228, 80, 81, 79]];
 export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3')) {
-  const gen2 = /^gen2/.test(jeito), zero = jeito === 'gen2zero', mag = jeito === 'gen2' || zero || jeito === 'ycmag', quatro = jeito === 'ycmag', hid = new EventTarget(); hid.enviados = [];
+  const gen2 = /^gen2/.test(jeito), zero = jeito === 'gen2zero', fun = jeito === 'gen2fun', mag = jeito === 'gen2' || zero || fun || jeito === 'ycmag', quatro = jeito === 'ycmag', hid = new EventTarget(); hid.enviados = [];
   let base = F[0].length && Array.from({ length: 128 }, (_, i) => { const u = (zero ? G84 : F)[i % 6][Math.floor(i / 6)] ?? 0; return u === -1 ? [10, 1, 0, 0] : [0, 0, u, 0]; });
   if (jeito === 'embaralhado') base = base.map((_, i) => base[(i * 37) % 128]);
   const fn = Array.from({ length: 128 }, () => [0, 0, 0, 0]); fn[6] = [3, 0, 0xe2, 0]; fn[12] = [3, 0, 0xea, 0]; fn[18] = [3, 0, 0xe9, 0]; fn[24] = [3, 0, 0x92, 1]; fn[8] = [9, 0, 0, 0]; fn[0] = [10, 2, 0, 0]; fn[14] = [14, 0, 1, 0]; fn[79] = [13, 1, 0, 0];
@@ -36,19 +37,19 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       if (p[n8] !== 0xff - (s & 0xff) || jeito === 'mudo') return;
       if (jeito === 'eco') { ultima = p.slice(); ultima[3] = 0xff; return; }
       const [c, a, b, x, y, z, w] = p, dados = p.slice(8), aj = m.ajustes[m.perfil]; let r = null;
-      const bruto = quatro ? m.perfil * 4 : m.perfil, id = jeito === 'fora' ? 5999 : gen2 ? (zero ? 2959 : mag ? 2270 : 2656) : quatro ? 2343 : 2408;
+      const bruto = quatro ? m.perfil * 4 : m.perfil, id = jeito === 'fora' ? 5999 : gen2 ? (zero ? 2959 : fun ? 2307 : mag ? 2270 : 2656) : quatro ? 2343 : 2408;
       // leituras
-      if (c === 0x8f) r = [0x8f, id & 255, id >> 8, 0, 0, 0, 0, ...(gen2 ? [zero ? 5 : 2, 4] : [0, 0])];
+      if (c === 0x8f) r = [0x8f, id & 255, id >> 8, 0, 0, 0, 0, ...(gen2 ? fun ? [6, 3] : [zero ? 5 : 2, 4] : [0, 0])];
       else if (c === 0x87 || c === 0x88) r = [c, ...(c === 0x87 ? m.luz : m.lado)];
-      else if (c === 0x8b) r = m.macros[a].slice(b * 64, b * 64 + 64);
-      else if (c === 0x97) r = [c, m.auto];
+      else if (c === 0x8b) { const o = a * (fun ? 512 : 256) + b * 64, l = m.macros[o >> 8]; r = l ? l.slice(o & 255, (o & 255) + 64) : Array(64).fill(255); } // a página conta a partir do macro 0
+      else if (c === 0x97) r = fun ? p.slice() : [c, m.auto];
       else if (c === 0x90) r = m.fn[gen2 ? b : a].slice((gen2 ? y ?? 0 : b) * 64).slice(0, 64);
       else if (c === (gen2 ? 0x84 : 0x85)) r = [c, bruto];
       else if (c === (gen2 ? 0x86 : 0x91)) r = gen2 ? [c, m.debounce] : [c, 0, m.debounce];
       else if (c === (gen2 ? 0x91 : 0x92)) r = gen2 ? [c, 0, 0, 0, 0, 0, 0, 0, ...m.repouso] : [c, ...m.repouso];
       else if (gen2 && c === 0xe6) r = zero ? [c, 0, 0, 0, 0, 0, 0] : [c, 0xaa, 0, 0, 1, 1, 1];
       else if (gen2 && c === 0x83) r = [c, 0, m.polling];
-      else if (c === 0x89) r = gen2 ? [c, ...m.op2] : m.mapas[quatro ? a : a * 4].slice(b * 64, b * 64 + 64);
+      else if (c === 0x89) r = fun ? [...p.slice(0, 1), ...m.op2.slice(0, 4), ...p.slice(5)] : gen2 ? [c, ...m.op2] : m.mapas[quatro ? a : a * 4].slice(b * 64, b * 64 + 64);
       else if (c === 0x8a) r = gen2 ? m.mapas[a * 4 + (mag ? y : 0)].slice(x * 64, x * 64 + 64) : jeito === 'duvida' ? lisa(base).slice(0, 64) : Array(64).fill(255);
       else if (!gen2 && c === 0x80) r = [c, 2, quatro ? 2 : 1];
       else if (!gen2 && c === 0x86) r = [c, 0, ...m.opcoes];
@@ -63,7 +64,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       // gravações
       if (c === 7) m.luz = [...p.slice(1, 8)];
       else if (c === 8) m.lado = [...p.slice(1, 8)];
-      else if (c === 0x17) m.auto = a;
+      else if (c === 0x17) { if (!fun) m.auto = a; }
       else if (c === 0x0c) m.cores.set(dados.slice(0, gen2 ? y : 56).slice(0, 384 - (gen2 ? x : y) * 56), (gen2 ? x : y) * 56);
       else if (c === (gen2 ? 4 : 5)) m.perfil = quatro ? a >> 2 : a;
       else if (c === (gen2 ? 6 : 0x11)) m.debounce = gen2 ? a : b;
@@ -71,7 +72,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       else if (c === (gen2 ? 0x0b : 0x16)) { if (b === 0 && y) m.macros[a].fill(0); m.macros[a].set(dados.slice(0, Math.min(56, 256 - b * 56)), b * 56); }
       else if (c === (gen2 ? 1 : 2)) fabrica();
       else if (gen2 && c === 3) m.polling = b;
-      else if (gen2 && c === 9) m.op2 = [a, b, x, y, z, w, dados[0], dados[1]];
+      else if (gen2 && c === 9) m.op2 = fun ? [a, b, x, y, 0, 0, 0, 0] : [a, b, x, y, z, w, dados[0], dados[1]];
       else if (mag && gen2 && c === 0x1c) (hid.cal ||= []).push('min' + a);
       else if (mag && gen2 && c === 0x1e) { hid.cal.push('max' + a); m.calibrando = !!a; if (a) m.cal = Array(128).fill(0); }
       else if (!gen2 && c === 6) m.opcoes = [b, x, y];

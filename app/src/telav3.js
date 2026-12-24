@@ -215,6 +215,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const opcoes = (itens, atual, f) => itens.map((n, i) => h('button', { class: 'ghost' + (i === atual ? ' on' : ''), onClick: () => i !== atual && f(i) }, n));
     // nenhuma tecla é bloqueada (Victor, 24/12/2026: "remove as travas"); só pergunta antes do que pode apagar ou travar. true = pode seguir
     const seguro = (k, v) => {
+      if (camada === 'fn' && t.fnEstraga) { alert('Este teclado está no modo Mac, e nele o firmware do FUN60 grava a camada Fn em cima dos macros 5 e 6, sem salvar a tecla. Passe o teclado para Windows e tente de novo.'); return false; }
       const p = camada === 'fn' && ehFn(d.base[k]) && !vazio(v) ? 'Esta é a própria tecla Fn. Com uma função aqui, a camada Fn pode ficar presa ao soltar a tecla; isso ainda não foi testado. Se acontecer, limpe esta tecla pelo app. Continuar?'
         : camada === 'base' && ehFn(d.base[k]) && !ehFn(v) && d.base.filter(ehFn).length === 1 ? 'Esta é a única tecla Fn deste perfil. Sem ela, a camada Fn não abre; para voltar, coloque a Fn em outra tecla pelo app. Continuar?' : null;
       return [p, cuidado(v)].every((x) => !x || confirm(x));
@@ -309,7 +310,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       const fn = camada === 'fn', m = d[camada], va = m[a], vb = m[b], p = [a, b].find((i) => presa(i));
       if (p != null) return escolher(p);
       if (hexa(va) === hexa(vb)) return;
-      if (fn && [[a, vb], [b, va]].some(([i, v]) => ehFn(d.base[i]) && !seguro(i, v))) return;
+      if (fn && [[a, vb], [b, va]].some(([i, v]) => (t.fnEstraga || ehFn(d.base[i])) && !seguro(i, v))) return;
       const passos = ehFn(vb) ? [[a, vb], [b, va]] : [[b, va], [a, vb]]; // se parar no meio, a função fica repetida, nunca perdida; a Fn vai sempre primeiro
       return mudar(`${fn ? 'Fn' : 'tecla'} ${a} ↔ ${b}`, async () => { for (const [i, v] of passos) m[i] = await t.gravarTecla(d.perfil, i, v, { fn }); kb.refresh(); escolher(b); });
     }
@@ -441,15 +442,15 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     }
     function painelAjustes() {
       const o = d.opcoes, nota = (x) => h('p', { class: 'muted small' }, x), box = h('div', { class: 'v3-cartoes' });
-      const chave = (rotulo, campo) => toggle({ label: rotulo, value: o[campo], onChange: (v) => mudar(`${campo} ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ [campo]: v }); painel(); }) });
+      const tem = (campo) => !o?.nao?.includes(campo), chave = (rotulo, campo) => tem(campo) && toggle({ label: rotulo, value: o[campo], onChange: (v) => mudar(`${campo} ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ [campo]: v }); painel(); }) });
       const min = (rotulo, i) => stepper({ label: rotulo, min: 0, max: 120, step: 1, value: Math.round(d.repouso[i] / 60), unit: 'min', onChange: (v) => { const l = d.repouso.slice(); l[i] = v * 60; mudar(`repouso ${l}`, async () => { d.repouso = await t.mudarRepouso(l); painel(); }); } });
-      const cartao = (nome, l) => { l = l.flat().filter(Boolean); if (l.length) box.append(h('div', { class: 'card v3-coluna' }, h('h3', {}, nome), l)); return box.lastChild; };
+      const cartao = (nome, l) => { l = l.flat(2).filter(Boolean); if (l.length) box.append(h('div', { class: 'card v3-coluna' }, h('h3', {}, nome), l)); return box.lastChild; };
       cartao('Resposta', [
         g2 && POLLING[d.polling] && [h('label', {}, 'Taxa de polling ', h('select', { onChange: (e) => { const n = +e.target.value; mudar(`polling ${POLLING[n]}`, async () => { d.polling = await t.mudarPolling(n); painel(); }); } }, POLLING.map((x, i) => (ficha?.hz && !ficha.hz.includes(x) && i !== d.polling ? null : h('option', { value: i, selected: i === d.polling }, x >= 1000 ? `${x / 1000} kHz` : `${x} Hz`))))),
           nota('O teclado só alcança as taxas que o modelo dele suporta.')],
         d.debounce >= 1 && d.debounce <= 10 && stepper({ label: 'Debounce', min: 1, max: 10, step: 1, value: d.debounce, unit: 'ms', onChange: (v) => mudar(`debounce ${v}`, async () => { d.debounce = await t.mudarDebounce(v); painel(); }) }),
-        g2 && o && d.col && [stepper({ label: 'Estabilidade do RT', min: 0, max: 125, step: 25, value: o.estavel, onChange: (v) => mudar(`estabilidade ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ estavel: v }); painel(); }) }),
-          nota('Firma a leitura no fim do curso. Quanto maior, mais estável e com um pouco mais de atraso.'), chave('Evitar toque sem querer', 'semQuerer'), nota('Compensa a folga no fundo e a vibração da mesa quando o ajuste está muito sensível.')],
+        g2 && o && d.col && [tem('estavel') && [stepper({ label: 'Estabilidade do RT', min: 0, max: 125, step: 25, value: o.estavel, onChange: (v) => mudar(`estabilidade ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ estavel: v }); painel(); }) }),
+          nota('Firma a leitura no fim do curso. Quanto maior, mais estável e com um pouco mais de atraso.')], tem('semQuerer') && [chave('Evitar toque sem querer', 'semQuerer'), nota('Compensa a folga no fundo e a vibração da mesa quando o ajuste está muito sensível.')]],
       ]);
       cartao('Teclado', [
         o && [(!g2 || d.recursos?.winLock) && chave('Travar a tecla Windows', 'winLock'), d.recursos?.altTab && chave('Bloquear Alt+Tab', 'altTab'), d.recursos?.altF4 && chave('Bloquear Alt+F4', 'altF4'), chave('Trocar WASD com as setas', 'wasd')],
