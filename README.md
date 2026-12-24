@@ -53,11 +53,11 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 - Independent project, not affiliated with Sparklink or MorkBlade.
 
 ## Acknowledgments
-A huge, huge thank you to my brother **Pedro Vasconcelos**. Without him I could not have tested the Epomaker G84 HE or tuned the interface for the qmk.top family of keyboards. And thank you for walking the road of life with me.
+A huge, huge thank you to my brother **Pedro Vasconcelos**. Without him I could not have tested the **Epomaker G84 HE (tested ✔)** or tuned the interface for the qmk.top family of keyboards. And thank you for walking the road of life with me.
 
 ## Credits
-- Keyboard communication: the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).
-- RongYuan keyboards: protocol facts from the public notes of sharkfin, by dniminenn, and from the qmk.top site. None of its code was used.
+- Sparklink keyboards: communication through the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).
+- qmk.top keyboards (RongYuan): protocol facts from the public notes of sharkfin, by dniminenn, and from the qmk.top site. None of their code was used.
 - Sticky keys: idea from EPKL, by DreymaR. None of its code was used.
 
 ## Repository

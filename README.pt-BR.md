@@ -51,4 +51,9 @@ Obs.: protocolo 1.2.x — recursos que exigem ≥ 1.3.1.0 (ex.: iluminação de 
 No G84 HE ainda falta provar: acionamento, teclas avançadas, macros, calibração, exportar e importar.
 
 ## Agradecimentos
-Um grande, grandíssimo obrigado ao meu irmão **Pedro Vasconcelos**. Sem ele eu não teria conseguido testar o Epomaker G84 HE nem ajustar a interface para a família de teclados do qmk.top. E obrigado pela caminhada na estrada da vida.
+Um grande, grandíssimo obrigado ao meu irmão **Pedro Vasconcelos**. Sem ele eu não teria conseguido testar o **Epomaker G84 HE (testado ✔)** nem ajustar a interface para a família de teclados do qmk.top. E obrigado pela caminhada na estrada da vida.
+
+## Créditos
+- Teclados Sparklink: comunicação pelo SDK `@sparklinkplayjoy/sdk-keyboard-v2` (licença MIT).
+- Teclados do qmk.top (RongYuan): informações do protocolo vindas das notas públicas do sharkfin, de dniminenn, e do site qmk.top. Nenhum código deles foi usado.
+- Sticky keys: ideia do EPKL, de DreymaR. Nenhum código dele foi usado.
