@@ -52,7 +52,7 @@ int mt(u8*k,u8*d,u32 dono){
 static int nova(u8*k){ return (B8(k,0)&0x82)&&B8(k,9)==1&&B8(k,0x3c)!=1; }
 /* antes da varredura: outra tecla foi apertada com um MT pendente? resolve antes de ela sair */
 void pre(void){
-  W32(BANDEIRAS)&=~0x100; /* "tem tecla de mouse segura": refeito a cada volta por quem ainda esta seguro (mouse.c) */
+  W32(BANDEIRAS)&=~BIT_MOUSE; /* "tem tecla de mouse segura": refeito a cada volta por quem ainda esta seguro (mouse.c) */
   if(!Q->pend) return;
   u32 tot=0,pend=0; u8*k=(u8*)ESTADO; for(int i=LINHAS*COLUNAS;i;i--,k+=PASSO_ESTADO) tot+=nova(k);
   k=(u8*)ESTADO; u8*d=(u8*)MAPA;

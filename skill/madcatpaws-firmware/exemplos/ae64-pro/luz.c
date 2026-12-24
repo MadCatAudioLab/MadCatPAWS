@@ -5,10 +5,20 @@ typedef struct { u32 inicio,ativo,rodando,proxima; } Luz;
 #define L ((volatile Luz*)LUZ_RAM)
 #define Q1 ((volatile u32*)QUADRO)
 #define Q2 ((volatile u32*)QUADRO2)
+#ifndef RESTO /* codigo sem tipo conhecido: o AE64 nao pinta; outros firmwares pintam como as demais */
+#define RESTO continue
+#define MACRO_LARANJA 1
+#endif
+#ifndef NUM_EFEITOS
+#define NUM_EFEITOS 0x14
+#endif
+#ifndef EFEITO /* numero do efeito no app -> posicao na tabela do firmware */
+#define EFEITO(n) ((n)-1)
+#endif
 #define COR_MIN 0x1000000 /* A = 0: nao pinta */
 static const u32 PRETO[90];
 /* copia da descricao da zona das teclas, com o quadro do segundo motor (15 x 6 LEDs) */
-static const u32 ZONA2[13]={0x60f,QUADRO2,(u32)PRETO,(u32)PRETO,QUADRO2,LEDS,0,0,EFEITOS,0x14,0xaaaaaaaa,0,0};
+static const u32 ZONA2[13]={0x60f,QUADRO2,(u32)PRETO,(u32)PRETO,QUADRO2,LEDS,0,0,EFEITOS,NUM_EFEITOS,0xaaaaaaaa,0,0};
 static u32 max3(u32 v){ u32 a=v>>16&255,b=v>>8&255,c=v&255; if(b>a) a=b; return c>a?c:a; }
 
 static void poe(u32 l,u32 c,u32 i){ u32 v=W[i]; if(v>=COR_MIN&&c<COL_LED) Q1[l*COL_LED+c]=v; }
@@ -18,9 +28,9 @@ void luz_fn(void){
   u32 cam=B8(PERFIL,1)*4+B8(CAMADAS,1);
   for(u32 l=0;l<LINHAS;l++) for(u32 c=0;c<COL_LED;c++){
     u32 k=H16(MAPA,l*0x3c6+c*0x2e +cam*2),h=k>>12,s=k>>8&15,i;
-    if(k==1) i=7; else if(!h) i=1; else if(h<5) i=2; else if(h!=15) continue;
-    else if(s==1||s==5) i=3; else if(s==3) i=6; else if(s==2) i=k==0xf205u+B8(PERFIL,0)?5:4; else continue;
-    poe(l,c,i); if(s==5&&h==15&&W[3]==0xff0000ff&&c<COL_LED) Q1[l*COL_LED+c]=0xffff7f00; /* macro: laranja de fabrica, enquanto a cor 3 for a de fabrica */
+    if(k==1) i=7; else if(!h) i=1; else if(h<5) i=2; else if(h!=15) RESTO;
+    else if(s==1||s==5) i=3; else if(s==3) i=6; else if(s==2) i=k==0xf205u+B8(PERFIL,0)?5:4; else RESTO;
+    poe(l,c,i); if(MACRO_LARANJA&&s==5&&h==15&&W[3]==0xff0000ff&&c<COL_LED) Q1[l*COL_LED+c]=0xffff7f00; /* macro: laranja de fabrica, enquanto a cor 3 for a de fabrica */
   }
 }
 /* RGB desligado: quais LEDs acendem (1 sul, 2 norte, 3 ambos) */
@@ -75,7 +85,7 @@ void luz_roda(void){
     if(!L->rodando||(int)(t-L->proxima)>=0){
       if(!L->rodando){ L->rodando=1; for(u32 a=TROCA;a<FIM_RAM;a+=4) W32(a)=0; B8(COPIA,4)=0xff; }
       u8 ult=B8(COPIA,4); for(u32 i=0;i<48;i+=4) W32(COPIA+i)=W32(AJUSTES_LUZ+i);
-      W32(COPIA)=(u32)ZONA2; B8(COPIA,4)=ult; B8(COPIA,5)=3; B8(COPIA,6)=ef-1; B8(COPIA,7)=80; B8(COPIA,8)=e>>16; B8(COPIA,9)=e>>25&1;
+      W32(COPIA)=(u32)ZONA2; B8(COPIA,4)=ult; B8(COPIA,5)=3; B8(COPIA,6)=EFEITO(ef); B8(COPIA,7)=80; B8(COPIA,8)=e>>16; B8(COPIA,9)=e>>25&1;
       B8(COPIA,10)=!(e>>24&1)||ef-5<=2; W32(COPIA+16)=0xffffffff;
       troca(); L->proxima=t+((u32(*)(u32,u32))F_MOTOR)(COPIA,ESTADO2); troca();
     } }

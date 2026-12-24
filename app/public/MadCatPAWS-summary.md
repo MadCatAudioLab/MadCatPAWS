@@ -42,6 +42,7 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 - **The official .bin:** the MadCat switch guide shows how to save it from the Sparklink hub.
 - **MK60 with 2.0.5.0:** ready.
 - **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
+- **VGN Flash Extreme with 2.0.0.2 or 1.1.3.2:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **Shortcuts (Combine) that only type the letter:** a defect of the official firmware in some newer versions, such as 2.0.9.0 on the MK60. The skill looks for it and fixes it. It passed in the simulator; not proven on a keyboard yet.
 - **Other models and versions:** the skill has the step-by-step for Claude to port the patch to the .bin you send. It is long work, it only delivers a file that passes in the simulator, and it has not been proven on any other keyboard yet.
 

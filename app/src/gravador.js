@@ -20,6 +20,10 @@ const CONHECIDOS = {
   '872a56bd': 'Oficial V0.0.5.0 do AE64 Pro',
   'e7e8a423': 'Oficial V0.1.0.0 do AE64 Pro',
   'c5a24f4c': 'MadCatPAWS v10 do AE64 Pro, só tap/hold (sobre a V0.0.5.0)',
+  '03dc194d': 'Oficial 2.0.0.2 do VGN Flash Extreme',
+  '44d7441e': 'Oficial 1.1.3.2 do VGN Flash Extreme',
+  '6dd0a5b1': 'MadCatPAWS v10 do VGN Flash Extreme (sobre a 2.0.0.2)',
+  '97c2b802': 'MadCatPAWS v10 do VGN Flash Extreme (sobre a 1.1.3.2)',
   '98a6074f': 'MadCatPAWS v10 do AE64 Pro, todas as funções (sobre a V0.0.5.0)',
 };
 

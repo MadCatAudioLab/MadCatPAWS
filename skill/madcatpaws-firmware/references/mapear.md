@@ -58,6 +58,14 @@ O código guarda endereços absolutos de textos. Subtraia a posição do texto n
 
 Na V0.1.0.0 do AE64, o estado da tecla já tem 0x48 bytes, em vez de 0x4C: **versão nova pede mapa novo**, mesmo no mesmo teclado.
 
+### Terceira amostra: VGN Flash Extreme (placa 0x10003, ARM)
+Mapa em `exemplos/arm/amostra_vgn.py`. ARM como o MK60, com as medidas de tecla do AE64 (0x4C por tecla na 2.0.0.2; 0x44 na 1.1.3.2). O que ela ensinou:
+- **A ordem dos efeitos de luz muda entre teclados.** O estático é o L1 no MK60 e o L21 no VGN; L2 a L9 do MK60 são L1 a L8 nele. `portar_arm.py` reconhece cada efeito pelo código e traduz (`ordem_efeitos`).
+- **A varredura muda de registradores a cada versão.** Por isso ela é lida pela função de cada trecho, não pela forma.
+- A camada Fn pinta de branco toda tecla com função, e não há indicador de troca de perfil de fábrica.
+- Num Cortex-M o endereço 0 é legível: o arco-íris oficial de L4 a L6 lê dali. No simulador, mapeie essa área.
+- A partida zera a RAM até o topo da pilha, inclusive a parte que o patch usa.
+
 ### Igual nos dois
 - Mapa de teclas: 6 linhas × 21 colunas, 46 bytes (0x2E) por tecla, 0x3C6 por linha. Bytes 0 a 15 = 8 camadas (sistema × 4 + camada), 0x11 = modo avançado, 0x1E a 0x2D = 16 bytes de dados do modo.
 - Modos: 1 DKS, 2 MPT, 3 MT, 4 TGL, 5 END, 6 SOCD, 7 RS.

@@ -35,16 +35,35 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 |---|---|---|---|
 | MK60 2.0.5.0 | `mk60_2.0.5.0_madcatpaws_v10.bin` | Todas | Aprovado no teclado |
 | AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_completo.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+| VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+| VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_combine_teste.bin` | **Só a correção do Combine** | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 
 A 2.0.9.0 não tem receita no `patch.py`: gere com `combine.py corrigir`, prove com `combine.py testar` e faça a validação obrigatória de `references/combine.md`; os endereços estão no fim dela. O patch completo não cabe nela (sobram 4184 bytes, ele usa 6592). Entregue a correção e diga que **todas** as funções estão na 2.0.5.0, que a pessoa escolhe no histórico de versões do hub e onde o Combine já funciona. Só tente o porte completo dela se a pessoa pedir.
 
-Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): MK60, `python3 testar.py oficial.bin saida.bin`; AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60, `python3 testar.py oficial.bin saida.bin`; AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 
 **Entregue o arquivo primeiro**, na mesma resposta, e depois, em poucas linhas, a situação da tabela e como gravar. Quando estiver **em teste**, o aviso não pode faltar, mas acompanha o arquivo, sem travar a entrega:
 > Este arquivo só passou no simulador. Se o teclado não ligar depois de gravar, não há recuperação garantida. Antes, exporte os perfis e grave pelo app o .bin oficial que você enviou: se der certo, a gravação funciona no seu teclado.
 
 ## Passo 3: outra versão ou outro teclado
+### 3a. ARM: porte automático, sempre a primeira tentativa
+Se o arquivo não for RISC-V (AE64 Pro), rode isto antes de ler qualquer outra referência:
+
+    pip install capstone unicorn --break-system-packages
+    cd exemplos/arm && python3 -B portar_arm.py /caminho/oficial.bin /caminho/saida.bin
+
+Um comando faz tudo: acha os endereços, lê os registradores, encaixa as funções, compara com o oficial no simulador e só grava `saida.bin` se todos os testes passarem. Não precisa de compilador nem de editar nada. Leia só a última linha:
+
+| Última linha | O que fazer |
+|---|---|
+| `OK: gravado ...` | Entregue o arquivo, com o nome `<modelo>_<versão>_madcatpaws_v10.bin`, o aviso de **em teste** do passo 2 e a lista de funções que o script imprimiu. Se houver linha `DE FORA`, diga qual função faltou |
+| `AINDA NAO TERMINOU` ou o comando foi cortado por tempo | Rode **o mesmo comando** de novo, quantas vezes precisar. Ele continua de onde parou |
+| `RECUSADO` | Não edite o script nem afrouxe teste. Se a pessoa também tiver outra versão do mesmo teclado, tente com ela. Se não der, siga o 3b só para o item que faltou |
+
+Não existe opção para pular os testes na entrega: o arquivo `.nao_testado` nunca vai para a pessoa. O script já confere o Combine; se esse teste falhar no **oficial**, o defeito é de fábrica: `references/combine.md`.
+
+### 3b. Manual: RISC-V, ou quando o automático recusou
 Não existe patch pronto, então **faça o porte, direto, na mesma resposta**. Não pergunte se a pessoa quer seguir, nem modelo, versão ou funções: modelo e versão saem do arquivo, e o alvo são **todas** as funções. Avise em uma frase que é trabalho longo e pode terminar sem .bin, e comece.
 
 **Leia e siga `references/passo-a-passo.md`**: é o roteiro completo, da identificação à entrega, com o jeito de reconhecer e de provar cada endereço. Em resumo: `mapear.py`, `localizar.py`, achar à mão o que faltar, simular o oficial, montar a partir de `exemplos/ae64-pro/`, portar uma função por vez e testar tudo junto.
@@ -55,7 +74,7 @@ Se uma função não puder ser provada, deixe-a de fora, tire o bit dela em `FUN
 
 Guarde o andamento em `andamento.md` a cada etapa: SHA-256 do arquivo, endereços achados e como foram provados, o que falta. Se a conversa ou a cota estiver acabando, entregue o `andamento.md` com a pasta do porte compactada, sem o .bin, e diga: "abra outra conversa, envie este pacote e o mesmo .bin e peça para continuar". Ao receber um `andamento.md`, confira o SHA-256 e siga de onde parou.
 
-Material de apoio: `references/mapear.md` (mapa das duas amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber), `references/combine.md` (erro do Combine). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py` e o `testar.py` da pasta `scripts/`, só para ARM.
+Material de apoio: `references/mapear.md` (mapa das amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber), `references/combine.md` (erro do Combine). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py` e o `testar.py` da pasta `scripts/`, só para ARM.
 
 Não importa se a conta é gratuita ou qual é o modelo: o que decide é haver tempo para mapear **e** testar. Se a conversa estiver acabando, salve o mapa e entregue o relatório, em vez de pular os testes.
 

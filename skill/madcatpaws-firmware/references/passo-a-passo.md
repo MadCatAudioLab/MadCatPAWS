@@ -10,6 +10,7 @@ Rode `patch.py identificar`, depois `mapear.py`.
 | O que apareceu | Caminho |
 |---|---|
 | Tem receita | `patch.py aplicar`. Fim |
+| ARM | Primeiro `exemplos/arm/portar_arm.py` (SKILL.md, passo 3a). Só siga abaixo para o item que ele disser que faltou |
 | Tabela de comandos achada, ARM ou RISC-V | Mesmo programa: passos 1 a 9. É a maior chance de dar certo |
 | Tabela de comandos achada, outro processador | Os mesmos passos, sem o `localizar.py`. Precisa de compilador e simulador para ele |
 | Processador reconhecido, sem a tabela | Outro programa, como a família antiga (FFA0). Só o passo 1 e os testes se aproveitam: ache varredura, lista de teclas, relatório e comandos do zero. Avise que a chance é bem menor e que o app talvez não fale com esse teclado |
@@ -78,3 +79,11 @@ Correção do Combine, se o erro existir (`combine.md`), tap/hold, sticky, mouse
 
 ## 9. Entregar
 O .bin com a versão no nome e `_teste`, o aviso de porte novo do `SKILL.md`, a lista do que funciona e do que ficou de fora, e a pasta do porte com o `andamento.md` (sem o .bin). Com essa pasta, a próxima pessoa com o mesmo firmware não começa do zero.
+
+## ARM: completar o que o automático não achou
+1. `python3 -B portar_arm.py oficial.bin --mapa` mostra tudo o que foi achado. A mensagem de recusa diz o símbolo.
+2. Ache o endereço pela tabela do passo 2. O mapa comentado da amostra VGN (`exemplos/arm/amostra_vgn.py`) mostra o que cada nome é.
+3. Faça uma cópia de `amostra_vgn.py` com os endereços deste firmware e o SHA-256 dele, e gere as assinaturas: `python3 -B gerar_assinaturas.py oficial.bin mapa.py ../../assets/assinaturas-arm2-<modelo>-<versão>.json`. O `portar_arm.py` usa todas as amostras que achar em `assets/`.
+4. Rode o `portar_arm.py` de novo. Os testes são os mesmos: endereço errado não passa.
+
+Se a recusa for de forma (outros registradores num gancho, outra medida de LED), a adaptação é no `portar_arm.py` ou em `exemplos/arm/ganchos.S`; mudou o C ou os ganchos, rode `compila.sh` (precisa de clang).

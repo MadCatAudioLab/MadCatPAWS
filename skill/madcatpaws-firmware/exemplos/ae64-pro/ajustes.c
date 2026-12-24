@@ -3,8 +3,14 @@
 #include "alvo.h"
 typedef struct { u32 nome,onde,id,padrao; } Entrada;
 #define E(i,id,v) {0,PALAVRAS+4*(i),id,v}
+#ifndef CORES_FN /* cores da camada Fn de fabrica, por tipo de funcao */
+#define CORES_FN E(1,0x8282,0xffffff00),E(2,0x8284,0xff00ffff),E(3,0x8286,0xff0000ff),E(4,0x8288,0xffff00ff),E(5,0x828a,0xffffffff),E(6,0x828c,0xff00ff00),E(7,0x828e,0xff000000),
+#endif
+#ifndef SALVA_OUTRAS_GLOBAIS /* as tabelas globais que a chamada trocada nao grava */
+#define SALVA_OUTRAS_GLOBAIS(a,n) SALVA(a,n,(void*)TAB_GLOBAL_A)
+#endif
 static const Entrada DO_PERFIL[]={
-  E(0,0x8280,0xffffffff),E(1,0x8282,0xffffff00),E(2,0x8284,0xff00ffff),E(3,0x8286,0xff0000ff),E(4,0x8288,0xffff00ff),E(5,0x828a,0xffffffff),E(6,0x828c,0xff00ff00),E(7,0x828e,0xff000000),E(8,0x8290,1),
+  E(0,0x8280,0xffffffff),CORES_FN E(8,0x8290,1),
   E(32,0x8292,0),E(33,0x8294,0),E(34,0x8296,0),E(35,0x8298,0),E(36,0x829a,0),E(37,0x829c,0),E(38,0x829e,0),E(39,0x82a0,0),E(40,0x82a2,0),E(41,0x82a4,0),E(42,0x82a6,0),E(43,0x82a8,0),
   E(31,0x82aa,0),E(45,0x82ac,800),{0,0,0xffff,0}};
 #define G(k,v) E(9+(k),0x8280+2*(k),v)
@@ -18,7 +24,7 @@ void carrega_perfil(u32 a,u32 n,const void*t){ CARREGA(a,n,t); CARREGA(a,n,DO_PE
 void carrega_global(u32 a,u32 n,const void*t){ CARREGA(a,n,t); CARREGA(a,n,GLOBAIS); }
 /* area cheia: o firmware apaga tudo e regrava so a tabela da vez. Salvar as outras de novo repoe o que saiu; se nada saiu, nao grava nada */
 void salva_perfil(u32 a,u32 n,const void*t){ SALVA(a,n,t); SALVA(a,n,DO_PERFIL); SALVA(a,n,(void*)TAB_PERFIL_A); SALVA(a,n,t); }
-void salva_global(u32 a,u32 n,const void*t){ SALVA(a,n,t); SALVA(a,n,GLOBAIS); SALVA(a,n,(void*)TAB_GLOBAL_A); SALVA(a,n,t); }
+void salva_global(u32 a,u32 n,const void*t){ SALVA(a,n,t); SALVA(a,n,GLOBAIS); SALVA_OUTRAS_GLOBAIS(a,n); SALVA(a,n,t); }
 
 void cmd0506(void){
   u32 i=B8(RX,6),m=B8(RX,7); if(i>45){ B8(TX,2)=0xff; return; }

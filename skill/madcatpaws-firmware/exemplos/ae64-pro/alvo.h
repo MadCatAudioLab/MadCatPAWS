@@ -51,5 +51,6 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define TAB_GLOBAL_A 0x8003a50c
 #define VERSAO 10
 #define FUNCOES 15              /* bit 0 tap/hold, 1 sticky, 2 mouse, 3 luz */
+#define BIT_MOUSE 0x100
 #define W ((volatile u32*)PALAVRAS)
 #define TICK() ((u32(*)(void))F_RELOGIO)()
