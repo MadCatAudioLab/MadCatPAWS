@@ -9,6 +9,7 @@ const LER = { yc500: { perfil: 0x85, mapa: 0x89, debounce: 0x91, repouso: 0x92, 
 const POR = { luz: 0x07, lateral: 0x08, cores: 0x0c, auto: 0x17, coluna: 0x65, aoVivo: 0x1b,
   yc500: { perfil: 0x05, tecla: 0x13, fn: 0x15, lote: 0x09, loteFn: 0x10, debounce: 0x11, repouso: 0x12, opcoes: 0x06, fabrica: 0x02, macro: 0x16 },
   gen2: { perfil: 0x04, tecla: 0x0a, fn: 0x10, debounce: 0x06, repouso: 0x11, opcoes: 0x09, polling: 0x03, fabrica: 0x01, macro: 0x0b, minimo: 0x1c, maximo: 0x1e } };
+const PODE_ZERO = (sub) => [AUTO, RECURSOS, ...['perfil', 'opcoes', 'polling', 'debounce'].map((k) => LER[sub][k])];
 const PAGINAS = 8;
 export const LUGARES = 126; // 21 colunas de 6; os lugares 126 e 127 existem no mapa, mas não têm tecla
 export const MACROS = 50, MACRO_BYTES = 256;
@@ -106,6 +107,8 @@ export class TecladoV3 {
   async fechar() { try { await this.pararAoVivo(); } catch {} try { await this.dev.close(); } catch {} }
   emFila(f) { const p = this.fila.then(f); this.fila = p.catch(() => {}); return p; }
 
+  // o teclado monta a resposta por cima do pedido: se tudo o que ele tem a dizer é zero (perfil 1, 8000 Hz, tudo desligado), a resposta sai IGUAL ao pedido
+  // (visto no Epomaker G84 HE, 24/12/2026). Nos comandos de PODE_ZERO, o pedido devolvido em todas as tentativas vale como zeros
   // comando não suportado não dá erro: o teclado repete a resposta ANTERIOR, ou devolve o próprio pedido. Com eco, confere o comando no byte 0;
   // nas páginas (sem eco), pergunta antes a identidade: se vier ela de volta, não houve resposta
   pedir(cmd, args = [], { eco = true } = {}) {
@@ -118,15 +121,17 @@ export class TecladoV3 {
     const p = montarV3(cmd, args);
     if (!podeEnviar(p, this.sub)) throw new Error(`comando ${cmd.toString(16)} fora da lista de leitura`);
     await this.#mandar(p);
-    let r;
+    let r, iguais = 0;
     for (let vez = 0; vez < 8; vez++) {
       await dorme(vez ? 25 : 12);
       const v = await this.dev.receiveFeatureReport(0);
       r = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
       if (r.length === 65 && r[0] === 0) r = r.slice(1); // alguns sistemas devolvem o número do relatório na frente
       if (r.length >= 64 && serve(r) && !igual(r.slice(0, 64), p)) { r = r.slice(0, 64); this.#anotar(p, r); return r; }
+      if (r.length >= 64 && igual(r.slice(0, 64), p)) iguais++;
     }
     this.#anotar(p, r);
+    if (iguais === 8 && this.sub && PODE_ZERO(this.sub).includes(cmd)) { r = r.slice(0, 64); r[7] = 0; return r; } // o byte 7 é a soma do pedido, não valor
     throw new Error(`o teclado não respondeu ao comando ${cmd.toString(16)}`);
   }
   #anotar(p, r) { if (this.trafego.length < 400) this.trafego.push([p.slice(0, 8), r]); }
@@ -157,7 +162,7 @@ export class TecladoV3 {
     if (this.sub === 'yc500') try { const x = await this.pedir(VERSAO); v = x[1] | (x[2] << 8); } catch {}
     this.revisao = v;
     if (this.sub) await this.#verMagnetico(pagina);
-    this.info = { id, sub: this.sub, versao: v ? v.toString(16) : null, magnetico: this.magnetico, sensorSemLeitura: !!this.sensorSemLeitura };
+    this.info = { id, sub: this.sub, versao: v ? v.toString(16) : null, magnetico: this.magnetico, sensorSemLeitura: !!this.sensorSemLeitura, passoMm: this.magnetico ? this.unidade : null };
     return this.info;
   }
   // magnético = a coluna do curso responde números que fazem sentido
@@ -173,8 +178,10 @@ export class TecladoV3 {
     if (!this.magnetico || this.sub === 'yc500') { this.unidade = 0.1; return; }
     // mm por passo: sai da versão, mas alguns modelos fogem à regra. O curso para soltar fica perto de 2,8 mm em quase toda tecla: serve de prova
     const regra = this.revisao >= 0x500 ? 0.005 : this.revisao && this.revisao < 0x300 ? 0.1 : 0.01, q = await pagina(COLUNA, [COL.soltura, 1, 0]);
-    const meio = Array.from({ length: 32 }, (_, i) => q[2 * i] | (q[2 * i + 1] << 8)).filter(Boolean).sort((a, b) => a - b); const m = meio[meio.length >> 1] ?? 0, serve = (u) => m * u >= 1.5 && m * u <= 4.2;
-    const cabem = [0.01, 0.005, 0.001, 0.1].filter(serve);
+    // mas ele também pode ser ajustado (G84 HE: 0,39 mm nos dois): só troca a regra se o acionamento também couber na escala nova
+    const mediana = (l) => { const o = l.filter(Boolean).sort((a, b) => a - b); return o[o.length >> 1] ?? 0; };
+    const m = mediana(Array.from({ length: 32 }, (_, i) => q[2 * i] | (q[2 * i + 1] << 8))), c = mediana(v), serve = (u) => m * u >= 1.5 && m * u <= 4.2;
+    const cabem = [0.01, 0.005, 0.001, 0.1].filter((u) => serve(u) && c * u >= 0.1 && c * u <= 3.5);
     this.unidade = serve(regra) || !cabem.length ? regra : cabem[0];
   }
   #larga(col) { return this.sub === 'gen2' && LARGAS.includes(col); }

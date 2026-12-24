@@ -1,10 +1,11 @@
 // Teclado simulado da terceira família, com memória: cumpre os comandos como a documentação descreve. Valores inventados.
 // ?demo&v3 = yc500 comum · gen2 = gen2 magnético · gen2comum · ycmag = yc500 magnético · lote = yc500 que só aceita a camada inteira
+// gen2zero = como o Epomaker G84 HE: resposta montada por cima do pedido (tudo zero = igual ao pedido) e curso em 0,39 mm
 // eco (devolve o próprio pedido) · mudo · duvida (as duas perguntas parecem mapa) · fora (modelo fora da lista) · embaralhado (sem fileiras) · v2 (também oferece FFB0) · surdo (não grava)
 import { criarHidSimulado } from './mockgravacao.js';
 const F = [[41, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 76, 74], [53, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 75], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 78], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40, 77], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 82], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, -1, 0, 80, 81, 79]];
 export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3')) {
-  const gen2 = /^gen2/.test(jeito), mag = jeito === 'gen2' || jeito === 'ycmag', quatro = jeito === 'ycmag', hid = new EventTarget(); hid.enviados = [];
+  const gen2 = /^gen2/.test(jeito), zero = jeito === 'gen2zero', mag = jeito === 'gen2' || zero || jeito === 'ycmag', quatro = jeito === 'ycmag', hid = new EventTarget(); hid.enviados = [];
   let base = F[0].length && Array.from({ length: 128 }, (_, i) => { const u = F[i % 6][Math.floor(i / 6)] ?? 0; return u === -1 ? [10, 1, 0, 0] : [0, 0, u, 0]; });
   if (jeito === 'embaralhado') base = base.map((_, i) => base[(i * 37) % 128]);
   const fn = Array.from({ length: 128 }, () => [0, 0, 0, 0]); fn[6] = [3, 0, 0xe2, 0]; fn[12] = [3, 0, 0xea, 0]; fn[18] = [3, 0, 0xe9, 0]; fn[24] = [3, 0, 0x92, 1]; fn[8] = [9, 0, 0, 0];
@@ -15,7 +16,9 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       debounce: 5, repouso: [120, 0, 120, 0, 0x58, 2, 0x58, 2], opcoes: [0x40, 0, 0], auto: 0, polling: 3, op2: [0, 0, 0, 1, 0, 0, 0, 0], cores: zeros(384), ajustes: Array.from({ length: 4 }, () => ({})) };
     for (const a of m.ajustes) { const d = gen2 ? { 0: 200, 1: 280, 2: 50, 3: 50, 4: 50, 5: 0, 6: 30, 7: 0, 9: 255, 251: 0, 252: 1 } : { 0: 18, 1: 28, 2: 2, 3: 2, 4: 2, 5: 30, 6: 33, 7: 0, 9: 255 }; for (const k in d) a[k] = Array(128).fill(d[k]); a[8] = Array.from({ length: 128 }, () => [0, 0, 0, 0]); }
   };
-  fabrica(); hid.mem = () => m;
+  fabrica();
+  if (zero) { m.debounce = 0; m.polling = 0; m.op2.fill(0); for (const a of m.ajustes) for (const k of [0, 1]) a[k].fill(39); }
+  hid.mem = () => m;
   let ultima = zeros(64), vivo = null; const larga = (c) => gen2 && [0, 1, 2, 3, 4, 6].includes(c);
   class Dev extends EventTarget {
     vendorId = 0x3151; productId = gen2 ? 0x5030 : 0x4015; productName = 'Gaming Keyboard'; opened = false;
@@ -29,9 +32,9 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       if (p[n8] !== 0xff - (s & 0xff) || jeito === 'mudo') return;
       if (jeito === 'eco') { ultima = p.slice(); ultima[3] = 0xff; return; }
       const [c, a, b, x, y, z, w] = p, dados = p.slice(8), aj = m.ajustes[m.perfil]; let r = null;
-      const bruto = quatro ? m.perfil * 4 : m.perfil, id = jeito === 'fora' ? 5999 : gen2 ? (mag ? 2270 : 2656) : quatro ? 2343 : 2408;
+      const bruto = quatro ? m.perfil * 4 : m.perfil, id = jeito === 'fora' ? 5999 : gen2 ? (zero ? 2959 : mag ? 2270 : 2656) : quatro ? 2343 : 2408;
       // leituras
-      if (c === 0x8f) r = [0x8f, id & 255, id >> 8, 0, 0, 0, 0, ...(gen2 ? [0x02, 4] : [0, 0])];
+      if (c === 0x8f) r = [0x8f, id & 255, id >> 8, 0, 0, 0, 0, ...(gen2 ? [zero ? 5 : 2, 4] : [0, 0])];
       else if (c === 0x87 || c === 0x88) r = [c, ...(c === 0x87 ? m.luz : m.lado)];
       else if (c === 0x8b) r = m.macros[a].slice(b * 64, b * 64 + 64);
       else if (c === 0x97) r = [c, m.auto];
@@ -39,7 +42,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       else if (c === (gen2 ? 0x84 : 0x85)) r = [c, bruto];
       else if (c === (gen2 ? 0x86 : 0x91)) r = gen2 ? [c, m.debounce] : [c, 0, m.debounce];
       else if (c === (gen2 ? 0x91 : 0x92)) r = gen2 ? [c, 0, 0, 0, 0, 0, 0, 0, ...m.repouso] : [c, ...m.repouso];
-      else if (gen2 && c === 0xe6) r = [c, 0xaa, 0, 0, 1, 1, 1];
+      else if (gen2 && c === 0xe6) r = zero ? [c, 0, 0, 0, 0, 0, 0] : [c, 0xaa, 0, 0, 1, 1, 1];
       else if (gen2 && c === 0x83) r = [c, 0, m.polling];
       else if (c === 0x89) r = gen2 ? [c, ...m.op2] : m.mapas[quatro ? a : a * 4].slice(b * 64, b * 64 + 64);
       else if (c === 0x8a) r = gen2 ? m.mapas[a * 4 + (mag ? y : 0)].slice(x * 64, x * 64 + 64) : jeito === 'duvida' ? lisa(base).slice(0, 64) : Array(64).fill(255);
@@ -51,7 +54,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
         else if (a === 254) { m.cal ||= Array(128).fill(0); if (hid.apertar && m.calibrando) for (let i = 0; i < 126; i++) if (base[i][2] || base[i][0]) m.cal[i] = hid.apertar(i) ? 330 : m.cal[i]; r = m.cal.slice(x * 32, x * 32 + 32).flatMap((v) => [v & 255, v >> 8]); }
         else r = larga(a) ? aj[a].slice(x * 32, x * 32 + 32).flatMap((v) => [v & 255, v >> 8]) : aj[a].slice(x * 64, x * 64 + 64);
       }
-      if (r) { ultima = zeros(64); ultima.set(r); return; }
+      if (r) { ultima = zero && r[0] === c && ![0x8f, 0x8a, 0x90, 0xe5, 0x8b].includes(c) ? p.slice() : zeros(64); ultima.set(r); return; }
       if (c & 0x80 || jeito === 'surdo') return; // comando desconhecido: fica a resposta anterior, como no teclado de verdade
       // gravações
       if (c === 7) m.luz = [...p.slice(1, 8)];
