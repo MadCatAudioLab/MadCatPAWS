@@ -23,7 +23,7 @@ The app accepts the 586 models of the official hub (list from Dec 23, 2026), plu
 
 Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are supported with the same groups as the site: key settings (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, local profile, calibration and other settings. **Under test: not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
 
-MADLIONS keyboards (hub.fgg.com.cn, 61 models): keys, actuation, rapid trigger, lighting, SOCD, RS, MT, TGL, DKS, macros, export and import. **Under test: not proven on a real keyboard yet.**
+MADLIONS keyboards (hub.fgg.com.cn, 95 models): keys, actuation, rapid trigger, calibration, lighting, side light, SOCD, RS, OKS, MT, TGL, DKS, macros, export and import. **Under test: not proven on a real keyboard yet.**
 
 ## What the modified firmware adds
 | Function | Status |

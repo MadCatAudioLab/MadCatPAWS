@@ -1,5 +1,6 @@
 // Qual família de teclado está ligada. Duas etapas: (1) as interfaces USB que ele oferece; (2) a resposta dele à pergunta de identificação.
 //   fgg (MADLIONS, hub.fgg.com.cn): interface FF60, src/fgg.js. Só com VID:PID da lista, antes da v3
+//   e a família do NANO68, do mesmo hub: página 1, uso 0, src/arbiter.js · no modo de gravação: página 00FF, src/fgggravador.js
 //   v3 (teclados do qmk.top): interface FFFF, src/v3.js. Só depois das outras duas, e só com VID:PID da lista
 //   v2 (MK60, AE64 Pro): interface FFB0, SDK keyboard-v2 · v1 (hub.sparklinkplayjoy.com): interface FFA0, pacotes 5C, src/v1.js
 // A interface sozinha não basta: o SDK v1 prevê teclado antigo com uma segunda interface FFB0 (animações). Por isso, havendo FFA0, pergunta antes de decidir.
@@ -8,7 +9,9 @@ import { TecladoV1 } from './v1.js';
 import { TecladoV3 } from './v3.js';
 import { paresV3 } from './v3modelos.js';
 import { TecladoFgg } from './fgg.js';
-import { MODELOS as FGG, VID_FGG } from './fggmodelos.js';
+import { TecladoArb } from './arbiter.js';
+import { ehBoot, PIDS_BOOT } from './fgggravador.js';
+import { MODELOS as FGG, ARB, VID_FGG } from './fggmodelos.js';
 
 const V2 = 0xffb0, V1 = 0xffa0, V3 = 0xffff;
 const tem = (d, pagina) => !!d.collections?.some((c) => c.usagePage === pagina && c.usage === 1);
@@ -21,8 +24,10 @@ export const filtros = [...deviceFilters,
   ...V1_VIDS.map((vendorId) => ({ vendorId, usagePage: V1, usage: 1 })),
   ...V1_OUTROS.map(([vendorId, productId]) => ({ vendorId, productId, usagePage: V1, usage: 1 }))];
 const filtrosV3 = paresV3.flatMap(([vendorId, productId]) => [1, 2].map((usage) => ({ vendorId, productId, usagePage: V3, usage })));
-const daFgg = (d) => d.vendorId === VID_FGG && FGG.has(d.productId) && !!d.collections?.some((c) => c.usagePage === 0xff60 && c.usage === 0x61);
-const todosFiltros = [...filtros, ...filtrosV3, ...[...FGG.keys()].map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 0xff60, usage: 0x61 }))];
+const daArb = (d) => d.vendorId === VID_FGG && ARB.has(d.productId) && !!d.collections?.some((c) => c.usagePage === 1 && c.usage === 0);
+const daFgg = (d) => daArb(d) || ehBoot(d) || d.vendorId === VID_FGG && FGG.has(d.productId) && !!d.collections?.some((c) => c.usagePage === 0xff60 && c.usage === 0x61);
+const todosFiltros = [...filtros, ...filtrosV3, ...[...FGG.keys()].map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 0xff60, usage: 0x61 })),
+  ...[...ARB.keys()].map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 1, usage: 0 })), ...PIDS_BOOT.map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 0xff, usage: 1 }))];
 const daV3 = (d) => paresV3.some(([v, p]) => v === d.vendorId && p === d.productId) && !!d.collections?.some((c) => c.usagePage === V3 && (c.usage === 1 || c.usage === 2) && c.featureReports?.length !== 0);
 
 const conhecido = (d) => filtros.some((f) => f.vendorId === d.vendorId && (f.productId == null || f.productId === d.productId) && tem(d, f.usagePage));
@@ -51,7 +56,8 @@ export async function identificar(lista) {
   const dev = lista.find((x) => tem(x, V2));
   if (dev) return { familia: 'v2', dev, motivo };
   for (const d of lista.filter(daFgg)) {
-    const teclado = new TecladoFgg(d);
+    if (ehBoot(d)) return { familia: 'fggboot', dev: d };
+    const teclado = daArb(d) ? new TecladoArb(d) : new TecladoFgg(d);
     try { await teclado.abrir(); await teclado.identificar(); return { familia: 'fgg', teclado, motivo }; } catch (e) { await teclado.fechar(); return { familia: null, motivo, motivoFgg: e?.message || String(e) }; }
   }
   const uso = (d) => (d.collections.some((c) => c.usagePage === V3 && c.usage === 2) ? 0 : 1); // a de uso 2 é a dos comandos; a de uso 1 costuma ser só o curso ao vivo

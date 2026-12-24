@@ -1,5 +1,6 @@
 // Tela dos teclados MADLIONS / FGG (quarta família), na moldura das outras (cascaDe, em main.js) e com os estilos v3-* e v1-*.
-// Fora de propósito: calibração, padrão de fábrica do teclado, firmware, OKS e luz lateral (NANO68).
+// Serve às duas famílias do hub.fgg.com.cn: `t` é TecladoFgg (fgg.js) ou TecladoArb (arbiter.js, NANO68), com os mesmos métodos. O que um não tem vem null e some da tela.
+// Fora de propósito: padrão de fábrica do teclado e, na família do NANO68, gravar firmware.
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { icon } from './icons.js';
 import { arrastavel } from './arrastar.js';
@@ -13,33 +14,38 @@ import { codeToHid } from './hidcodes.js';
 import { store, ROWS, physicalKeys } from './store.js';
 import { desenharModelo } from './v3desenho.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
-import { COD, MODO, VAGAS, BRILHO_MAX, vagaDe, lerMacro, escreverMacro } from './fgg.js';
-import { DESENHO, fabricaDe } from './fggmodelos.js';
+import { MODO, BRILHO_MAX, vagaDe, lerMacro, escreverMacro } from './fgg.js';
+import { painelFirmwareFgg } from './fggfirmware.js';
 import { exportarFgg, abrirFgg, aplicarFgg } from './fggarquivo.js';
 
 const TESTADOS = []; // números de modelo confirmados num teclado de verdade (tiram a etiqueta "não testado")
 const NOMES = { 0: '', 1: '△', 0xa5: 'Desligar', 0xa6: 'Suspender', 0xa7: 'Acordar', 0xa8: 'Mudo', 0xa9: 'Vol+', 0xaa: 'Vol-', 0xab: 'Próxima', 0xac: 'Anterior', 0xad: 'Stop', 0xae: 'Play', 0xaf: 'Player', 0xb1: 'E-mail', 0xb2: 'Calculadora', 0xb3: 'Meu PC', 0xb4: 'Buscar', 0xb5: 'Navegador', 0xb6: 'Voltar', 0xb7: 'Avançar', 0xbd: 'Tela +', 0xbe: 'Tela -', 0xc2: 'Launchpad',
   0xcd: 'Mouse ↑', 0xce: 'Mouse ↓', 0xcf: 'Mouse ←', 0xd0: 'Mouse →', 0xd1: 'Clique esq.', 0xd2: 'Clique dir.', 0xd3: 'Clique do meio', 0xd4: 'Botão 4', 0xd5: 'Botão 5', 0xd9: 'Roda +', 0xda: 'Roda -',
-  0x7820: 'Luz', 0x7821: 'Luz modo+', 0x7822: 'Luz modo-', 0x7823: 'Cor +', 0x7824: 'Cor -', 0x7827: 'Luz +', 0x7828: 'Luz -', 0x7829: 'Luz veloc.+', 0x782a: 'Luz veloc.-', 0x7e01: 'WASD ↔ setas', 0x7e02: 'WIN ↔ MAC', 0x7e03: 'Trava Win', 0x7e04: 'NKRO ↔ 6KRO' };
+  0x7820: 'Luz', 0x7821: 'Luz modo+', 0x7822: 'Luz modo-', 0x7823: 'Cor +', 0x7824: 'Cor -', 0x7827: 'Luz +', 0x7828: 'Luz -', 0x7829: 'Luz veloc.+', 0x782a: 'Luz veloc.-', 0x7e01: 'WASD ↔ setas', 0x7e02: 'WIN ↔ MAC', 0x7e03: 'Trava Win', 0x7e04: 'NKRO ↔ 6KRO',
+  0xb8: 'Parar página', 0xb9: 'Atualizar', 0xba: 'Favoritos', 0xe002: 'Fn2', 0xe003: 'Fn3', 0xe010: 'Principal', 0xf002: 'Trava Win', 0xf003: 'WASD ↔ setas', 0xf004: 'Modo WIN', 0xf005: 'Modo MAC', 0xf006: 'WIN ↔ MAC', 0xf008: 'Reset (segurar)', 0xf010: 'Lateral +', 0xf011: 'Lateral -', 0xf012: 'Lateral veloc.+', 0xf013: 'Lateral veloc.-', 0xf014: 'Lateral modo+', 0xf015: 'Lateral modo-', 0xf016: 'Lateral cor+', 0xf017: 'Lateral cor-', 0xf02e: 'Luz modo+', 0xf02f: 'Luz modo-', 0xf030: 'Luz modo', 0xf032: 'Luz +', 0xf033: 'Luz -', 0xf035: 'Luz', 0xf036: 'Luz veloc.+', 0xf037: 'Luz veloc.-', 0xf03c: 'Cor +', 0xf03d: 'Cor -', 0xf0a0: 'NKRO ↔ 6KRO' };
 const lista = (de, ate) => Object.keys(NOMES).map(Number).filter((c) => c >= de && c <= ate);
-const FN = [1, 3].map(COD.fn), LISTAS = [['Básico'], ['Fn e sistema', [0, 1, ...FN, 0x7e02, 0x7e03, 0x7e01, 0x7e04]], ['Mídia', lista(0xa5, 0xc2)], ['Iluminação', lista(0x7820, 0x782a)], ['Mouse', lista(0xcd, 0xda)], ['F13 a F24', Array.from({ length: 12 }, (_, i) => 104 + i)], ['Macros'], ['Combine']];
-const CAMADA = ['Windows', 'Windows Fn', 'Mac', 'Mac Fn'];
+const LISTAS = [['Básico'], ['Fn e sistema', [0, 1, 0x5221, 0x5223, 0x7e02, 0x7e03, 0x7e01, 0x7e04]], ['Mídia', lista(0xa5, 0xc2)], ['Iluminação', lista(0x7820, 0x782a)], ['Mouse', lista(0xcd, 0xda)], ['F13 a F24', Array.from({ length: 12 }, (_, i) => 104 + i)], ['Macros'], ['Combine']];
+// família do NANO68: sem "reset" na lista, de propósito
+const LISTAS_ARB = LISTAS.map(([n, l]) => (n === 'Fn e sistema' ? [n, [0, 0x5221, 0xe002, 0xe003, 0xe010, 0xf006, 0xf004, 0xf005, 0xf002, 0xf003, 0xf0a0]] : n === 'Iluminação' ? [n, lista(0xf010, 0xf03d)] : n === 'Mídia' ? [n, [...lista(0xa8, 0xb7), 0xb8, 0xb9, 0xba, 0xbd, 0xbe]] : n === 'Mouse' ? [n, lista(0xd1, 0xd5)] : [n, l]));
 const ehCombine = (c) => c >= 0x100 && c < 0x2000;
 export const nomeFgg = (c) => {
   if (c == null) return '?';
   const v = vagaDe(c); if (v) return v[0];
-  if (c >= COD.macro && c < COD.macro + 64) return `M${c - COD.macro + 1}`;
-  if (c >= 0x5220 && c < 0x5230) return c === FN[0] ? 'Fn' : c === FN[1] ? 'Fn Mac' : `Fn (${c & 15})`;
+  if (c >= 0x7700 && c < 0x7740) return `M${c - 0x7700 + 1}`;
+  if (c > 0xffff) return 'Especial';
+  if (c >= 0x5220 && c < 0x5230) return c === 0x5221 ? 'Fn' : c === 0x5223 ? 'Fn Mac' : `Fn (${c & 15})`;
   if (ehCombine(c)) return [...MODS.filter(([b]) => (c >> 8) & b).map(([, n]) => n), c & 255 ? keyName(c & 255) : ''].filter(Boolean).join('+');
   return NOMES[c] ?? (c < 256 ? keyName(c) : `0x${c.toString(16)}`);
 };
 const nome = nomeFgg;
 // número, nome, usa a cor escolhida, tem velocidade
 const EFEITOS = [[0, 'Desligada'], [1, 'Cor por tecla'], [2, 'Cor fixa', 1], [3, 'Foco', 1], [4, 'Arco-íris vertical (parado)', 1], [5, 'Arco-íris horizontal (parado)', 1], [6, 'Respiração', 1, 1], [7, 'Faixa 1', 1, 1], [8, 'Faixa 2', 1, 1], [9, 'Cata-vento 1', 1, 1], [11, 'Cata-vento 2', 1, 1], [13, 'Ciclo de cores', 0, 1], [19, 'Redemoinho 1', 0, 1], [23, 'Redemoinho 2', 0, 1], [25, 'Natal'], [26, 'Respiração colorida', 1, 1], [28, 'Flutuação colorida', 1, 1], [30, 'Chuva digital'], [31, 'Acende ao apertar', 1, 1], [36, 'Cruz ao apertar', 1, 1], [39, 'Arco-íris ao apertar', 0, 1]];
-const TIPOS = [['SOCD', 'Duas teclas opostas (ex.: A e D): define qual delas vale quando as duas estão pressionadas.'], ['RS', 'Entre duas teclas, vale a que estiver mais funda.'], ['MT', 'Um toque envia uma função e segurar envia outra.'], ['TGL', 'Um toque mantém a tecla pressionada; outro toque solta.'], ['DKS', 'Até 4 teclas, cada uma ligada em pontos diferentes da descida e da subida.']];
+const EFEITOS_ARB = [[0, 'Desligada'], [1, 'Cor por tecla'], [4, 'Cor fixa', 1], [3, 'Escada', 1], [5, 'Respiração', 1, 1], [2, 'Ciclo de cores', 0, 1], [6, 'Flores', 0, 1], ...['Onda', 'Onda vertical', 'Fonte', 'Via Láctea', 'Rotação', 'Maré', 'Mar', 'Ondas ao apertar', 'Ondas ao apertar, fundo aceso', 'Só a tecla', 'Grade', 'Piano', 'Correnteza', 'Chuva', 'Estrelas', 'Fogos', 'Faixa'].map((n, i) => [i + 7, n, 1, 1])];
+const LATERAL = ['Desligada', 'Onda', 'Ciclo de cores', 'Cor fixa', 'Respiração'], FASES = ['Descendo, no começo', 'Descendo, no fundo', 'Subindo, no fundo', 'Subindo, no começo'];
+const TIPOS = [['SOCD', 'Duas teclas opostas (ex.: A e D): define qual delas vale quando as duas estão pressionadas.'], ['RS', 'Entre duas teclas, vale a que estiver mais funda.'], ['OKS', 'Entre duas teclas, soltar uma aciona a outra: ao soltar o D, por exemplo, o A é acionado.'], ['MT', 'Um toque envia uma função e segurar envia outra.'], ['TGL', 'Um toque mantém a tecla pressionada; outro toque solta.'], ['DKS', 'Até 4 teclas, cada uma ligada em pontos diferentes da descida e da subida.']];
 const SOCD = ['A última pressionada vence', 'A primeira tecla tem prioridade', 'A segunda tecla tem prioridade', 'Nenhuma das duas é enviada'];
-const DUPLAS = ['SOCD', 'RS'], LETRAS = Array.from({ length: 26 }, (_, i) => i + 4), NUMEROS = Array.from({ length: 10 }, (_, i) => i + 30), WASD = [26, 4, 22, 7];
-const PAGINAS = [['luz', 'Iluminação', 'Sparkles'], ['performance', 'Performance', 'Gauge', [['curso', 'Curso'], ['rt', 'Rapid Trigger'], ['ajustes', 'Zona morta e ajustes']]], ['teclas', 'Teclas', 'Keyboard'], ['avancadas', 'Teclas avançadas', 'LayoutGrid'], ['macros', 'Macros', 'SquareCode'], ['config', 'Configurações', 'Settings'], ['perfis', 'Perfis']];
+const DUPLAS = ['SOCD', 'RS', 'OKS'], LETRAS = Array.from({ length: 26 }, (_, i) => i + 4), NUMEROS = Array.from({ length: 10 }, (_, i) => i + 30), WASD = [26, 4, 22, 7];
+const PAGINAS = [['luz', 'Iluminação', 'Sparkles'], ['performance', 'Performance', 'Gauge', [['curso', 'Curso'], ['rt', 'Rapid Trigger'], ['calibracao', 'Calibração'], ['ajustes', 'Zona morta e ajustes']]], ['teclas', 'Teclas', 'Keyboard'], ['avancadas', 'Teclas avançadas', 'LayoutGrid'], ['macros', 'Macros', 'SquareCode'], ['config', 'Configurações', 'Settings'], ['perfis', 'Perfis']];
 const guarda = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, JSON.stringify(v)); return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const copia = (o) => JSON.parse(JSON.stringify(o)), mesmaCor = (a, b) => a && b && a.R === b.R && a.G === b.G && a.B === b.B;
 
@@ -53,11 +59,11 @@ export async function lerTudoFgg(t, passo = () => {}) {
   d.curso = await le('curso', () => t.curso()); d.rt = await le('rapid trigger', () => t.rt());
   // sem os limites, a escala sai dos próprios valores: em centésimos, nenhum curso passa de 4 mm (400)
   if (t.passo === 100 && d.curso?.some((v) => v > 400)) { t.passo = 1000; log('fgg escala: milésimos de mm'); }
-  for (const q of ['opcoes', 'morta', 'jogo', 'fundo', ...(t.semLuz ? [] : ['luz', 'cores'])]) d[q] = await le(q, () => t[q]());
+  for (const q of ['opcoes', 'morta', 'jogo', 'fundo', ...(t.semLuz ? [] : ['luz', 'cores', 'lateral'])]) d[q] = await le(q, () => t[q]());
   d.macros = await le('macros', () => t.macros());
   passo('Lendo teclas avançadas…');
   d.pares = await le('pares', () => t.pares()); d.toques = {}; d.dks = {};
-  for (const v of new Set(d.camadas.flat().filter(vagaDe))) { const [tipo, i] = vagaDe(v); if (tipo === 'DKS') d.dks[i] = await le(`DKS ${i}`, () => t.dks(i)); else { const k = tipo === 'TGL' ? i + VAGAS : i; d.toques[k] = await le(`${tipo} ${i}`, () => t.toque(k)); } }
+  for (const v of new Set(d.camadas.flat().filter(vagaDe))) { const [tipo, i] = vagaDe(v); if (tipo === 'DKS') d.dks[i] = await le(`DKS ${i}`, () => t.dks(i)); else { const k = tipo === 'TGL' ? i + t.vagas : i; d.toques[k] = await le(`${tipo} ${i}`, () => t.toque(k)); } }
   // o teclado devolve as cores corrigidas; se nada mudou desde a última vez, vale a que foi escolhida aqui
   const m = guarda(`fgg-cores-${t.dev.productId}`) ?? {};
   if (d.luz && mesmaCor(m.luz?.lido, d.luz.cor)) d.luz.cor = m.luz.cor;
@@ -85,7 +91,9 @@ function escolher(titulo, cats = ['Básico', 'Caracteres', 'Atalhos', 'Mídia', 
 }
 
 export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
+  const FN = t.fns, CAMADA = t.nomesCamadas, arb = t.familia === 'arb', EF = arb ? EFEITOS_ARB : EFEITOS; let calibrando = false, naLateral = false;
   let d, pagina = 'luz', aba = 'curso', camada = 0, qual = 0, tipo = 'SOCD', form = null, sel = [], mods = 1, combo = 0, pincel = '#ff0000', mac = 0, acoes = null, vivo = null, tamanho = 0, unidade, espera = 0, fila = Promise.resolve(), ativas = 0;
+  const corTecla = () => d.luz?.efeito === 1 && !(naLateral && d.lateral);
   const sujo = new Set(), estado = h('span', { class: 'muted small fgg-salvo' }); let relogio = 0;
   const aviso = h('p', { class: 'muted' }, 'Lendo o teclado…'), chaveCores = `fgg-cores-${t.dev.productId}`;
 
@@ -107,7 +115,7 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     const l = [...sujo]; sujo.clear();
     try { if (l.includes('curso')) await t.salvarCurso(); if (l.includes('luz')) await t.salvarLuz(); log(`fgg salvo: ${l.join(' ')}`); estado.textContent = 'Salvo no teclado.'; } catch (e) { log(`✗ fgg salvar: ${e?.message || e}`); estado.textContent = 'O teclado não confirmou. Veja o Log (clique na versão, embaixo do menu).'; }
   });
-  async function pararVivo() { const v = vivo; if (!v) return; v.on = false; await v.fim; vivo = null; }
+  async function pararVivo() { const v = vivo; if (!v) return; v.on = false; await v.fim; vivo = null; if (calibrando) { calibrando = false; try { await t.calibrar(false); log('fgg calibração: encerrada'); } catch (e) { log(`✗ fgg calibração: ${e?.message || e}`); } } else await t.desligarVivo?.().catch((e) => log(`✗ fgg leitura ao vivo: ${e?.message || e}`)); }
   const desconectar = async () => { await pararVivo(); if (sujo.size) await salvar(); sair(); };
 
   addEventListener('resize', function ao() {
@@ -119,15 +127,15 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     sel = [];
     const copiarLog = () => navigator.clipboard?.writeText(document.getElementById('log').textContent);
     if (!d.camadas) return app.replaceChildren(h('div', { class: 'connect v1' }, topo(), h('h2', { class: 'v1-nome' }, t.nome), h('p', { class: 'warn' }, 'O teclado não informou as teclas. Copie o log e envie para vermos.'), h('div', { class: 'row' }, h('button', { onClick: copiarLog }, 'Copiar log'), h('button', { class: 'ghost', onClick: desconectar }, 'Desconectar')), rodape()));
-    const ordem = DESENHO[t.tipo].flat().map(([l, c]) => l * t.cols + c), daFabrica = fabricaDe(t.tipo), fab = new Map(ordem.map((i, k) => [i, daFabrica[0][k]]));
+    const ordem = t.desenho.flat().filter(([l]) => l >= 0).map(([l, c]) => l * t.cols + c), daFabrica = t.fabrica, fab = new Map(ordem.map((i, k) => [i, daFabrica ? daFabrica[0][k] : vagaDe(d.camadas[0][i]) ? 0 : d.camadas[0][i]]));
     const idx = (k) => k.row * t.cols + k.col, daTela = (el) => { const [r, c] = el.dataset.rc.split('-').map(Number); return r * t.cols + c; };
     const base = () => (d.opcoes?.mac ? 2 : 0), ehFn = () => pagina === 'teclas' && camada % 2 === 1, vazia = (c) => c === 0 || c === 1;
     const parDe = (i) => d.pares?.findIndex((p) => p.modo && (p.a === i || p.b === i)) ?? -1;
     const tipoDaTecla = (i) => { const v = vagaDe(d.camadas[base()][i]); if (v) return v[0]; const p = d.pares?.[parDe(i)]; return p ? (p.modo === 1 ? 'RS' : p.modo < 6 ? 'SOCD' : 'OKS') : null; };
-    const rotulo = (c, i) => { const v = vagaDe(c); if (!v) return nome(c); const x = v[0] === 'DKS' ? d.dks[v[1]]?.find((y) => y.tecla)?.tecla : d.toques[v[0] === 'TGL' ? v[1] + VAGAS : v[1]]?.tocar; return x ? nome(x) : nome(fab.get(i)); };
+    const rotulo = (c, i) => { const v = vagaDe(c); if (!v) return nome(c); const x = v[0] === 'DKS' ? d.dks[v[1]]?.find((y) => y.tecla)?.tecla : d.toques[v[0] === 'TGL' ? v[1] + t.vagas : v[1]]?.tocar; return x ? nome(x) : nome(fab.get(i)); };
     const mostrada = (i) => { const c = pagina === 'teclas' ? camada : base(); return ehFn() && vazia(d.camadas[c][i]) ? d.camadas[c - 1][i] : d.camadas[c][i]; };
     const emPerf = (...l) => pagina === 'performance' && l.includes(aba), mmDe = (v) => String(Math.round(v / t.passo * 1000) / 1000), agora = new Map();
-    let lugares = []; for (const [y, f] of DESENHO[t.tipo].entries()) { let x = 0; for (const [l, c, w] of f) { lugares.push(c * ROWS + l, x * 20, y * 20, w * 20, 20); x += w; } }
+    let lugares = []; for (const [y, f] of t.desenho.entries()) { let x = 0; for (const [l, c, w] of f) { if (l >= 0) lugares.push(c * ROWS + l, x * 20, y * 20, w * 20, 20); x += w; } }
     store.styles = desenharModelo(lugares, []).estilos;
     unidade = () => { const ks = physicalKeys(), m = (f) => Math.max(...ks.map(f)); return Math.max(34, Math.min(54, 0.3 * innerHeight / escala / m((k) => k.y + k.h), (innerWidth / escala - 740) / m((k) => k.x + k.w))); };
     const kb = createKeyboard({
@@ -136,9 +144,9 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
       badge: (k) => { const i = idx(k); return ehFn() ? (vazia(d.camadas[camada][i]) ? '' : rotulo(d.camadas[camada - 1][i], i)) : tipoDaTecla(i) ?? ''; },
       classe: (k) => { const i = idx(k); return [ehFn() && (vazia(d.camadas[camada][i]) ? 'herdada' : 'na-fn'), k.w < 1.4 && rotulo(mostrada(i), i).length > (ehFn() ? 5 : 7) && 'longa'].filter(Boolean).join(' '); },
       cantos: (k) => { const i = idx(k), r = d.rt?.[i]; return !emPerf('curso', 'rt') || !d.curso ? null : r?.liga ? [mmDe(d.curso[i]), mmDe(r.apertar), mmDe(r.soltar)] : [mmDe(d.curso[i])]; },
-      color: (k) => { const i = idx(k), a = agora.get(i); if (vivo) return a > 0.05 ? (a * t.passo >= d.curso[i] ? '#1f5cff' : '#6f97ff') : null; return pagina === 'luz' && d.luz?.efeito === 1 && d.cores ? rgbToHex(d.cores[i]) : null; },
+      color: (k) => { const i = idx(k), a = agora.get(i); if (vivo?.calib) return vivo.calib[i]?.ok ? '#1f8f4d' : '#1f4f9f'; if (vivo) return a > 0.05 ? (a * t.passo >= d.curso[i] ? '#1f5cff' : '#6f97ff') : null; return pagina === 'luz' && corTecla() && d.cores ? rgbToHex(d.cores[i]) : null; },
       onSelect: (l) => {
-        if (['config', 'perfis'].includes(pagina) || emPerf('ajustes') || (pagina === 'luz' && d.luz?.efeito !== 1)) return l.length && kb.select(() => false);
+        if (['config', 'perfis'].includes(pagina) || emPerf('ajustes', 'calibracao') || (pagina === 'luz' && !corTecla())) return l.length && kb.select(() => false);
         const novaK = l.find((k) => !sel.includes(idx(k))), max = pagina === 'teclas' || (pagina === 'avancadas' && !DUPLAS.includes(tipo)) ? 1 : pagina === 'avancadas' ? 2 : 99;
         if (pagina === 'macros') return l.length && kb.select(() => false);
         if (l.length > max) { const velhas = l.filter((k) => k !== novaK).slice(-(max - 1) || Infinity); if (max === 1) sel = []; return kb.select((k) => k === novaK || (max > 1 && velhas.includes(k))); }
@@ -156,19 +164,19 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     const redesenhar = () => { menu(); kb.refresh(); painel(); };
     async function ir(p, a) { if (p === pagina && (!a || a === aba)) return; await pararVivo(); agora.clear(); const fica = p === pagina; pagina = p; if (a) aba = a; form = null; if (!fica && sel.length) kb.select(() => false); redesenhar(); }
 
-    const LISTA = LISTAS.filter(([n]) => n !== 'Iluminação' || !t.semLuz);
+    const LISTA = (arb ? LISTAS_ARB : LISTAS).filter(([n]) => n !== 'Iluminação' || !t.semLuz);
     function menu() {
       itens.forEach((b) => b.classList.toggle('on', b.dataset.pagina === pagina));
       const ab = PAGINAS.find(([id]) => id === pagina)[3] ?? []; abas.hidden = !ab.length;
       abas.replaceChildren(...ab.map(([id, n]) => h('button', { class: id === aba ? 'on' : '', 'data-id': id, onClick: () => ir(pagina, id) }, n)));
       topoKb.hidden = ['config', 'perfis'].includes(pagina);
-      const l = pagina === 'teclas' ? LISTA.map(([n], i) => [n, i === qual, () => { qual = i; redesenhar(); }]) : pagina === 'avancadas' ? TIPOS.filter(([n]) => DUPLAS.includes(n) || t.tipo !== 'mix').map(([n]) => [n, n === tipo, () => { tipo = n; form = null; kb.select(() => false); redesenhar(); }]) : pagina === 'macros' ? (d.macros ?? []).map((m, i) => [`M${i + 1}${m.length ? ' •' : ''}`, i === mac, () => { mac = i; acoes = null; redesenhar(); }]) : [];
+      const l = pagina === 'luz' && d.lateral ? ['Teclas', 'Luz lateral'].map((n, i) => [n, !!i === naLateral, () => { naLateral = !!i; if (sel.length) kb.select(() => false); redesenhar(); }]) : pagina === 'teclas' ? LISTA.map(([n], i) => [n, i === qual, () => { qual = i; redesenhar(); }]) : pagina === 'avancadas' ? TIPOS.map(([n]) => [n, n === tipo, () => { tipo = n; form = null; kb.select(() => false); redesenhar(); }]) : pagina === 'macros' ? (d.macros ?? []).map((m, i) => [`M${i + 1}${m.length ? ' •' : ''}`, i === mac, () => { mac = i; acoes = null; redesenhar(); }]) : [];
       lateral.hidden = !l.length; embaixo.classList.toggle('so-conteudo', !l.length); lateral.classList.toggle('fgg-macros', pagina === 'macros');
       lateral.replaceChildren(...l.map(([n, on, f]) => h('button', { class: 'ghost' + (on ? ' on' : ''), 'data-lista': n, onClick: () => !on && f() }, n)));
       const codigos = (l2) => (k) => l2.includes(fab.get(idx(k)));
-      direita.replaceChildren(...(emPerf('curso', 'rt') || (pagina === 'luz' && d.luz?.efeito === 1) ? [['Selecionar todas', () => true], ['WASD', codigos(WASD)], ['Números', codigos(NUMEROS)], ['Letras', codigos(LETRAS)], ['Desmarcar', () => false]].map(([n, f]) => h('button', { class: 'ghost side-btn', onClick: async () => { await pararVivo(); agora.clear(); kb.select(f); } }, n)) : []));
+      direita.replaceChildren(...(emPerf('curso', 'rt') || (pagina === 'luz' && corTecla()) ? [['Selecionar todas', () => true], ['WASD', codigos(WASD)], ['Números', codigos(NUMEROS)], ['Letras', codigos(LETRAS)], ['Desmarcar', () => false]].map(([n, f]) => h('button', { class: 'ghost side-btn', onClick: async () => { await pararVivo(); agora.clear(); kb.select(f); } }, n)) : []));
       camadas.hidden = pagina !== 'teclas';
-      camadas.replaceChildren(...(d.opcoes ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.opcoes.mac ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, async () => { d.opcoes = await t.mudarOpcoes({ ...d.opcoes, mac: i }); camada = i ? 2 : 0; redesenhar(); })))] : []), h('span', { class: 'v1-grupo' }, opcoes(CAMADA, camada, (i) => { camada = i; redesenhar(); })));
+      camadas.replaceChildren(...(d.opcoes?.mac != null ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.opcoes.mac ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, async () => { d.opcoes = await t.mudarOpcoes({ ...d.opcoes, mac: i }); camada = i ? 2 : 0; redesenhar(); })))] : []), h('span', { class: 'v1-grupo' }, opcoes(CAMADA, camada, (i) => { camada = i; redesenhar(); })));
     }
 
     // ---- teclas ----
@@ -198,13 +206,14 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
       if (!sel.length) conteudo.append(h('p', { class: 'v3-aviso center' }, aqui === 'Combine' ? 'Selecione uma tecla no teclado acima.' : 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.'));
       if (aqui === 'Combine') conteudo.append(h('div', { class: 'row tight combine' }, MODS.map(([b, n]) => h('button', { class: 'ghost' + (mods & b ? ' on' : ''), onClick: () => { mods ^= b; painel(); } }, n)), h('span', { class: 'muted' }, '+'), h('span', { class: 'macro-tag' }, combo ? keyName(combo) : 'Escolha a tecla abaixo'), h('button', { disabled: !mods || !combo, onClick: () => atribuir(mods << 8 | combo) }, 'Aplicar na tecla')), fullKeyboard((c) => { if (c >= 224) mods ^= 1 << ((c - 224) % 4); else combo = c; painel(); }, 42));
       else if (aqui === 'Básico') conteudo.append(fullKeyboard((c) => atribuir(c), 42));
-      else conteudo.append(h('div', { class: 'keygrid' }, (aqui === 'Macros' ? (d.macros ?? []).map((_, i) => COD.macro + i) : l.filter((c) => camada % 2 || c !== 1)).map((c) => h('button', { class: 'keybtn', 'data-code': c, onClick: () => atribuir(c) }, c === 1 ? '△ Igual à principal' : nome(c) || 'Nenhuma'))));
-      if (aqui === 'Fn e sistema') conteudo.append(h('div', { class: 'row tight fgg-centro' }, h('button', { class: 'ghost small-btn', onClick: restaurarTeclas }, 'Restaurar teclas de fábrica')));
+      else conteudo.append(h('div', { class: 'keygrid' }, (aqui === 'Macros' ? (d.macros ?? []).map((_, i) => t.cod.macro + i) : l.filter((c) => camada % 2 || c !== 1)).map((c) => h('button', { class: 'keybtn', 'data-code': c, onClick: () => atribuir(c) }, c === 1 ? '△ Igual à principal' : nome(c) || 'Nenhuma'))));
+      if (aqui === 'Fn e sistema' && daFabrica) conteudo.append(h('div', { class: 'row tight fgg-centro' }, h('button', { class: 'ghost small-btn', onClick: restaurarTeclas }, 'Restaurar teclas de fábrica')));
     }
 
     // ---- performance ----
     function painelPerformance() {
       if (!d.curso || !d.rt || !d.opcoes || !d.morta) return semDado();
+      if (aba === 'calibracao') return painelCalibracao();
       const L = d.limites, i = sel.at(-1) ?? ordem[0], tem = !!sel.length, u = (v) => Math.round(v * t.passo);
       const pede = (...els) => (tem ? els : [h('p', { class: 'v3-aviso' }, 'Selecione teclas no teclado acima.'), h('div', { class: 'v3-espera', inert: true }, els)]);
       const curso = (v) => { const alvo = [...sel]; return mudar(`curso ${v} mm em ${alvo.length} tecla(s)`, async () => { await t.mudarCurso(alvo.map((x) => [x, u(v)])); for (const x of alvo) d.curso[x] = u(v); marcar('curso'); kb.refresh(); painel(); }); };
@@ -213,54 +222,76 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
       const barraRt = (n, c) => stepper({ label: n, min: L.rtMin, max: L.rtMax, step: L.rtPasso, value: d.rt[i][c] / t.passo, unit: 'mm', vertical: true, onChange: (v) => rt({ [c]: u(v) }) });
       if (aba === 'ajustes') {
         const morta = (n, c) => stepper({ label: n, min: 0, max: 0.5, step: 0.01, value: d.morta[c], unit: 'mm', vertical: true, onChange: (v) => mudar(`zona morta ${c} ${v}`, async () => { d.morta = await t.mudarMorta({ ...d.morta, [c]: v }); painel(); }) });
-        const op = (n, c) => toggle({ label: n, value: !!d.opcoes[c], onChange: (v) => mudar(`${c} ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ ...d.opcoes, [c]: v ? 1 : 0 }); painel(); }) });
+        const op = (n, c) => d.opcoes[c] != null && toggle({ label: n, value: !!d.opcoes[c], onChange: (v) => mudar(`${c} ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ ...d.opcoes, [c]: v ? 1 : 0 }); painel(); }) });
         return conteudo.append(h('div', { class: 'v3-cartoes' }, cartao('Zona morta', nota('Vale para o teclado todo. Um pouco de zona morta evita toques sem querer e falhas ao soltar.'), h('div', { class: 'row-center' }, morta('No topo', 'topo'), morta('No fundo', 'fundo'))),
-          cartao('Ajustes do teclado', op('Várias teclas ao mesmo tempo (NKRO)', 'nkro'), op('Travar a tecla Windows', 'win'), op('Trocar WASD com as setas', 'wasd'),
+          cartao('Ajustes do teclado', op('Várias teclas ao mesmo tempo (NKRO)', 'nkro'), op('Travar a tecla Windows', 'win'), op('Trocar WASD com as setas', 'wasd'), op('Travar Alt + Tab', 'alttab'), op('Travar Alt + F4', 'altf4'), op('Travar a tecla Menu', 'menu'),
+            ...(d.opcoes.filtro == null ? [] : [h('p', { class: 'muted small' }, 'Filtro contra toques duplos'), h('div', { class: 'row tight' }, opcoes(['Baixo', 'Médio', 'Alto'], d.opcoes.filtro, (i) => mudar(`filtro ${i}`, async () => { d.opcoes = await t.mudarOpcoes({ ...d.opcoes, filtro: i }); painel(); })))]),
+            ...(d.opcoes.taxa == null ? [] : [h('p', { class: 'muted small' }, 'Taxa de envio (o teclado reconecta ao mudar)'), h('div', { class: 'row tight' }, opcoes(['8K', '4K', '2K', '1K'], d.opcoes.taxa - 1, (i) => mudar(`taxa ${i + 1}`, async () => { d.opcoes = await t.mudarOpcoes({ ...d.opcoes, taxa: i + 1 }); setTimeout(desconectar, 300); })))]),
             d.jogo != null && toggle({ label: 'Modo de jogo', value: !!d.jogo, onChange: (v) => mudar(`modo de jogo ${v}`, async () => { d.jogo = await t.mudarJogo(v ? 1 : 0); painel(); }) }),
             d.fundo != null && toggle({ label: 'Evitar toques falsos', value: !!d.fundo, onChange: (v) => mudar(`evitar toques falsos ${v}`, async () => { d.fundo = await t.mudarFundo(v ? 1 : 0); painel(); }) }))));
       }
       const liga = tem && d.rt[i].liga, r = regua(); let atual = null;
       const cartoes = aba === 'curso' ? cartao('Curso da tecla', ...pede(nota('Só para as teclas selecionadas.'), barraCurso('Curso de acionamento')))
-        : cartao('Rapid Trigger', ...pede(toggle({ label: 'Rapid Trigger nas teclas selecionadas', value: liga, onChange: (v) => rt({ liga: v }) }), h('div', { class: 'row-center' + (tem && !liga ? ' v3-espera' : ''), inert: !liga }, barraCurso('Primeiro acionamento'), barraRt('Sensibilidade ao pressionar', 'apertar'), barraRt('Sensibilidade ao soltar', 'soltar'))));
+        : cartao('Rapid Trigger', ...pede(toggle({ label: 'Rapid Trigger nas teclas selecionadas', value: liga, onChange: (v) => rt({ liga: v }) }), liga && d.rt[i].continuo != null && toggle({ label: 'Contínuo (vale no curso todo)', value: d.rt[i].continuo, onChange: (v) => rt({ continuo: v }) }), h('div', { class: 'row-center' + (tem && !liga ? ' v3-espera' : ''), inert: !liga }, barraCurso('Primeiro acionamento'), barraRt('Sensibilidade ao pressionar', 'apertar'), barraRt('Sensibilidade ao soltar', 'soltar'))));
       const medir = () => { const v = vivo = { on: true }; v.fim = (async () => { try { while (v.on && conteudo.isConnected) { const c = await t.vivo(); if (!v.on) break; for (const x of ordem) { if (c[x] > 0.05 && !(agora.get(x) > 0.05)) atual = x; agora.set(x, c[x]); } r.mostrar(agora.get(atual) ?? 0, atual != null && c[atual] * t.passo >= d.curso[atual]); kb.refresh(); await new Promise((ok) => requestAnimationFrame(ok)); } } catch (e) { log(`✗ fgg leitura ao vivo: ${e?.message || e}`); } if (v.on) { vivo = null; } agora.clear(); })(); };
       conteudo.append(h('div', { class: 'v1-perf' }, h('div', { class: 'v3-cartoes' }, cartoes), h('div', { class: 'card v3-coluna v1-travel' }, toggle({ label: 'Travel Test', value: false, onChange: async (v) => { if (v) return medir(); await pararVivo(); kb.refresh(); r.mostrar(0, false); } }), r.el)));
     }
 
+    // ---- calibração: a pessoa leva cada tecla até o fundo; verde = calibrada ----
+    function painelCalibracao() {
+      const faltam = h('p', { class: 'center' }), detalhe = h('p', { class: 'muted small center' });
+      const contar = (e) => { const n = ordem.filter((i) => !e?.[i]?.ok).length; faltam.textContent = !e ? '' : n ? `Faltam ${n} teclas (azul). As verdes já estão calibradas.` : 'Todas as teclas estão calibradas. Clique em Encerrar para guardar.'; };
+      const medir = () => { const v = vivo = { on: true, calib: [] }; v.fim = (async () => { try { while (v.on && conteudo.isConnected) { const e = await t.estadoCalib(); if (!v.on) break; v.calib = e; const i = ordem.reduce((a, b) => ((e[b]?.mm ?? 0) > (e[a]?.mm ?? 0) ? b : a)); detalhe.textContent = e[i]?.mm > 0.1 ? `${rotulo(d.camadas[base()][i], i)}: ${e[i].mm.toFixed(2)} mm · sensor ${e[i].adc}` : ' '; contar(e); kb.refresh(); await new Promise((ok) => setTimeout(ok, 40)); } } catch (e) { log(`✗ fgg calibração: ${e?.message || e}`); } })(); };
+      const comecar = () => { if (!confirm('Começar a calibração? Não toque nas teclas nos primeiros 3 segundos. Depois, leve cada tecla até o fundo e segure 1 segundo.')) return; return emFila(async () => { await pararVivo(); bt.disabled = true; try { log('fgg calibração: começou'); await t.calibrar(true); calibrando = true; for (let s = 3; s > 0; s--) { faltam.textContent = `Não toque no teclado: ${s}`; await new Promise((ok) => setTimeout(ok, 1000)); } medir(); } catch (e) { log(`✗ fgg calibração: ${e?.message || e}`); alert('O teclado não confirmou a mudança. Copie o log e envie para vermos.'); await t.calibrar(false).catch(() => {}); calibrando = false; } painelBt(); }); };
+      const encerrar = async () => { const falta = ordem.some((i) => !vivo?.calib?.[i]?.ok); if (falta && !confirm('Ainda há teclas sem calibrar. Elas podem responder mal até uma calibração completa. Encerrar mesmo assim?')) return; bt.disabled = true; await pararVivo(); agora.clear(); kb.refresh(); painel(); };
+      const bt = h('button', { onClick: () => (calibrando ? encerrar() : comecar()) }), painelBt = () => { bt.disabled = !t.liberado; bt.textContent = calibrando ? 'Encerrar e guardar' : 'Começar a calibração'; bt.classList.toggle('danger', calibrando); };
+      painelBt();
+      conteudo.append(h('div', { class: 'v3-cartoes' }, cartao('Calibração', nota('Ensina ao teclado onde cada tecla começa e termina. Faça depois de trocar switches ou se alguma tecla estiver falhando.'),
+        h('ol', { class: 'muted small' }, ['Clique em Começar e não toque no teclado por 3 segundos.', 'Leve cada tecla até o fundo e segure 1 segundo, sem forçar. Repita 2 ou 3 vezes.', 'Quando todas estiverem verdes, clique em Encerrar.'].map((x) => h('li', {}, x))), h('div', { class: 'row tight fgg-centro' }, bt), faltam, detalhe)));
+    }
+
     // ---- luz ----
+    const mudaLateral = (o) => mudar(`luz lateral ${JSON.stringify(o)}`, async () => { d.lateral = await t.mudarLateral({ ...d.lateral, ...o }); painel(); });
     const lembrarCor = async (l) => { const m = guarda(chaveCores) ?? {}; for (const [k, v] of l) m[k] = v; guarda(chaveCores, m); };
+    function painelLateral() {
+      const l = d.lateral, comCor = l.modo > 0 && l.modo !== 2;
+      conteudo.append(h('div', { class: 'v3-luz' }, cartao('Cor', comCor && !l.cheia ? rodaV3({ valor: rgbToHex(l.cor), ao: (x) => mudaLateral({ cor: hexToRgb(x) }) }) : nota(l.modo ? 'Este efeito usa as próprias cores.' : 'A luz está desligada.')),
+        cartao('Modo de luz', h('div', { class: 'grid-btns fgg-efeitos fgg-lateral' }, LATERAL.map((n, i) => h('button', { class: 'mode' + (i === l.modo ? ' on' : ''), onClick: () => i !== l.modo && mudaLateral({ modo: i }) }, n)))),
+        cartao('Ajustes', l.modo > 0 && slider({ label: 'Brilho', max: 100, value: l.brilho, onChange: (v) => mudaLateral({ brilho: v }) }), l.modo > 0 && l.modo !== 3 && slider({ label: 'Velocidade', max: 100, value: l.veloc, onChange: (v) => mudaLateral({ veloc: v }) }), comCor && toggle({ label: 'Todas as cores', value: !!l.cheia, onChange: (v) => mudaLateral({ cheia: v ? 1 : 0 }) }))));
+    }
     function painelLuz() {
+      if (naLateral && d.lateral) return painelLateral();
       if (!d.luz || !d.cores) return semDado();
-      const E = EFEITOS.find(([n]) => n === d.luz.efeito) ?? [d.luz.efeito, '?', 1, 1], porTecla = E[0] === 1;
-      const luz = (o) => mudar(`luz ${JSON.stringify(o)}`, async () => { if (o.efeito && EFEITOS.find(([n]) => n === o.efeito)?.[3] && !d.luz.veloc) o.veloc = 128; d.luz = await t.mudarLuz({ cor: d.luz.cor, ...o }); if (o.cor) lembrarCor([['luz', { cor: o.cor, lido: (await t.luz()).cor }]]); marcar('luz'); if (o.efeito != null && sel.length) kb.select(() => false); redesenhar(); });
+      const E = EF.find(([n]) => n === d.luz.efeito) ?? [d.luz.efeito, '?', 1, 1], porTecla = E[0] === 1;
+      const luz = (o) => mudar(`luz ${JSON.stringify(o)}`, async () => { if (o.efeito && EF.find(([n]) => n === o.efeito)?.[3] && !d.luz.veloc) o.veloc = 128; d.luz = await t.mudarLuz({ cor: d.luz.cor, ...o }); if (o.cor) lembrarCor([['luz', { cor: o.cor, lido: (await t.luz()).cor }]]); marcar('luz'); if (o.efeito != null && sel.length) kb.select(() => false); redesenhar(); });
       const pintar = () => { const alvo = [...sel], c = hexToRgb(pincel); return mudar(`pintar ${alvo.length} tecla(s) ${pincel}`, async () => { await t.pintar(alvo.map((x) => [x, c])); const lidas = await t.cores(); for (const x of alvo) d.cores[x] = c; lembrarCor(alvo.map((x) => [x, { cor: c, lido: lidas[x] }])); marcar('luz'); kb.refresh(); painel(); }); };
       conteudo.append(h('div', { class: 'v3-luz' },
         porTecla ? cartao('Cor da tecla', !sel.length && h('p', { class: 'v3-aviso' }, 'Selecione teclas no teclado acima e escolha a cor.'), h('div', { class: sel.length ? '' : 'v3-espera', inert: !sel.length }, rodaV3({ valor: sel.length ? rgbToHex(d.cores[sel.at(-1)]) : pincel, ao: (x) => { pincel = x; pintar(); } })))
           : cartao('Cor', E[2] ? rodaV3({ valor: rgbToHex(d.luz.cor), ao: (x) => luz({ cor: hexToRgb(x) }) }) : nota(E[0] ? 'Este efeito usa as próprias cores.' : 'A luz está desligada.')),
-        cartao('Modo de luz', h('div', { class: 'grid-btns fgg-efeitos' }, EFEITOS.map(([n, x]) => h('button', { class: 'mode' + (n === E[0] ? ' on' : ''), 'data-efeito': n, onClick: () => n !== E[0] && luz({ efeito: n }) }, x)))),
-        cartao('Ajustes', slider({ label: 'Brilho', max: 100, value: Math.round(d.luz.brilho / BRILHO_MAX * 100), onChange: (v) => luz({ brilho: Math.round(v / 100 * BRILHO_MAX) }) }), E[3] && slider({ label: 'Velocidade', min: 1, max: 100, value: Math.max(1, Math.round(d.luz.veloc / 2.55)), onChange: (v) => luz({ veloc: Math.max(1, Math.round(v * 2.55)) }) }))));
+        cartao('Modo de luz', h('div', { class: 'grid-btns fgg-efeitos' }, EF.map(([n, x]) => h('button', { class: 'mode' + (n === E[0] ? ' on' : ''), 'data-efeito': n, onClick: () => n !== E[0] && luz({ efeito: n }) }, x)))),
+        cartao('Ajustes', slider({ label: 'Brilho', max: 100, value: Math.round(d.luz.brilho / BRILHO_MAX * 100), onChange: (v) => luz({ brilho: Math.round(v / 100 * BRILHO_MAX) }) }), d.luz.cheia != null && E[0] > 1 && toggle({ label: 'Todas as cores', value: !!d.luz.cheia, onChange: (v) => luz({ cheia: v ? 1 : 0 }) }), E[3] && slider({ label: 'Velocidade', min: 1, max: 100, value: Math.max(1, Math.round(d.luz.veloc / 2.55)), onChange: (v) => luz({ veloc: Math.max(1, Math.round(v * 2.55)) }) }))));
     }
 
     // ---- teclas avançadas ----
-    const livre = (tp) => { const usadas = new Set(d.camadas.flat()); return Array.from({ length: VAGAS }, (_, i) => i).find((i) => !usadas.has({ MT: COD.mt, TGL: COD.tgl, DKS: COD.dks }[tp] + i)); };
+    const livre = (tp) => { if (t.livre) return t.livre(tp); const usadas = new Set(d.camadas.flat()); return Array.from({ length: t.vagas }, (_, i) => i).find((i) => !usadas.has({ MT: t.cod.mt, TGL: t.cod.tgl, DKS: t.cod.dks }[tp] + i)); };
     async function tirar(i) { // devolve a tecla ao que ela mandava no toque; o par sai inteiro
       const c = base(), v = vagaDe(d.camadas[c][i]), p = parDe(i);
-      if (v) { const x = v[0] === 'DKS' ? d.dks[v[1]]?.find((y) => y.tecla)?.tecla : d.toques[v[0] === 'TGL' ? v[1] + VAGAS : v[1]]?.tocar; d.camadas[c][i] = await t.gravarTecla(c, i, x || fab.get(i)); }
+      if (v) { const x = v[0] === 'DKS' ? d.dks[v[1]]?.find((y) => y.tecla)?.tecla : d.toques[v[0] === 'TGL' ? v[1] + t.vagas : v[1]]?.tocar; d.camadas[c][i] = await t.gravarTecla(c, i, x || fab.get(i)); }
       if (p >= 0) { await t.mudarPar(p, { modo: 0 }); d.pares[p] = { modo: 0, ponto: 0, gap: 0, rt: 0, a: 0, b: 0, camada: 0 }; }
     }
     function painelAvancadas() {
       if (!d.pares) return semDado();
-      if (t.tipo === 'mix' && !DUPLAS.includes(tipo)) tipo = 'SOCD';
       const dupla = DUPLAS.includes(tipo), c = base(), usadas = ordem.filter((i) => tipoDaTecla(i) === tipo), box = h('div', { class: 'content-av' }, h('p', { class: 'muted center' }, TIPOS.find(([n]) => n === tipo)[1]));
-      const itens2 = dupla ? d.pares.filter((p) => p.modo && (tipo === 'RS' ? p.modo === 1 : p.modo > 1 && p.modo < 6)).map((p) => [p.a, p.b]) : usadas.map((i) => [i]);
+      const itens2 = dupla ? d.pares.filter((p) => p.modo && (tipo === 'RS' ? p.modo === 1 : tipo === 'OKS' ? p.modo === 6 : p.modo > 1 && p.modo < 6) && (!arb || p.camada === c)).map((p) => [p.a, p.b]) : usadas.map((i) => [i]);
       if (dupla ? sel.length < 2 : !sel.length) box.append(h('div', { class: 'add-adv' }, dupla ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar'));
       else { form ??= novo(); box.append(editor()); }
       if (itens2.length) box.append(h('div', { class: 'adv-list' }, itens2.map((l) => h('div', { class: 'adv-item' }, h('b', {}, l.map((i) => rotulo(d.camadas[c][i], i)).join(' ↔ ')), h('button', { class: 'ghost small-btn', onClick: () => { sel = []; kb.select((k) => l.includes(idx(k))); } }, 'Editar'), h('button', { class: 'ghost small-btn', onClick: () => mudar(`excluir ${tipo} de ${l.join(' ')}`, async () => { await tirar(l[0]); form = null; redesenhar(); }) }, 'Excluir')))));
       conteudo.append(box);
       function novo() {
         const [a, b] = sel, v = vagaDe(d.camadas[c][a]), atual = v ? null : d.camadas[c][a], real = atual > 1 ? atual : rotuloCod(a);
-        if (dupla) { const p = d.pares.find((x) => x.modo && [a, b].includes(x.a) && [a, b].includes(x.b) && (tipo === 'RS') === (x.modo === 1)); return p ? copia(p) : { modo: MODO[tipo], ponto: Math.round(0.3 * t.passo), gap: 0, rt: 1, a, b, camada: c }; }
+        if (dupla) { const p = d.pares.find((x) => x.modo && [a, b].includes(x.a) && [a, b].includes(x.b) && (tipo === 'SOCD' ? x.modo > 1 && x.modo < 6 : x.modo === MODO[tipo]) && (!arb || x.camada === c)); return p ? copia(p) : { modo: MODO[tipo], ponto: Math.round(0.3 * t.passo), gap: 0, rt: 1, a, b, camada: c }; }
         if (tipo === 'DKS') return copia((v?.[0] === 'DKS' && d.dks[v[1]]) || [{ fases: 1, tecla: real }, ...[1, 2, 3].map(() => ({ fases: 0, tecla: 0 }))]);
-        if (v?.[0] === tipo) return copia(d.toques[tipo === 'TGL' ? v[1] + VAGAS : v[1]] ?? { tocar: real, segurar: 0, tempo: 200 });
+        if (v?.[0] === tipo) return copia(d.toques[tipo === 'TGL' ? v[1] + t.vagas : v[1]] ?? { tocar: real, segurar: 0, tempo: 200 });
         return { tocar: real, segurar: 0, tempo: 200 };
       }
       function editor() {
@@ -269,9 +300,10 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
         if (outra) f.append(h('p', { class: 'warn' }, `Esta tecla já usa ${outra}. Salvar substitui a função atual.`));
         if (dupla) f.append(h('p', { class: 'center' }, [form.a, form.b].map((i) => rotulo(d.camadas[c][i], i)).join(' ↔ ')));
         if (tipo === 'SOCD') f.append(h('div', { class: 'grid-btns' }, SOCD.map((n, i) => h('div', { class: 'mode-opt' + (form.modo === i + 2 ? ' on' : ''), onClick: () => { form.modo = i + 2; painel(); } }, n))));
-        if (tipo === 'RS') f.append(stepper({ label: 'Sensibilidade', min: d.limites.rtMin, max: 3, step: 0.01, value: form.ponto / t.passo, unit: 'mm', onChange: (x) => { form.ponto = Math.round(x * t.passo); } }));
+        if (tipo === 'OKS' && !arb) f.append(stepper({ label: 'Curso de acionamento', min: d.limites.rtMin, max: 3, step: 0.01, value: form.ponto / t.passo, unit: 'mm', onChange: (x) => { form.ponto = Math.round(x * t.passo); } }), toggle({ label: 'Rapid Trigger', value: !!form.rt, onChange: (v) => { form.rt = v ? 1 : 0; } }));
+        if (tipo === 'RS' && !arb) f.append(stepper({ label: 'Sensibilidade', min: d.limites.rtMin, max: 3, step: 0.01, value: form.ponto / t.passo, unit: 'mm', onChange: (x) => { form.ponto = Math.round(x * t.passo); } }));
         if (tipo === 'MT' || tipo === 'TGL') f.append(h('div', { class: 'slots' }, vaga(tipo === 'MT' ? 'Ao tocar' : 'Tecla', () => form.tocar, (x) => { form.tocar = x; }, tipo === 'TGL' ? ['Básico'] : undefined), tipo === 'MT' && vaga('Ao segurar', () => form.segurar, (x) => { form.segurar = x; })), stepper({ label: tipo === 'MT' ? 'Tempo para contar como segurar' : 'Tempo', min: 10, max: 1000, step: 10, value: form.tempo, unit: 'ms', onChange: (x) => { form.tempo = x; } }));
-        if (tipo === 'DKS') f.append(h('div', { class: 'dks v3-dks' }, h('span'), ['Descendo, 1 mm', 'Descendo, 3 mm', 'Subindo, 3 mm', 'Subindo, 1 mm'].map((x) => h('span', { class: 'muted small' }, x)), form.map((l, i) => [vaga(`Tecla ${i + 1}`, () => l.tecla, (x) => { l.tecla = x; if (x && !l.fases) l.fases = 1; }, ['Básico', 'Atalhos']), ...[0, 1, 2, 3].map((b) => h('button', { class: 'dks-cell' + (l.fases >> b & 1 ? ' on' : ''), onClick: () => { l.fases ^= 1 << b; painel(); } }))]).flat()));
+        if (tipo === 'DKS') f.append(h('div', { class: 'dks v3-dks' }, h('span'), FASES.map((x) => h('span', { class: 'muted small' }, x)), form.map((l, i) => [vaga(`Tecla ${i + 1}`, () => l.tecla, (x) => { l.tecla = x; if (x && !l.fases) l.fases = 1; }, ['Básico', 'Atalhos']), ...[0, 3, 6, 9].map((b) => h('button', { class: 'dks-cell' + (l.fases >> b & 1 ? ' on' : ''), onClick: () => { l.fases ^= 1 << b; painel(); } }))]).flat()));
         f.append(h('div', { class: 'row tight' }, h('button', { onClick: gravar }, 'Salvar'), h('button', { class: 'ghost', onClick: () => { form = null; kb.select(() => false); } }, 'Cancelar')));
         return f;
       }
@@ -284,14 +316,14 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
         return mudar(`${tp} em ${l.join(' ')} ${JSON.stringify(x)}`, async () => {
           for (const k of l) if (dupla ? parDe(k) >= 0 && parDe(k) !== i || vagaDe(d.camadas[c][k]) : parDe(k) >= 0) await tirar(k);
           if (dupla) { await t.mudarPar(vagaPar, x); d.pares[vagaPar] = x; } else {
-            if (tp === 'DKS') { await t.mudarDks(i, x); d.dks[i] = x; } else { const n = tp === 'TGL' ? i + VAGAS : i; await t.mudarToque(n, x); d.toques[n] = x; }
-            d.camadas[c][l[0]] = await t.gravarTecla(c, l[0], { MT: COD.mt, TGL: COD.tgl, DKS: COD.dks }[tp] + i); // a tecla só aponta para a função depois de ela estar gravada
+            if (tp === 'DKS') { await t.mudarDks(i, x); d.dks[i] = x; } else { const n = tp === 'TGL' ? i + t.vagas : i; await t.mudarToque(n, x); d.toques[n] = x; }
+            d.camadas[c][l[0]] = await t.gravarTecla(c, l[0], { MT: t.cod.mt, TGL: t.cod.tgl, DKS: t.cod.dks }[tp] + i); // a tecla só aponta para a função depois de ela estar gravada
           }
           form = null; kb.select(() => false); redesenhar();
         });
       }
     }
-    const rotuloCod = (i) => { const v = vagaDe(d.camadas[base()][i]); const x = v && (v[0] === 'DKS' ? d.dks[v[1]]?.find((y) => y.tecla)?.tecla : d.toques[v[0] === 'TGL' ? v[1] + VAGAS : v[1]]?.tocar); return x || fab.get(i) || 0; };
+    const rotuloCod = (i) => { const v = vagaDe(d.camadas[base()][i]); const x = v && (v[0] === 'DKS' ? d.dks[v[1]]?.find((y) => y.tecla)?.tecla : d.toques[v[0] === 'TGL' ? v[1] + t.vagas : v[1]]?.tocar); return x || fab.get(i) || 0; };
 
     // ---- macros: o teclado devolve o conteúdo ----
     function painelMacros() {
@@ -316,7 +348,8 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
       const linha = (n, v) => h('p', { class: 'v3-dado' }, h('span', { class: 'muted' }, n), h('b', {}, v ?? '—'));
       conteudo.append(h('div', { class: 'v3-cartoes' }, cartao('Sobre o teclado', linha('Nome', t.nome), linha('Firmware', t.versao), linha('Protocolo', t.protocolo)),
         cartao('Configurações', toggle({ label: 'Ajustar o tamanho do app à janela', value: ajustaJanela(), onChange: (v) => { mudarAjuste(v); dispatchEvent(new Event('resize')); } })),
-        cartao('Ajuda', nota('Suporte em teste neste app. Exporte a configuração antes de mudar; se algo sair errado, copie o log e envie.'), h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: copiarLog }, 'Copiar log'), h('button', { class: 'ghost', disabled: !t.liberado, onClick: restaurarTeclas }, 'Restaurar teclas de fábrica')))));
+        cartao('Ajuda', nota('Suporte em teste neste app. Exporte a configuração antes de mudar; se algo sair errado, copie o log e envie.'), h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: copiarLog }, 'Copiar log'), daFabrica && h('button', { class: 'ghost', disabled: !t.liberado, onClick: restaurarTeclas }, 'Restaurar teclas de fábrica'))),
+        !arb && t.tipo !== 'mix' && painelFirmwareFgg(t.dev, { antes: async () => { await pararVivo(); if (sujo.size) await salvar(); await t.fechar(); }, sair })));
     }
     function painel() { conteudo.replaceChildren(); ({ luz: painelLuz, performance: painelPerformance, teclas: painelTeclas, avancadas: painelAvancadas, macros: painelMacros, perfis: painelPerfis, config: painelConfig })[pagina](); if (!t.liberado && !['perfis', 'config'].includes(pagina)) conteudo.querySelectorAll('input, button:not([data-lista])').forEach((e) => { if (!e.closest('.v1-travel')) e.disabled = true; }); }
 

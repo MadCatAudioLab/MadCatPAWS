@@ -1,12 +1,19 @@
 // Quarta família: teclados MADLIONS / FGG (hub.fgg.com.cn), VID 373B, interface FF60 uso 61.
 // Lista, desenho e mapa de fábrica lidos em 24/12/2026 no próprio hub, com um teclado simulado ligado nele. Só fatos: nenhum código nem imagem do site.
-// Fora: MAD Smart (107D e 107E, teclado de poucas teclas: o hub não informou o desenho) e os mouses. O MAD 60 Pro 10BC entra, mas o hub lê nele 15 colunas para um desenho de 14: quem decide é `acertaMatriz` (fgg.js).
+// O hub não tem o desenho do MAD Smart (107D e 107E, 5 x 6): o app mostra em grade os lugares que ele informar. Os mouses ficam de fora. O MAD 60 Pro 10BC entra, mas o hub lê nele 15 colunas para um desenho de 14: quem decide é `acertaMatriz` (fgg.js).
 export const VID_FGG = 0x373b;
 const M = `60a|1053 MAD60 HE|1054 MAD60 HE RGB|1055 MAD60 HE Ultra|1056 MAD60 HE Limited|105d MAD60 HE Limited
 60b|11c2 MAD60 RGB V2|10ad MAD60 Pro|1103 MAD60 Pro|1104 MAD60 Pro|1105 MAD60 Pro|110a MAD60 Pro|10bc MAD60 Pro|10ba MAD60 Light|10bb MAD60 Light|1120 MAD60 HE V2|1121 MAD60 HE V2 RGB|1122 MAD60 HE V2 Ultra|10f6 MAD Light 60 HE|112a Z60 Ultra|112b Z60 Ultra|112c Z60 Ultra
 63|110b MAD63 HE
 68|1057 MAD68 HE|1058 MAD68 HE RGB|1059 MAD68 HE Ultra|105a MAD68 HE Limited|105c MAD68 HE Limited|10d6 MAD68 Pro|10d7 MAD68 Pro|10ae MAD68 Pro|10bd MAD68 Pro|1108 MAD68 Pro|10b8 MAD68 Light|10b9 MAD68 Light|10a7 MAD68 R|1123 MAD68 HE V2|1124 MAD68 HE V2 RGB|1125 MAD68 HE V2 Ultra|1144 MAD Light 68 HE|1139 MAG68|1136 Z60 Ultra|1137 Z68 Ultra|1138 Z68 Ultra|10a9 FIRE68|10aa FIRE68 Pro|10ab FIRE68 Ultra|1077 FIRE68 Ultra Limited|10a3 NANO68|10c5 NANO68|10a4 NANO68 Pro|10a5 NANO68 Pro
+smart|107d MAD Smart|107e MAD Smart
 mix|1132 FGG MIX68 HE|1133 FGG MIX68 HE|1134 FGG MIX68 HE|1153 FGG MIX68 HE|116c FGG MIX68 HE|116d FGG MIX68 HE|116e FGG MIX68 HE|116f FGG MIX68 HE|1180 FGG MIX68 HE|1181 FGG MIX68 HE`;
+// número do modo de gravação de cada um e o nome da pasta do firmware no servidor do fabricante (sem nome: ele não publica)
+const B = '1053:201f:Mad60 1054:2020:Mad60 11c2:2179:Mad60 1055:2021:Mad60 1056:2022:Mad60 105d:2028:Mad60 1057:2023:Mad68 1058:2024:Mad68 1059:2025:Mad68 105a:2026:Mad68 105c:2027:Mad68 10ad:2053 1103:208e 1104:208f 1105:2090 110a:2101 10bc:2063 10ba:205e 10bb:2060 10d6:2075:mad68pro 10d7:2076:mad68pro 10ae:2054:mad68pro 10bd:2064:mad68pro 1108:2091:mad68pro 10b8:2061 10b9:2062 10a7:204e:mad68r 107d:2035 107e:2036 110b:2102 1120:210b 1121:210b 1122:210b:mad60 1123:210e 1124:210f 1125:2110:mad68 10f6:2085:mad60-light 1144:212d 1139:2124 112a:2115 112b:2116 112c:2117 1136:2121 1137:2122 1138:2123 10a9:2050 10aa:2051 10ab:2052 1077:2031 10a3:204a:nano68 10c5:206a:nano68 10a4:204b 10a5:204c';
+export const BOOT = new Map(B.split(' ').map((x) => { const [p, b, pasta] = x.split(':'); return [parseInt(p, 16), { pid: parseInt(b, 16), pasta }]; }));
+// família do NANO68 (arbiter.js): 1047 é o único sem luz; a luz lateral só existe nos NANO68
+const A = 'FIRE68:1047 1038 104e 1050 1052|FIRE68 Pro:103b 1051|FIRE68 Ultra:1061|FIRE68 Ultra V2:10c1 10eb|FIRE68 Ultra Limited:10d5|FIRE68 V2:10f2 10f3|FIRE68 Pro V2:10f4 10f5|MAD68 R:106e 10a8|MAD68 Pro R:10d3 10d4 1102 1109 1131|NANO68:1064|NANO68 Pro:106b 106d 10ff 1100 113a 110c 1143|NANO68 Plus:1101|NANO68 Ultra:11a1';
+export const ARB = new Map(A.split('|').flatMap((x) => { const [nome, l] = x.split(':'); return l.split(' ').map((p) => [parseInt(p, 16), { nome, semLuz: p === '1047', lateral: nome.startsWith('NANO68') }]); }));
 export const MODELOS = new Map(M.split('\n').flatMap((l) => { const [tipo, ...r] = l.split('|'); return r.map((x) => [parseInt(x, 16), { nome: x.slice(5), tipo, semLuz: /^105[37] /.test(x) }]); }));
 
 const faixa = (l, de, ate) => Array.from({ length: ate - de + 1 }, (_, i) => [l, de + i, 1]);
@@ -23,7 +30,7 @@ export const DESENHO = {
   68: [...cima(true), [[3, 0, 2.25], ...faixa(3, 2, 11), [3, 12, 1.75], [3, 13, 1], [3, 14, 1]], [...mods, [4, 6, 6.25], ...setas]],
   mix: [...cima(true).slice(0, 2), [[2, 0, 1.75], ...faixa(2, 1, 10), [2, 12, 1], [2, 13, 2.25], [2, 14, 1]], [[3, 0, 2.25], ...faixa(3, 1, 10), [3, 11, 1.75], [3, 13, 1], [3, 14, 1]], [...mods, [4, 5, 6.25], ...setas]],
 };
-export const colunasDe = (tipo) => (/^6[03]/.test(tipo) ? 14 : 15);
+export const colunasDe = (tipo) => (tipo === 'smart' ? 6 : /^6[03]/.test(tipo) ? 14 : 15);
 
 // mapa de fábrica na ordem do desenho: Windows, Windows Fn, Mac, Mac Fn. O que o hub não define nas camadas Fn fica transparente (1)
 const hex = (s) => s.split(' ').map((x) => (x === '_' ? 1 : parseInt(x, 16)));

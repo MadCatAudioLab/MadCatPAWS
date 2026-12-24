@@ -27,8 +27,9 @@ import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
 import { criarHidFgg } from './mockfgg.js';
 import { mostrarFgg } from './telafgg.js';
+import { painelFirmwareFgg } from './fggfirmware.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -181,6 +182,8 @@ async function connect(escolhido) {
       return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('Sparklink v1'), sair: disconnect, hid: store.hid, casca: cascaDe('Sparklink v1') });
     }
     if (motivoFgg) log('Não é da família MADLIONS:', motivoFgg);
+    // gravação interrompida antes: o teclado só volta a digitar com um firmware inteiro
+    if (familia === 'fggboot') return app.replaceChildren(h('div', { class: 'connect' }, marcaApp(), h('p', { class: 'warn' }, 'O teclado está no modo de gravação. Tire e ponha o cabo: se nada foi gravado, ele volta ao normal. Se não voltar, escolha o firmware dele e grave.'), painelFirmwareFgg(dev, { sair: disconnect, recuperar: true }), rodape('MADLIONS')));
     if (familia === 'fgg') {
       tecladoV1 = teclado;
       log('Família MADLIONS (FGG):', teclado.info);

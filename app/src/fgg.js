@@ -1,15 +1,16 @@
 // Quarta família (MADLIONS / FGG): protocolo. Pacotes de 32 bytes, sem número de relatório, na interface FF60; a resposta repete o começo do pedido.
 // Fontes: documentação pública conferida em teclado de verdade (madlions-control, MIT; mad68-linux, MIT; OpenMAD, GPL-3, só os fatos) e as leituras do hub oficial com um teclado simulado (24/12/2026). Nenhum código copiado.
-// FALTA PROVAR NUM TECLADO DE VERDADE com este app. `podeLer` e `podeGravar` são listas fechadas: reset (06, 0A, 10, 15), bootloader (0B), calibração (08, 18, 19) e firmware (98) nunca passam.
-import { MODELOS, DESENHO, colunasDe } from './fggmodelos.js';
+// Na 0.4.1 as telas dele abriram com o simulado: calibração, OKS, SOCD, MT, TGL, DKS e luz lateral foram conferidos pacote a pacote.
+// FALTA PROVAR NUM TECLADO DE VERDADE com este app. `podeLer` e `podeGravar` são listas fechadas: reset (06, 0A, 10, 15), bootloader (0B) e firmware (98) nunca passam; calibração (18, 19) só por `calibrar`. Firmware: fgggravador.js.
+import { MODELOS, DESENHO, colunasDe, fabricaDe } from './fggmodelos.js';
 
 export const PROTOCOLO = 9, LINHAS = 5, CAMADAS = 4, VAGAS = 20, BRILHO_MAX = 210;
-const S = { versao: 0, curso: 0x0d, rt: 0x0e, dks: 0x0f, opcoes: 0x11, salvarLuz: 0x12, vivo: 0x17, fundo: 0x1d, jogo: 0x1e, avancada: 0x20, limites: 0x24, morta: 0x0b, luz: 0x41, pintar: 0x42, cores: 0x45 };
-const LER_96 = [S.versao, S.curso, S.rt, S.dks, S.opcoes, S.vivo, S.fundo, S.jogo, S.avancada, S.limites, S.morta], GRAVAR_96 = [S.curso, S.rt, S.dks, S.opcoes, S.salvarLuz, S.fundo, S.jogo, S.avancada, S.morta];
+const S = { versao: 0, curso: 0x0d, rt: 0x0e, dks: 0x0f, opcoes: 0x11, salvarLuz: 0x12, vivo: 0x17, fundo: 0x1d, jogo: 0x1e, avancada: 0x20, limites: 0x24, morta: 0x0b, lateral: 0x21, calibracao: 0x1c, luz: 0x41, pintar: 0x42, cores: 0x45 };
+const LER_96 = [S.versao, S.curso, S.rt, S.dks, S.opcoes, S.vivo, S.fundo, S.jogo, S.avancada, S.limites, S.morta, S.lateral, S.calibracao], GRAVAR_96 = [S.curso, S.rt, S.dks, S.opcoes, S.salvarLuz, S.fundo, S.jogo, S.avancada, S.morta, S.lateral];
 // códigos do mapa (os do QMK, com três faixas próprias)
 export const COD = { mt: 0x5700, tgl: 0x5714, dks: 0x7e05, macro: 0x7700, fn: (n) => 0x5220 + n };
-export const vagaDe = (c) => (c >= COD.mt && c < COD.mt + VAGAS ? ['MT', c - COD.mt] : c >= COD.tgl && c < COD.tgl + VAGAS ? ['TGL', c - COD.tgl] : c >= COD.dks && c < COD.dks + VAGAS ? ['DKS', c - COD.dks] : null);
-export const MODO = { nada: 0, RS: 1, SOCD: 2 }; // SOCD: 2 última, 3 tecla 1, 4 tecla 2, 5 nenhuma
+export const vagaDe = (c) => (c >= 0xa000 && c < 0xa060 ? [['MT', 'TGL', 'DKS'][(c - 0xa000) >> 5], c & 31] /* família do NANO68 */ : c >= COD.mt && c < COD.mt + VAGAS ? ['MT', c - COD.mt] : c >= COD.tgl && c < COD.tgl + VAGAS ? ['TGL', c - COD.tgl] : c >= COD.dks && c < COD.dks + VAGAS ? ['DKS', c - COD.dks] : null);
+export const MODO = { nada: 0, RS: 1, SOCD: 2, OKS: 6 }; // SOCD: 2 última, 3 tecla 1, 4 tecla 2, 5 nenhuma
 
 export const podeLer = (p) => [1, 0x0c, 0x0d, 0x0e, 0x11, 0x12].includes(p[0]) || (p[0] === 8 && [S.luz, S.cores].includes(p[1])) || (p[0] === 0xfe && p[1] === 0x0d && p[2] === 1)
   || (p[0] === 2 && p[1] === 0x96 && LER_96.includes(p[2]) && (![S.dks, S.avancada].includes(p[2]) || p[5] === 1));
@@ -20,10 +21,11 @@ const par = (v) => [(v >> 8) & 255, v & 255], u16 = (b, i) => (b[i] << 8) | b[i 
 const iguais = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 export class TecladoFgg {
+  familia = 'fgg'; cod = COD; vagas = VAGAS; fns = [COD.fn(1), COD.fn(3)]; nomesCamadas = ['Windows', 'Windows Fn', 'Mac', 'Mac Fn']; maxCod = 65535;
   constructor(dev) {
     this.dev = dev; this.fila = Promise.resolve(); this.liberado = false; this.trafego = [];
     const m = MODELOS.get(dev.productId);
-    this.nome = m?.nome ?? dev.productName; this.tipo = m?.tipo; this.semLuz = !!m?.semLuz; this.cols = m ? colunasDe(m.tipo) : 0; this.passo = 100; // passo: unidades por mm
+    this.nome = m?.nome ?? dev.productName; this.tipo = m?.tipo; this.semLuz = !!m?.semLuz; this.cols = m ? colunasDe(m.tipo) : 0; this.passo = 100; this.desenho = DESENHO[this.tipo]; this.fabrica = this.desenho && fabricaDe(this.tipo); // passo: unidades por mm
   }
   async abrir() { if (!this.dev.opened) await this.dev.open(); }
   async fechar() { try { await this.dev.close(); } catch {} }
@@ -31,7 +33,7 @@ export class TecladoFgg {
   // um pedido por vez; a resposta certa repete o comando e, conforme ele, o canal e o lugar pedido. Avisos soltos passam
   pedir(bytes, { eco = 0, ms = 1000 } = {}) {
     const p = Uint8Array.from({ length: 32 }, (_, i) => bytes[i] ?? 0);
-    if (!podeLer(p) && !(this.liberado && podeGravar(p))) return Promise.reject(new Error('comando bloqueado'));
+    if (!podeLer(p) && !(this.liberado && (podeGravar(p) || (this.calibrando && p[0] === 3 && p[1] === 0x96 && [0x18, 0x19].includes(p[2]))))) return Promise.reject(new Error('comando bloqueado'));
     const r = this.fila.then(() => new Promise((ok, falha) => {
       const fim = (f, v) => { clearTimeout(t); this.dev.removeEventListener('inputreport', ouvir); f(v); };
       const ouvir = (e) => {
@@ -75,6 +77,12 @@ export class TecladoFgg {
     return Math.max(a, b);
   }
   async mapa() {
+    if (this.tipo === 'smart') { // MAD Smart: sem desenho conhecido, os lugares com função viram uma grade, com os vãos no lugar
+      const cru = await this.memoria(0x12, CAMADAS * LINHAS * 6 * 2), v = (k, l, c) => u16(cru, ((k * LINHAS + l) * 6 + c) * 2), cheio = (l, c) => [0, 1, 2, 3].some((k) => v(k, l, c) > 1);
+      this.desenho = Array.from({ length: LINHAS }, (_, l) => Array.from({ length: 6 }, (_, c) => [cheio(l, c) ? l : -1, c, 1])).filter((f) => f.some(([l]) => l >= 0));
+      if (!this.desenho.length) this.travar('ele não informou nenhuma tecla');
+      return Array.from({ length: CAMADAS }, (_, k) => Array.from({ length: LINHAS * 6 }, (_, i) => v(k, Math.floor(i / 6), i % 6)));
+    }
     const cru = await this.memoria(0x12, CAMADAS * LINHAS * 15 * 2).catch(() => this.memoria(0x12, CAMADAS * LINHAS * this.cols * 2));
     cru.push(...Array(Math.max(0, 600 - cru.length)).fill(0));
     if (this.acertaMatriz(cru) < 0.93) this.travar('as teclas que ele informa não batem com o desenho do modelo');
@@ -131,6 +139,12 @@ export class TecladoFgg {
   morta = async () => { const b = await this.simples(S.morta, 4); return { topo: u16(b, 0) / this.passo, fundo: u16(b, 2) / this.passo }; };
   mudarMorta = async (m) => { await this.mudarSimples(S.morta, [...par(Math.round(m.topo * this.passo)), ...par(Math.round(m.fundo * this.passo))]); return { ...m }; };
   jogo = async () => (await this.simples(S.jogo, 1))[0];
+  // luz lateral: modo (0 desligada, 1 onda, 2 ciclo, 3 fixa, 4 respiração), todas as cores, brilho até 160, velocidade até 40, cor. Quem não tem responde tudo zero
+  lateral = async () => { const b = await this.simples(S.lateral, 7); return b.some(Boolean) || /^NANO68/.test(this.nome) ? { modo: b[0], cheia: b[1] & 1, brilho: Math.min(100, Math.round(b[2] / 1.6)), veloc: Math.min(100, Math.round(b[3] / 0.4)), cor: { R: b[4], G: b[5], B: b[6] } } : null; };
+  async mudarLateral(l) { const b = [l.modo, l.cheia ? 1 : 0, Math.round(l.brilho * 1.6), Math.round(l.veloc * 0.4), l.cor.R, l.cor.G, l.cor.B]; await this.pedir([3, 0x96, S.lateral, ...b], { eco: 3 }); const v = await this.simples(S.lateral, 3); if (!iguais(v, b.slice(0, 3))) throw new Error('o teclado não guardou a luz lateral'); return { ...l }; }
+  // calibração: 18 começa (3 s sem tocar nas teclas), cada tecla vai até o fundo, 19 termina e guarda. 1C traz, por tecla, sensor, curso e 1 = calibrada
+  async calibrar(liga) { this.calibrando = true; try { await this.pedir([3, 0x96, liga ? 0x18 : 0x19], { eco: 3, ms: 3000 }); await dorme(200); } finally { this.calibrando = false; } }
+  estadoCalib = async () => (await this.tabela(S.calibracao, 5)).map((b) => ({ adc: u16(b, 0), mm: u16(b, 2) / this.passo, ok: b[4] === 1 }));
   fundo = async () => (await this.simples(S.fundo, 1))[0];
   mudarJogo = async (v) => (await this.mudarSimples(S.jogo, [v]))[0];
   mudarFundo = async (v) => (await this.mudarSimples(S.fundo, [v]))[0];

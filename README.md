@@ -26,7 +26,7 @@ This table is about the Sparklink keyboards. The app accepts the 586 models of t
 
 Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) have the same areas as the site: keys (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, profiles, calibration and other settings. On the Fn layer, the app also lets you change the functions the site keeps fixed. **Under test: apart from the G84 HE, not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
 
-MADLIONS keyboards (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68 and FGG MIX68; 61 models) have keys on the 4 layers, actuation, rapid trigger, dead zone, Travel Test, lighting, per-key color, SOCD, RS, MT, TGL, DKS, macros, export and import. On the MIX68, MT, TGL and DKS are not covered. **Under test: not proven with this app on a real keyboard yet.** Calibration, firmware updates, the OKS function, the side light and the MAD Smart are not covered.
+MADLIONS keyboards (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68, MAD Smart and FGG MIX68; 95 models) have keys on the 4 layers, actuation, rapid trigger, dead zone, Travel Test, calibration, lighting, per-key color, side light, SOCD, RS, OKS, MT, TGL, DKS, macros, export and import. The app also writes official firmware on most models; the MIX68 and the 32 models that use the NANO68 protocol are not covered. **Under test: not proven with this app on a real keyboard yet, firmware updates above all.**
 
 ## Tested keyboards
 | Keyboard | VID:PID | Protocol | Firmware | Status |
@@ -70,16 +70,16 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 ## Credits
 - Sparklink keyboards: communication through the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).
 - qmk.top keyboards (RongYuan): protocol facts from the public notes of sharkfin, by dniminenn, and from the qmk.top site. None of their code was used.
-- MADLIONS keyboards: protocol facts from the projects madlions-control, by NasirA1991, mad68-linux, by m3lonxd, OpenMAD, by acciaw, and keyboard-protocol, by the OpenMouse Project, and from hub.fgg.com.cn. None of their code was used.
+- MADLIONS keyboards: protocol facts from the projects madlions-control, by NasirA1991, mad68-linux, by m3lonxd, OpenMAD, by acciaw, keyboard-protocol, by the OpenMouse Project, and LibreLions, by wmrasw, and from hub.fgg.com.cn. None of their code was used.
 - Sticky keys: idea from EPKL, by DreymaR. None of its code was used.
 
 ## Repository structure
-- `app/`: the configurator (Vite, plain JS and the official SDK from npm). Add `?demo` to the address to see the interface with a simulated keyboard, `?demo&paws` for one with the modified firmware, `?demo&v3=gen2zero` for a qmk.top one or `?demo&fgg` for a MADLIONS one.
+- `app/`: the configurator (Vite, plain JS and the official SDK from npm). Add `?demo` to the address to see the interface with a simulated keyboard, `?demo&paws` for one with the modified firmware, `?demo&v3=gen2zero` for a qmk.top one, `?demo&fgg` for a MADLIONS one or `?demo&fgg=nano` for a NANO68.
   - `src/main.js`: page logic
   - `src/i18n.js` and `src/en.js`: language. Texts are written in Portuguese in the code; English lives in the dictionary
   - `src/devices.js`: accepted Sparklink VID/PID (the same as the official webdriver; usagePage 0xFFB0, usage 0x01)
   - `src/v3*.js` and `src/telav3.js`: qmk.top keyboards
-  - `src/fgg*.js` and `src/telafgg.js`: MADLIONS keyboards
+  - `src/fgg*.js`, `src/arbiter.js` and `src/telafgg.js`: MADLIONS keyboards
 - `skill/`: the Claude skill that prepares the modified firmware. After changing it, run `tools/empacotar-skill.sh`
 - `referencia/vendor/`: official npm packages (@sparklinkplayjoy/*, MIT license) as published
 - `referencia/vendor-pretty/`: the same packages, formatted for reading
