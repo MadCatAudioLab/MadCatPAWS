@@ -4,7 +4,7 @@
 
 *Purrs After Wicked Sessions*
 
-Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动) e teclados do qmk.top, mais um firmware modificado, para os Sparklink, com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
+Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), teclados do qmk.top e teclados MADLIONS, mais um firmware modificado, para os Sparklink, com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
 
 - **Usar:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome ou Edge, no computador; o WebHID não funciona no Firefox, no Safari nem no celular)
 - **Código:** https://github.com/MadCatAudioLab/MadCatPAWS
@@ -25,6 +25,8 @@ Tudo fica salvo no próprio teclado. Nenhum programa precisa ficar aberto.
 A tabela é dos teclados Sparklink. O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2; **destes, só o MK60 e o AE64 Pro foram usados de verdade.** Os teclados da família antiga da Sparklink (230 modelos na lista de hub.sparklinkplayjoy.com) também são reconhecidos, ainda sem teste em um de verdade.
 
 Os teclados do qmk.top (GearHub, do fabricante RongYuan: Akko, Epomaker, MonsGeek, Attack Shark e outros) têm as mesmas áreas do site: teclas (combinações, macros, DKS, MT, TGL, Snap), rapid trigger, iluminação, perfis, calibração e outros ajustes. Na camada Fn, o app também deixa trocar as funções que o site mantém fixas. **Em teste: fora o G84 HE, falta provar num teclado de verdade.** Ficam de fora a atualização de firmware, as imagens da telinha e os modelos que só funcionam sem fio.
+
+Os teclados MADLIONS (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68 e FGG MIX68; 61 modelos) têm teclas nas 4 camadas, acionamento, rapid trigger, zona morta, Travel Test, iluminação, cor por tecla, SOCD, RS, MT, TGL, DKS, macros, exportar e importar. No MIX68 ficam de fora MT, TGL e DKS. **Em teste: falta provar com este app num teclado de verdade.** Ficam de fora a calibração, a atualização de firmware, a função OKS, a luz lateral e o MAD Smart.
 
 ## Teclados testados
 | Teclado | VID:PID | Protocolo | Firmware | Situação |
@@ -58,22 +60,26 @@ Não distribuímos arquivos de firmware. No app, em Configurações, há uma ski
 ## Riscos
 - Gravar firmware modificado é por sua conta. Guarde o oficial para voltar.
 - Não sabemos recuperar um teclado que não liga mais.
-- Projeto independente, sem ligação com a Sparklink, a MorkBlade ou os fabricantes do qmk.top.
+- Projeto independente, sem ligação com a Sparklink, a MorkBlade, a MADLIONS (FGG) ou os fabricantes do qmk.top.
 
 ## Agradecimentos
-Um grande, grandíssimo obrigado ao meu irmão **Pedro Vasconcelos**. Sem ele eu não teria conseguido testar o **Epomaker G84 HE (testado ✔)** nem ajustar a interface para a família de teclados do qmk.top. E obrigado pela caminhada na estrada da vida.
+- Um grande, grandíssimo obrigado ao meu irmão **Pedro Vasconcelos**. Sem ele eu não teria conseguido testar o **Epomaker G84 HE (testado ✔)** nem ajustar a interface para a família de teclados do qmk.top. E obrigado pela caminhada na estrada da vida.
+- **DanDan Tech**, pela ajuda nos testes dos teclados e pela solicitude de sempre em apoiar a comunidade. Canal no [YouTube](https://www.youtube.com/@dandantech) e grupo no [Telegram](https://t.me/dandantechdesconto).
+- **Ryan Tech**, pela ajuda nos testes e pelas fotos e informações sobre o VGN Flash Extreme. Canal no [YouTube](https://www.youtube.com/@ryantechofc) e, no Telegram, [Ryan Tech News](https://t.me/RYANTECHNEWS) e [Ryan Tech Promos](https://t.me/RYANTECHPROMOS).
 
 ## Créditos
 - Teclados Sparklink: comunicação pelo SDK `@sparklinkplayjoy/sdk-keyboard-v2` (licença MIT).
 - Teclados do qmk.top (RongYuan): informações do protocolo vindas das notas públicas do sharkfin, de dniminenn, e do site qmk.top. Nenhum código deles foi usado.
+- Teclados MADLIONS: informações do protocolo vindas dos projetos madlions-control, de NasirA1991, mad68-linux, de m3lonxd, OpenMAD, de acciaw, e keyboard-protocol, do OpenMouse Project, e do hub.fgg.com.cn. Nenhum código deles foi usado.
 - Sticky keys: ideia do EPKL, de DreymaR. Nenhum código dele foi usado.
 
 ## Estrutura do repositório
-- `app/`: o configurador (Vite, JS puro e o SDK oficial pelo npm). Acrescente `?demo` ao endereço para ver a interface com um teclado simulado, `?demo&paws` para um com o firmware modificado ou `?demo&v3=gen2zero` para um do qmk.top.
+- `app/`: o configurador (Vite, JS puro e o SDK oficial pelo npm). Acrescente `?demo` ao endereço para ver a interface com um teclado simulado, `?demo&paws` para um com o firmware modificado, `?demo&v3=gen2zero` para um do qmk.top ou `?demo&fgg` para um MADLIONS.
   - `src/main.js`: lógica da página
   - `src/i18n.js` e `src/en.js`: idioma. Os textos são escritos em português no código; o inglês fica no dicionário
   - `src/devices.js`: VID/PID aceitos dos Sparklink (os mesmos do webdriver oficial; usagePage 0xFFB0, usage 0x01)
   - `src/v3*.js` e `src/telav3.js`: teclados do qmk.top
+  - `src/fgg*.js` e `src/telafgg.js`: teclados MADLIONS
 - `skill/`: a skill do Claude que prepara o firmware modificado. Depois de mudar, rode `tools/empacotar-skill.sh`
 - `referencia/vendor/`: pacotes npm oficiais (@sparklinkplayjoy/*, licença MIT) como publicados
 - `referencia/vendor-pretty/`: os mesmos pacotes formatados, para leitura

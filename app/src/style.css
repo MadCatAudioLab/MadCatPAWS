@@ -515,3 +515,9 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v1-problemas { display: grid; gap: 6px; margin: 14px auto 0; max-width: 900px; }
 .v1-problemas p { margin: 0; }
 .v1-casca .content > .kb-wrap { align-self: center; }
+/* quarta família (MADLIONS / FGG) */
+.fgg-salvo { min-height: 1.3em; }
+.fgg-centro { justify-content: center; }
+.fgg-macros { max-height: 100%; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+.fgg-efeitos { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; }
+.fgg-efeitos .mode { padding: 7px 6px; }
