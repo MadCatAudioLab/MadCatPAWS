@@ -31,7 +31,7 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
   const nova = () => {
     const [a, b] = teclas, k = (x) => (x ? real(d, x) : 0);
     return { SOCD: { par: [a, b], teclas: [k(a), k(b)], modo: 0, atraso: 0 }, RS: { par: [a, b] }, DKS: { teclas: [k(a), 0, 0, 0], fases: [0x1f, 0, 0, 0], pontos: [1.5, 3] },
-      MPT: { teclas: [k(a), 0, 0], pontos: [0.5, 1.5, 2.5] }, MT: { teclas: [k(a), 0], tempo: 200 }, TGL: { teclas: [k(a)], tempo: 200 }, END: { teclas: [0], atraso: 0 } }[tipo];
+      MPT: { teclas: [k(a), 0, 0], pontos: [0.5, 1.5, 2.5] }, MT: { teclas: [0, k(a)], tempo: 200 }, TGL: { teclas: [k(a)], tempo: 200 }, END: { teclas: [0], atraso: 0 } }[tipo];
   };
   const usadas = d.posicoes.map((p) => p.tecla).filter((k) => tipoDe(d, k) === tipo);
   box.append(h('div', { class: 'row tight v1-listas' }, TIPOS.map(([n]) => h('button', { class: 'ghost' + (n === tipo ? ' on' : ''), onClick: () => { tipo = n; form = null; limpar(); redesenhar(); } }, n))),
@@ -57,7 +57,8 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
     if (tipo === 'SOCD') f.append(h('div', { class: 'slots' }, vaga('Primeira tecla', 0), vaga('Segunda tecla', 1)),
       h('div', { class: 'grid-btns' }, MODOS_SOCD.map((n, i) => h('div', { class: 'mode-opt' + (form.modo === i ? ' on' : ''), onClick: () => { form.modo = i; redesenhar(); } }, n))), ...(comAtraso ? [ms('Atraso', 'atraso', 0, 1000)] : []));
     if (tipo === 'RS') f.append(h('p', { class: 'center' }, form.par.map((k) => nome(d.camadas[0][k])).join(' ↔ ')));
-    if (tipo === 'MT') f.append(h('div', { class: 'slots' }, vaga('Ao tocar', 0), vaga('Ao segurar', 1)), ms('Tempo para contar como segurar', 'tempo', 10, 2000));
+    // no MT desta família o primeiro campo é o de segurar e o segundo é o do toque (visto rodando a varredura do firmware 1.1.1)
+    if (tipo === 'MT') f.append(h('div', { class: 'slots' }, vaga('Ao tocar', 1), vaga('Ao segurar', 0)), ms('Tempo para contar como segurar', 'tempo', 10, 2000));
     if (tipo === 'TGL') f.append(h('div', { class: 'slots' }, vaga('Tecla', 0)), ms('Tempo', 'tempo', 10, 2000));
     if (tipo === 'END') f.append(h('div', { class: 'slots' }, vaga('Ao soltar', 0)), ...(comAtraso ? [ms('Atraso', 'atraso', 0, 1000)] : []));
     if (tipo === 'MPT') f.append(h('div', { class: 'slots' }, [0, 1, 2].map((i) => h('div', {}, vaga(`Ponto ${i + 1}`, i), mm('Profundidade', i)))));

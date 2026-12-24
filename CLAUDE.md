@@ -164,3 +164,4 @@ Fatos do protocolo: documentação do sharkfin (dniminenn, GPL-3) e o JS do qmk.
 Fora: firmware, telinha, comunidade e IA do site, mouses, sem fio pela interface comum. **O IOT não é necessário** para o nosso app.
 Teste: `?demo&v3` (yc500), `=gen2`, `=gen2comum`, `=ycmag`, `=lote`, `=surdo`, `=eco|mudo|duvida|fora|embaralhado|v2`.
 Também na 0.3.74: etiqueta com a família do teclado (Sparklink v2, Sparklink v1, qmk.top) acima da versão do app (pedido do Victor).
+0.3.75 (2026-12-23): v1: no MT, "Ao tocar" e "Ao segurar" estavam trocados desde a 0.3.65. No firmware 1.1.1 o campo 0 é o de segurar e o 1 é o do toque (conferido rodando a varredura, 0x147e0). O formato do comando e do arquivo exportado não mudou.
