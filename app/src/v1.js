@@ -119,21 +119,25 @@ export class TecladoV1 {
   async posicoes() {
     const out = [];
     for (const l of [0, 2, 4]) {
-      const d = await this.pedir(POSICOES, [LER, l, l + 1]);
+      let d; try { d = await this.pedir(POSICOES, [LER, l, l + 1]); } catch (e) { this.semLinhas = true; if (l === 4 && !out.length) throw e; continue; } // uma parte sem resposta não esconde as outras
       for (const ini of [1, 23]) for (let c = 0; c < 21; c++) { const tecla = d[ini + 1 + c]; if (tecla) out.push({ tecla, linha: d[ini], coluna: c }); }
     }
     return out;
   }
 
-  // um campo de várias teclas: Map(tecla -> valor de 16 bits). 14 por pacote; o que não voltar é pedido sozinho
+  // um campo de várias teclas: Map(tecla -> valor de 16 bits). 14 por pacote; o que não voltar é pedido sozinho.
+  // Teclado calado neste campo: desiste depois de um lote e duas teclas sem resposta. Tecla por tecla, com 1 s de espera, a tela ficava minutos em "Lendo…"
   async campo(teclas, campo) {
-    const out = new Map();
-    const pede = async (lote) => {
-      const d = await this.pedir(TECLA, [LER, ...lote.flatMap((t) => [t, campo, 0, 0])]);
+    const out = new Map(); let calado = 0;
+    const pede = async (lote, ms) => {
+      const d = await this.pedir(TECLA, [LER, ...lote.flatMap((t) => [t, campo, 0, 0])], ms);
+      calado = 0;
       for (let i = 1; i + 3 < d.length; i += 4) if (d[i + 1] === campo && lote.includes(d[i])) out.set(d[i], u16(d, i + 2));
     };
-    for (let i = 0; i < teclas.length; i += 14) await pede(teclas.slice(i, i + 14)).catch(() => {});
-    for (const t of teclas) if (!out.has(t)) await pede([t]).catch(() => {});
+    const falha = (e) => { if (e?.message === 'sem resposta') calado++; };
+    for (let i = 0; i < teclas.length && !calado; i += 14) await pede(teclas.slice(i, i + 14)).catch(falha);
+    calado = 0;
+    for (const t of teclas) if (!out.has(t) && calado < 2) await pede([t], 400).catch(falha);
     return out;
   }
 

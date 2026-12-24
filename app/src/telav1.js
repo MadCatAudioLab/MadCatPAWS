@@ -35,14 +35,15 @@ function formato(posicoes) {
 }
 
 export async function lerTudo(t, passo = () => {}) {
-  const le = async (rotulo, f) => { try { const v = await f(); log(`v1 ${rotulo}:`, v?.cru ? { ...v, cru: undefined } : v); return v; } catch (e) { log(`✗ v1 ${rotulo}: ${e?.message || e}`); return null; } };
-  const d = { info: t.info };
+  const le = async (rotulo, f) => { try { const v = await f(); log(`v1 ${rotulo}:`, v?.cru ? { ...v, cru: undefined } : v); return v; } catch (e) { d.incompleto = true; log(`✗ v1 ${rotulo}: ${e?.message || e}`); return null; } };
+  const d = { info: t.info, incompleto: false }; // incompleto: alguma leitura ficou sem resposta
+  t.semLinhas = false;
   for (const q of ['nome', 'protocolo', 'perfil', 'sistema', 'polling', 'precisao', 'cursoGeral', 'luz']) d[q] = await le(q, () => t[q]());
   passo('Lendo as teclas…');
   d.posicoes = (await le('posicoes', () => t.posicoes())) ?? [];
   const teclas = [...new Set(d.posicoes.map((p) => p.tecla))];
-  t.lugares = d.posicoes;
-  const campo = (rotulo, n) => le(rotulo, async () => Object.fromEntries(await t.campo(teclas, n)));
+  t.lugares = d.posicoes; if (t.semLinhas) { d.incompleto = true; log('✗ v1 posicoes: faltou uma parte das fileiras'); }
+  const campo = (rotulo, n) => le(rotulo, async () => { const m = await t.campo(teclas, n); if (m.size < teclas.length) { d.incompleto = true; log(`✗ v1 ${rotulo}: ${teclas.length - m.size} de ${teclas.length} teclas sem resposta`); } return Object.fromEntries(m); });
   d.camadas = [];
   for (let c = 0; c < 4; c++) d.camadas.push((await campo(`camada ${c}`, c)) ?? {});
   passo('Lendo o acionamento…');
@@ -138,6 +139,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid }) {
       const alvo = [...sel];
       return mudar(`acionamento de ${alvo.join(' ')}: modo ${modo} ${JSON.stringify(campos)}`, async () => {
         for (const c of alvo) {
+          if (d.modo[c] == null) throw new Error('o teclado não informou o modo desta tecla'); // gravar sem saber apagaria a função avançada dela
           for (const [k, v] of Object.entries(campos)) d[k][c] = await t.gravar(c, CAMPO[k], Math.round(v * 1000));
           const m = modo << 4 | (d.modo[c] & 15);
           if (d.modo[c] !== m) d.modo[c] = await t.gravar(c, CAMPO.modo, m);
@@ -220,6 +222,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid }) {
     app.replaceChildren(h('div', { class: 'connect v1' }, topo(), !t.info.gravando && kb && botaoChaveV1(t, desenhar), notaChaveV1(t), h('h2', { class: 'v1-nome' }, h('span', { title: dicaSerie(t.info.serie) }, d.nome || nomeUsb)),
       t.info.gravando ? h('p', { class: 'warn' }, mostraFirmwareV1(t) ? 'Este teclado está no modo de gravação de firmware e não digita até receber um inteiro. Escolha o arquivo abaixo.' : 'Este teclado está no modo de gravação de firmware. Use o atualizador do fabricante.')
         : h('p', { class: 'warn' }, 'Suporte em teste: ainda não confirmado num teclado de verdade desta família. Se algo sair errado, use Restaurar padrão de fábrica, copie o log e envie.'),
+      d.incompleto && kb && h('p', { class: 'warn' }, 'O teclado não respondeu a uma parte das perguntas, então alguns valores podem faltar, também no arquivo exportado. Copie o log e envie para vermos.'),
       h('div', { class: 'v1-dados' }, dado('Firmware', t.info.versao), h('div', {}, h('span', { class: 'muted small' }, 'Taxa de polling'), d.polling ? h('select', { onChange: (e) => { const i = +e.target.value; if (!confirm('Trocar a taxa de polling reinicia o teclado. Ele volta sozinho em alguns segundos. Continuar?')) return desenhar(); mudar(`polling ${POLLING[i]}`, async () => { await t.trocarPolling(i); await t.voltar(hid); }, { reler: true }); } }, POLLING.map((n, i) => h('option', { value: i, selected: n === d.polling }, n))) : h('b', {}, '—')), dado('Curso geral', d.cursoGeral && `${d.cursoGeral.curso} mm`),
         h('div', {}, h('span', { class: 'muted small' }, 'Perfil'), h('div', { class: 'row tight' }, opcoes(['1', '2', '3', '4'], d.perfil, (i) => mudar(`perfil ${i + 1}`, () => t.trocarPerfil(i), { reler: true })))),
         d.sistema && h('div', {}, h('span', { class: 'muted small' }, 'Sistema'), h('div', { class: 'row tight' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true }))))),
