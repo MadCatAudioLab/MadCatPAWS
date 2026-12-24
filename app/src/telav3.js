@@ -83,7 +83,6 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   // em Cor por tecla, o teclado guarda uma cor de serviço no lugar da cor dos efeitos (COR_SERVICO): a verdadeira fica lembrada aqui, por perfil, e volta nos outros efeitos
   function acertarCor(luz) {
     const chave = `v3-cor-efeitos-${t.info.id}-${d.perfil}`, geral = `v3-cor-efeitos-${t.info.id}`, { R, G, B } = luz?.rgb ?? {};
-    if (luz?.trocou) { log('v3 cor trocada pelo teclado:', luz.trocou); delete luz.trocou; }
     if (luz && luz.modo !== POR_TECLA) { lembrar(chave, luz.rgb); lembrar(geral, luz.rgb); }
     else if (luz && R === COR_SERVICO.R && G === COR_SERVICO.G && B === COR_SERVICO.B) luz.rgb = lembrar(chave) ?? lembrar(geral) ?? { R: 255, G: 255, B: 255 };
     return luz;
@@ -294,7 +293,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
               h('div', { class: 'row tight' }, h('button', { class: 'ghost small-btn', title: 'Alguns modelos usam os dois ao contrário', onClick: () => { trocada = !trocada; lembrar(`v3-cor-${t.info.id}`, trocada); painel(); } }, 'Os dois estão trocados?'))]))));
     }
     function painelLado() {
-      const lado = (o) => { const n = { ...d.lado, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz lateral ${JSON.stringify(o)}`, async () => { d.lado = await t.mudarLuz(n, true); if (d.lado.trocou) { log('v3 cor lateral trocada pelo teclado:', d.lado.trocou); delete d.lado.trocou; } redesenhar(); }); }, arco = d.lado.cor === ARCO();
+      const lado = (o) => { const n = { ...d.lado, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz lateral ${JSON.stringify(o)}`, async () => { d.lado = await t.mudarLuz(n, true); redesenhar(); }); }, arco = d.lado.cor === ARCO();
       conteudo.append(h('div', { class: 'v3-luz v3-lado' },
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), rodaV3({ valor: rgbToHex(d.lado.rgb), ao: (v) => lado({ cor: FIXA(), rgb: hexToRgb(v) }) }), arco ? h('p', { class: 'muted small' }, 'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.') : null),
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajustes'), h('p', { class: 'muted small' }, 'Só faz diferença se o seu teclado tiver LEDs nas laterais.'), h('div', { class: 'row tight' }, opcoes(LADOS, d.lado.modo, (i) => lado({ modo: i }))),

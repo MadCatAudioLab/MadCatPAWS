@@ -59,7 +59,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       if (r) { ultima = zero && r[0] === c && ![0x8f, 0x8a, 0x90, 0xe5, 0x8b].includes(c) ? p.slice() : zeros(64); ultima.set(r); return; }
       if (c & 0x80 || jeito === 'surdo') return; // comando desconhecido: fica a resposta anterior, como no teclado de verdade
       // gravações
-      if (c === 7) { const troca = a !== m.luz[0] && a >= 14; m.luz = [...p.slice(1, 8)]; if (troca && /[?&]azul/.test(location.search)) m.luz.splice(4, 3, 0, 200, 200); if (/teimoso/.test(location.search) && a >= 14) m.luz.splice(4, 3, 0, 200, 200); } // &azul = troca a cor ao entrar no efeito 14 em diante; &teimoso = sempre
+      if (c === 7) m.luz = [...p.slice(1, 8)];
       else if (c === 8) m.lado = [...p.slice(1, 8)];
       else if (c === 0x17) m.auto = a;
       else if (c === 0x0c) m.cores.set(dados.slice(0, gen2 ? y : 56).slice(0, 384 - (gen2 ? x : y) * 56), (gen2 ? x : y) * 56);
