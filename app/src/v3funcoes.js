@@ -9,11 +9,12 @@ export const NADA = [0, 0, 0, 0], tecla = (c) => [0, 0, c, 0];
 const MIDIA = [['Play', 0xcd], ['Próxima', 0xb5], ['Anterior', 0xb6], ['Stop', 0xb7], ['Mudo', 0xe2], ['Vol+', 0xe9], ['Vol-', 0xea], ['Player', 0x183], ['E-mail', 0x18a], ['Calculadora', 0x192], ['Arquivos', 0x194], ['Buscar', 0x221], ['Navegador', 0x223], ['Brilho +', 0x6f], ['Brilho -', 0x70]].map(([n, c]) => [n, midia(c)]);
 const MOUSE = [['Clique esq.', 240, 0], ['Clique dir.', 241, 0], ['Clique do meio', 242, 0], ['Voltar', 243, 0], ['Avançar', 244, 0], ['Mouse ←', 246, 251], ['Mouse →', 246, 5], ['Mouse ↑', 247, 251], ['Mouse ↓', 247, 5], ['Roda +', 245, 1], ['Roda -', 245, 255]].map(([n, y, z]) => [n, [1, 0, y, z]]);
 const ESPECIAIS = [['Fn', [10, 1, 0, 0]], ['Nenhuma', NADA]];
+// trocar de perfil pela tecla: o site não oferece, mas o teclado traz de fábrica na Fn (G84 HE: Z X C V; o Victor confirmou Fn+X = perfil 2)
+const PERFIS = [...[0, 1, 2, 3].map((n) => [`Perfil ${n + 1}`, [8, 0, 4, n]]), ['Perfil +', [8, 0, 1, 0]], ['Perfil -', [8, 0, 2, 0]], ['Trocar perfil', [8, 0, 3, 0]]];
 const MODOS_MACRO = ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'];
 // funções do próprio teclado, que vêm de fábrica na camada Fn: [bytes, nome curto, explicação]. Nomes: tabela pública do sharkfin; as do G84 HE batem com o manual dele.
-// 08 = perfil · 0a = teclado · 0d = luz · 0e = conexão. O app não as oferece: só mostra
+// 0a = teclado · 0d = luz · 0e = conexão. O app não as oferece: só mostra
 const DO_TECLADO = [
-  [[8, 0, 1, 0], 'Perfil +'], [[8, 0, 2, 0], 'Perfil -'], [[8, 0, 3, 0], 'Trocar perfil'], ...[0, 1, 2, 3].map((n) => [[8, 0, 4, n], `Perfil ${n + 1}`, `Deve entrar no perfil ${n + 1} (nome deduzido, falta confirmar no teclado)`]),
   [[10, 2, 0, 0], 'Reset', 'Restaura o teclado para o padrão de fábrica'], [[10, 3, 0, 0], 'Trava Win', 'Trava e destrava a tecla Win'], [[10, 6, 0, 0], 'Escritório / jogo'], [[10, 7, 0, 0], 'Trava teclado'], [[10, 8, 0, 0], 'Bateria', 'Mostra a carga da bateria'],
   [[10, 9, 0, 0], 'Liga luz', 'Liga e desliga a luz'], [[10, 10, 0, 0], 'WASD / setas', 'Troca WASD com as setas'], [[10, 11, 0, 0], 'Matriz Fn'], [[10, 12, 0, 0], 'Economia', 'Economia de energia: liga e desliga a luz'], [[10, 13, 0, 0], 'Trava Fn'], [[10, 14, 0, 0], 'Função da roda'], [[10, 15, 0, 0], 'Troca Caps'], [[10, 17, 0, 0], 'Luz do Caps'],
   [[10, 18, 0, 0], 'Desligar'], [[10, 19, 0, 0], 'Troca Fn'], [[10, 20, 0, 0], 'Alt+Tab'], [[10, 21, 0, 0], 'Idioma'], [[10, 22, 0, 0], 'Luz de carga'],
@@ -23,11 +24,12 @@ const DO_TECLADO = [
   [[13, 8, 0, 0], 'Luz lateral', 'Troca o efeito da luz lateral'], [[13, 8, 1, 0], 'Brilho lateral'], [[13, 8, 2, 0], 'Veloc. lateral'], [[13, 8, 3, 0], 'Cor lateral'],
   ...[0, 1, 2, 3, 4].map((n) => [[14, 0, n, 0], `BT ${n + 1}`, `Bluetooth, aparelho ${n + 1}`]), [[14, 0, 5, 0], '2.4G', 'Conexão pelo receptor 2.4G'], [[14, 0, 6, 0], 'Cabo', 'Conexão pelo cabo'], [[14, 0, 255, 0], 'Conexão', 'Troca o tipo de conexão'], [[14, 1, 0, 0], 'Parear 2.4G'], [[14, 1, 1, 0], 'Parear BT'],
 ];
-const NOMES = new Map([...MIDIA, ...MOUSE, ESPECIAIS[0], ['Mídia', midia(0x283)], ...DO_TECLADO.map(([v, n]) => [n, v])].map(([n, v]) => [hexa(v), n]));
+const NOMES = new Map([...MIDIA, ...MOUSE, ESPECIAIS[0], ['Mídia', midia(0x283)], ...PERFIS, ...DO_TECLADO.map(([v, n]) => [n, v])].map(([n, v]) => [hexa(v), n]));
 const EXPLICA = new Map(DO_TECLADO.filter((x) => x[2]).map(([v, , e]) => [hexa(v), e]));
 const COMUNS = [0, 1, 2, 3, 4, 9]; // tecla, mouse, energia do computador, mídia, roda e macro: dá para trocar. O resto é função do teclado
+const OFERECIDAS = new Set(PERFIS.map(([, v]) => hexa(v))); // o que o app sabe pôr de volta não precisa ficar fixo
 export const ehFn = (s) => !!s && hexa(s) === '0a010000';
-export const doTeclado = (s) => !!s && !COMUNS.includes(s[0]) && !ehFn(s);
+export const doTeclado = (s) => !!s && !COMUNS.includes(s[0]) && !ehFn(s) && !OFERECIDAS.has(hexa(s));
 export const explicaV3 = (s) => EXPLICA.get(hexa(s)) ?? nomeV3(s);
 
 export function nomeV3(s) {
@@ -41,13 +43,13 @@ export function nomeV3(s) {
 // o teclado guarda até três códigos por tecla: modificadores primeiro, a tecla por último
 export function atalho(mods, c) { const l = [...[0, 1, 2, 3].filter((i) => mods >> i & 1).map((i) => 224 + i), c]; return l.length > 3 ? null : [0, ...(l.length === 1 ? [0, c, 0] : [...l, 0].slice(0, 3))]; }
 
-const CATS = ['Combinações', 'Mídia', 'Mouse', 'Especial', 'Macros'];
+const CATS = ['Combinações', 'Mídia', 'Mouse', 'Especial', 'Macros', 'Perfis'];
 let cat = 0, mods = 0, modoMacro = 0; // a escolha continua quando a tela é refeita
 export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {}) {
   const el = h('div', { class: juntas ? 'content-av picker v3-lista' : 'content-av' });
   const grade = (l) => h('div', { class: 'keygrid' }, l.map(([n, v]) => h('button', { class: 'keybtn', 'data-v': hexa(v), onClick: () => ao(v) }, n)));
   const desenha = () => {
-    if (juntas && !quais.includes(0)) return el.replaceChildren(...quais.map((i) => h('div', { class: 'v3-funcoes' }, h('h3', {}, CATS[i]), grade([, MIDIA, MOUSE, ESPECIAIS][i]))));
+    if (juntas && !quais.includes(0)) return el.replaceChildren(...quais.map((i) => h('div', { class: 'v3-funcoes' }, h('h3', {}, CATS[i]), grade([, MIDIA, MOUSE, ESPECIAIS, , PERFIS][i]))));
     const c = quais.includes(cat) ? cat : quais[0];
     el.replaceChildren(quais.length < 2 ? '' : h('div', { class: 'row tight v1-listas' }, quais.map((i) => h('button', { class: 'ghost' + (i === c ? ' on' : ''), onClick: () => { cat = i; desenha(); } }, CATS[i]))),
       ...(c === 0 ? [h('div', { class: 'row tight combine' }, MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; desenha(); } }, n)), h('span', { class: 'muted' }, '+ clique na tecla abaixo')),

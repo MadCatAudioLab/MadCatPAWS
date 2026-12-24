@@ -261,7 +261,6 @@ export const EN = {
   'Para exportar ou importar um perfil que não é o atual, o app ativa esse perfil por alguns segundos e depois volta ao seu.': 'To export or import a profile other than the current one, the app activates it for a few seconds and then returns to yours.',
   'O nome fica guardado neste navegador': 'The name is kept in this browser', 'Ativando o perfil…': 'Activating the profile…', 'Voltando ao seu perfil…': 'Returning to your profile…',
   // funções do próprio teclado (qmk.top, camada Fn)
-  "Deve entrar no perfil {} (nome deduzido, falta confirmar no teclado)": "Probably switches to profile {} (name inferred, not confirmed on a keyboard yet)",
   "Função do teclado: fixa": "Keyboard function: fixed",
   "É a própria tecla Fn: fica fixa nesta camada.": "This is the Fn key itself: fixed on this layer.",
   "Função do próprio teclado ({}): fica fixa.": "Built-in keyboard function ({}): fixed.",

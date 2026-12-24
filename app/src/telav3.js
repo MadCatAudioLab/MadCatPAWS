@@ -150,7 +150,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   function desenhar() {
     const lugar = (k) => k.col * ROWS + k.row, conteudo = h('div', { class: 'content' }), dado = (n, v) => h('div', {}, h('span', { class: 'muted small' }, n), h('b', {}, v ?? '—'));
     const opcoes = (itens, atual, f) => itens.map((n, i) => h('button', { class: 'ghost' + (i === atual ? ' on' : ''), onClick: () => i !== atual && f(i) }, n));
-    // na camada Fn, a tecla com função do próprio teclado (perfil, luz, conexão…) e a própria Fn não podem ser escolhidas (regra do Victor)
+    // na camada Fn, a tecla com função do próprio teclado (luz, conexão…) e a própria Fn não podem ser escolhidas (regra do Victor)
     const sistema = (i) => doTeclado(d.fn?.[i]) || ehFn(d.base?.[i]), travada = (i) => camada === 'fn' && sistema(i);
     const daBase = (i) => nomeV3(tipoV3(d, i) === 'MT' ? d.sub[1][i] : d.base[i]), naFn = (i) => !vazio(d.fn?.[i]);
     const nomeNaTela = (i) => (camada === 'fn' && naFn(i) ? nomeV3(d.fn[i]) : daBase(i));
@@ -261,7 +261,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         if (preso) return conteudo.append(preso);
         if (aba === 'desativar') return por(h('div', { class: 'live-box' }, h('p', {}, fn ? 'Limpar tira a função desta tecla na camada Fn: ela passa a valer o mesmo que na camada principal.' : 'Desativada, a tecla não faz nada ao ser apertada. Serve para evitar toques sem querer.'),
           h('button', { class: 'cal-btn', onClick: () => atribuir(NADA) }, fn ? 'Limpar na camada Fn' : 'Desativar esta tecla')));
-        return por(listaFuncoes(atribuir, { quais: aba === 'combo' ? [0] : [1, 2, 3], juntas: true }));
+        return por(listaFuncoes(atribuir, { quais: aba === 'combo' ? [0] : [1, 2, 5, 3], juntas: true }));
       }
       painelCurso();
     }
