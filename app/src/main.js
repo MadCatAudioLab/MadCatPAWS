@@ -26,7 +26,7 @@ import { mostrarV1 } from './telav1.js';
 import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
 
-const VERSION = '0.3.93';
+const VERSION = '0.3.94';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },

@@ -23,6 +23,8 @@ export const keyName = (code) => {
  *  color(key) -> cor de fundo (iluminação)
  *  info(key) -> { topo, pe, classe } textos em cima e embaixo da tecla (calibração), ou null
  *  cantos(key) -> [cima à direita, baixo à esquerda, baixo à direita], números do acionamento (Performance)
+ *  classe(key) -> classes extras da tecla, separadas por espaço
+ *  travada(key) -> true se a tecla não pode ser selecionada
  *  dica(key) -> { titulo, linhas } do balão que aparece com o mouse parado (balao.js)
  *  selectable: permite seleção múltipla (clique/arrastar)
  *  onSelect(selectedKeys)
@@ -43,6 +45,7 @@ export function createKeyboard(opts = {}) {
   const toggle = (k, force) => {
     const i = id(k);
     const on = force ?? !selected.has(i);
+    if (on && opts.travada?.(k)) return;
     on ? selected.add(i) : selected.delete(i);
     els.get(i).classList.toggle('sel', on);
   };
@@ -57,11 +60,11 @@ export function createKeyboard(opts = {}) {
     if (opts.dica) el.dica = () => opts.dica(k);
     el.addEventListener('mousedown', (e) => {
       e.preventDefault();
-      if (opts.selectable) { dragging = !selected.has(id(k)); toggle(k, dragging); emit(); }
+      if (opts.selectable) { dragging = !selected.has(id(k)); if (!opts.travada?.(k)) { toggle(k, dragging); emit(); } }
       opts.onClick?.(k, e);
     });
     el.addEventListener('mouseenter', (e) => {
-      if (opts.selectable && e.buttons === 1) { toggle(k, dragging); emit(); }
+      if (opts.selectable && e.buttons === 1 && !opts.travada?.(k)) { toggle(k, dragging); emit(); }
       if (e.buttons === 1) opts.onDrag?.(k, e);
     });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); opts.onRightClick?.(k); });
@@ -88,6 +91,7 @@ export function createKeyboard(opts = {}) {
         const p = partes.get(id(k));
         escreve(p.lbl, opts.label ? opts.label(k) : '');
         escreve(p.badge, opts.badge ? opts.badge(k) ?? '' : '');
+        if (opts.classe) { const c = opts.classe(k) || ''; if (p.extras !== c) { const l = els.get(id(k)).classList; if (p.extras) l.remove(...p.extras.split(' ')); if (c) l.add(...c.split(' ')); p.extras = c; } }
         if (opts.cantos) { const c = opts.cantos(k); p.cantos.forEach((e, i) => escreve(e, c?.[i] ?? '')); encolher(p, k.w * U); }
         if (opts.info) {
           const i = opts.info(k), c = i?.classe ?? '';

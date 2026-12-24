@@ -10,7 +10,9 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
   const gen2 = /^gen2/.test(jeito), zero = jeito === 'gen2zero', mag = jeito === 'gen2' || zero || jeito === 'ycmag', quatro = jeito === 'ycmag', hid = new EventTarget(); hid.enviados = [];
   let base = F[0].length && Array.from({ length: 128 }, (_, i) => { const u = (zero ? G84 : F)[i % 6][Math.floor(i / 6)] ?? 0; return u === -1 ? [10, 1, 0, 0] : [0, 0, u, 0]; });
   if (jeito === 'embaralhado') base = base.map((_, i) => base[(i * 37) % 128]);
-  const fn = Array.from({ length: 128 }, () => [0, 0, 0, 0]); fn[6] = [3, 0, 0xe2, 0]; fn[12] = [3, 0, 0xea, 0]; fn[18] = [3, 0, 0xe9, 0]; fn[24] = [3, 0, 0x92, 1]; fn[8] = [9, 0, 0, 0];
+  const fn = Array.from({ length: 128 }, () => [0, 0, 0, 0]); fn[6] = [3, 0, 0xe2, 0]; fn[12] = [3, 0, 0xea, 0]; fn[18] = [3, 0, 0xe9, 0]; fn[24] = [3, 0, 0x92, 1]; fn[8] = [9, 0, 0, 0]; fn[0] = [10, 2, 0, 0]; fn[14] = [14, 0, 1, 0]; fn[79] = [13, 1, 0, 0];
+  // a Fn do G84 HE, como no print do Victor (24/12/2026)
+  if (zero) { fn.forEach((_, i) => { fn[i] = [0, 0, 0, 0]; }); const p = (l, c, ...v) => { fn[c * 6 + l] = v; }; [0x70, 0x6f].forEach((c, i) => p(0, i + 1, 3, 0, c, 0)); p(0, 3, 0, 227, 43, 0); p(0, 4, 3, 0, 0x94, 1); p(0, 5, 3, 0, 0x21, 2); p(0, 6, 0, 227, 225, 22); [0xb6, 0xcd, 0xb5, 0xe2, 0xea, 0xe9].forEach((c, i) => p(0, i + 7, 3, 0, c, 0)); p(0, 0, 10, 2, 0, 0); p(0, 13, 13, 8, 0, 0); p(1, 13, 13, 1, 0, 0); p(1, 14, 10, 12, 0, 0); [0, 1, 2, 5].forEach((n, i) => p(2, i + 1, 14, 0, n, 0)); p(2, 13, 13, 5, 1, 0); p(3, 13, 10, 8, 0, 0); [0, 1, 2, 3].forEach((n) => p(4, n + 2, 8, 0, 4, n)); p(4, 14, 13, 2, 1, 0); p(5, 1, 10, 3, 0, 0); p(5, 13, 13, 3, 1, 0); p(5, 14, 13, 2, 2, 0); p(5, 15, 13, 3, 2, 0); }
   const lisa = (m) => Uint8Array.from(m.flat()), zeros = (n) => new Uint8Array(n);
   let m;
   const fabrica = () => {

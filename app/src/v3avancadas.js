@@ -52,10 +52,13 @@ export function painelAvancadasV3({ t, d, qual: q, sel, mudar, limpar, escolher,
   if (dono !== chave) { dono = chave; form = null; }
   const box = h('div', { class: 'content-av' }), usadas = d.lugares.filter((k) => tipoV3(d, k) === tipo);
   box.append(h('p', { class: 'muted center' }, TIPOS.find(([n]) => n === tipo)[1]));
-  if (teclas.length < (dupla ? 2 : 1)) box.append(h('div', { class: 'add-adv' }, dupla ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar'));
-  else {
+  const novo = (a) => ({ SOCD: { modo: 0 }, MT: { teclas: [a, NADA], tempo: 200 }, TGL: { teclas: [a], repete: false }, DKS: { teclas: [a, NADA, NADA, NADA], fases: [[3, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], pontos: [0.5, 2] } })[tipo];
+  if (teclas.length < (dupla ? 2 : 1)) { // sem tecla, as opções aparecem apagadas
+    box.append(h('p', { class: 'v3-aviso center' }, dupla ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar'));
+    form = novo(NADA); box.append(h('div', { class: 'v3-espera', inert: true }, editor())); form = null;
+  } else {
     const k = teclas[0], a = d.base[k];
-    form ??= tipoV3(d, k) === tipo ? lerForm(t, d, k) : { SOCD: { modo: 0 }, MT: { teclas: [a, NADA], tempo: 200 }, TGL: { teclas: [a], repete: false }, DKS: { teclas: [a, NADA, NADA, NADA], fases: [[3, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], pontos: [0.5, 2] } }[tipo];
+    form ??= tipoV3(d, k) === tipo ? lerForm(t, d, k) : novo(a);
     box.append(editor());
   }
   if (usadas.length) box.append(h('div', { class: 'adv-list' }, usadas.filter((k) => !dupla || !(usadas.includes(d.col[COL.par][k]) && d.col[COL.par][k] < k)).map((k) => h('div', { class: 'adv-item' }, h('b', {}, dupla ? `${nomeV3(d.base[k])} ↔ ${nomeV3(d.base[d.col[COL.par][k]])}` : nomeV3(tipo === 'MT' ? d.sub[1][k] : d.base[k])),

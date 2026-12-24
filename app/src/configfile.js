@@ -216,7 +216,7 @@ async function write(j, done) {
   }
 }
 
-function progress(title) {
+export function progress(title) {
   const line = h('p', { class: 'muted' }, 'Preparando…');
   const dlg = h('dialog', { class: 'dlg' }, h('h3', {}, title), line, h('p', { class: 'muted small' }, 'Não desconecte o teclado.'));
   dlg.addEventListener('cancel', (e) => e.preventDefault());

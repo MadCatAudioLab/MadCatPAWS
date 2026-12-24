@@ -481,3 +481,20 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v3-paleta { display: grid; grid-template-columns: repeat(4, 26px); gap: 8px; }
 .v3-amostra { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--line); }
 .v3-amostra.on { outline: 2px solid var(--acc); outline-offset: 2px; }
+.v3-perfis { display: grid; gap: 14px; width: 100%; max-width: 900px; margin: 0 auto; }
+.v3-perfis p { margin: 0; }
+.v3-perfis .cfg-item { align-items: center; }
+.v3-perfis .cfg-item .row { align-items: center; }
+/* camada Fn do qmk.top: nome da tecla no canto, função no meio; pontilhada = função do próprio teclado, fixa */
+.v3-topo .key.longa .lbl { font-size: 9px; padding: 0 1px; max-width: 100%; }
+.v3-topo .key.na-fn .badge, .v3-topo .key.do-teclado .badge { color: var(--muted); font-size: 8px; }
+.v3-topo .key.na-fn .lbl, .v3-topo .key.do-teclado .lbl { margin-top: 7px; font-size: 10px; }
+.v3-topo .key.na-fn.longa .lbl, .v3-topo .key.do-teclado.longa .lbl { font-size: 8.5px; }
+.v3-topo .key.herdada { color: #7d7d88; }
+.v3-topo .key.do-teclado { background: transparent; border: 1px dashed #b0555c; color: #d98a90; cursor: not-allowed; }
+.v3-legenda { display: flex; align-items: center; gap: 8px; color: var(--muted); margin: 0; }
+.v3-legenda i { width: 18px; height: 18px; flex: none; border: 1px dashed #b0555c; border-radius: 4px; }
+.v3-aviso { color: #ffb52e; margin: 0 0 12px; }
+.v3-espera { opacity: .6; display: flex; flex-direction: column; gap: 16px; }
+.v3-embaixo .content > .v3-espera:has(> .v3-lista) { flex: 1; }
+.v3-espera > .v3-lista { flex: 1; display: flex; flex-direction: column; }
