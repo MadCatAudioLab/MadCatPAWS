@@ -235,4 +235,13 @@ export const EN = {
   "Este arquivo não é um perfil de teclado do qmk.top exportado por este app.": "This file is not a qmk.top keyboard profile exported by this app.",
   "Substituir tudo do perfil {} pelo arquivo \"{}\"? Os macros valem para o teclado todo e também mudam.": "Replace everything in profile {} with the file \"{}\"? Macros belong to the whole keyboard and change too.",
   "Mecânico": "Mechanical",
+  "Este arquivo não é um firmware que o app conhece para esta família. Nada foi gravado.": "This file is not a firmware the app knows for this family. Nothing was flashed.",
+  "Este firmware modificado só foi testado em simulador. Grave antes o oficial, para saber que a gravação funciona no seu teclado.": "This modified firmware was only tested in a simulator. Flash the official one first, to make sure flashing works on your keyboard.",
+  "Depois de começar, o teclado só volta a digitar com a gravação completa. Não tire o cabo nem feche a página, e tenha outro teclado por perto.": "Once it starts, the keyboard only types again after a complete flash. Do not unplug the cable or close the page, and keep another keyboard nearby.",
+  "A gravação nesta família ainda está em teste. Se ela falhar, o teclado pode parar de funcionar, e não sabemos recuperar um que não liga mais.\n\nGravar mesmo assim?": "Flashing on this family is still being tested. If it fails, the keyboard may stop working, and we do not know how to recover one that no longer turns on.\n\nFlash anyway?",
+  "Firmware gravado e conferido.": "Firmware flashed and verified.",
+  "Este teclado está no modo de gravação de firmware e não digita até receber um inteiro. Escolha o arquivo abaixo.": "This keyboard is in firmware flashing mode and will not type until it gets a complete one. Choose the file below.",
+  "A gravação parou ({}).": "Flashing stopped ({}).",
+  "A gravação parou ({}). Nada foi gravado.": "Flashing stopped ({}). Nothing was flashed.",
+  "A gravação parou ({}). O teclado pode ficar sem digitar até receber um firmware inteiro. Mantenha o cabo ligado e tente de novo.": "Flashing stopped ({}). The keyboard may not type until it gets a complete firmware. Keep the cable plugged in and try again.",
 };

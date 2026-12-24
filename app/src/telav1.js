@@ -8,6 +8,7 @@ import { fullKeyboard } from './keypicker.js';
 import { store, COLS, ROWS } from './store.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
 import { AJUSTES, UMA_VEZ, botaoChaveV1, corDaLuz, ligadaV1, naLuz, notaChaveV1, painelLuzV1, painelMouseV1 } from './v1paws.js';
+import { mostraFirmwareV1, painelFirmwareV1 } from './v1firmware.js';
 import { CAMPO, MODO, AV, POR_TECLA, combineV1, ehCombineV1 } from './v1.js';
 
 // a v1 informa linha e coluna, mas não a largura: desenho pelo padrão ANSI, a partir do código da tecla (número = código em RATIO)
@@ -215,13 +216,14 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid }) {
 
     const dado = (n, v) => h('div', {}, h('span', { class: 'muted small' }, n), h('b', {}, v ?? '—'));
     app.replaceChildren(h('div', { class: 'connect v1' }, topo(), !t.info.gravando && kb && botaoChaveV1(t, desenhar), notaChaveV1(t), h('h2', { class: 'v1-nome' }, d.nome || nomeUsb),
-      t.info.gravando ? h('p', { class: 'warn' }, 'Este teclado está no modo de gravação de firmware. Use o atualizador do fabricante.')
+      t.info.gravando ? h('p', { class: 'warn' }, mostraFirmwareV1(t) ? 'Este teclado está no modo de gravação de firmware e não digita até receber um inteiro. Escolha o arquivo abaixo.' : 'Este teclado está no modo de gravação de firmware. Use o atualizador do fabricante.')
         : h('p', { class: 'warn' }, 'Suporte em teste: ainda não confirmado num teclado de verdade desta família. Se algo sair errado, use Restaurar padrão de fábrica, copie o log e envie.'),
       h('div', { class: 'v1-dados' }, dado('Firmware', t.info.versao), h('div', {}, h('span', { class: 'muted small' }, 'Taxa de polling'), d.polling ? h('select', { onChange: (e) => { const i = +e.target.value; if (!confirm('Trocar a taxa de polling reinicia o teclado. Ele volta sozinho em alguns segundos. Continuar?')) return desenhar(); mudar(`polling ${POLLING[i]}`, async () => { await t.trocarPolling(i); await t.voltar(hid); }, { reler: true }); } }, POLLING.map((n, i) => h('option', { value: i, selected: n === d.polling }, n))) : h('b', {}, '—')), dado('Curso geral', d.cursoGeral && `${d.cursoGeral.curso} mm`),
         h('div', {}, h('span', { class: 'muted small' }, 'Perfil'), h('div', { class: 'row tight' }, opcoes(['1', '2', '3', '4'], d.perfil, (i) => mudar(`perfil ${i + 1}`, () => t.trocarPerfil(i), { reler: true })))),
         d.sistema && h('div', {}, h('span', { class: 'muted small' }, 'Sistema'), h('div', { class: 'row tight' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true }))))),
       ...(kb ? [h('div', { class: 'row' }, bts), kb.el, h('p', { class: 'muted small' }, 'O tamanho das teclas no desenho é aproximado: este teclado não informa a largura delas.'),
-        !t.info.gravando && h('div', { class: 'panel v1-painel' }, h('div', { class: 'row' }, abas), conteudo)] : [h('p', { class: 'warn' }, 'O teclado não informou as teclas. Copie o log e envie para vermos.')]),
+        !t.info.gravando && h('div', { class: 'panel v1-painel' }, h('div', { class: 'row' }, abas), conteudo)] : [!(t.info.gravando && mostraFirmwareV1(t)) && h('p', { class: 'warn' }, 'O teclado não informou as teclas. Copie o log e envie para vermos.')]),
+      mostraFirmwareV1(t) && painelFirmwareV1(t, { antes: pararVivo }),
       h('div', { class: 'row' }, h('button', { onClick: () => navigator.clipboard?.writeText(document.getElementById('log').textContent) }, 'Copiar log'),
         !t.info.gravando && kb && h('button', { class: 'ghost', onClick: () => exportarV1(t, d) }, 'Exportar'),
         !t.info.gravando && kb && h('button', { class: 'ghost', onClick: async () => { const a = await importarV1(t, d); if (a) mudar('importar perfil', () => a.aplicar((s) => log('v1 importar:', s)), { reler: true }); } }, 'Importar'),
