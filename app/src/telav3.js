@@ -1,7 +1,7 @@
 // Tela dos teclados do qmk.top (terceira família). Distribuição das telas como a do site, no nosso visual: menu à esquerda, teclado no centro com os atalhos ao lado, abas embaixo com a lista na vertical. Comandos em v3.js; teclas avançadas e macros em v3avancadas.js; arquivo em v3arquivo.js.
 // Firmware e imagens da telinha ficam de fora.
 import { icon } from './icons.js';
-import { h, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
+import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { store, ROWS } from './store.js';
 import { createKeyboard } from './keyboard.js';
 import { graficoCurso } from './graficocurso.js';
@@ -297,7 +297,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const desconectar = async () => { if (t.calibrando) return alert('Termine a calibração antes de sair desta aba.'); await parar(); sair(); };
     const restaurar = t.sub && h('button', { class: 'ghost', onClick: () => !t.calibrando && confirm('Restaurar TUDO para o padrão de fábrica (layout, luz, performance, macros)?') && mudar('padrão de fábrica', async () => { await t.padraoFabrica(); await t.voltar(hid); conhecidas = new Set(); }, { reler: true }) }, 'Restaurar padrão de fábrica');
     const semSensor = t.info.sensorSemLeitura ? h('p', { class: 'muted small center' }, 'Este modelo tem sensores magnéticos, mas o firmware dele não deixa ler o acionamento; por isso, as telas de curso não aparecem.') : null;
-    if (!kb) return app.replaceChildren(h('div', { class: 'connect v1 v3' }, topo(), h('h2', { class: 'v1-nome' }, titulo, marca ? h('span', { class: 'muted' }, ` · ${marca}`) : null),
+    if (!kb) return app.replaceChildren(h('div', { class: 'connect v1 v3' }, topo(), h('h2', { class: 'v1-nome' }, h('span', { title: dicaSerie() }, titulo), marca ? h('span', { class: 'muted' }, ` · ${marca}`) : null),
       h('div', { class: 'v1-dados' }, dado('Modelo nº', String(t.info.id)), dado('Tipo', t.sub ?? 'Não reconhecido'), dado('Firmware', t.info.versao)),
       h('p', { class: 'warn' }, t.sub ? 'O teclado não informou as teclas. Copie o log e envie para vermos.' : 'O modelo respondeu, mas não reconhecemos o tipo dele, então paramos por aqui. Copie o log e envie para vermos.'),
       modelo ? null : h('p', { class: 'muted small' }, 'Este número não está na nossa lista de teclados.'),

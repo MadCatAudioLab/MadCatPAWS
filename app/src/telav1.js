@@ -1,5 +1,5 @@
 // Tela dos teclados da família antiga (v1). As teclas avançadas e os macros ficam em v1avancadas.js; exportar e importar, em v1arquivo.js. Firmware fica de fora: o arquivo desta família não diz de que placa é.
-import { h, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
+import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { painelAvancadas, painelMacro } from './v1avancadas.js';
 import { exportarV1, importarV1 } from './v1arquivo.js';
 import { graficoCurso } from './graficocurso.js';
@@ -215,7 +215,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid }) {
     }
 
     const dado = (n, v) => h('div', {}, h('span', { class: 'muted small' }, n), h('b', {}, v ?? '—'));
-    app.replaceChildren(h('div', { class: 'connect v1' }, topo(), !t.info.gravando && kb && botaoChaveV1(t, desenhar), notaChaveV1(t), h('h2', { class: 'v1-nome' }, d.nome || nomeUsb),
+    app.replaceChildren(h('div', { class: 'connect v1' }, topo(), !t.info.gravando && kb && botaoChaveV1(t, desenhar), notaChaveV1(t), h('h2', { class: 'v1-nome' }, h('span', { title: dicaSerie(t.info.serie) }, d.nome || nomeUsb)),
       t.info.gravando ? h('p', { class: 'warn' }, mostraFirmwareV1(t) ? 'Este teclado está no modo de gravação de firmware e não digita até receber um inteiro. Escolha o arquivo abaixo.' : 'Este teclado está no modo de gravação de firmware. Use o atualizador do fabricante.')
         : h('p', { class: 'warn' }, 'Suporte em teste: ainda não confirmado num teclado de verdade desta família. Se algo sair errado, use Restaurar padrão de fábrica, copie o log e envie.'),
       h('div', { class: 'v1-dados' }, dado('Firmware', t.info.versao), h('div', {}, h('span', { class: 'muted small' }, 'Taxa de polling'), d.polling ? h('select', { onChange: (e) => { const i = +e.target.value; if (!confirm('Trocar a taxa de polling reinicia o teclado. Ele volta sozinho em alguns segundos. Continuar?')) return desenhar(); mudar(`polling ${POLLING[i]}`, async () => { await t.trocarPolling(i); await t.voltar(hid); }, { reler: true }); } }, POLLING.map((n, i) => h('option', { value: i, selected: n === d.polling }, n))) : h('b', {}, '—')), dado('Curso geral', d.cursoGeral && `${d.cursoGeral.curso} mm`),

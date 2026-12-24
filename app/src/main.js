@@ -1,7 +1,7 @@
 import { gravacao } from './gravador.js'; // antes do SDK: o ouvinte de conexão dele precisa vir depois
 import XDKeyboardV2 from '@sparklinkplayjoy/sdk-keyboard-v2';
 import { deviceFilters } from './devices.js';
-import { h, log, run, linhasLog } from './ui.js';
+import { h, dicaSerie, log, run, linhasLog } from './ui.js';
 import { icon } from './icons.js';
 import { idiomaApp, mudarIdiomaApp } from './i18n.js';
 import './escala.js';
@@ -26,7 +26,7 @@ import { mostrarV1 } from './telav1.js';
 import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
 
-const VERSION = '0.3.88';
+const VERSION = '0.3.89';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -229,24 +229,13 @@ function alternarLog() {
   if (logSim) app.querySelector(':scope > .logbox').scrollIntoView({ block: 'end' });
 }
 
-// clicar no nome do teclado mostra ou esconde o número de série, como o Log na versão
-let serieSim = false;
-try { serieSim = localStorage.getItem('serie-visivel') === '1'; } catch {}
-function alternarSerie() {
-  serieSim = !serieSim;
-  try { localStorage.setItem('serie-visivel', serieSim ? '1' : '0'); } catch {}
-  app.querySelector('.serie').hidden = !serieSim;
-  app.querySelector('.devname').setAttribute('aria-expanded', String(serieSim));
-}
-
 function renderShell() {
   const { dev, info } = store;
   app.replaceChildren(
     h('header', { class: 'top' },
       h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
       h('div', { class: 'devinfo' },
-        h('button', { class: 'devname', title: 'Mostrar ou esconder o número de série', 'aria-expanded': String(serieSim), onClick: alternarSerie }, dev.productName),
-        h('span', { class: 'serie', hidden: !serieSim }, h('span', {}, 'Número de série:'), ' ', h('b', {}, String(info.sn ?? '—'))),
+        h('span', { title: dicaSerie(info.sn) }, dev.productName),
       ),
       h('div', { class: 'top-actions' }, botaoChave(), botaoIdioma(),
         h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
@@ -274,7 +263,7 @@ function renderShell() {
 // a mesma moldura (cabeçalho, menu e Log) para os teclados do qmk.top; o que vai dentro é da telav3.js
 const cascaV3 = {
   cabecalho: ({ nome, detalhe, sair }) => h('header', { class: 'top' }, h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
-    h('div', { class: 'devinfo' }, h('span', {}, nome), detalhe ? h('span', { class: 'muted' }, detalhe) : null),
+    h('div', { class: 'devinfo' }, h('span', { title: dicaSerie() }, nome), detalhe ? h('span', { class: 'muted' }, detalhe) : null),
     h('div', { class: 'top-actions' }, botaoIdioma(),
       h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
       h('button', { class: 'icon-btn', title: 'Desconectar', onClick: sair }, icon('Usb')))),

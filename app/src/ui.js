@@ -101,3 +101,6 @@ export function stepper({ label, min, max, step, value, unit = '', vertical = fa
   wrap.set = (v) => set(v, false);
   return wrap;
 }
+
+// balão do nome do teclado, nas três famílias; os do qmk.top não informam o número de série
+export const dicaSerie = (sn) => `Número de série: ${String(sn ?? '').trim() || 'este teclado não informa'}`;
