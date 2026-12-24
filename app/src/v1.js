@@ -27,7 +27,7 @@ export function montar(cmd, dados) {
 }
 export function podeGravar(p) {
   const cmd = p[2], d = p[4];
-  if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && p[5] === 1);
+  if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && [1, 255].includes(p[5]));
   if (cmd === PAWS) return d === 1 || d === 3;
   if (d !== GRAVAR) return false;
   if (cmd === TECLA) return p[1] === 5 && p[5] > 0 && [0, 1, 2, 3, 7, ...Object.values(CAMPO)].includes(p[6]); // uma tecla e um campo por vez
@@ -145,7 +145,7 @@ export class TecladoV1 {
   async luz() {
     const d = await this.pedir(LUZ, [LER, ...Array(14).fill(0)]);
     if (d.length < 41) throw new Error('resposta incompleta');
-    return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], fixa: d[42], cores: Array.from({ length: 7 }, (_, i) => ({ B: d[5 + i * 4], G: d[6 + i * 4], R: d[7 + i * 4] })), cru: d };
+    return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], repouso: d[41], sentido: !!(d[37] & 2), fixa: d[42], cores: Array.from({ length: 7 }, (_, i) => ({ B: d[5 + i * 4], G: d[6 + i * 4], R: d[7 + i * 4] })), cru: d };
   }
 
   // ---- firmware modificado MadCatPAWS (WIN 60 HE MAX 1.1.1). Dados: [0 lê | 1 grava, índice, 4 bytes] ou [2 lê | 3 grava, posição, tempo e opções, toque duplo] ----
@@ -174,11 +174,14 @@ export class TecladoV1 {
     if (await this.perfil() !== i) throw new Error('o teclado não confirmou');
   }
   async trocarSistema(mac) {
-    await this.pedir(ORDEM, [mac ? TROCAS.usarMac : TROCAS.usarWindows, 1, ...FF]);
-    if (await this.sistema() !== (mac ? 'Mac' : 'Windows')) throw new Error('o teclado não confirmou');
+    for (const arg of [FF, [1, ...FF]]) { // primeiro como o hub oficial manda (visto em 24/12/2026); depois a forma do SDK
+      await this.pedir(ORDEM, [mac ? TROCAS.usarMac : TROCAS.usarWindows, ...arg]).catch(() => {});
+      if (await this.sistema() === (mac ? 'Mac' : 'Windows')) return;
+    }
+    throw new Error('o teclado não confirmou');
   }
   // parte sempre do que está no teclado: cores, repouso e o resto voltam iguais
-  async mudarLuz({ ligada, brilho, modo, velocidade, cores, fixa }) {
+  async mudarLuz({ ligada, brilho, modo, velocidade, cores, fixa, sentido, repouso }) {
     const { cru } = await this.luz();
     const comDinamica = await this.desde(10009);
     const d = Array(comDinamica ? 44 : 43).fill(0);
@@ -186,10 +189,11 @@ export class TecladoV1 {
     for (let i = 0; i < 7; i++) { const o = 5 + i * 4; d[o] = cru[o]; d[o + 1] = cru[o + 1]; d[o + 2] = cru[o + 2]; d[o + 3] = 255; }
     cores?.forEach(({ R, G, B }, i) => { d.splice(5 + i * 4, 3, B, G, R); });
     for (let i = 37; i < d.length; i++) d[i] = cru[i] ?? 0;
-    d[37] = (cru[37] & 0x12) | ((ligada ?? !!(cru[37] & 1)) ? 1 : 0);
+    d[37] = (cru[37] & 0x10) | ((sentido ?? !!(cru[37] & 2)) ? 2 : 0) | ((ligada ?? !!(cru[37] & 1)) ? 1 : 0);
     if (brilho != null) d[38] = brilho;
     if (modo != null) { d[39] = modo; if (modo > 0 && modo <= 20) d[42] = 0; }
     if (velocidade != null) d[40] = velocidade;
+    if (repouso != null) d[41] = repouso;
     if (fixa != null) d[42] = fixa;
     await this.pedir(LUZ, d);
     const l = await this.luz();
@@ -200,11 +204,12 @@ export class TecladoV1 {
   padraoFabrica() { return this.pedir(ORDEM, [TROCAS.padraoFabrica, ...FF], 5000); }
   async trocarPolling(i) { await this.pedir(ORDEM, [PERGUNTAS.polling, i, ...FF]); }
 
-  async mudarCursoGeral(mm) {
-    const g = await this.cursoGeral(), um = (v) => par(Math.round(v * 1000));
-    await this.pedir(CURSO, [GRAVAR, 0, 0, ...um(mm), ...um(g.mortaPressionar), ...um(g.mortaSoltar), ...Array(6).fill(0)]);
+  // aceita só o curso (número) ou { curso, mortaPressionar, mortaSoltar }: o que faltar fica como está
+  async mudarCursoGeral(novo) {
+    const g = { ...await this.cursoGeral(), ...(typeof novo === 'number' ? { curso: novo } : novo) }, um = (v) => par(Math.round(v * 1000));
+    await this.pedir(CURSO, [GRAVAR, 0, 0, ...um(g.curso), ...um(g.mortaPressionar), ...um(g.mortaSoltar), ...Array(6).fill(0)]);
     const lido = await this.cursoGeral();
-    if (Math.abs(lido.curso - mm) > 0.0005) throw new Error('o teclado não confirmou');
+    if (['curso', 'mortaPressionar', 'mortaSoltar'].some((k) => Math.abs(lido[k] - g[k]) > 0.0005)) throw new Error('o teclado não confirmou');
     return lido;
   }
 

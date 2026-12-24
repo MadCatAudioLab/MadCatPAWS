@@ -24,6 +24,11 @@ const real = (d, tecla) => { const c = d.camadas[0][tecla]; return c > 1 && c < 
 const copia = (o) => JSON.parse(JSON.stringify(o));
 let tipo = 'SOCD', form = null, dono = ''; // o formulário sobrevive quando a aba é redesenhada
 
+// a lista de tipos fica na lateral da tela (telav1.js)
+export const tiposDe = (t) => [...TIPOS, ...(ligadaV1(t) && t.paws ? [STICKY] : [])].map(([n]) => n);
+export const tipoAtual = (t) => (tiposDe(t).includes(tipo) ? tipo : 'SOCD');
+export const mudarTipo = (n) => { tipo = n; form = null; };
+
 async function relerModos(t, d, teclas) { for (const [k, v] of await t.campo(teclas, 8)) d.modo[k] = v; }
 
 export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar }) {
@@ -37,8 +42,7 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
       MPT: { teclas: [k(a), 0, 0], pontos: [0.5, 1.5, 2.5] }, MT: { teclas: [0, k(a)], tempo: 200 }, TGL: { teclas: [k(a)], tempo: 200 }, END: { teclas: [0], atraso: 0 } }[tipo];
   };
   const usadas = d.posicoes.map((p) => p.tecla).filter((k) => tipoDe(d, k) === tipo);
-  box.append(h('div', { class: 'row tight v1-listas' }, tipos.map(([n]) => h('button', { class: 'ghost' + (n === tipo ? ' on' : ''), onClick: () => { tipo = n; form = null; limpar(); redesenhar(); } }, n))),
-    h('p', { class: 'muted center' }, tipos.find(([n]) => n === tipo)[1]));
+  box.append(h('p', { class: 'muted center' }, tipos.find(([n]) => n === tipo)[1]));
   if (tipo === 'Sticky') { box.append(painelStickyV1({ t, d, mudar, redesenhar })); return box; }
   if (DUPLAS.includes(tipo) ? teclas.length < 2 : !teclas.length) box.append(h('div', { class: 'add-adv' }, DUPLAS.includes(tipo) ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar'));
   else if (!form && teclas.some((k) => tipoDe(d, k) === tipo)) { // já existe: mostra o que está no teclado

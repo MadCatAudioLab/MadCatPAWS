@@ -60,7 +60,7 @@ export async function lerTudoV3(t, passo = () => {}, parou = () => false) {
 
 // a tela de baixo ocupa só o que sobra da janela: se não couber, diminui até caber; no limite de leitura, rola por dentro
 const MENOR = 0.7;
-function encaixar(el) {
+export function encaixar(el) {
   let quadro = 0;
   const cabe = () => el.scrollHeight <= el.clientHeight + 1;
   const ajustar = () => { quadro = 0; if (!el.isConnected) return; for (let z = 1; z >= MENOR - 0.001; z -= 0.03) { el.style.zoom = z; if (cabe()) return; } el.style.zoom = MENOR; };
@@ -207,7 +207,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   let unidade = null, tamanho = 0, espera = 0;
   addEventListener('resize', function aoMudar() {
     if (!t.dev?.opened && t.dev) return removeEventListener('resize', aoMudar);
-    clearTimeout(espera); espera = setTimeout(async () => { if (!app.querySelector('.v3-casca') || ocupado || t.calibrando || !unidade || Math.abs(unidade() - tamanho) < 1) return; await parar(); sel = []; desenhar(); }, 300);
+    clearTimeout(espera); espera = setTimeout(async () => { if (!app.querySelector('.v3-casca:not(.v1-casca)') || ocupado || t.calibrando || !unidade || Math.abs(unidade() - tamanho) < 1) return; await parar(); sel = []; desenhar(); }, 300);
   });
 
   function desenhar() {

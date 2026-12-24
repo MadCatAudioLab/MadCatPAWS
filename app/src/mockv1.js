@@ -6,7 +6,7 @@ import { gravacaoV1 } from './mockv1gravacao.js';
 const MAPA = [[], [41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 101, 228, 1]];
 export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1')) {
   const hid = new EventTarget(); hid.enviados = [];
-  const mem = new Map(), luz = Array(44).fill(0); let perfil = 1, win = 1;
+  const AVANCADOS = { 38: 1, 39: 2, 36: 3, 37: 4, 40: 5, 44: 8, 45: 9 }, avancadas = new Map(), cores = new Map(), mem = new Map(), luz = Array(44).fill(0); let perfil = 1, win = 1, geral = [0, 0, 0, 0x08, 0x07, 0, 0, 0, 0, 0];
   luz.splice(5, 28, ...Array(28).fill(0).map((_, i) => (i * 9) & 255)); luz.splice(37, 7, 0x11, 80, 3, 2, 10, 4, 6);
   hid.mem = mem; hid.luz = luz;
   const valor = (t, f) => mem.get(`${perfil}-${t}-${f}`) ?? (f === 0 ? (t === 1 ? 61441 : t) : f < 4 ? (f === 1 && t >= 30 && t < 34 ? [61704, 61705, 61706, 61708][t - 30] : 1) : { 8: t === 4 ? 0x20 : t === 26 ? 0x13 : 0, 4: 1200, 20: 300, 21: 250, 22: 0, 23: 0 }[f]);
@@ -25,11 +25,18 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       if (cmd === 0 && q[0] === 112 && q[1] < 4) perfil = q[1];
       if (cmd === 0 && (q[0] === 48 || q[0] === 49)) win = q[0] === 48 ? 1 : 0;
       if (cmd === 0 && q[0] === 17) { mem.clear(); perfil = 0; }
-      if (cmd === 0) d = { 1: [0, 1, 0x09, 1], 17: [0, 17, 1], 48: [0, 48, 1], 49: [0, 49, 1], 33: [0, 33, win], 37: [0, 37, 10, 100, 0, 0xac, 0x0d], 38: [0, 38, ...new TextEncoder().encode('WIN 60 HE MAX')], 80: [0, 80, 0], 112: [0, 112, perfil] }[q[0]];
-      if (cmd === 41) d = [0, 0, 0, 0x08, 0x07, 0, 0, 0, 0, 0];
+      if (cmd === 0) d = { 1: [0, 1, 0x09, 1], 12: [0, 12, 1], 13: [0, 13, 1], 17: [0, 17, 1], 48: [0, 48, 1], 49: [0, 49, 1], 33: [0, 33, win], 37: [0, 37, 10, 100, 0, 0xac, 0x0d], 38: [0, 38, ...new TextEncoder().encode('WIN 60 HE MAX')], 80: [0, 80, 0], 112: [0, 112, perfil] }[q[0]];
+      if (cmd === 41) { if (q[0] === 1 && jeito !== 'surdo') geral = [0, 0, 0, ...q.slice(3, 9), 0]; d = geral; }
       if (cmd === 24) { if (q[0] === 1 && jeito !== 'surdo') for (let i = 1; i < q.length; i++) luz[i] = q[i]; d = [...luz]; }
       if (cmd === 43) d = [0, q[1], ...Array.from({ length: 21 }, (_, c) => MAPA[q[1]][c] ?? 0), q[2], ...Array.from({ length: 21 }, (_, c) => MAPA[q[2]][c] ?? 0)];
       if (cmd === 35 && !(jeito === 'recusa' && q.length > 5)) { d = [0]; for (let i = 1; i + 3 < q.length; i += 4) { const [t, f] = [q[i], q[i + 1]]; if (q[0] === 1 && jeito !== 'surdo') mem.set(`${perfil}-${t}-${f}`, q[i + 2] | (q[i + 3] << 8)); const v = valor(t, f); d.push(t, f, v & 255, v >> 8); } }
+      if (AVANCADOS[cmd]) { // funções avançadas: guarda o que foi gravado e liga o modo na tecla (nas duas, quando é par)
+        const par = cmd === 44 || cmd === 45, alvo = par ? [q[1], q[2]] : [q[1]];
+        if (q[0] === 1 && jeito !== 'surdo') for (const t of alvo) { avancadas.set(`${cmd}-${t}`, [...q.slice(1)]); mem.set(`${perfil}-${t}-8`, (valor(t, 8) & 0xf0) | AVANCADOS[cmd]); }
+        d = [0, ...(avancadas.get(`${cmd}-${q[1]}`) ?? [q[1]]), ...Array(20).fill(0)].slice(0, 21);
+      }
+      if (cmd === 42) { d = [0]; for (let i = 1; i + 3 < q.length; i += 4) { if (q[0] === 1 && jeito !== 'surdo') cores.set(q[i], q.slice(i + 1, i + 4)); d.push(q[i], ...(cores.get(q[i]) ?? [0, 0, 0])); } }
+      if (cmd === 18) { const b = new Uint8Array(132); b.set([0x5c, 128, r, soma(128, r, 0), 0, q[1]]); hid.aoVivo?.(q[0], q[1], b); for (let o = 0; o < 192; o += 64) { const x = new Uint8Array(64); x.set(b.slice(o, o + 64)); queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(x.buffer); this.dispatchEvent(e); }); } return; }
       if (!d || (grava?.est.boot && !g && cmd !== 1)) { d = [1, cmd]; r = 255; }
       const b = new Uint8Array(64); b.set([0x5c, d.length, r, soma(d.length, r, d.at(-1)) ^ (jeito === 'soma' ? 1 : 0), ...d]);
       queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(b.buffer); this.dispatchEvent(e); });

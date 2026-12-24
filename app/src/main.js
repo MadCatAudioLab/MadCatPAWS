@@ -26,7 +26,7 @@ import { mostrarV1 } from './telav1.js';
 import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
 
-const VERSION = '0.3.98';
+const VERSION = '0.3.99';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -176,13 +176,13 @@ async function connect(escolhido) {
     if (familia === 'v1') {
       tecladoV1 = teclado;
       log('Família antiga (v1):', teclado.info);
-      return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('Sparklink v1'), sair: disconnect, hid: store.hid });
+      return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('Sparklink v1'), sair: disconnect, hid: store.hid, casca: cascaDe('Sparklink v1') });
     }
     if (motivo3) log('Não é da família do qmk.top:', motivo3);
     if (familia === 'v3') {
       tecladoV1 = teclado;
       log('Família do qmk.top (v3):', teclado.info);
-      return await mostrarV3(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('qmk.top'), sair: disconnect, hid: store.hid, casca: cascaV3 });
+      return await mostrarV3(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('qmk.top'), sair: disconnect, hid: store.hid, casca: cascaDe('qmk.top') });
     }
     if (!familia) return renderConnect(NAO_RECONHECIDO);
     const devices = await kb.getDevices();
@@ -260,16 +260,16 @@ function renderShell() {
   mostrarLog();
 }
 
-// a mesma moldura (cabeçalho, menu e Log) para os teclados do qmk.top; o que vai dentro é da telav3.js
-const cascaV3 = {
-  cabecalho: ({ nome, detalhe, sair, testado }) => h('header', { class: 'top' }, h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
-    h('div', { class: 'devinfo' }, h('span', { title: dicaSerie() }, nome), testado ? null : h('span', { class: 'familia nao-testado', title: 'Ainda não confirmado em todos os modelos desta família. Exporte o perfil antes de mudar; se algo sair errado, copie o log em Mais e envie.' }, 'não testado'), detalhe ? h('span', { class: 'muted' }, detalhe) : null),
-    h('div', { class: 'top-actions' }, botaoIdioma(),
+// a mesma moldura (cabeçalho, menu e Log) para os teclados do qmk.top e da família antiga; o que vai dentro é da telav3.js e da telav1.js
+const cascaDe = (familia) => ({
+  cabecalho: ({ nome, serie, detalhe, sair, testado, chave }) => h('header', { class: 'top' }, h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
+    h('div', { class: 'devinfo' }, h('span', { title: dicaSerie(serie) }, nome), testado ? null : h('span', { class: 'familia nao-testado', title: 'Ainda não confirmado em todos os modelos desta família. Exporte o perfil antes de mudar; se algo sair errado, copie o log e envie.' }, 'não testado'), detalhe ? h('span', { class: 'muted' }, detalhe) : null),
+    h('div', { class: 'top-actions' }, chave, botaoIdioma(),
       h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
       h('button', { class: 'icon-btn', title: 'Desconectar', onClick: sair }, icon('Usb')))),
-  lateral: (...conteudo) => h('aside', { class: 'side' }, conteudo, etiqueta('qmk.top'), h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`)),
+  lateral: (...conteudo) => h('aside', { class: 'side' }, conteudo, etiqueta(familia), h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`)),
   montar: (el) => { app.replaceChildren(el, logBox()); mostrarLog(); },
-};
+});
 
 function configButton() {
   const cur = store.configs.find((c) => c.key === store.currentConfig);

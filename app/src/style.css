@@ -498,3 +498,20 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v3-espera { opacity: .6; display: flex; flex-direction: column; gap: 16px; }
 .v3-embaixo .content > .v3-espera:has(> .v3-lista) { flex: 1; }
 .v3-espera > .v3-lista { flex: 1; display: flex; flex-direction: column; }
+
+/* Sparklink v1: mesma moldura do qmk.top (v3-*) */
+.v1-meio { display: grid; justify-items: center; gap: 12px; }
+.v1-camadas { gap: 20px; margin: 0; }
+.v1-camadas[hidden] { display: none; }
+.v1-grupo { display: flex; gap: 6px; }
+.v1-perf { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
+.v1-perf .v3-cartoes { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.v1-perf .v3-cartoes > .card:only-child { grid-column: 1 / -1; }
+.v1-perf .card { justify-items: center; text-align: center; }
+.v1-perf .row-center { gap: 24px; }
+.v1-travel .rg { width: 210px; margin: 0; }
+.v1-amostras { display: flex; justify-content: center; gap: 10px; }
+.v1-casca .notas { margin: 0; }
+.v1-problemas { display: grid; gap: 6px; margin: 14px auto 0; max-width: 900px; }
+.v1-problemas p { margin: 0; }
+.v1-casca .content > .kb-wrap { align-self: center; }
