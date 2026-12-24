@@ -41,6 +41,7 @@ No function is active on the keyboard by default. What already existed keeps wor
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
 - **The official .bin:** the MadCat switch guide shows how to save it from the Sparklink hub.
 - **MK60 with 2.0.5.0:** ready.
+- **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **VGN Flash Extreme with 2.0.0.2 or 1.1.3.2:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **Shortcuts (Combine) that only type the letter:** a defect of the official firmware in some newer versions, such as 2.0.9.0 on the MK60. The skill looks for it and fixes it. It passed in the simulator; not proven on a keyboard yet.

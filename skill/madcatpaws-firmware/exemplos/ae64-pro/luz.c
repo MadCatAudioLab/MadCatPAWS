@@ -16,7 +16,9 @@ typedef struct { u32 inicio,ativo,rodando,proxima; } Luz;
 #define EFEITO(n) ((n)-1)
 #endif
 #define COR_MIN 0x1000000 /* A = 0: nao pinta */
+#ifndef PRETO /* 90 zeros; onde falta espaco, uma area da RAM que nunca e escrita */
 static const u32 PRETO[90];
+#endif
 /* copia da descricao da zona das teclas, com o quadro do segundo motor (15 x 6 LEDs) */
 static const u32 ZONA2[13]={0x60f,QUADRO2,(u32)PRETO,(u32)PRETO,QUADRO2,LEDS,0,0,EFEITOS,NUM_EFEITOS,0xaaaaaaaa,0,0};
 static u32 max3(u32 v){ u32 a=v>>16&255,b=v>>8&255,c=v&255; if(b>a) a=b; return c>a?c:a; }

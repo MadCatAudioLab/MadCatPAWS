@@ -1,6 +1,6 @@
 # Portar o patch para outro firmware
 
-Leia inteiro antes de escrever código. Referência: MK60 2.0.5.0, carga 0x08009000, Cortex-M4. O código até a v9 está em `codigo-v9.asm`, desmontado; endereços marcados `;original` são rotinas do firmware oficial e precisam ser trocados. O que a v10 acrescenta (tap/hold) está em `patch-v10.py`, em assembly comentado, com os bytes conferidos em cada gancho. A v10 também tira do mouse os modos 1 e 2: num porte novo, faça só o constante.
+**Porte novo em ARM: escreva em C, com `patch-em-c.md`.** Esta página descreve a v10 original, em assembly, e serve para entender os ganchos. Leia inteiro antes de escrever código. Referência: MK60 2.0.5.0, carga 0x08009000, Cortex-M4. O código até a v9 está em `codigo-v9.asm`, desmontado; endereços marcados `;original` são rotinas do firmware oficial e precisam ser trocados. O que a v10 acrescenta (tap/hold) está em `patch-v10.py`, em assembly comentado, com os bytes conferidos em cada gancho. A v10 também tira do mouse os modos 1 e 2: num porte novo, faça só o constante.
 
 ## Ordem de trabalho
 1. **Cabeçalho.** `fw.cabecalho` sem erros. Placa, tamanho, CRC. Se o endereço de carga não for 0x08009000, pare e descubra o certo pelo vetor inicial e pelos ponteiros.

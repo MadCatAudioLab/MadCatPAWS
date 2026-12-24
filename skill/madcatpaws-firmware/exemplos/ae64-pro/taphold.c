@@ -4,6 +4,12 @@
 #include "alvo.h"
 typedef struct { u32 ultimo; u8 ini, n, pend, x; u32 ev[16]; } Fila;
 #define Q ((volatile Fila*)FILA)
+/* MT_HORA_ZERO: firmwares com a passada previa do MT (MK60 2.0.9.0) tratam "fase 0 e hora diferente de 0" como um MT de fabrica pendente; la, tecla parada precisa ficar com a hora em 0 */
+#ifdef MT_HORA_ZERO
+#define PARADA(k) W32((k)+0x38)=0
+#else
+#define PARADA(k)
+#endif
 void cru_aperta(u32,u32); void cru_solta(u32,u32); void sticky_outra(u32); void sticky_volta(void);
 
 static void aplica(u32 c,u32 dono,u32 solta){ if(solta) cru_solta(c,dono); else { sticky_outra(c); cru_aperta(c,dono); } }
@@ -46,7 +52,7 @@ int mt(u8*k,u8*d,u32 dono){
     c=e==2?H16(d,0x20):H16(d,0x24); if(!c) c=H16(d,0x1e); e=0;
     if(c>>12!=15) solta(c,dono); else if((c>>8&15)!=1) funcao(c,k,11); else if((c&0xff)<4) ret=c&0xff;
   }
-  B8(k,0x3c)=e; if(e){ H16(k,0)|=0x80; W32(BANDEIRAS)|=1; }
+  B8(k,0x3c)=e; if(e){ H16(k,0)|=0x80; W32(BANDEIRAS)|=1; } else { PARADA(k); }
   return ret;
 }
 static int nova(u8*k){ return (B8(k,0)&0x82)&&B8(k,9)==1&&B8(k,0x3c)!=1; }
@@ -59,7 +65,7 @@ void pre(void){
   for(u32 r=1;r<=LINHAS;r++) for(u32 q=1;q<=COLUNAS;q++,k+=PASSO_ESTADO,d+=0x2e){
     u32 e=B8(k,0x3c); if(B8(d,0x11)!=3||B8(d,0x29)!=0xa5||(e!=1&&e!=3)) continue;
     pend=1; if(tot==(u32)nova(k)) continue;
-    if(e==3){ B8(k,0x3c)=0; toque(H16(d,0x1e),(r*q)&0xff,k); }
+    if(e==3){ B8(k,0x3c)=0; PARADA(k); toque(H16(d,0x1e),(r*q)&0xff,k); }
     else if(B8(d,0x28)&1){ u32 c=H16(d,0x20); B8(k,0x3c)=2; ativa(c?c:H16(d,0x1e),(r*q)&0xff,k); }
   }
   Q->pend=pend;

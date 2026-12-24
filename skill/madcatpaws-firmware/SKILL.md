@@ -18,8 +18,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 - **CONHECIDO**: passo 2.
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
 - **JA TEM O PATCH**: se for a v10, não há o que fazer. Se for a v9, peça o .bin **oficial**: a v10 é feita a partir dele, e os ajustes salvos no teclado continuam valendo.
-- **DESCONHECIDO** com SHA-256 `ff0b9062...8de42b2`: é a MK60 2.0.9.0, que está na tabela do passo 2.
-- **DESCONHECIDO** nos outros casos, sem problema no arquivo: passo 3.
+- **DESCONHECIDO**, sem problema no arquivo: passo 3.
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".
 
 ## Passo 2: firmware conhecido
@@ -37,11 +36,11 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_completo.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
-| MK60 2.0.9.0 | `mk60_2.0.9.0_combine_teste.bin` | **Só a correção do Combine** | **Em teste:** passou no simulador, nunca foi gravado num teclado |
+| MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 
-A 2.0.9.0 não tem receita no `patch.py`: gere com `combine.py corrigir`, prove com `combine.py testar` e faça a validação obrigatória de `references/combine.md`; os endereços estão no fim dela. O patch completo não cabe nela (sobram 4184 bytes, ele usa 6592). Entregue a correção e diga que **todas** as funções estão na 2.0.5.0, que a pessoa escolhe no histórico de versões do hub e onde o Combine já funciona. Só tente o porte completo dela se a pessoa pedir.
+A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige. Se a pessoa não quiser arriscar um arquivo em teste, a 2.0.5.0 está aprovada, tem as mesmas funções e fica no histórico de versões do hub.
 
-Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60, `python3 testar.py oficial.bin saida.bin`; AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60 2.0.5.0, `python3 testar.py oficial.bin saida.bin`; MK60 2.0.9.0, veja `references/patch-em-c.md` (uns 5 minutos); AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 
 **Entregue o arquivo primeiro**, na mesma resposta, e depois, em poucas linhas, a situação da tabela e como gravar. Quando estiver **em teste**, o aviso não pode faltar, mas acompanha o arquivo, sem travar a entrega:
 > Este arquivo só passou no simulador. Se o teclado não ligar depois de gravar, não há recuperação garantida. Antes, exporte os perfis e grave pelo app o .bin oficial que você enviou: se der certo, a gravação funciona no seu teclado.
@@ -59,14 +58,14 @@ Um comando faz tudo: acha os endereços, lê os registradores, encaixa as funç�
 |---|---|
 | `OK: gravado ...` | Entregue o arquivo, com o nome `<modelo>_<versão>_madcatpaws_v10.bin`, o aviso de **em teste** do passo 2 e a lista de funções que o script imprimiu. Se houver linha `DE FORA`, diga qual função faltou |
 | `AINDA NAO TERMINOU` ou o comando foi cortado por tempo | Rode **o mesmo comando** de novo, quantas vezes precisar. Ele continua de onde parou |
-| `RECUSADO` | Não edite o script nem afrouxe teste. Se a pessoa também tiver outra versão do mesmo teclado, tente com ela. Se não der, siga o 3b só para o item que faltou |
+| `RECUSADO` | Não edite o script nem afrouxe teste. Se a pessoa também tiver outra versão do mesmo teclado, tente com ela. Se não der, ou se a recusa for `nao cabe`, faça o patch em C: `references/patch-em-c.md` |
 
 Não existe opção para pular os testes na entrega: o arquivo `.nao_testado` nunca vai para a pessoa. O script já confere o Combine; se esse teste falhar no **oficial**, o defeito é de fábrica: `references/combine.md`.
 
 ### 3b. Manual: RISC-V, ou quando o automático recusou
 Não existe patch pronto, então **faça o porte, direto, na mesma resposta**. Não pergunte se a pessoa quer seguir, nem modelo, versão ou funções: modelo e versão saem do arquivo, e o alvo são **todas** as funções. Avise em uma frase que é trabalho longo e pode terminar sem .bin, e comece.
 
-**Leia e siga `references/passo-a-passo.md`**: é o roteiro completo, da identificação à entrega, com o jeito de reconhecer e de provar cada endereço. Em resumo: `mapear.py`, `localizar.py`, achar à mão o que faltar, simular o oficial, montar a partir de `exemplos/ae64-pro/`, portar uma função por vez e testar tudo junto.
+**Leia e siga `references/passo-a-passo.md`**: é o roteiro completo, da identificação à entrega, com o jeito de reconhecer e de provar cada endereço. Em resumo: `mapear.py`, `localizar.py`, achar à mão o que faltar, simular o oficial, montar em C (ARM: `references/patch-em-c.md`, a partir de `exemplos/mk60-2.0.9.0/`; RISC-V: a partir de `exemplos/ae64-pro/`), portar uma função por vez e testar tudo junto.
 
 **Procure o erro do Combine em todo firmware deste passo**, mesmo sem reclamação: `python3 combine.py procurar arquivo.bin` em ARM, e a conferência no simulador de `references/combine.md` em qualquer processador. Se houver, **valide você mesmo o erro e a correção no simulador, com o arquivo da pessoa** (as quatro provas de `combine.md`); só então a correção entra no arquivo entregue. Conte à pessoa que o defeito é do firmware oficial e foi corrigido. Se o porte das outras funções não der certo, entregue o arquivo só com a correção, desde que os testes dela passem.
 

@@ -2,7 +2,13 @@
 import sys,random,zlib,os,json,struct,subprocess
 sys.dont_write_bytecode=True; sys.path[:0]=[os.path.dirname(os.path.abspath(__file__))]
 from simulador import *
-O,N,MAPAJ=sys.argv[1:4]; X=json.load(open(MAPAJ)); E=X['E']; FUNC=X['func']; RAM=E['RAM_NOVA']; KQ=E['PENDENTE']+0x10; MQ=E['PENDENTE']+0x30; CQ=E['PENDENTE']+0x20
+O,N,MAPAJ=sys.argv[1:4]; X=json.load(open(MAPAJ)); E=X['E']; FUNC=X['func']; RAM=E['RAM_NOVA']; RAM_TAM=E.get('RAM_TAM',1400); FL=E.get('FILAS'); KQ,MQ,CQ=(FL['teclado'],FL['mouse'],FL['midia']) if FL else (E['PENDENTE']+0x10,E['PENDENTE']+0x30,E['PENDENTE']+0x20)
+# firmware com o Combine errado de fabrica: a referencia das comparacoes e o oficial com SO essa correcao (scripts/combine.py), provada em separado na parte "combine"
+REF=O
+if FL:
+    REF=MAPAJ+'.ref.bin'
+    if not os.path.exists(REF):
+        sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','scripts')); import combine as _c; _b=open(O,'rb').read(); _p=_c.procura(_b); assert len(_p)==1,'combine: esperava um trecho'; open(REF+f'.{os.getpid()}','wb').write(_c.corrige(_b,_p[0])); os.replace(REF+f'.{os.getpid()}',REF)
 H=lambda *x:struct.pack('<%dH'%len(x),*x); P=lambda b:struct.unpack('<%dI'%(len(b)//4),b); W32=lambda v:list(u32(v)); n=ruim=0
 T0=lambda f,*a,**k:Teclado(f,E,*a,**k)
 def ok(nome,a,b=True):
@@ -38,7 +44,7 @@ def seguro(f):
     except (AssertionError,RuntimeError) as x: return f'{type(x).__name__} {x}'
 def base():
     b=open(N,'rb').read(); ok('cabecalho',(struct.unpack_from('<2I',b,12)==(len(b)-4096,zlib.crc32(b[4096:])),b[:8]==open(O,'rb').read()[:8],len(b)<=0x28000),(True,)*3)
-    t=T0(N,BASE); ok('versao e funcoes',t.cmd(5,6,0,0,0,0,30,1)[2:8],[10,FUNC,0,0,30,0x4d]); ok('partida zera a RAM do patch',Fw(N,E).m(RAM,1400)==bytes(1400))
+    t=T0(N,BASE); ok('versao e funcoes',t.cmd(5,6,0,0,0,0,30,1)[2:8],[10,FUNC,0,0,30,0x4d]); ok('partida zera a RAM do patch',Fw(N,E).m(RAM,RAM_TAM)==bytes(RAM_TAM))
     r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i,m in((46,0),(46,1),(200,0),(30,0))]; ok('indices invalidos recusados',r,[0]*4); [t.cmd(5,6,9,9,9,9,i,0) for i in(8,44,45)]
     ok('valores invalidos nao gravam',[t.cmd(5,6,0,0,0,0,i,1)[2:6] for i in(8,44,45)],[[1,0,0,0],[32,3,15,0],[32,3,0,0]])
     for f in(O,N):
@@ -47,10 +53,9 @@ def base():
     for f in(O,N):
         r=[]
         for cod,mod,k in((0x1106,1,6),(0x131d,3,0x1d),(0x1807,8,7)):
-            t=T0(f,{CB:cod}); t.toca(CB); q=[b for _,q,b in t.saida if q==KQ]; visto=0; bom=False
-            for b in q: visto|=b[0]; bom|=visto&mod==mod and k in b[2:8]
+            t=T0(f,{CB:cod}); t.toca(CB); q=[b for _,q,b in t.saida if q==KQ]; p=next((b for b in q if k in b[2:8]),None); bom=bool(p) and p[0]&mod==mod  # no instante em que a tecla aparece, o modificador ja tem de estar la
             r.append(bom and all(x==KQ for _,x,b in t.saida) and q[-1]==bytes(8))
-        ok('Combine com o modificador primeiro, '+('oficial' if f==O else 'novo'),r,[True]*3)
+        ok('Combine com o modificador primeiro, '+('oficial' if f==O else 'novo'),r,[f!=O or not FL]*3)
 def casos():
     PL,PR=(LS,mt(PA,0xe1,op=1)),(RS,mt(PF,0xe5,op=1)); c=lambda nome,f,b:ok(nome,seguro(f),b)
     def s(*passos,cfg=(),fn1={}):
@@ -83,6 +88,19 @@ def casos():
         for _ in range(50): k=random.choice([A_,LS,RS,CAPS,B_,G_]); (t.so if k in on else t.ap)(k); on^={k}; t.ms(random.choice([1,5,30,120,260])); ev+=1
         t.so(*on); r=seguro(lambda:tx(t,1200)); preso+=r.startswith('Asser') or t.m(E['CAMADAS']+1,5)!=bytes(5)
     ok(f'sorteio de tap/hold, {ev} eventos: sessoes com algo preso',preso,0)
+    if not FL: return  # daqui para baixo, so provado no MK60 2.0.9.0
+    # MT de fabrica e avancado ao mesmo tempo: o de fabrica sai como no oficial, o avancado parado nao mexe nele
+    r=[]
+    for f in(O,N):
+        t=T0(f,BASE); assert adv(t,A_,'MT',H(4,0xe1,150))
+        if f==N: assert adv(t,G_,'MT',mt(5,0xe0,150,6,150)) and adv(t,CAPS,'MT',mt(0x39,0xf101,op=1))
+        else: t.poe(G_,0,5)
+        if f==N: t.toca(G_); t.ms(400); t.toca(CAPS); t.ms(400)
+        t.cru=[]; h=t.t
+        for p in((A_,20),(A_,250),(B_,10)):
+            t.ap(p[0]); t.ms(p[1]); t.so(p[0]); t.ms(40)
+        t.ap(A_); t.ms(30); t.toca(B_); t.so(A_); t.ms(300); r.append([(a-h,b) for a,_,b in t.cru])
+    ok('MT de fabrica igual ao oficial com MT avancado em outras teclas',(r[0]==r[1],len(r[0])>6),(True,True))
 def igual(lote=range(10)):
     def corre(f,s):
         random.seed(s); t=T0(f,BASE); ks=[A_,B_,G_,LS,RS,LC,CB]
@@ -92,10 +110,10 @@ def igual(lote=range(10)):
         for l in(0,4): t.poe(CAPS,l,0xf101)
         t.poe(B_,1,0x30e9); t.poe(G_,1,0xf205); t.poe(A_,1,0x1106); ks.append(CAPS); on=set()
         for _ in range(60): k=random.choice(ks); (t.so if k in on else t.ap)(k); on^={k}; t.ms(random.choice([1,5,40,170]))
-        return t.saida,t.m(E['CAMADAS'],6),t.m(E['PERFIL'],2),t.m(E['ESTADO'],E['LINHA_ESTADO']*6),t.m(E['PENDENTE'],16),t.m(E['REL'],36),t.m(E['MAPA'],0x3c6*6)
+        return t.cru,t.m(E['CAMADAS'],6),t.m(E['PERFIL'],2),t.m(E['ESTADO'],E['LINHA_ESTADO']*6),t.m(E['PENDENTE'],16),t.m(E['REL'],0x70 if FL else 36),t.m(E['MAPA'],0x3c6*6)
     tot=dif=0
     for s in lote:
-        a,b=corre(O,s),corre(N,s); tot+=len(a[0]); dif+=a!=b
+        a,b=corre(REF,s),corre(N,s); tot+=len(a[0]); dif+=a!=b
     ok(f'funcoes desligadas: {tot} relatorios e a memoria, sessoes diferentes do oficial',(dif,tot>100),(0,True)); ok('o teste sabe falhar',corre(O,1)!=corre(O,2))
 def grava(t,i,*b): r=t.cmd(5,6,*b,i,0); assert r[2:8]==[*b,i,0x4d],(i,b,r[:8])
 def le(t,i): return tuple(t.cmd(5,6,0,0,0,0,i,1)[2:6])
@@ -152,7 +170,7 @@ def mouse():
     ok('clique, entra na Fn, solta: o botao solta',bot(t),[1,0])
 ORD=E.get('ordem_efeitos') or [0]  # no app, efeito 1 = estatico
 class Luz(Teclado):
-    def __init__(s,f,*a,**k): super().__init__(f,E,*a,**k); s.call(E['prepara_luz']); [s.quadro() for _ in range(80)]; s.t=max(s.t,7000); [s.quadro() for _ in range(4)]; s.w(E['AJUSTES_LUZ']+5,[1,ORD[1]]); s.quadro()  # animacao de ligar; ate 5,5 s o firmware nao pinta Caps nem Fn
+    def __init__(s,f,*a,**k): super().__init__(f,E,*a,**k); s.call(E['prepara_luz']); [s.quadro() for _ in range(80)]; s.t=max(s.t,7000); [s.quadro(E.get('ANIMACAO',10)) for _ in range(4 if 'ANIMACAO' not in E else 10)]; s.w(E['AJUSTES_LUZ']+5,[1,ORD[1]]); s.quadro()  # animacao de ligar; ate 5,5 s o firmware nao pinta Caps nem Fn
     qual=lambda s,a:{E['ESTADO_LUZ']:0,E['ESTADO_LUZ']+0x228:1}.get(a,2)
     def quadro(s,ms=10): s.t+=ms; s.call(E['tarefa_luz']); return [x&0xffffff for x in P(s.m(E['QUADRO'],360))]
 def luz():
@@ -176,6 +194,13 @@ def luz():
     ok('luz da camada Fn de fabrica igual a oficial',r[0],r[1]); novas=[0xff000000|0x111111*(i+1) for i in range(8)]; [grava(t,i,*W32(c)) for i,c in enumerate(novas)]
     q=t.quadro(); ok('cores da Fn escolhidas',[q[l*15+c]|0xff000000 for l,c in((0,1),(1,1),(2,1),(3,2),(3,1),(3,3),(5,1),(4,2))],[novas[i] for i in(1,2,3,4,5,6,7,3)]); t.w(AJ,[1,ORD[1],75,75,0,4]); [grava(t,i,0,0,0,0) for i in range(1,8)]; x=[t.quadro() for _ in range(6)][-1]; ok('luz da Fn desligada: segurar a Fn nao muda o RGB',len(set(x)),1)
     t=Luz(N); [x.w(AJ,[1,ORD[1],75,75,0,4]) for x in(t,)]; grava(t,0,0,0x80,0xff,0xff); t.w(PINT+180,u32(0xffffffff)); a=t.quadro(); x=Luz(N); x.w(AJ,[1,ORD[1],75,75,0,4]); x.quadro(); b=x.quadro(); a=t.quadro(); t.or_(E['LED_CAPS'],2); c=t.quadro(); ok('Caps: apagado segue o RGB, aceso com a cor',(a[0]==a[45] and a[45]==b[45],hex(c[45])),(True,'0xff8000')); t.w(AJ,[0]); q=t.quadro(); ok('Caps com o RGB desligado',(hex(q[45]),sum(1 for x in q if x)),('0xff8000',1))
+    if FL:
+        r=[]
+        for f,z in((O,0),(N,1),(N,2),(N,3)):
+            t=Luz(f)
+            if z: grava(t,8,z,0,0,0)
+            t.w(EV,u32(t.v(EV)&~0x100)); t.w(AJ,[3]); t.quadro(); t.quadro(); t.acesos=[]; t.w(AJ,[0]); t.quadro(); t.quadro(); r.append(t.acesos[-1]&3)
+        ok('LEDs com o RGB desligado: oficial; sul, norte, ambos',r,[1,1,2,3])
 def luzperfil():
     if not FUNC&8: return
     AJ=E['AJUSTES_LUZ']+5; EV=E['EVENTOS']
@@ -187,7 +212,7 @@ def luzperfil():
         return t
     V=0xff0000; t=prep(TE); rgb=t.quadro(); t.or_(EV,8); s=[t.quadro() for _ in range(160)]; f=''.join('#' if q[16]==V else '.' for q in s).rstrip('.'); ok('pisca 3 x 200/200 ms (o motor oficial so redesenha a cada 10 ou 20 ms: a ultima pode sobrar 1 quadro)',f in[('#'*20+'.'*20)*2+'#'*k for k in(20,21)]); ok('   so as teclas escolhidas mudam',all(q[i]==rgb[i] for q in s for i in range(90) if i not in TE) and all(len({q[i] for i in TE})==1 for q in s[:100])); ok('   no fim volta ao RGB',s[-1]==rgb)
     t=prep(TE,jeito=(3|0x80,20,20,255)); t.or_(EV,8); ok('pisca e fica aceso',[t.quadro() for _ in range(160)][-1][16],V); t=prep(TE,jeito=(127,10,10,255)); ok('sem parar',[t.quadro()[16]==V for _ in range(400)].count(True),200)
-    t=prep(TE,jeito=(1,100,0,50),fade=5); t.or_(EV,8); v=[(t.quadro()[16]>>16)/255 for _ in range(180)]; ok('acende em 500 ms e apaga aos poucos',(v[0]<.05,all(v[i]<=v[i+1]+.01 for i in range(50)),all(x==1 for x in v[50:100])),(True,)*3)
+    x=prep(TE,cor=0).quadro()[16]; ch=next(c for c in(16,8,0) if not x>>c&255); t=prep(TE,cor=0xff000000|255<<ch,jeito=(1,100,0,50),fade=5); t.or_(EV,8); v=[(t.quadro()[16]>>ch&255)/255 for _ in range(180)]; ok('acende em 500 ms e apaga aos poucos',(v[0]<.05,all(v[i]<=v[i+1]+.01 for i in range(50)),all(x==1 for x in v[50:100])),(True,)*3)
     t=prep(TE,mais=[(0xff00ff00,[17,18]),(0xff0000ff,[60]),(0xffffffff,[61])],jeito=(127,100,0,255)); q=t.quadro(); ok('quatro cores',[q[i] for i in(16,17,18,60,61)],[V,0xff00,0xff00,0xff,0xffffff]); t=prep([],jeito=(127,100,0,255),bit=1); t.w(t.M((2,5))+4,H(0xf205)); ok('tecla do perfil (Fn2), sem segurar a Fn',t.quadro()[35],V)
     ruins=[]; viva=0; TT=TE+[20,50,70,75]; fora=[i for i in range(90) if i not in TT]
     for e in range(1,17):
@@ -237,7 +262,61 @@ def misto():
             for e in(0,7,13,15): t.w(E['AJUSTES_LUZ']+6,[e]); [t.quadro() for _ in range(3)]
         l.append(t.sp-mi[0] if mi[0]<1<<32 else 0); r.append(l)
     ok(f'pilha: oficial {r[0]}, novo {r[1]} de 4096 (laco, luz)',max(r[1])<3000 and all(b-a<700 for a,b in zip(*r)))
-PARTES=dict(base=base,casos=casos,igual1=igual,igual2=lambda:igual(range(10,20)),luzperfil=luzperfil,sticky=sticky,mouse=mouse,luz=luz,memoria=memoria,misto=misto)
+def combine():
+    """o Combine junto de tudo: camadas Fn, toque, segurar, toque duplo, sticky, Shift e Ctrl de verdade. Vale o que o COMPUTADOR le: no instante em que a tecla aparece, o modificador ja esta la"""
+    C_,V_,Z_,X_=0x1106,0x1119,0x111d,0x111b; SZ=0x131d; TX=E['PENDENTE']
+    def le_(t,folga=900):
+        t.ms(folga); ks=set(); out=[]; k=[b for _,q,b in t.saida if q==KQ]
+        for b in k: out+=[(b[0],x) for x in b[2:8] if x and x not in ks]; ks={x for x in b[2:8] if x}
+        assert not k or k[-1]==bytes(8),'preso no computador'; assert t.m(E['QUANTAS'],4)==bytes(4) and t.m(RAM+280,3)==bytes(3) and t.m(RAM+5,1)==b'\0' and t.m(E['CAMADAS']+1,5)==bytes(5),'preso no teclado'; return out
+    def tec(mapa,adv_=(),stk=None,arq=N):
+        t=T0(arq,{k:c for (k,l),c in mapa.items() if l==0})
+        for (k,l),c in mapa.items(): t.poe(k,l,c); t.poe(k,l+4,c)
+        if stk: grava(t,45,stk[1]&255,stk[1]>>8,stk[0],0)
+        for k,d in adv_: assert adv(t,k,'MT',d)
+        return t
+    quatro=[(1,6),(1,0x19),(1,0x1d),(1,0x1b)]
+    for nome,cam,fn in(('Fn1',1,0xf101),('Fn2',2,0xf102),('Fn3',3,0xf103)):
+        m={(FN,0):fn,(FN,cam):fn,(A_,0):4,(B_,0):5,(G_,0):7,(CB,0):9,(A_,cam):C_,(B_,cam):V_,(G_,cam):Z_,(CB,cam):X_}
+        for ritmo,(d,p) in(('devagar',(60,120)),('rapido',(6,6)),('no limite',(1,2))):
+            def f():
+                t=tec(m); t.ap(FN); t.ms(25)
+                for _ in range(5):
+                    for k in(A_,B_,G_,CB): t.ap(k); t.ms(d); t.so(k); t.ms(p)
+                t.so(FN); return le_(t)
+            ok(f'Ctrl+C, V, Z, X pela {nome}, 5 vezes, {ritmo}',seguro(f),quatro*5)
+    def of():
+        t=tec({(FN,0):0xf101,(FN,1):0xf101,(A_,0):4,(A_,1):C_},arq=O); t.ap(FN); t.ms(25); t.toca(A_); t.so(FN); t.ms(300); return next(b[0] for _,q,b in t.saida if q==KQ and 6 in b[2:8])
+    if FL: ok('o teste sabe falhar: no oficial, a letra chega sem o Ctrl',of(),0)
+    m={(FN,0):0xf101,(FN,1):0xf101,(A_,0):4,(A_,1):C_}
+    def f(): t=tec(m); t.ap(FN); t.ms(20); t.ap(A_); t.ms(20); t.so(FN); t.ms(20); t.so(A_); t.ms(20); t.toca(A_); return le_(t)
+    ok('solta a Fn antes do Combine: sem nada preso, e a letra volta ao normal',seguro(f),[(1,6),(0,4)])
+    CF=(CAPS,mt(0x39,0xf101,100,op=1)); m={(CAPS,0):0xf101,(A_,0):4,(A_,1):C_,(B_,0):5,(B_,1):V_}
+    def f(): t=tec(m,[CF]); t.ap(CAPS); t.ms(20); t.toca(A_); t.toca(B_); t.so(CAPS); t.ms(30); t.toca(A_); return le_(t)
+    ok('Caps = Fn1 ao segurar: Ctrl+C, Ctrl+V, depois a',seguro(f),[(1,6),(1,0x19),(0,4)])
+    D3=(A_,mt(C_,SZ,150,V_,150)); m={(A_,0):4,(B_,0):5,(G_,0):7}
+    def f():
+        t=tec(m,[D3]); t.toca(A_); t.ms(300); t.ap(A_); t.ms(250); t.so(A_); t.ms(300); t.toca(A_); t.toca(A_); t.ms(300); t.toca(A_); t.toca(B_); return le_(t)
+    ok('toque Ctrl+C, segurar Ctrl+Shift+Z, duplo Ctrl+V, toque e letra',seguro(f),[(1,6),(3,0x1d),(1,0x19),(1,6),(0,5)])
+    m={(LS,0):0xe1,(LC,0):0xe0,(A_,0):4,(CB,0):C_,(B_,0):5}
+    for nome,k,mod in(('Shift',LS,2),('Ctrl',LC,1)):
+        def f(): t=tec(m); t.ap(k); t.ms(30); t.toca(CB); t.toca(A_); t.so(k); t.ms(30); t.toca(CB); t.toca(A_); return le_(t)
+        ok(f'{nome} de verdade apertado + Combine, depois sem ele',seguro(f),[(1|mod,6),(mod,4),(1,6),(0,4)])
+        def f(): t=tec(m,stk=(0xff,800)); t.toca(k); t.toca(CB); t.toca(A_); t.toca(CB); return le_(t)
+        ok(f'sticky {nome} + Combine, depois letra e Combine',seguro(f),[(1|mod,6),(0,4),(1,6)])
+    def f(a): t=tec(m,arq=a); t.ap(LC); t.ap(A_); t.ms(30); t.so(LC,A_); t.ms(30); return t.cru
+    ok('Ctrl de verdade e letra no mesmo instante: igual ao oficial',f(O)==f(N))
+    random.seed(41); ev=ruins=total=0; COMB={C_:(1,6),V_:(1,0x19),SZ:(3,0x1d),0x1807:(8,7)}
+    for rod in range(16):
+        m={(FN,0):0xf101,(FN,1):0xf101,(LS,0):0xe1,(LC,0):0xe0,(A_,0):C_,(B_,0):0x1807,(G_,0):SZ,(CB,0):0x2c,(A_,1):V_,(B_,1):SZ,(G_,1):C_,(CB,1):0x1807}
+        a=[(k,mt(random.choice(list(COMB)),random.choice(list(COMB)),random.choice([100,200]),random.choice([0,0,*COMB]),150,random.choice([0,1]))) for k in(A_,B_) if random.random()<.6]
+        t=tec(m,a,(random.choice([255,2,3]),random.choice([300,800])) if rod%2 else None); on=set(); teclas={x:mo for mo,x in COMB.values()}
+        for _ in range(60): k=random.choice([FN,LS,LC,A_,B_,G_,CB]); (t.so if k in on else t.ap)(k); on^={k}; t.ms(random.choice([1,2,5,12,40,150,300])); ev+=1
+        t.so(*on); r=seguro(lambda:le_(t,1500))
+        if isinstance(r,str): ruins+=1; print(r)
+        else: x=[(mo,k) for mo,k in r if k in teclas]; total+=len(x); ruins+=any(mo&teclas[k]!=teclas[k] for mo,k in x)
+    ok(f'sorteio com Combine em tudo: {ev} eventos, {total} atalhos lidos; sessoes com atalho sem modificador ou algo preso',(ruins,total>200),(0,True))
+PARTES=dict(base=base,combine=combine,casos=casos,igual1=igual,igual2=lambda:igual(range(10,20)),luzperfil=luzperfil,sticky=sticky,mouse=mouse,luz=luz,memoria=memoria,misto=misto)
 if __name__=='__main__':
     a=sys.argv[4:]; lim=200
     if '--limite' in a: i=a.index('--limite'); lim=int(a[i+1]); del a[i:i+2]
@@ -248,7 +327,7 @@ if __name__=='__main__':
     import time,hashlib; ini=time.time(); h=hashlib.sha256(b''.join(open(f,'rb').read() for f in(O,N,MAPAJ,__file__,os.path.join(os.path.dirname(os.path.abspath(__file__)),'simulador.py')))).hexdigest(); reg=MAPAJ+'.testes'
     try: feito=json.load(open(reg)); feito=feito if feito.get('h')==h else {'h':h}
     except (OSError,ValueError): feito={'h':h}
-    fila=[p for p in('luzperfil','memoria','misto','luz','igual1','igual2','casos','sticky','mouse','base') if p not in feito]; rod={}; mau=[]
+    fila=[p for p in(*(['combine'] if FL else []),'luzperfil','memoria','misto','luz','igual1','igual2','casos','sticky','mouse','base') if p not in feito]; rod={}; mau=[]
     while rod or (fila and time.time()-ini<lim):
         while fila and time.time()-ini<lim and len(rod)<max(1,os.cpu_count() or 1): p=fila.pop(0); f=open(f'{MAPAJ}.{p}.log','w+'); rod[p]=(subprocess.Popen([sys.executable,'-B',__file__,O,N,MAPAJ,p],stdout=f,stderr=subprocess.STDOUT),f,time.time())
         for p in list(rod):

@@ -69,4 +69,6 @@ Use `exemplos/combine/combine.c`, que não depende do processador:
 - Não troque a ordem dos bytes do NKRO: o descritor USB teria de mudar junto.
 
 ## Endereços da MK60 2.0.9.0, para a validação completa
+Esta versão já tem receita com todas as funções e a correção (`patch.py aplicar`). Os endereços ficam como molde. No arquivo completo, o `validar_mk60_2.0.9.0.py` para no fim por haver outros ganchos: ali vale a parte `combine` do `testar_arm.py`, que testa também camadas Fn, tap/hold, sticky e modificadores de verdade.
+
 Só para o arquivo com SHA-256 `ff0b90621f6d8146be51150eb01f91369decd8eced9b61eb74306374a8de42b2`. `aperta(código, dono)` 0x08017904, `solta(código, dono)` 0x080159FC, montar 0x08017DCC, enviar 0x08019778, pôr na fila (fila, dados) 0x0801AC70, criar as filas 0x080195B8. Antes de enviar, escreva `00 02 00 00` em 0x200096EC (USB pronto). Fila NKRO 0x20000690: [entrou, saiu, vagas, tamanho, ponteiro]. Resultado esperado com 0x1106: no oficial, um relatório; no corrigido, `01 00...00 01` e depois `01 04 00...00 01`. O script pronto é `exemplos/combine/validar_mk60_2.0.9.0.py`: use-o de molde para outro firmware, trocando os endereços.

@@ -42,6 +42,7 @@ def procura(b):
     # o ultimo byte (posicao + 16) tem de receber o modificador: "and #7; lsl; ... orrs; strb [x, #pos+16]"
     for x in r:
         x['modificador']=[hex(l[k][0]) for k,(_,_,t) in enumerate(l) if x['pos'] is not None and re.match(r'strb(\.w)? \w+, \[\w+, #%#x\]$'%(x['pos']+16),t) and any(re.search(r', #7$',y[2]) for y in l[max(0,k-9):k]) and any(y[2].startswith('lsl') for y in l[max(0,k-9):k])]
+    for x in r: x['corrigido']=sum(t==f"bl #{x['envia']:#x}" for _,_,t in l)==1 # a rotina da fila e chamada de varios lugares; uma so chamada = correcao ja encaixada
     return r
 def corrige(b,x):
     o=bytearray(b); a=off(x['chama']); assert o[a:a+4]==bl(x['chama'],x['envia']),'a chamada nao e a esperada'
@@ -100,7 +101,7 @@ if __name__=='__main__':
         if len(r)>1: raise SystemExit('AMBIGUO: '+', '.join(hex(x['chama']) for x in r)+'. Resolva na desmontagem.')
         raise SystemExit('NAO ACHEI o envio NKRO com os modificadores no fim. Bom sinal, mas nao e prova: confirme no simulador (references/combine.md, "Como confirmar").')
     x=r[0]
-    if b[off(x['envia'])+4:off(x['envia'])+24]==COD[:20]: raise SystemExit('JA CORRIGIDO: a chamada em %#x ja passa pela correcao.'%x['chama'])
+    if x['corrigido'] or b[off(x['envia'])+4:off(x['envia'])+24]==COD[:20]: raise SystemExit('JA CORRIGIDO: a chamada em %#x ja passa pela correcao.'%x['chama'])
     print(f"ERRO DO COMBINE PRESENTE: relatorio NKRO de {TAM} bytes com os modificadores no ultimo\n  envio em {x['chama']:#x} (rotina da fila {x['envia']:#x}); relatorio anterior em {x['reg']}+{x['desl']:#x}; modificadores gravados em {', '.join(x['modificador'])}")
     if sys.argv[1]=='corrigir': o=corrige(b,x); open(sys.argv[3],'wb').write(o); print('gravado',sys.argv[3],len(b),'->',len(o),'bytes, SHA-256',sha(o),'\nFalta: python3 combine.py testar',sys.argv[2],sys.argv[3])
     if sys.argv[1]=='testar':

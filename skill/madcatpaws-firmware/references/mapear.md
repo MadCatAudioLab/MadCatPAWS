@@ -66,6 +66,9 @@ Mapa em `exemplos/arm/amostra_vgn.py`. ARM como o MK60, com as medidas de tecla 
 - Num Cortex-M o endereço 0 é legível: o arco-íris oficial de L4 a L6 lê dali. No simulador, mapeie essa área.
 - A partida zera a RAM até o topo da pilha, inclusive a parte que o patch usa.
 
+### Quarta amostra: MK60 2.0.9.0 (ARM)
+Mapa em `exemplos/mk60-2.0.9.0/mapa.py`. Mesmo teclado da primeira amostra, outra disposição: 0x48 bytes por tecla, relatório de teclas em NKRO, modos avançados até 9 e uma passada do MT antes da varredura. Perfis e ajustes salvos ficam nos mesmos lugares da 2.0.5.0, com os mesmos números. O que ela ensinou: `patch-em-c.md`.
+
 ### Igual nos dois
 - Mapa de teclas: 6 linhas × 21 colunas, 46 bytes (0x2E) por tecla, 0x3C6 por linha. Bytes 0 a 15 = 8 camadas (sistema × 4 + camada), 0x11 = modo avançado, 0x1E a 0x2D = 16 bytes de dados do modo.
 - Modos: 1 DKS, 2 MPT, 3 MT, 4 TGL, 5 END, 6 SOCD, 7 RS.

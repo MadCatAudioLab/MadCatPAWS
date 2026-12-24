@@ -9,6 +9,28 @@ typedef struct { u32 nome,onde,id,padrao; } Entrada;
 #ifndef SALVA_OUTRAS_GLOBAIS /* as tabelas globais que a chamada trocada nao grava */
 #define SALVA_OUTRAS_GLOBAIS(a,n) SALVA(a,n,(void*)TAB_GLOBAL_A)
 #endif
+#ifdef TABELA_COMPACTA /* as mesmas duas tabelas, montadas na pilha: cerca de 500 bytes a menos no arquivo */
+#undef E
+#define E(i,id,v) v
+static const u32 PADRAO[9]={0xffffffff,CORES_FN 1};
+static void tabela(Entrada*t,u32 global){
+  for(u32 k=0;;k++,t++){
+    u32 i=global?(k<20?9+k:44):k<9?k:k<21?k+23:k==21?31:45,v=0;
+    t->nome=0; if(k==(global?21:23)){ t->onde=0; t->id=0xffff; return; }
+    if(i<9) v=PADRAO[i]; else if(global){ if(k<4) v=0xffff0000; else if(k<8) v=0x00193201; else if(k==20) v=800|15<<16; } else if(i==45) v=800;
+    t->onde=PALAVRAS+4*i; t->id=0x8280+2*k; t->padrao=v;
+  }
+}
+typedef void (*Mem)(u32,u32,const void*);
+#define CARREGA ((Mem)F_CARREGA)
+#define SALVA ((Mem)F_SALVA)
+static void le(u32 a,u32 n,const void*t,u32 g){ Entrada x[24]; tabela(x,g); CARREGA(a,n,t); CARREGA(a,n,x); }
+static void grava(u32 a,u32 n,const void*t,u32 g){ Entrada x[24]; tabela(x,g); SALVA(a,n,t); SALVA(a,n,x); SALVA(a,n,(void*)(g?TAB_GLOBAL_A:TAB_PERFIL_A)); SALVA(a,n,t); }
+void carrega_perfil(u32 a,u32 n,const void*t){ le(a,n,t,0); }
+void carrega_global(u32 a,u32 n,const void*t){ le(a,n,t,1); }
+void salva_perfil(u32 a,u32 n,const void*t){ grava(a,n,t,0); }
+void salva_global(u32 a,u32 n,const void*t){ grava(a,n,t,1); }
+#else
 static const Entrada DO_PERFIL[]={
   E(0,0x8280,0xffffffff),CORES_FN E(8,0x8290,1),
   E(32,0x8292,0),E(33,0x8294,0),E(34,0x8296,0),E(35,0x8298,0),E(36,0x829a,0),E(37,0x829c,0),E(38,0x829e,0),E(39,0x82a0,0),E(40,0x82a2,0),E(41,0x82a4,0),E(42,0x82a6,0),E(43,0x82a8,0),
@@ -25,6 +47,7 @@ void carrega_global(u32 a,u32 n,const void*t){ CARREGA(a,n,t); CARREGA(a,n,GLOBA
 /* area cheia: o firmware apaga tudo e regrava so a tabela da vez. Salvar as outras de novo repoe o que saiu; se nada saiu, nao grava nada */
 void salva_perfil(u32 a,u32 n,const void*t){ SALVA(a,n,t); SALVA(a,n,DO_PERFIL); SALVA(a,n,(void*)TAB_PERFIL_A); SALVA(a,n,t); }
 void salva_global(u32 a,u32 n,const void*t){ SALVA(a,n,t); SALVA(a,n,GLOBAIS); SALVA_OUTRAS_GLOBAIS(a,n); SALVA(a,n,t); }
+#endif
 
 void cmd0506(void){
   u32 i=B8(RX,6),m=B8(RX,7); if(i>45){ B8(TX,2)=0xff; return; }

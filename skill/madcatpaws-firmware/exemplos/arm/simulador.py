@@ -15,7 +15,7 @@ class Fw:
         u.mem_map(0x20000000,0x20000); u.mem_map(0x40000000,0x8000000); u.mem_map(0xe0000000,0x100000)
         u.mem_write(0x20000000,b'\xa5'*0x20000)  # RAM suja ao ligar
         u.mem_write(0xe000ed88,u32(0xf00000)); u.reg_write(UC_ARM_REG_FPEXC,0x40000000)
-        s.topo=struct.unpack_from('<I',d,4096)[0]; s.sp=s.topo-0x100; s.t=1000; s.saida=[]; s.mot=0; s.rnd=[random.Random(i) for i in(1,2,3)]
+        s.topo=struct.unpack_from('<I',d,4096)[0]; s.sp=s.topo-0x100; s.t=1000; s.saida=[]; s.cru=[]; s.acesos=[]; s.nkro=e.get('FILAS',{}).get('teclado'); s.pc=(0,()); s.mot=0; s.rnd=[random.Random(i) for i in(1,2,3)]
         s.r=lambda i:u.reg_read(R[i])
         def volta(v=None):
             if v is not None: u.reg_write(R[0],v&0xffffffff)
@@ -25,14 +25,27 @@ class Fw:
         def grava():
             a,n,o=s.r(0),(s.r(1)+7)//8*8,s.r(2); v,w=u.mem_read(a,n),u.mem_read(o,n); u.mem_write(a,bytes(x&y for x,y in zip(v,w))); volta(0)
         def fila():
-            q=s.r(0); n=u.mem_read(q+3,1)[0]; s.saida.append((s.t,q,bytes(u.mem_read(s.r(1),n)))); volta()
+            q=s.r(0); n=u.mem_read(q+3,1)[0]; b=bytes(u.mem_read(s.r(1),n)); s.cru.append((s.t,q,b)); volta()
+            if q==s.nkro: s.saida+=[(s.t,q,x) for x in s.le_nkro(b)]
+            else: s.saida.append((s.t,q,b))
         s.prende(e['flash_apaga'],apaga); s.prende(e['flash_grava'],grava); s.prende(e['F_FILA_USB'],fila); s.prende(e['F_RELOGIO'],lambda:volta(s.t))
-        for n in('espera','printf','puts','leds'): s.prende(e[n],lambda:volta(0))
+        for n in('espera','printf','puts','leds','atraso'):
+            if n in e: s.prende(e[n],(lambda:(s.acesos.append(s.r(0)),volta(0))) if n=='leds' else (lambda:volta(0)))
         s.prende(e['F_MOTOR'],lambda:setattr(s,'mot',s.qual(s.r(1))))
         s.prende(e['sorteio'],lambda:volta(s.rnd[s.mot].getrandbits(15)))
         u.reg_write(UC_ARM_REG_SP,s.topo); u.reg_write(UC_ARM_REG_LR,RET|1); u.emu_start(e['partida']|1,e['main']&~1,count=5_000_000)
         assert u.reg_read(UC_ARM_REG_PC)==e['main']&~1,'a partida nao chegou ao main'
+        if 'cria_filas' in e: s.call(e['cria_filas'])
         s.w(e['PRONTO'],[2|s.m(e['PRONTO'],1)[0]])
+    def le_nkro(s,b):
+        """o computador lendo um relatorio NKRO (id, teclas, modificadores no fim): primeiro o que soltou, depois o que apertou, na ordem dos bytes.
+        Devolve relatorios no formato comum (modificadores, 0, ate 6 teclas), para os mesmos testes servirem aos dois formatos. Combine com defeito aparece como a tecla sem o modificador."""
+        assert len(b)==17 and b[0]==1,b.hex(); m0,k0=s.pc; m1=b[16]; k1=[(i-1)*8+j+4 for i in range(1,16) for j in range(8) if b[i]>>j&1]; r=[]
+        fica=[k for k in k0 if k in k1]; novas=[k for k in k1 if k not in k0]; passos=[(m0&m1,fica),(m0&m1,fica+novas),(m1,fica+novas)] if novas else [(m1,fica)]
+        ant=(m0,list(k0))
+        for p in passos:
+            if p!=ant: r.append(bytes([p[0],0]+(p[1]+[0]*6)[:6])); ant=p
+        s.pc=(m1,tuple(fica+novas)); return r
     qual=lambda s,a:0
     def prende(s,a,f): a&=~1; s.u.hook_add(UC_HOOK_CODE,lambda *_:f(),None,a,a)
     def call(s,a,*ar):
@@ -59,7 +72,7 @@ class Teclado(Fw):
         super().__init__(arq,e,flash); s.voltas=voltas; s.idx={}
         for r in range(6):
             for c,v in enumerate(struct.unpack('<21H',s.m(e['SENSORES']+42*r,42))):
-                if v!=0xffff: s.idx[r,c]=((v>>8&15)*9+(v>>4&15)*9+(v&15))
+                if v!=0xffff: s.idx[r,c]=(v>>12)*9+(v>>8&15)*9+(v&255) if e.get('SENSOR_12') else ((v>>8&15)*9+(v>>4&15)*9+(v&15))  # SENSOR_12: linha do sensor nos bits 12 a 15 (MK60 2.0.9.0)
         s.call(e['carrega_tudo'])
         for i in s.idx.values(): s.w(e['BRUTO']+2*i,struct.pack('<H',s.ALTO))
         s.call(e['prepara_teclas']); s.or_(e['ACORDADO'],1); s.or_(e['BANDEIRAS'],0x200)
