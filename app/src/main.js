@@ -30,7 +30,7 @@ import { criarHidAula } from './mockaula.js';
 import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -193,8 +193,9 @@ async function connect(escolhido) {
     if (familia === 'fggboot') return app.replaceChildren(h('div', { class: 'connect' }, marcaApp(), h('p', { class: 'warn' }, 'O teclado está no modo de gravação. Tire e ponha o cabo: se nada foi gravado, ele volta ao normal. Se não voltar, escolha o firmware dele e grave.'), painelFirmwareFgg(dev, { sair: disconnect, recuperar: true }), rodape('MADLIONS')));
     if (familia === 'fgg') {
       tecladoV1 = teclado;
-      log('Família MADLIONS (FGG):', teclado.info);
-      return await mostrarFgg(app, teclado, { topo: marcaApp, rodape: () => rodape('MADLIONS'), sair: disconnect, casca: cascaDe('MADLIONS') });
+      const marca = teclado.marca ?? 'MADLIONS'; // os VGN FLASH68 falam a língua do NANO68
+      log(`Família MADLIONS (FGG)${teclado.marca ? `, ${marca}` : ''}:`, teclado.info);
+      return await mostrarFgg(app, teclado, { topo: marcaApp, rodape: () => rodape(marca), sair: disconnect, casca: cascaDe(marca) });
     }
     if (motivo3) log('Não é da família do qmk.top:', motivo3);
     if (familia === 'v3') {

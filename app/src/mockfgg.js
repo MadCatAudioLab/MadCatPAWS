@@ -1,12 +1,14 @@
 // Teclado MADLIONS/FGG simulado, com memória (?demo&fgg). Formatos da documentação pública (madlions-control, MIT); os valores são inventados.
-// ?fgg=60 (MAD60 HE, 5 x 14) · mudo · surdo (não grava) · versao (protocolo desconhecido) · coluna (modelo de 14 colunas que responde como 15) · mix (MIX68, em milésimos) · avisos (manda avisos soltos no meio) · cego (não informa parte das funções) · lateral (NANO68 desta família, com luz lateral) · smart (MAD Smart, 5 x 6) · nano e fire (outro protocolo, arbiter.js) · iso e iso1 (MAD60 ISO, com o Enter na linha 2 ou na 1) · boot (já no modo de gravação)
+// ?fgg=60 (MAD60 HE, 5 x 14) · mudo · surdo (não grava) · versao (protocolo desconhecido) · coluna (modelo de 14 colunas que responde como 15) · mix (MIX68, em milésimos) · avisos (manda avisos soltos no meio) · cego (não informa parte das funções) · lateral (NANO68 desta família, com luz lateral) · smart (MAD Smart, 5 x 6) · nano e fire (outro protocolo, arbiter.js) · vgn (FLASH68, quatro perfis, vgn.js) · iso e iso1 (MAD60 ISO, com o Enter na linha 2 ou na 1) · boot (já no modo de gravação)
 // O modo de gravação simulado confere a soma, a ordem e os endereços de cada pacote e junta o que recebeu em hid.gravado.
+import { PADRAO } from './vgn.js';
 const L65 = [[41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 73], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 76], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40, 75], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 82, 78], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 0x5221, 228, 80, 81, 79]];
 const L60 = [...L65.slice(0, 3).map((l) => l.slice(0, 14)), [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 0, 229], [224, 227, 226, 0, 0, 0, 44, 0, 0, 0, 230, 0x5221, 101, 228]];
 const L60B = [...L60.slice(0, 3), [0, 225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 101, 228, 0x5221, 0]].map((l) => [...l, 0]);
 const MIX = [...L65.slice(0, 2), [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 0, 52, 40, 75], [225, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 0, 82, 78], [224, 227, 226, 0, 0, 44, 0, 0, 0, 230, 0x5221, 228, 80, 81, 79]];
 export function criarHidFgg(jeito = new URLSearchParams(globalThis.location?.search).get('fgg'), pid) {
   if (['nano', 'fire'].includes(jeito)) return criarHidArb(jeito);
+  if (jeito === 'vgn') return criarHidVgn();
   const iso = /^iso/.test(jeito ?? ''), hid = new EventTarget(), sessenta = jeito === '60' || iso, smart = jeito === 'smart', cols = smart ? 6 : sessenta ? 14 : 15, mix = jeito === 'mix', base = iso ? L60.map((l, r) => l.map((v, c) => (r === 2 && c === 12 ? 50 : r === 3 && c === 1 ? 100 : c === 13 && (r === 1 || r === 2) ? (r === (jeito === 'iso1' ? 1 : 2) ? 40 : 0) : v))) : smart ? [[41, 58, 59, 0, 0, 127], [0, 4, 5, 6, 0, 0], [0, 0, 7, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0x5221, 0, 0, 0, 0]] : sessenta ? L60 : mix ? MIX : jeito === 'coluna' ? L60B : L65, k = mix ? 10 : 1, n = 5 * cols;
   hid.enviados = []; hid.desconhecidos = []; hid.calibradas = new Set(Array.from({ length: n }, (_, i) => i));
   const par = (v) => [(v >> 8) & 255, v & 255];
@@ -122,5 +124,37 @@ function criarHidArb(jeito) {
   }
   const d = new Dev(); hid.getDevices = async () => [d]; hid.requestDevice = async () => [d];
   hid.mover = (lugar, mm, ok) => f.func[7] & 8 && d.manda([0xa0, ...f.keys.slice(lugar * 3, lugar * 3 + 3), 8, 52, mm >> 8, mm & 255, 0, 0, ok ? 255 : 1, ...z(53)]); // só no modo de leitura
+  return hid;
+}
+
+// VGN FLASH68: os mesmos quadros, com quatro perfis em endereços seguidos. Foi com esta memória que o programa oficial da VGN foi conferido (24/12/2026)
+function criarHidVgn() {
+  const hid = new EventTarget(), z = (n) => Array(n).fill(0); hid.enviados = []; hid.desconhecidos = []; hid.perfil = 0;
+  const T = { func: 0x40, keys: 0x800, light: 0x200, macro: 0x800, travel: 0x400, dsk: 0x300, mt: 0x100, tgl: 0x80 }, f = Object.fromEntries(Object.entries(T).map(([k, n]) => [k, z(n * 4)])); hid.mem = f; hid.tamanhos = T;
+  for (let p = 0; p < 4; p++) {
+    [0x50, 0, 0xaa, 0xbb, 1, 0, 0, 0, 2 + p, 75, 2, 0, 0, 0, 0, 90, 255].forEach((v, i) => { f.func[p * 64 + i] = v; }); [3, 50, 2, 0, 0, 60, 126, 255].forEach((v, i) => { f.func[p * 64 + 24 + i] = v; });
+    PADRAO.forEach((m, c) => m.forEach((v, i) => { f.keys[p * 0x800 + c * 0x200 + i] = v; }));
+    for (let i = 0; i < 128; i++) [0xa4, 0, 0x95 + p * 10, 0, 0x1d, 0x3c, 0x1d, 0x3c].forEach((v, k) => { f.travel[p * 0x400 + i * 8 + k] = v; });
+  }
+  const G = { 5: 'func', 8: 'keys', 0x0a: 'light', 0x0c: 'macro', 0xa0: 'travel', 0xa2: 'dsk', 0xa4: 'mt', 0xa6: 'tgl' }, S = { 6: 'func', 9: 'keys', 0x0b: 'light', 0x0d: 'macro', 0xa1: 'travel', 0xa3: 'dsk', 0xa5: 'mt', 0xa7: 'tgl' };
+  class Dev extends EventTarget {
+    vendorId = 0x391d; productId = 0x2007; productName = 'FLASH68'; opened = false; collections = [{ usagePage: 1, usage: 0, children: [], inputReports: [{ reportId: 0 }], outputReports: [{ reportId: 0 }] }];
+    async open() { this.opened = true; } async close() { this.opened = false; } async forget() {}
+    manda(b) { queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.device = this; e.data = new DataView(Uint8Array.from(b).buffer); this.dispatchEvent(e); this.oninputreport?.(e); }); }
+    async sendReport(id, dados) {
+      if (!this.opened) throw new Error('Failed to write the report.');
+      const p = [...new Uint8Array(dados.buffer ?? dados)], c = p[1], n = p[4], a = p[5] | p[6] << 8, r = z(64); hid.enviados.push(p);
+      if (p.length !== 64 || p[0] !== 0x55 || (p.slice(4).reduce((x, y) => x + y, 0) & 255) !== p[3]) return void hid.desconhecidos.push(p);
+      r[0] = 0xaa; for (let i = 1; i < 8; i++) r[i] = p[i];
+      if (c === 3) [0x10, 1].forEach((v, i) => { r[8 + i] = v; });
+      else if (c === 4) r[8] = hid.perfil; else if (c === 0x0e) { hid.perfil = r[8] = p[8]; }
+      else if (G[c]) for (let i = 0; i < n; i++) r[8 + i] = f[G[c]][a + i] ?? 0;
+      else if (S[c]) for (let i = 0; i < n; i++) { f[S[c]][a + i] = p[8 + i]; r[8 + i] = p[8 + i]; }
+      else if (c === 0xa8) { hid.calibrando = true; return; } else if (c === 0xa9) hid.calibrando = false; else hid.desconhecidos.push(p);
+      r[3] = r.slice(4).reduce((x, y) => x + y, 0); this.manda(r);
+    }
+  }
+  const d = hid.dev = new Dev(); hid.getDevices = async () => [d]; hid.requestDevice = async () => [d];
+  hid.mover = (lugar, mm, ok) => f.func[hid.perfil * 64 + 7] & 8 && d.manda([0xa0, ...f.keys.slice(hid.perfil * 0x800 + lugar * 3, hid.perfil * 0x800 + lugar * 3 + 3), 8, 52, mm >> 8, mm & 255, 0, 0, ok ? 255 : 1, ...z(53)]);
   return hid;
 }

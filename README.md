@@ -4,7 +4,7 @@
 
 *Purrs After Wicked Sessions*
 
-An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, qmk.top, MADLIONS and AULA keyboards, plus a modified firmware, for the Sparklink ones, with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
+An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, qmk.top, MADLIONS, AULA and VGN keyboards, plus a modified firmware, for the Sparklink ones, with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
 - **Use it:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome or Edge, on a computer; WebHID does not work in Firefox, Safari or on phones)
 - **Code:** https://github.com/MadCatAudioLab/MadCatPAWS
@@ -30,6 +30,8 @@ MADLIONS keyboards (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, 
 
 AULA magnetic keyboards speak six different protocols, and the app picks the right one by itself. They have keys, actuation, rapid trigger, dead zone, Travel Test, lighting, export and import; most also have SOCD, MT, TGL, DKS, macros, per-key color and calibration. **Under test: not proven with this app on a real AULA yet.** The full list is below. Mechanical models, mice, headsets, wireless receivers and AULA firmware updates are not covered.
 
+VGN magnetic keyboards (hub.vgnlab.com) speak four protocols the app already knew: Sparklink v1 and v2, the qmk.top one and the NANO68 one. The FLASH68 also has the keyboard's four profiles, side light, per-key dead zone and switch model, and 16 macros per profile. **Under test: not proven with this app on a real VGN yet.** Mechanical models (V98 Pro, V87, V108, S99, S87, N75, N87, VXE75 and FLASH68+), mice, headsets, wireless receivers and FLASH68 firmware updates are not covered.
+
 ## Tested keyboards
 | Keyboard | VID:PID | Protocol | Firmware | Status |
 |---|---|---|---|---|
@@ -53,6 +55,9 @@ These models are in the app, and the protocol was checked only on simulated keyb
 | AULA WIN SE | WIN 60 SE with firmware 0.1.0.1: keys, actuation, rapid trigger, lighting and profiles. Other versions are read only | WIN SE | Not tested |
 | AULA on Sparklink v2 | AG60, AG60 PRO, AG60 MAX, AG63, AG63 PRO, AG75, AG75 PRO, AG75 Ultra/MAX, AULA 60, AULA 66, GALAXY 600, F68RX, WIN 60 EVO, WIN 68 EVO, BOX 63, BOX 63 MAX | Sparklink v2 | Not tested |
 | AULA on Sparklink v1 | HERO 68 HE PRO, HERO 68 HE ULTRA, WIN 60 HE PRO/MAX, WIN 68 HE PRO/MAX | Sparklink v1 | Not tested |
+| VGN FLASH68 | FLASH68 (0x391D:0x2007 and 0x2011) | NANO68, with 4 profiles | Not tested |
+| VGN on qmk.top | Neon68 Extreme, Neon68 Turbo, Neon75, Neon75 HE, Neon75 Extreme (Tri-mode), Neon75 Air, Neon75 Turbo | gen2 | Not tested |
+| VGN on Sparklink | Flash75 (v1); wired Flash Extreme, Neon75 and Neon75 Extreme, Neon68 Extreme+ (v2) | Sparklink v1 and v2 | Not tested |
 
 The AULA WIN60 V2 and WIN60 V2 SE are recognized but not supported yet: the app only reads their number, which helps us if you send the Log.
 

@@ -43,6 +43,7 @@ export function praAcao(v) {
 
 export class TecladoArb {
   familia = 'arb'; tipo = '68'; cols = 15; passo = 100; cod = COD_ARB; vagas = VAGAS_ARB; fns = [FN1, 0xe003]; nomesCamadas = ['Principal', 'Fn1', 'Fn2 (Mac)', 'Fn3']; paresNoMapa = true; maxCod = 0x1ffffff; desenho = DESENHO[68];
+  de = deAcao; pra = praAcao; dksPontos = [10, 35, 35, 10]; extras = []; leituras = LER; // o FLASH68 (vgn.js) troca estas
   constructor(dev) {
     this.dev = dev; this.fila = Promise.resolve(); this.liberado = false; this.trafego = []; this.tempos = {}; this.lidos = new Map(); this.chave = `arb-luz-${dev.productId}`;
     const m = ARB.get(dev.productId); this.nome = m?.nome ?? dev.productName; this.semLuz = !!m?.semLuz; this.modelo = m;
@@ -53,7 +54,7 @@ export class TecladoArb {
   travar(motivo) { this.liberado = false; this.motivo ??= motivo; }
 
   pedir(cmd, { end = 0, dados = [], tam = dados.length, ms = 1000 } = {}) {
-    if (!LER.includes(cmd) && !(this.liberado && (GRAVAR[cmd] || (this.calibrando && CALIBRAR.includes(cmd))))) return Promise.reject(new Error('comando bloqueado'));
+    if (!this.leituras.includes(cmd) && !(this.liberado && (GRAVAR[cmd] || this.extras.includes(cmd) || (this.calibrando && CALIBRAR.includes(cmd))))) return Promise.reject(new Error('comando bloqueado'));
     const p = new Uint8Array(64); p.set([0x55, cmd, 0, 0, tam, ...dois(end), 0, ...dados]); p[3] = p.slice(4).reduce((a, b) => a + b, 0);
     const r = this.fila.then(() => new Promise((ok, falha) => {
       const fim = (f, v) => { clearTimeout(t); this.chegou = null; f(v); }, t = setTimeout(() => fim(falha, new Error('sem resposta')), ms);
@@ -86,31 +87,35 @@ export class TecladoArb {
   }
 
   // ---- mapa. O lugar de cada tecla sai do mapa de fábrica do próprio teclado, como no programa oficial ----
+  async padrao() { const pad = []; for (let c = 0; c < 4; c++) pad.push(await this.ler(7, c * 0x200, 0x180)); return pad; }
+  esperado(livres) { // a coluna da direita muda de um modelo para outro
+    const coluna = [73, 76, 74, 75, 78, 77].filter((v) => livres.has(v)), f = fabricaDe('68')[0]; let nc = 0;
+    return this.ordem.map((i, k) => (i % 15 === 14 && i < 60 ? coluna[nc++] : f[k]));
+  }
   async mapa() {
-    const pad = []; for (let c = 0; c < 4; c++) { pad.push(await this.ler(7, c * 0x200, 0x180)); }
+    const pad = await this.padrao();
     this.km = []; for (let c = 0; c < 4; c++) this.km.push(await this.ler(8, c * 0x200, 0x180));
     this.mt = await this.ler(0xa4, 0, 0xc0); this.tgl = await this.ler(0xa6, 0, 0x60); this.dk = await this.ler(0xa2, 0, 0x300); this.func = await this.ler(5, 0, 56); this.travel = await this.ler(0xa0, 0, 0x400);
     // uma medição interrompida deixa o teclado no modo de leitura e com a luz apagada: volta ao normal
     if (this.func[7] & 8) await this.mudarFunc((f) => { f[7] &= ~8; const v = guardado(this.chave); if (v) f[9] = v; }).catch(() => {});
-    const cru = (k) => deAcao(pad[0].slice(k * 3, k * 3 + 3)), livres = new Map(); for (let k = 127; k >= 0; k--) { const v = cru(k); if (v) livres.set(v, k); }
-    const coluna = [73, 76, 74, 75, 78, 77].filter((v) => livres.has(v)); let nc = 0; // a coluna da direita muda de um modelo para outro
-    this.pos = {}; this.ordem = this.desenho.flat().map(([l, c]) => l * 15 + c); const esperado = fabricaDe('68')[0]; let faltam = 0;
-    this.ordem.forEach((i, k) => { let v = esperado[k]; if (i % 15 === 14 && i < 60) v = coluna[nc++]; let m = livres.get(v); if (v === FN1 && m == null) m = [0xe002, 0xe003].map((x) => livres.get(x)).find((x) => x != null); if (m == null) faltam++; else this.pos[i] = m; });
+    const cru = (k) => this.de(pad[0].slice(k * 3, k * 3 + 3)), livres = new Map(); for (let k = 127; k >= 0; k--) { const v = cru(k); if (v) livres.set(v, k); }
+    this.pos = {}; this.ordem = this.desenho.flat().map(([l, c]) => l * 15 + c); const esperado = this.esperado(livres); let faltam = 0;
+    this.ordem.forEach((i, k) => { const v = esperado[k]; let m = livres.get(v); if (v === FN1 && m == null) m = [0xe002, 0xe003].map((x) => livres.get(x)).find((x) => x != null); if (m == null) faltam++; else this.pos[i] = m; });
     if (faltam) this.travar(`${faltam} teclas do desenho não foram achadas no mapa dele`);
-    this.fabrica = pad.map((p) => this.ordem.map((i) => (this.pos[i] == null ? 0 : deAcao(p.slice(this.pos[i] * 3, this.pos[i] * 3 + 3)))));
+    this.fabrica = pad.map((p) => this.ordem.map((i) => (this.pos[i] == null ? 0 : this.de(p.slice(this.pos[i] * 3, this.pos[i] * 3 + 3)))));
     this.volta = new Map(Object.entries(this.pos).map(([i, m]) => [m, +i])); // lugar no teclado -> tecla do desenho
     this.quem = new Map(); for (const [i, m] of Object.entries(this.pos)) for (const t of [pad[0], this.km[0]]) this.quem.set(t.slice(m * 3, m * 3 + 3).join(), +i); // a leitura ao vivo vem com a função da tecla, não com o lugar
     return Array.from({ length: 4 }, (_, c) => Array.from({ length: 75 }, (_, i) => (this.pos[i] == null ? 0 : this.codigo(c, i))));
   }
   entrada = (c, i) => this.km[c].slice(this.pos[i] * 3, this.pos[i] * 3 + 3);
-  codigo(c, i) { const e = this.entrada(c, i); return e[0] === 0x90 ? COD_ARB.dks + e[1] : e[0] === 0x91 ? COD_ARB.tgl + e[1] : e[0] === 0x92 ? COD_ARB.mt + e[1] : ehPar(e) ? deAcao(this.mt.slice(e[1] * 6, e[1] * 6 + 3)) : deAcao(e); }
+  codigo(c, i) { const e = this.entrada(c, i); return e[0] === 0x90 ? COD_ARB.dks + e[1] : e[0] === 0x91 ? COD_ARB.tgl + e[1] : e[0] === 0x92 ? COD_ARB.mt + e[1] : ehPar(e) ? this.de(this.mt.slice(e[1] * 6, e[1] * 6 + 3)) : this.de(e); }
   async porEntrada(c, i, e) { const m = this.pos[i]; await this.gravar(9, c * 0x200 + m * 3, e); this.km[c].splice(m * 3, 3, ...e); if (!c) this.quem.set(e.join(), i); }
   porMt = async (v, b) => { await this.gravar(0xa5, v * 6, b); this.mt.splice(v * 6, 6, ...b); };
   usada = (tipo, v) => this.km.some((m) => { for (let k = 0; k < 128; k++) if ((tipo === 0x92 ? m[k * 3] >= 0x92 && m[k * 3] <= 0x95 : m[k * 3] === tipo) && m[k * 3 + 1] === v) return true; return false; });
   vagasLivres = (tp) => { const [b, tam, tipo] = { MT: [this.mt, 6, 0x92], TGL: [this.tgl, 3, 0x91], DKS: [this.dk, 24, 0x90] }[tp]; return Array.from({ length: 32 }, (_, v) => v).filter((v) => b.slice(v * tam, v * tam + tam).every((x) => !x) && !this.usada(tipo, v)); };
   livre = (tp) => this.vagasLivres(tp)[0];
   async gravarTecla(c, i, v) {
-    const velha = this.entrada(c, i), nova = v >= 0xa000 && v < 0xa060 ? (v < COD_ARB.tgl ? [0x92, v - COD_ARB.mt, Math.max(1, Math.min(255, Math.round((this.tempos[v - COD_ARB.mt] ?? 200) / 10)))] : v < COD_ARB.dks ? [0x91, v - COD_ARB.tgl, 0] : [0x90, v - COD_ARB.dks, 0]) : praAcao(v);
+    const velha = this.entrada(c, i), nova = v >= 0xa000 && v < 0xa060 ? (v < COD_ARB.tgl ? [0x92, v - COD_ARB.mt, Math.max(1, Math.min(255, Math.round((this.tempos[v - COD_ARB.mt] ?? 200) / 10)))] : v < COD_ARB.dks ? [0x91, v - COD_ARB.tgl, 0] : [0x90, v - COD_ARB.dks, 0]) : this.pra(v);
     if (ehPar(velha)) { // tecla de um par: a função mora na ficha do par
       const n = this.lp.findIndex((p) => p.modo && p.camada === c && (p.a === i || p.b === i));
       if (n >= 0) { const p = { ...this.lp[n] }; await this.mudarPar(n, { modo: 0 }); await this.porEntrada(c, i, nova); if (nova[0] === 0x10) await this.mudarPar(n, p); return v; }
@@ -149,14 +154,14 @@ export class TecladoArb {
     this.lp[n] = { modo: x.modo, ponto: 0, gap: 0, rt: 0, a: x.a, b: x.b, camada: c };
   }
   // ---- MT (0 a 31), TGL (32 a 63) e DKS ----
-  toque = async (n) => { if (n >= 32) return { tocar: deAcao(this.tgl.slice((n - 32) * 3, (n - 32) * 3 + 3)), segurar: 0, tempo: 200 }; const e = this.km.flatMap((m) => Array.from({ length: 128 }, (_, k) => m.slice(k * 3, k * 3 + 3))).find((x) => x[0] === 0x92 && x[1] === n); this.tempos[n] = e ? e[2] * 10 : 200; return { tocar: deAcao(this.mt.slice(n * 6, n * 6 + 3)), segurar: deAcao(this.mt.slice(n * 6 + 3, n * 6 + 6)), tempo: this.tempos[n] }; };
+  toque = async (n) => { if (n >= 32) return { tocar: this.de(this.tgl.slice((n - 32) * 3, (n - 32) * 3 + 3)), segurar: 0, tempo: 200 }; const e = this.km.flatMap((m) => Array.from({ length: 128 }, (_, k) => m.slice(k * 3, k * 3 + 3))).find((x) => x[0] === 0x92 && x[1] === n); this.tempos[n] = e ? e[2] * 10 : 200; return { tocar: this.de(this.mt.slice(n * 6, n * 6 + 3)), segurar: this.de(this.mt.slice(n * 6 + 3, n * 6 + 6)), tempo: this.tempos[n] }; };
   async mudarToque(n, x) {
-    if (n >= 32) { const b = praAcao(x.tocar); await this.gravar(0xa7, (n - 32) * 3, b); this.tgl.splice((n - 32) * 3, 3, ...b); return; }
-    await this.porMt(n, [...praAcao(x.tocar), ...praAcao(x.segurar)]); this.tempos[n] = x.tempo;
+    if (n >= 32) { const b = this.pra(x.tocar); await this.gravar(0xa7, (n - 32) * 3, b); this.tgl.splice((n - 32) * 3, 3, ...b); return; }
+    await this.porMt(n, [...this.pra(x.tocar), ...this.pra(x.segurar)]); this.tempos[n] = x.tempo;
     for (let c = 0; c < 4; c++) for (const i of this.ordem) { const e = this.entrada(c, i); if (e[0] === 0x92 && e[1] === n && e[2] !== Math.round(x.tempo / 10)) await this.gravarTecla(c, i, COD_ARB.mt + n); } // o tempo mora na tecla
   }
-  dks = async (n) => { const b = this.dk.slice(n * 24, n * 24 + 24); return Array.from({ length: 4 }, (_, k) => ({ fases: u16(b, 7 + k * 5), tecla: deAcao(b.slice(4 + k * 5, 7 + k * 5)) })); };
-  async mudarDks(n, l) { const v = this.dk.slice(n * 24, n * 24 + 4), b = [...(v.some(Boolean) ? v : [10, 35, 35, 10]), ...l.flatMap((x) => [...(x.tecla ? praAcao(x.tecla) : [0, 0, 0]), ...dois(x.tecla ? x.fases : 0)])]; await this.gravar(0xa3, n * 24, b); this.dk.splice(n * 24, 24, ...b); }
+  dks = async (n) => { const b = this.dk.slice(n * 24, n * 24 + 24); return Array.from({ length: 4 }, (_, k) => ({ fases: u16(b, 7 + k * 5), tecla: this.de(b.slice(4 + k * 5, 7 + k * 5)) })); };
+  async mudarDks(n, l) { const v = this.dk.slice(n * 24, n * 24 + 4), b = [...(v.some(Boolean) ? v : this.dksPontos), ...l.flatMap((x) => [...(x.tecla ? this.pra(x.tecla) : [0, 0, 0]), ...dois(x.tecla ? x.fases : 0)])]; await this.gravar(0xa3, n * 24, b); this.dk.splice(n * 24, 24, ...b); }
 
   // ---- curso e Rapid Trigger: 8 bytes por tecla; medidas em centésimos de mm, gravadas com 1 a menos ----
   ficha = (i) => (this.pos[i] == null ? [0, 0, 149, 0, 29, 0, 29, 0] : this.travel.slice(this.pos[i] * 8, this.pos[i] * 8 + 8));

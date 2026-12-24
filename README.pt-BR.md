@@ -4,7 +4,7 @@
 
 *Purrs After Wicked Sessions*
 
-Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), teclados do qmk.top, MADLIONS e AULA, mais um firmware modificado, para os Sparklink, com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
+Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), teclados do qmk.top, MADLIONS, AULA e VGN, mais um firmware modificado, para os Sparklink, com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
 
 - **Usar:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome ou Edge, no computador; o WebHID não funciona no Firefox, no Safari nem no celular)
 - **Código:** https://github.com/MadCatAudioLab/MadCatPAWS
@@ -30,6 +30,8 @@ Os teclados MADLIONS (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68
 
 Os teclados magnéticos da AULA falam seis protocolos diferentes, e o app escolhe o certo sozinho. Têm teclas, acionamento, rapid trigger, zona morta, Travel Test, iluminação, exportar e importar; a maioria também tem SOCD, MT, TGL, DKS, macros, cor por tecla e calibração. **Em teste: falta provar com este app num AULA de verdade.** A lista completa está abaixo. Ficam de fora os mecânicos, mouses, fones, receptores sem fio e a atualização de firmware dos AULA.
 
+Os teclados magnéticos da VGN (hub.vgnlab.com) falam quatro protocolos que o app já conhecia: Sparklink v1 e v2, o do qmk.top e o do NANO68. O FLASH68 tem ainda os quatro perfis do teclado, a luz lateral, a zona morta e o modelo do switch por tecla, e 16 macros por perfil. **Em teste: falta provar com este app num VGN de verdade.** Ficam de fora os mecânicos (V98 Pro, V87, V108, S99, S87, N75, N87, VXE75 e FLASH68+), mouses, fones, receptores sem fio e a atualização de firmware do FLASH68.
+
 ## Teclados testados
 | Teclado | VID:PID | Protocolo | Firmware | Situação |
 |---|---|---|---|---|
@@ -53,6 +55,9 @@ Estes modelos estão no app, e o protocolo só foi conferido em teclados simulad
 | AULA WIN SE | WIN 60 SE com o firmware 0.1.0.1: teclas, acionamento, rapid trigger, iluminação e perfis. Outras versões são só leitura | WIN SE | Não testado |
 | AULA com Sparklink v2 | AG60, AG60 PRO, AG60 MAX, AG63, AG63 PRO, AG75, AG75 PRO, AG75 Ultra/MAX, AULA 60, AULA 66, GALAXY 600, F68RX, WIN 60 EVO, WIN 68 EVO, BOX 63, BOX 63 MAX | Sparklink v2 | Não testado |
 | AULA com Sparklink v1 | HERO 68 HE PRO, HERO 68 HE ULTRA, WIN 60 HE PRO/MAX, WIN 68 HE PRO/MAX | Sparklink v1 | Não testado |
+| VGN FLASH68 | FLASH68 (0x391D:0x2007 e 0x2011) | NANO68, com 4 perfis | Não testado |
+| VGN no qmk.top | Neon68 Extreme, Neon68 Turbo, Neon75, Neon75 HE, Neon75 Extreme (Tri-mode), Neon75 Air, Neon75 Turbo | gen2 | Não testado |
+| VGN com Sparklink | Flash75 (v1); Flash Extreme, Neon75 e Neon75 Extreme com fio, Neon68 Extreme+ (v2) | Sparklink v1 e v2 | Não testado |
 
 O AULA WIN60 V2 e o WIN60 V2 SE são reconhecidos, mas ainda sem suporte: o app só lê o número deles, o que nos ajuda se você enviar o Log.
 
