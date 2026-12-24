@@ -51,7 +51,7 @@ These models are in the app, and the protocol was checked only on simulated keyb
 | MADLIONS | FIRE68, MAD68 R, MAD68 Pro R, NANO68 (32 models) | NANO68 | Not tested |
 | AULA HERO | HERO 68 HE (also the wireless one, on the cable), 68 HE NEO, 68 HE JIS, 68 MINI, 68 MINI Air, 68 Air, 68 XS, 75 HE, 75 AIR, 84 HE, 84 HE JIS, 87 HE, 99, 99 HE, 108; WIN68HE Ultra | HERO | Not tested |
 | AULA MINI and F75 | MINI 60 HE, MINI60HE MAX, MINI 60 HE PRO, MINI 68 HE, MINI 68 HE PRO, MINI68 HE MAX, F75 HE | MINI | Not tested |
-| AULA WIN (Standard) | WIN 60 HE, WIN 68 HE | WIN | Not tested |
+| AULA WIN (Standard) | WIN 60 HE, WIN 68 HE: also media, mouse, shortcut and light keys | WIN | Not tested |
 | AULA WIN SE | WIN 60 SE with firmware 0.1.0.1: keys, actuation, rapid trigger, lighting and profiles. Other versions are read only | WIN SE | Not tested |
 | AULA on Sparklink v2 | AG60, AG60 PRO, AG60 MAX, AG63, AG63 PRO, AG75, AG75 PRO, AG75 Ultra/MAX, AULA 60, AULA 66, GALAXY 600, F68RX, WIN 60 EVO, WIN 68 EVO, BOX 63, BOX 63 MAX | Sparklink v2 | Not tested |
 | AULA on Sparklink v1 | HERO 68 HE PRO, HERO 68 HE ULTRA, WIN 60 HE PRO/MAX, WIN 68 HE PRO/MAX | Sparklink v1 | Not tested |

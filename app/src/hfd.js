@@ -21,7 +21,7 @@ const u16 = (b, i) => b[i] | b[i + 1] << 8, dois = (v) => [v & 255, (v >> 8) & 2
 const SOCD_DE = { 1: 3, 2: 4, 3: 2, 4: 5 }, SOCD_PARA = { 2: 3, 3: 1, 4: 2, 5: 4 };
 
 export class TecladoHfd {
-  familia = 'hfd'; cod = COD_AV; vagas = VAGAS_AV; fns = [FN1]; nomesCamadas = ['Principal', 'Fn']; grupo = 2; maxCod = 2 ** 33; efeitos = EFEITOS; tipos = ['SOCD', 'RS', 'MT', 'TGL', 'DKS']; cols = COLUNAS_AULA; passo = 100; paresNoMapa = true; soTeclas = true; semTempoTgl = true; fnLista = [0, 1, FN1]; sonos = [[1, '1 min'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min']];
+  familia = 'hfd'; cod = COD_AV; vagas = VAGAS_AV; fns = [FN1]; nomesCamadas = ['Principal', 'Fn']; grupo = 2; maxCod = 2 ** 33; efeitos = EFEITOS; tipos = ['SOCD', 'RS', 'MT', 'TGL', 'DKS']; cols = COLUNAS_AULA; passo = 100; paresNoMapa = true; soTeclas = true; semTempoTgl = true; fnLista = [0, 1, FN1]; mouseLista = [0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd9, 0xda]; sentidos = ['Normal', 'Invertido']; sonos = [[1, '1 min'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min']];
   taxas = [[6, '8K'], [5, '4K'], [4, '2K'], [3, '1K'], [2, '500'], [1, '250'], [0, '125']];
   constructor(dev) {
     this.dev = dev; this.fila = Promise.resolve(); this.liberado = false; this.trafego = []; this.vivos = new Map(); this.calib = new Map();
@@ -146,8 +146,8 @@ export class TecladoHfd {
   jogo = async () => null; mudarJogo = async () => null; fundo = async () => null; mudarFundo = async () => null; lateral = async () => null;
 
   // ---- luz: 16 bytes [efeito, R, G, B, FF, 0, 0, 0, todas as cores, brilho até 5, velocidade até 5, sentido, 0, 0, AA, 55] ----
-  luz = async () => { const b = await this.bloco(0x13); return { efeito: b[0] === 0 ? 0 : b[0] === 20 ? 1 : b[0] + 1, brilho: Math.min(5, b[9]) * 42, veloc: Math.max(1, Math.min(5, b[10])) * 51, cheia: b[8] ? 1 : 0, cor: { R: b[1], G: b[2], B: b[3] } }; };
-  async mudarLuz(o) { const l = { ...(await this.luz()), ...o }; await this.mudar(0x13, (b) => { b[0] = l.efeito === 0 ? 0 : l.efeito === 1 ? 20 : l.efeito - 1; b[1] = l.cor.R; b[2] = l.cor.G; b[3] = l.cor.B; b[4] = 255; b[8] = l.cheia ? 1 : 0; b[9] = Math.round(l.brilho / 42); b[10] = Math.max(1, Math.round(l.veloc / 51)); b[14] = 0xaa; b[15] = 0x55; }); return this.luz(); }
+  luz = async () => { const b = await this.bloco(0x13); return { efeito: b[0] === 0 ? 0 : b[0] === 20 ? 1 : b[0] + 1, brilho: Math.min(5, b[9]) * 42, veloc: Math.max(1, Math.min(5, b[10])) * 51, cheia: b[8] ? 1 : 0, sentido: b[11] ? 1 : 0, cor: { R: b[1], G: b[2], B: b[3] } }; };
+  async mudarLuz(o) { const l = { ...(await this.luz()), ...o }; await this.mudar(0x13, (b) => { b[0] = l.efeito === 0 ? 0 : l.efeito === 1 ? 20 : l.efeito - 1; b[1] = l.cor.R; b[2] = l.cor.G; b[3] = l.cor.B; b[4] = 255; b[8] = l.cheia ? 1 : 0; b[9] = Math.round(l.brilho / 42); b[10] = Math.max(1, Math.round(l.veloc / 51)); b[11] = l.sentido ? 1 : 0; b[14] = 0xaa; b[15] = 0x55; }); return this.luz(); }
   cores = async () => { await this.bloco(0x14); return this.espalhar((s) => { const [, R, G, B] = this.mem[0x14].slice(s * 4, s * 4 + 4); return { R, G, B }; }, { R: 0, G: 0, B: 0 }); };
   pintar = (l) => this.mudar(0x14, (b) => { for (let s = 0; s < 126; s++) b[s * 4] = s; for (const [i, c] of l) if (this.pos[i] != null) b.splice(this.pos[i] * 4, 4, this.pos[i], c.R, c.G, c.B); });
 

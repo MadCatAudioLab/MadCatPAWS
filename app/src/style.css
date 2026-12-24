@@ -530,3 +530,8 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 /* o texto fica no meio da parte alta */
 .key.enter-iso .lbl { position: relative; left: calc(var(--n) / 2); }
 .key.enter-iso.sel::before, .key.enter-iso.sel::after { border-width: 2px; }
+/* funções das teclas: poucas ou muitas, sempre no meio e do mesmo tamanho */
+.fgg-grade { display: flex; flex-wrap: wrap; justify-content: center; max-width: 1180px; margin: 0 auto; }
+.fgg-grade .keybtn { width: 108px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.fgg-grade small { font-weight: 400; font-size: 11px; }
+.fgg-restaura { margin-top: 18px; }

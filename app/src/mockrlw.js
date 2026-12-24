@@ -8,7 +8,7 @@ export function memoriaRlw({ win68 = false } = {}) {
   m.responder = (p) => {
     p = [...p]; const [c, s] = p, ok = () => q(c, s, 0, [], 0);
     if (c === 1) return q(1, 0, 0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0x7f, 0, 1, 1, 0], 17);
-    if (c === 13) return (m.n13 = !m.n13) ? texto(1, 'Apr 15 2026,11:20:35') : texto(0, `W669,34,KB,SI,${win68 ? 'SI2828KZHEARGB' : 'SI2825KZHEARGB'},V3.17.08`);
+    if (c === 13) return [texto(1, 'Apr 15 2026,11:20:35'), texto(0, `W669,34,KB,SI,${win68 ? 'SI2828KZHEARGB' : 'SI2825KZHEARGB'},V3.17.08`)];
     if (c === 10) return q(10, 0, 0, [2, 1, 3, 9, 4, 0, 14, 15, 6, 7, 11, 12, 8, 16, 0xa5, 0x5a, 4, 4]);
     if (c === 2) return q(2, 0, 0, [0xa5, 0x5a, 4, 4]);
     if (c === 7 || c === 8) { const k = c === 7 ? 'luz' : 'lat'; if (s === 1) return q(c, 0, 0, m[k]); m[k] = p.slice(5, 17); return ok(); }

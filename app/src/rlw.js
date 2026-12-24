@@ -1,8 +1,9 @@
 // AULA WIN 60 HE e WIN 68 HE (Standard, 2E3C:C365, interface FF1B uso 91, relatório 1, 63 bytes): protocolo, com os MESMOS métodos de fgg.js, para usar as telas de telafgg.js.
 // Quadro: comando, parte, página (2, maior primeiro), tamanho, dados. As tabelas têm 6 linhas x 22 colunas e vão inteiras: ler, mudar o que foi pedido, gravar, reler.
+// Funções das teclas, Combine, MT e TGL conferidos também no programa próprio dele (hed.aulacn.com), com o mesmo simulado (24/12/2026): 07 mídia, 12 mouse, 13 combinação (até dois modificadores), 11 travas e 02 a 06 luz.
 // Fontes: Aether-HE (captura e teste em WIN 60 HE de verdade), AulaControl, reaula e Opentility (só os fatos) e o hub oficial com um teclado simulado ligado nele (24/12/2026):
-// conexão, luz (efeitos, brilho antes da velocidade, desligar) e mapa conferidos nele. MT, TGL e DKS vêm só da leitura do programa oficial feita pelo Aether-HE. Nenhum código copiado.
-// FALTA PROVAR NUM TECLADO DE VERDADE com este app. Nunca passam: 14 (tem o padrão de fábrica) e 21 06 (apaga o curso de todas). Calibração (21 08) só por `calibrar`.
+// conexão, luz (efeitos, brilho antes da velocidade, desligar) e mapa conferidos nele. Os passos do DKS vêm só da leitura do programa oficial feita pelo Aether-HE. Nenhum código copiado.
+// FALTA PROVAR NUM TECLADO DE VERDADE com este app. Nunca passam: 14 com o byte 5 em 1 (padrão de fábrica; as travas usam o mesmo comando, com tudo em zero até o byte 11) e 21 06 (apaga o curso de todas). Calibração (21 08) só por `calibrar`.
 import { desenhar, DESENHOS, LINHAS_AULA, COLUNAS_AULA } from './aulamodelos.js';
 import { lerMacro, escreverMacro } from './fgg.js';
 import { COD_AV, VAGAS_AV, FN1, CRU, vagaAv } from './hero.js';
@@ -12,12 +13,16 @@ export function podeRlw(p, { grava, calibra } = {}) {
   const [c, s, , , n, x, y] = p, em = (...l) => l.includes(s);
   if ([0x01, 0x0a, 0x0d].includes(c)) return !s;
   const le = { 0x07: em(1), 0x09: em(0x80), 0x18: em(0x80, 0x82), 0x19: s >= 0x80 && s < 0x8a, 0x21: !s && ((n === 0x18 && [2, 3, 4, 5].includes(x)) || (n === 1 && x === 9 && !y)), 0x22: em(0x80), 0x24: em(1, 2), 0x25: em(0, 2), 0x26: em(0) }[c]; if (le) return true;
-  return !!grava && !!{ 0x07: em(0), 0x09: em(0), 0x17: em(0) && !x, 0x18: em(0, 2), 0x19: s < 10, 0x21: !s && ((n === 0x18 && [0, 12, 13].includes(x)) || (!n && x === 9 && y === 1 && [1, 2, 4, 8].includes(p[7])) || (!!calibra && n === 0x18 && x === 8)), 0x22: s < VAGAS, 0x24: em(0, 3), 0x25: em(1), 0x26: em(1) }[c];
+  return !!grava && !!{ 0x07: em(0), 0x09: em(0), 0x17: em(0) && !x, 0x18: em(0, 2), 0x19: s < 10, 0x21: !s && ((n === 0x18 && [0, 12, 13].includes(x)) || (!n && x === 9 && y === 1 && [1, 2, 4, 8].includes(p[7])) || (!!calibra && n === 0x18 && x === 8)), 0x22: s < VAGAS, 0x24: em(0, 3), 0x25: em(1), 0x26: em(1), 0x14: em(0) && !p[2] && !p[3] && n === 1 && p.slice(5, 12).every((v) => !v) && p.slice(12, 16).every((v) => v < 2) && p.slice(16).every((v) => !v) }[c];
 }
 const HID = {}, poe = (de, l) => l.forEach((v, i) => { HID[de + i] = v; });
 poe(22, [41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46]); poe(44, [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48]); poe(68, [4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52]); poe(90, [29, 27, 6, 25, 5, 17, 16, 54, 55, 56]); poe(110, [224, 227, 226]);
 Object.assign(HID, { 36: 42, 58: 49, 66: 57, 80: 40, 88: 225, 116: 44, 119: 230 });
 const SO = { w60: { 100: 229, 120: 101, 121: 228, 122: FN1 }, w68: { 38: 73, 60: 76, 82: 75, 101: 229, 103: 82, 104: 78, 121: FN1, 122: 228, 124: 80, 125: 81, 126: 79 } };
+// função das telas -> 4 bytes do teclado. O mouse vai com o botão no terceiro byte e a roda no segundo e terceiro
+const FUNCOES = Object.entries({ 0xae: '07 13', 0xad: '07 16', 0xac: '07 15', 0xab: '07 14', 0xa8: '07 12', 0xa9: '07 10', 0xaa: '07 11', 0xaf: '07 30', 0xb3: '07 34', 0xb2: '07 32', 0xb1: '07 20', 0xb5: '07 23', 0xb4: '07 21', 0xb6: '07 24', 0xb7: '07 25', 0xba: '07 22', 0xb9: '07 27', 0xb8: '07 26',
+  0xd1: '12 00 01', 0xd2: '12 00 02', 0xd3: '12 00 04', 0xd4: '12 00 08', 0xd5: '12 00 10', 0xd9: '12 01 01', 0xda: '12 01 ff', [TRAVA_WIN]: '11 02', 0x7c16: '11', 0x7c15: '11 04',
+  0xf030: '02 02', 0xf032: '03', 0xf033: '03 01', 0xf036: '04', 0xf037: '04 01', 0x7c10: '05 02', 0x7c12: '06', 0x7c13: '06 01', 0x7c14: '06 02' }).map(([v, t]) => [+v, [...t.split(' ').map((x) => parseInt(x, 16)), 0, 0, 0].slice(0, 4)]);
 const NOMES_SW = { 1: 'Graywood Magnetic', 2: 'Black King Magnetic', 3: 'Magnetic Jade', 5: 'Magnet King' };
 const EFEITOS = [[0, 'Desligada'], [2, 'Cor fixa', 1], [1, 'Cor por tecla'], [3, 'Respiração', 1, 1], [4, 'Onda', 1, 1], [5, 'Ciclo de cores', 0, 1], [6, 'Radar', 1, 1], [8, 'Acende ao apertar', 1, 1], [9, 'Aurora', 1, 1], [10, 'Ondas ao apertar', 1, 1], [11, 'Estrelas', 1, 1], [13, 'Cruz ao apertar', 1, 1], [14, 'Resposta à velocidade', 1, 1], [16, 'Ondas automáticas', 1, 1], [17, 'Faixa', 1, 1], [18, 'Fogos', 1, 1]]; // nas telas: efeito do teclado + 2; 10 no teclado = cor por tecla
 const paraModo = (e) => (e === 1 ? 10 : e - 2), deModo = (m) => (m === 10 ? 1 : m + 2);
@@ -29,7 +34,8 @@ export const passosDe = (b) => b.reduce((m, x, f) => m | (x ? 1 << (f * 3) : 0) 
 
 export class TecladoRlw {
   familia = 'rlw'; cod = COD_AV; vagas = VAGAS_AV; fns = [FN1]; nomesCamadas = ['Principal', 'Fn']; grupo = 2; maxCod = 2 ** 33; tipos = ['SOCD', 'MT', 'TGL', 'DKS']; cols = COLUNAS_AULA; mortaPorTecla = true; mortaMax = 1; soTeclas = true; semTempoTgl = true; tempoMin = 150; paresNoMapa = false;
-  listas = ['Básico', 'Fn e sistema', 'F13 a F24', 'Macros']; fnLista = [1, FN1, TRAVA_WIN]; taxas = [[8, '8K'], [4, '4K'], [2, '2K'], [1, '1K']];
+  maxMods = 2; fnLista = [1, FN1, TRAVA_WIN, 0x7c16]; midiaLista = [0xae, 0xad, 0xac, 0xab, 0xa8, 0xa9, 0xaa, 0xaf, 0xb3, 0xb2, 0xb1, 0xb5, 0xb4, 0xb6, 0xb7, 0xba, 0xb9, 0xb8]; mouseLista = [0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xd9, 0xda]; luzLista = [0xf030, 0xf032, 0xf033, 0xf036, 0xf037, 0x7c10, 0x7c12, 0x7c13, 0x7c14, 0x7c15];
+  sentidos = ['→', '←', '↑', '↓', 'Abrir', 'Fechar']; notaTravas = 'As travas abaixo valem enquanto a Trava Win estiver ligada (Teclas > Fn e sistema). O teclado não informa o que está salvo: aqui aparece a última escolha feita neste navegador.'; taxas = [[8, '8K'], [4, '4K'], [2, '2K'], [1, '1K']];
   constructor(dev) {
     this.dev = dev; this.fila = Promise.resolve(); this.liberado = false; this.trafego = []; this.vivos = new Map(); this.calib = new Set(); this.nome = dev.productName;
     this.ouvir = (e) => { const b = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(); if (!this.solto(b)) this.chegou?.(b); };
@@ -65,7 +71,7 @@ export class TecladoRlw {
   }
 
   async identificar() {
-    let texto = ''; for (let k = 0; k < 4 && !/^W669/.test(texto); k++) { const [b] = await this.ler([0x0d]); texto = new TextDecoder().decode(b.slice(5, 5 + b[4])).split('\0')[0]; } // modelo e data vêm um de cada vez
+    let texto = ''; for (let k = 0; k < 4 && !/^W669/.test(texto); k++) { const [b] = await this.ler([0x0d], { quer: (x) => x[0] === 0x0d && x[5] === 0x57 }); texto = new TextDecoder().decode(b.slice(5, 5 + b[4])).split('\0')[0]; } // ele manda duas respostas, modelo e data; só a do modelo começa com W
     const m = texto.match(/^W669,.*?,(SI28(25|28)(?:KZ)?HEARGB),(V[\d.]+)/); if (!m) throw new Error(`modelo fora da lista (${texto})`);
     const [i] = await this.ler([1]); this.nome = m[2] === '25' ? 'WIN 60 HE' : 'WIN 68 HE'; this.tipo = m[2] === '25' ? 'w60' : 'w68'; this.versao = m[3]; this.musica = !!i[21];
     const [l] = await this.ler([0x21, 0, 0, 0, 0x18, 4], { quer: (b) => b[0] === 0x21 && b[5] === 4 }); this.unidade = (l[7] || 10) / (i[18] & 1 ? 1000 : 100); this.passo = Math.round(1 / this.unidade); this.faixa = [l[10], l[9] << 8 | l[6]];
@@ -80,8 +86,12 @@ export class TecladoRlw {
   // ---- mapa: 4 bytes por tecla; zeros = de fábrica. 17 n n = ficha n das avançadas, 10 tecla n = macro n ----
   fichasAv = { MT: {}, TGL: {}, DKS: {}, END: {}, MPT: {} }; km = []; av = new Map(); fichas = [];
   livre = () => { const i = this.fichas.findIndex((f) => !f[0]); return i < 0 ? undefined : i; };
-  registro = (v) => { if (v === FN1) return [1, 0xfa, 0, 0]; if (v >= CRU) { const x = v - CRU; return [x >>> 24, x >>> 16 & 255, x >>> 8 & 255, x & 255]; } if (v < 0xa5 || (v >= 224 && v < 232)) return [0, v, 0, 0]; if (v === TRAVA_WIN) return [0x11, 2, 0, 0]; throw new Error('aqui o teclado só aceita uma tecla comum'); };
-  deRegistro([a, b, c, d]) { if (!a && !c && !d) return b; if (a === 1 && b === 0xfa && !c && !d) return FN1; if (a === 0x11 && b === 2 && !c && !d) return TRAVA_WIN; return CRU + ((a << 24 | b << 16 | c << 8 | d) >>> 0); }
+  registro = (v) => { if (v === FN1) return [1, 0xfa, 0, 0]; if (v >= CRU) { const x = v - CRU; return [x >>> 24, x >>> 16 & 255, x >>> 8 & 255, x & 255]; } if (v < 0xa5 || (v >= 224 && v < 232)) return [0, v, 0, 0]; const f = FUNCOES.find((x) => x[0] === v); if (f) return [...f[1]];
+    if (v >= 0x100 && v < 0x1000) { const m = [0, 1, 2, 3].filter((k) => v >> 8 >> k & 1).map((k) => 0xe0 + k); if (m.length > 2) throw new Error('neste teclado a combinação aceita até dois modificadores'); return [0x13, ...m, v & 255, 0].slice(0, 4); }
+    throw new Error('aqui o teclado só aceita uma tecla comum'); };
+  deRegistro([a, b, c, d]) { if (!a && !c && !d) return b; if (a === 1 && b === 0xfa && !c && !d) return FN1; const f = FUNCOES.find((x) => iguais(x[1], [a, b, c, d])); if (f) return f[0];
+    if (a === 0x13) { const l = [b, c, d].filter(Boolean), k = l.at(-1), m = l.slice(0, -1); if (m.length && m.every((x) => x >= 0xe0 && x < 0xe4) && !(k >= 0xe0)) return m.reduce((s, x) => s | 1 << (x - 0xe0), 0) << 8 | k; }
+    return CRU + ((a << 24 | b << 16 | c << 8 | d) >>> 0); }
   async mapa() {
     this.km = [await this.tabela(0x18, 0x80, TOT * 4, 56), await this.tabela(0x18, 0x82, TOT * 4, 56)]; this.av = new Map();
     this.fichas = Array.from({ length: VAGAS }, () => Array(40).fill(0)); const vistas = new Set();
@@ -157,17 +167,21 @@ export class TecladoRlw {
   async mudarTrocas(l) { const t = [...this.sw]; for (const [i, v] of l) t[this.pos[i]] = v; await this.gravarTabela(0x25, 1, t, 58, 2); this.sw = t; }
   listaTrocas = async () => { const [b] = await this.ler([0x25]); return [...b.slice(7, 7 + (b[5] << 8 | b[6]))].map((n) => [n, NOMES_SW[n] ?? `Switch ${n}`]); };
 
-  opcoes = async () => { const [b] = await this.ler([0x21, 0, 0, 0, 1, 9], { quer: (x) => x[0] === 0x21 && x[5] === 9 }); return (this.op = { taxa: b[6] }); };
-  async mudarOpcoes(o) { if (o.taxa !== this.op.taxa) await this.pedir([0x21, 0, 0, 0, 0, 9, 1, o.taxa], { quer: (b) => b[0] === 0x21, tolera: true }); return (this.op = { ...o }); } // o teclado reinicia
+  opcoes = async () => { const [b] = await this.ler([0x21, 0, 0, 0, 1, 9], { quer: (x) => x[0] === 0x21 && x[5] === 9 }); return (this.op = { taxa: b[6], ...this.travas() }); };
+  travas = () => { let t; try { t = JSON.parse(localStorage.getItem(`rlw-travas-${this.tipo}`)); } catch {} return { win: 1, shifttab: 0, alttab: 0, altf4: 0, ...t }; };
+  async mudarOpcoes(o) {
+    const { win, shifttab, alttab, altf4 } = o, l = [win, shifttab, alttab, altf4], a = this.op;
+    if (!iguais(l, [a.win, a.shifttab, a.alttab, a.altf4])) { await this.pedir([0x14, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, ...l], { quer: (b) => b[0] === 0x14 }); try { localStorage.setItem(`rlw-travas-${this.tipo}`, JSON.stringify({ win, shifttab, alttab, altf4 })); } catch {} }
+    if (o.taxa !== this.op.taxa) await this.pedir([0x21, 0, 0, 0, 0, 9, 1, o.taxa], { quer: (b) => b[0] === 0x21, tolera: true }); return (this.op = { ...o }); } // o teclado reinicia
   jogo = async () => null; mudarJogo = async () => null; fundo = async () => null; mudarFundo = async () => null; lateral = async () => null;
 
   // ---- luz: [efeito, brilho 0-4, velocidade 0-4, cor, segunda cor, sentido, todas as cores, 1 = desligada] ----
   luzCrua = async () => [...(await this.ler([0x07, 1], { quer: (b) => b[0] === 0x07 && b[4] >= 12 }))[0].slice(5, 17)];
-  paraTela = (b) => ({ efeito: b[11] ? 0 : deModo(b[0]), brilho: Math.round(b[1] * 52.5), veloc: Math.round(b[2] * 63.5) + 1, cheia: b[10] ? 1 : 0, cor: { R: b[3], G: b[4], B: b[5] } });
+  paraTela = (b) => ({ efeito: b[11] ? 0 : deModo(b[0]), brilho: Math.round(b[1] * 52.5), veloc: Math.round(b[2] * 63.5) + 1, cheia: b[10] ? 1 : 0, sentido: b[9], cor: { R: b[3], G: b[4], B: b[5] } });
   luz = async () => this.paraTela(await this.luzCrua());
   async mudarLuz(o) {
     const b = await this.luzCrua(), l = { ...this.paraTela(b), ...o }; if (this.musica) { await this.pedir([0x17, 0, 0, 0, 2, 0, 0], { tolera: true }); this.musica = false; }
-    if (l.efeito) b[0] = paraModo(l.efeito); b[1] = Math.max(0, Math.min(4, Math.round(l.brilho / 52.5))); b[2] = Math.max(0, Math.min(4, Math.round((l.veloc - 1) / 63.5))); b.splice(3, 3, l.cor.R, l.cor.G, l.cor.B); b[10] = l.cheia ? 1 : 0; b[11] = l.efeito ? 0 : 1;
+    if (l.efeito) b[0] = paraModo(l.efeito); b[1] = Math.max(0, Math.min(4, Math.round(l.brilho / 52.5))); b[2] = Math.max(0, Math.min(4, Math.round((l.veloc - 1) / 63.5))); b.splice(3, 3, l.cor.R, l.cor.G, l.cor.B); b[9] = l.sentido ?? b[9]; b[10] = l.cheia ? 1 : 0; b[11] = l.efeito ? 0 : 1;
     await this.pedir([0x07, 0, 0, 0, 14, ...b], { quer: (x) => x[0] === 0x07, ms: 300, tolera: true }); await dorme(20); const v = await this.luzCrua(); if (!iguais(v, b)) throw new Error('o teclado não guardou a luz'); return this.paraTela(v);
   }
   cores = async () => { this.rgb = await this.tabela(0x09, 0x80, TOT * 3, 54); return this.espalhar((s) => ({ R: this.rgb[s * 3], G: this.rgb[s * 3 + 1], B: this.rgb[s * 3 + 2] }), { R: 0, G: 0, B: 0 }); };

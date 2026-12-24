@@ -11,6 +11,7 @@ export const podeHero = (p, { grava, calibra } = {}) => LER.includes(p[0]) || (p
 export const COD_AV = { mt: 0xb000, tgl: 0xb040, dks: 0xb080, end: 0xb0c0, mpt: 0xb100, macro: 0x7700 }, VAGAS_AV = 64;
 export const FN1 = 0x5221, FN2 = 0xe002, CRU = 2 ** 32;
 const MIDIA = { 0xb5: 0xab, 0xb6: 0xac, 0xb7: 0xad, 0xcd: 0xae, 0xe2: 0xa8, 0xe9: 0xa9, 0xea: 0xaa, 0x183: 0xaf, 0x18a: 0xb1, 0x192: 0xb2, 0x194: 0xb3, 0x221: 0xb4, 0x223: 0xb5, 0x224: 0xb6, 0x225: 0xb7, 0x226: 0xb8, 0x227: 0xb9, 0x22a: 0xba, 0x6f: 0xbd, 0x70: 0xbe }, MIDIA_DE = Object.fromEntries(Object.entries(MIDIA).map(([a, b]) => [b, +a]));
+const SISTEMA = { 1: 0xf002, 14: 0xf004, 15: 0xf005 }; // Trava Win, modo Windows, modo Mac. 04 = padrão de fábrica: de fora
 const MODOS_MACRO = [1, 2, 4]; // um número de vezes, até outra tecla, enquanto segura
 const LUZ_TECLA = [[2, 1, 0], [2, 2, 0], [3, 1, 0], [3, 2, 0], [4, 1, 0], [4, 2, 0], [2, 1, 1], [2, 2, 1], [3, 1, 1], [3, 2, 1], [4, 1, 1], [4, 2, 1]];
 const par = (v) => [(v >> 8) & 255, v & 255], u16 = (b, i) => b[i] << 8 | b[i + 1], u32 = (b, i) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0, quatro = (v) => [Math.floor(v / 2 ** 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
@@ -29,6 +30,7 @@ export function deHero(v) {
   if (t === 2 && MIDIA[v & 0xffff]) return MIDIA[v & 0xffff];
   if (t === 3 && (m !== 1 || k <= 1) && MODOS_MACRO.includes(m) && u < 64) return COD_AV.macro + MODOS_MACRO.indexOf(m) * 64 + u;
   if (v === 0x0d000000) return FN1; if (v === 0x0d010000) return FN2;
+  if (t === 7 && !m && !k && SISTEMA[u]) return SISTEMA[u];
   if (t === 9 && !m && !k && u < 3) return 0x7d00 + u;
   if (t === 8) { const i = LUZ_TECLA.findIndex((x) => iguais(x, [m, k, u])); if (i >= 0) return 0x7c00 + i; }
   return CRU + v;
@@ -43,6 +45,7 @@ export function praHero(c) {
   if (c >= COD_AV.macro && c < COD_AV.macro + 192) return (0x03000000 | MODOS_MACRO[(c - COD_AV.macro) >> 6] << 16 | 1 << 8 | (c & 63)) >>> 0;
   if (c === FN1) return 0x0d000000; if (c === FN2) return 0x0d010000;
   if (c >= 0x7d00 && c < 0x7d03) return 0x09000000 | (c - 0x7d00);
+  const s = Object.keys(SISTEMA).find((x) => SISTEMA[x] === c); if (s) return 0x07000000 | +s;
   if (LUZ_TECLA[c - 0x7c00]) { const [a, b, d] = LUZ_TECLA[c - 0x7c00]; return 0x08000000 | a << 16 | b << 8 | d; }
   throw new Error('este teclado não tem essa função');
 }

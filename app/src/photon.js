@@ -19,7 +19,7 @@ const u16 = (b, i) => b[i] << 8 | b[i + 1], par = (v) => [v >> 8 & 255, v & 255]
 
 export class TecladoPhoton {
   familia = 'photon'; cod = { mt: 0xb000, tgl: 0xb040, dks: 0xb080, end: 0xb0c0, mpt: 0xb100, macro: 0x7700 }; vagas = 64; fns = [FN1]; nomesCamadas = ['Principal', 'Fn', 'Fn2', 'Fn3']; grupo = 4; maxCod = 2 ** 33; efeitos = EFEITOS; tipos = []; cols = COLUNAS_AULA; passo = 1000; fabrica = null; mortaPorTecla = true; mortaMax = 1; perfis = 4;
-  listas = ['Básico', 'Fn e sistema']; fnLista = [0, 1, FN1]; semPaginas = ['avancadas', 'macros', 'calibracao']; taxas = [[0, '8K'], [1, '4K'], [2, '2K'], [3, '1K'], [4, '500'], [5, '250'], [6, '125']]; sonos = [[1, '1 min'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min'], [0, 'Nunca']];
+  listas = ['Básico', 'Fn e sistema', 'F13 a F24']; sentidos = ['Normal', 'Invertido']; fnLista = [0, 1, FN1]; semPaginas = ['avancadas', 'macros', 'calibracao']; taxas = [[0, '8K'], [1, '4K'], [2, '2K'], [3, '1K'], [4, '500'], [5, '250'], [6, '125']]; sonos = [[1, '1 min'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min'], [0, 'Nunca']];
   constructor(dev) { this.dev = dev; this.fila = Promise.resolve(); this.liberado = false; this.trafego = []; this.nome = dev.productName; this.ouvir = (e) => this.chegou?.(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice()); }
   async abrir() { if (!this.dev.opened) await this.dev.open(); this.dev.addEventListener('inputreport', this.ouvir); }
   async fechar() { this.dev.removeEventListener('inputreport', this.ouvir); try { await this.dev.close(); } catch {} }
@@ -92,10 +92,10 @@ export class TecladoPhoton {
   // ---- luz: [ligada, efeito, sentido, brilho até 100, velocidade até 100], a paleta (vale a primeira cor) e um bit geral ----
   crua = async () => [...(await this.ler([6, 2, 0, 0], 5)).slice(5, 10)];
   paleta = async () => { const b = await this.ler([6, 3, 0, 0], 5); if (b[7] < 1 || b[7] > 9) throw new Error('resposta desconhecida'); return [...b.slice(5, 8 + b[7] * 3)]; };
-  luz = async () => { const l = await this.crua(), p = await this.paleta(), g = await this.geralLuz(); return { efeito: l[0] && g[3] & 2 ? l[1] + 2 : 0, brilho: Math.round(l[3] * 2.1), veloc: Math.max(1, Math.round(l[4] * 2.55)), cor: { R: p[3], G: p[4], B: p[5] } }; };
+  luz = async () => { const l = await this.crua(), p = await this.paleta(), g = await this.geralLuz(); return { efeito: l[0] && g[3] & 2 ? l[1] + 2 : 0, brilho: Math.round(l[3] * 2.1), veloc: Math.max(1, Math.round(l[4] * 2.55)), sentido: l[2] ? 1 : 0, cor: { R: p[3], G: p[4], B: p[5] } }; };
   async mudarLuz(o) {
     const a = await this.luz(), n = { ...a, ...o }, l = await this.crua(); if (n.efeito) { const g = await this.geralLuz(); if (!(g[3] & 2)) { g[3] |= 2; await this.mudarGeralLuz(g); } }
-    const d = [n.efeito ? 1 : 0, n.efeito ? n.efeito - 2 : l[1], l[2], Math.min(100, Math.round(n.brilho / 2.1)), Math.min(100, Math.round(n.veloc / 2.55))];
+    const d = [n.efeito ? 1 : 0, n.efeito ? n.efeito - 2 : l[1], n.sentido ?? l[2], Math.min(100, Math.round(n.brilho / 2.1)), Math.min(100, Math.round(n.veloc / 2.55))];
     await this.pedir([6, 2, 0, 1, ...d], 5, 1000); if (!iguais(await this.crua(), d)) throw new Error('o teclado não guardou a luz');
     const p = await this.paleta(), q = [...p]; q.splice(3, 3, n.cor.R, n.cor.G, n.cor.B); if (!iguais(p, q)) { await this.pedir([6, 3, 0, 1, ...q], 5, 1000); if (!iguais(await this.paleta(), q)) throw new Error('o teclado não guardou a luz'); }
     return this.luz();
