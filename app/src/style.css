@@ -431,3 +431,6 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v3-dks { grid-template-columns: 124px repeat(4, minmax(70px, 1fr)); }
 .v3-dks .muted { text-align: center; }
 .v3-grupos { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.v1-coluna { display: grid; gap: 16px; align-content: start; }
+.v1 .card > .toggle { display: flex; margin-bottom: 12px; }
+.v1 .card > .row { margin: 8px 0; }

@@ -3,7 +3,7 @@
 // O teclado salva sozinho, cerca de 0,5 s depois da última mudança.
 // `podeEnviar` é a lista fechada do que o app manda. As gravações só passam depois da identificação (`liberado`), e cada uma é conferida lendo de volta.
 // Nada de firmware aqui: os comandos de gravação de firmware (8 a 14) e de tela (48, 49) nunca passam.
-const ORDEM = 0, IDENTIDADE = 1, VIVO = 18, LUZ = 24, MACRO = 32, MACRO_MODO = 33, TECLA = 35, CURSO = 41, COR = 42, POSICOES = 43;
+const ORDEM = 0, IDENTIDADE = 1, VIVO = 18, LUZ = 24, MACRO = 32, MACRO_MODO = 33, TECLA = 35, CURSO = 41, COR = 42, POSICOES = 43, PAWS = 60; // PAWS só existe no firmware modificado; o original responde com recusa
 // funções avançadas: número do modo (4 bits de baixo do campo 8) e comando. O próprio comando liga o modo
 export const AV = { DKS: 1, MPT: 2, MT: 3, TGL: 4, END: 5, MACRO: 6, SOCD: 8, RS: 9 };
 const CMD_AV = { DKS: 38, MPT: 39, MT: 36, TGL: 37, END: 40, SOCD: 44, RS: 45 };
@@ -28,6 +28,7 @@ export function montar(cmd, dados) {
 export function podeGravar(p) {
   const cmd = p[2], d = p[4];
   if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && p[5] === 1);
+  if (cmd === PAWS) return d === 1 || d === 3;
   if (d !== GRAVAR) return false;
   if (cmd === TECLA) return p[1] === 5 && p[5] > 0 && [0, 1, 2, 3, 7, ...Object.values(CAMPO)].includes(p[6]); // uma tecla e um campo por vez
   return (cmd === LUZ && (p[1] === 43 || p[1] === 44)) || [MACRO, MACRO_MODO, CURSO, COR, ...Object.values(CMD_AV)].includes(cmd);
@@ -36,6 +37,7 @@ export function podeEnviar(p) {
   const cmd = p[2], d = p[4];
   if (cmd === IDENTIDADE) return true;
   if (cmd === ORDEM) return Object.values(PERGUNTAS).includes(d) && p[5] === 255; // com outro argumento, 80 e 112 trocariam o ajuste
+  if (cmd === PAWS) return d === 0 || d === 2;
   return (cmd === VIVO && [2, 3, 6].includes(d)) || ([LUZ, TECLA, CURSO, POSICOES, MACRO, MACRO_MODO, COR, ...Object.values(CMD_AV)].includes(cmd) && d === LER);
 }
 // confere cabeçalho, tamanho, comando e soma; devolve só os dados
@@ -142,6 +144,19 @@ export class TecladoV1 {
     return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], fixa: d[42], cores: Array.from({ length: 7 }, (_, i) => ({ B: d[5 + i * 4], G: d[6 + i * 4], R: d[7 + i * 4] })), cru: d };
   }
 
+  // ---- firmware modificado MadCatPAWS (WIN 60 HE MAX 1.1.1). Dados: [0 lê | 1 grava, índice, 4 bytes] ou [2 lê | 3 grava, posição, tempo e opções, toque duplo] ----
+  async verPaws() {
+    this.paws = null;
+    if (this.info.placa !== 167909634 || !this.info.versao.includes('1.1.1')) return null;
+    try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); if (d[6] === 0x4d) this.paws = { versao: d[2], funcoes: d[3] }; } catch {}
+    return this.paws;
+  }
+  async pawsPedir(op, i, b = [0, 0, 0, 0]) { const d = await this.pedir(PAWS, [op, i, ...b]); if (d[0] !== op || d[1] !== i || d[6] !== 0x4d) throw new Error('o teclado recusou o comando'); return [...d.slice(2, 6)]; }
+  ajuste(i) { return this.pawsPedir(0, i); }
+  async mudarAjuste(i, b) { await this.pawsPedir(1, i, b); const v = await this.ajuste(i); if (v.some((x, k) => x !== b[k])) throw new Error('o teclado não confirmou'); return v; }
+  testarLuz() { return this.pawsPedir(0, 0x41); }
+  posicao(tecla) { const p = this.lugares.find((x) => x.tecla === tecla); return p.linha * 21 + p.coluna; }
+
   // ---- gravações ----
   // grava um campo de uma tecla e confere lendo de volta
   async gravar(tecla, campo, valor) {
@@ -229,7 +244,12 @@ export class TecladoV1 {
   async lerAvancada(tecla, tipo) {
     if (tipo === 'MACRO') return this.lerMacro(tecla);
     const d = await this.pedir(CMD_AV[tipo], [LER, tecla, 0, 0, 0, 0, 0, 0]), k = (n, o = 2) => Array.from({ length: n }, (_, i) => u16(d, o + i * 2));
-    if (tipo === 'MT') return { teclas: k(2), tempo: d[6] * 10 };
+    if (tipo === 'MT') {
+      const f = { teclas: k(2), tempo: d[6] * 10 };
+      if (!this.paws) return f;
+      const x = await this.pawsPedir(2, this.posicao(tecla)), espera = (x[1] & 127) * 10;
+      return { ...f, duplo: espera ? u16(x, 2) : 0, espera, outra: !!(x[1] >> 7) };
+    }
     if (tipo === 'TGL') return { teclas: k(1), tempo: d[4] * 10 };
     if (tipo === 'END') return { teclas: k(1), atraso: await this.desde(10007) ? u16(d, 4) : 0 };
     if (tipo === 'MPT') return { teclas: k(3), pontos: k(3, 8).map((v) => v / 1000) };
@@ -252,8 +272,13 @@ export class TecladoV1 {
       SOCD: () => [a, b, ...k, 1, f.modo, ...(this.versao >= 10007 ? par(f.atraso) : [])], RS: () => [a, b, b, a],
     }[tipo];
     await this.desde(0);
+    if (tipo === 'MT') {
+      f = { ...f, duplo: f.duplo || 0, outra: !!f.outra }; f.espera = f.duplo ? f.espera || 100 : 0;
+      if (!this.paws && (f.duplo || f.outra || f.teclas.some((c) => c >> 12 === 15))) throw new Error('este MT precisa do firmware modificado');
+    }
     const d = dados();
     await this.pedir(CMD_AV[tipo], [GRAVAR, ...d]);
+    if (tipo === 'MT' && this.paws) await this.pawsPedir(3, this.posicao(tecla), [f.tempo / 10, f.espera / 10 | (f.outra ? 128 : 0), ...par(f.duplo)]);
     if (tipo === 'DKS') await this.gravar(tecla, 7, Math.round(f.pontos[1] * 1000)); // o comando só guarda o primeiro ponto (medido na 1.1.1)
     const lido = await this.lerAvancada(tecla, tipo), modos = await this.campo(f.par ?? [tecla], CAMPO.modo);
     const igual = (x, y) => (Array.isArray(x) ? x.every((v, i) => igual(v, y?.[i])) : Math.abs(x - y) < 0.0005);

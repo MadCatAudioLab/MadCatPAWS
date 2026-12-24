@@ -1,9 +1,10 @@
 // Família antiga (v1): teclas avançadas e macros. Só monta a tela; os comandos estão em v1.js.
-import { h, log, stepper } from './ui.js';
+import { h, log, stepper, toggle } from './ui.js';
 import { keyName } from './keyboard.js';
 import { pickKey } from './keypicker.js';
 import { codeToHid } from './hidcodes.js';
 import { AV, MACRO_ACOES } from './v1.js';
+import { ligadaV1, escolherV1, rotuloDe, painelStickyV1 } from './v1paws.js';
 import { nome } from './telav1.js';
 
 const TIPOS = [
@@ -15,6 +16,7 @@ const TIPOS = [
   ['END', 'Envia outra tecla ao soltar.'],
   ['RS', 'Entre duas teclas, vale a que estiver mais funda.'],
 ];
+const STICKY = ['Sticky', 'Um toque no modificador vale para a próxima tecla. Cada perfil guarda as próprias teclas e o próprio tempo.'];
 const DUPLAS = ['SOCD', 'RS'];
 const MODOS_SOCD = ['A última pressionada vence', 'A primeira tecla tem prioridade', 'A segunda tecla tem prioridade', 'Nenhuma das duas é enviada'];
 const tipoDe = (d, tecla) => Object.keys(AV).find((n) => AV[n] === ((d.modo[tecla] ?? 0) & 15));
@@ -27,15 +29,17 @@ async function relerModos(t, d, teclas) { for (const [k, v] of await t.campo(tec
 export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar }) {
   const chave = `${tipo}:${sel.join(',')}`, teclas = DUPLAS.includes(tipo) ? sel.slice(0, 2) : sel.slice(-1);
   if (dono !== chave) { dono = chave; form = null; }
-  const box = h('div', { class: 'content-av' });
+  const box = h('div', { class: 'content-av' }), madcat = ligadaV1(t), tipos = madcat && t.paws ? [...TIPOS, STICKY] : TIPOS;
+  if (!tipos.some(([n]) => n === tipo)) { tipo = 'SOCD'; return painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar }); }
   const nova = () => {
     const [a, b] = teclas, k = (x) => (x ? real(d, x) : 0);
     return { SOCD: { par: [a, b], teclas: [k(a), k(b)], modo: 0, atraso: 0 }, RS: { par: [a, b] }, DKS: { teclas: [k(a), 0, 0, 0], fases: [0x1f, 0, 0, 0], pontos: [1.5, 3] },
       MPT: { teclas: [k(a), 0, 0], pontos: [0.5, 1.5, 2.5] }, MT: { teclas: [0, k(a)], tempo: 200 }, TGL: { teclas: [k(a)], tempo: 200 }, END: { teclas: [0], atraso: 0 } }[tipo];
   };
   const usadas = d.posicoes.map((p) => p.tecla).filter((k) => tipoDe(d, k) === tipo);
-  box.append(h('div', { class: 'row tight v1-listas' }, TIPOS.map(([n]) => h('button', { class: 'ghost' + (n === tipo ? ' on' : ''), onClick: () => { tipo = n; form = null; limpar(); redesenhar(); } }, n))),
-    h('p', { class: 'muted center' }, TIPOS.find(([n]) => n === tipo)[1]));
+  box.append(h('div', { class: 'row tight v1-listas' }, tipos.map(([n]) => h('button', { class: 'ghost' + (n === tipo ? ' on' : ''), onClick: () => { tipo = n; form = null; limpar(); redesenhar(); } }, n))),
+    h('p', { class: 'muted center' }, tipos.find(([n]) => n === tipo)[1]));
+  if (tipo === 'Sticky') { box.append(painelStickyV1({ t, d, mudar, redesenhar })); return box; }
   if (DUPLAS.includes(tipo) ? teclas.length < 2 : !teclas.length) box.append(h('div', { class: 'add-adv' }, DUPLAS.includes(tipo) ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar'));
   else if (!form && teclas.some((k) => tipoDe(d, k) === tipo)) { // já existe: mostra o que está no teclado
     const de = dono;
@@ -49,7 +53,9 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
 
   function editor() {
     const vaga = (rotulo, i) => h('div', { class: 'slot' }, h('span', { class: 'muted small' }, rotulo), h('button', { class: 'ghost', onClick: async () => {
-      const c = await pickKey({ title: rotulo, cats: [['basic', 'Básico']] }); if (c != null) { form.teclas[i] = c; redesenhar(); } } }, form.teclas[i] ? nome(form.teclas[i]) : 'Nenhuma'));
+      // o MT desta família aceita Combine e mídia no toque e no segurar (visto na varredura do firmware 1.1.1); Fn, perfis e mouse só com o firmware modificado
+      const c = tipo === 'MT' && madcat ? await escolherV1(rotulo, !!t.paws) : await pickKey({ title: rotulo, cats: [['basic', 'Básico']] }); if (c != null) { if (i < 0) form.duplo = c; else form.teclas[i] = c; redesenhar(); } } },
+      (i < 0 ? form.duplo : form.teclas[i]) ? rotuloDe(i < 0 ? form.duplo : form.teclas[i]) : 'Nenhuma'));
     const ms = (rotulo, c, min, max) => stepper({ label: rotulo, min, max, step: 10, value: form[c], unit: 'ms', onChange: (v) => { form[c] = v; } });
     const mm = (rotulo, i) => stepper({ label: rotulo, min: d.precisao?.min ?? 0.1, max: d.precisao?.max ?? 3.4, step: 0.01, value: form.pontos[i], unit: 'mm', onChange: (v) => { form.pontos[i] = v; } });
     const f = h('div', { class: 'adv-form' }), outra = teclas.map((k) => tipoDe(d, k)).find((x) => x && x !== tipo), comAtraso = t.versao >= 10007;
@@ -58,7 +64,9 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
       h('div', { class: 'grid-btns' }, MODOS_SOCD.map((n, i) => h('div', { class: 'mode-opt' + (form.modo === i ? ' on' : ''), onClick: () => { form.modo = i; redesenhar(); } }, n))), ...(comAtraso ? [ms('Atraso', 'atraso', 0, 1000)] : []));
     if (tipo === 'RS') f.append(h('p', { class: 'center' }, form.par.map((k) => nome(d.camadas[0][k])).join(' ↔ ')));
     // no MT desta família o primeiro campo é o de segurar e o segundo é o do toque (visto rodando a varredura do firmware 1.1.1)
-    if (tipo === 'MT') f.append(h('div', { class: 'slots' }, vaga('Ao tocar', 1), vaga('Ao segurar', 0)), ms('Tempo para contar como segurar', 'tempo', 10, 2000));
+    if (tipo === 'MT') f.append(h('div', { class: 'slots' }, vaga('Ao tocar', 1), vaga('Ao segurar', 0)), ms('Tempo para contar como segurar', 'tempo', 10, 2000),
+      ...(madcat && t.paws ? [toggle({ label: 'Apertar outra tecla no meio também conta como segurar', value: !!form.outra, onChange: (v) => { form.outra = v; } }), h('div', { class: 'slots' }, vaga('Toque duplo (opcional)', -1)),
+        ...(form.duplo ? [stepper({ label: 'Espera do segundo toque', min: 10, max: 1000, step: 10, value: form.espera || 100, unit: 'ms', onChange: (v) => { form.espera = v; } })] : [])] : []));
     if (tipo === 'TGL') f.append(h('div', { class: 'slots' }, vaga('Tecla', 0)), ms('Tempo', 'tempo', 10, 2000));
     if (tipo === 'END') f.append(h('div', { class: 'slots' }, vaga('Ao soltar', 0)), ...(comAtraso ? [ms('Atraso', 'atraso', 0, 1000)] : []));
     if (tipo === 'MPT') f.append(h('div', { class: 'slots' }, [0, 1, 2].map((i) => h('div', {}, vaga(`Ponto ${i + 1}`, i), mm('Profundidade', i)))));

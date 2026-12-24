@@ -2,6 +2,7 @@
 import { h, log } from './ui.js';
 import { AV, CAMPO } from './v1.js';
 import { copiaMacro } from './v1avancadas.js';
+import { AJUSTES } from './v1paws.js';
 
 const TIPO = 'madcatpaws-v1', PERF = ['curso', 'pressionar', 'soltar', 'mortaPressionar', 'mortaSoltar'];
 const nomeTipo = (m) => Object.keys(AV).find((n) => AV[n] === (m & 15));
@@ -22,7 +23,7 @@ export async function exportarV1(t, d) {
   try {
     const adv = await avancadas(t, d), sem = adv.filter((x) => !x.dados).length, l = await t.luz();
     const j = { formato: TIPO, versao: 1, placa: t.info.placa, nome: d.nome, firmware: t.info.versao, cursoGeral: d.cursoGeral?.curso ?? null, camadas: d.camadas, modo: d.modo,
-      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, cores: l.cores }, cores: d.cores };
+      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, cores: l.cores }, cores: d.cores, ...(d.paws ? { paws: d.paws } : {}) };
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })), download: `${(d.nome || 'teclado').replace(/[^\w -]/g, '')} perfil ${(d.perfil ?? 0) + 1}.json` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     log('Perfil exportado.');
@@ -40,6 +41,7 @@ function conferir(j, t, d) {
   const ok = Array.isArray(j.camadas) && j.camadas.length === 4 && j.camadas.every((c) => mapa(c, 65535)) && mapa(j.modo, 255) && PERF.every((c) => mapa(j[c], 65535))
     && Array.isArray(j.avancadas) && j.avancadas.every((x) => teclas.has(x.tecla) && AV[x.tipo] && x.dados && (!x.dados.par || x.dados.par.every((k) => teclas.has(k))))
     && j.luz?.cores?.length === 7 && j.luz.cores.every(cor) && [j.luz.brilho, j.luz.modo, j.luz.velocidade, j.luz.fixa].every((v) => n(v, 255)) && Object.entries(j.cores ?? {}).every(([k, c]) => teclas.has(+k) && cor(c));
+  if (ok && j.paws && !Object.entries(j.paws).every(([i, b]) => AJUSTES.includes(+i) && Array.isArray(b) && b.length === 4 && b.every((v) => n(v, 255)))) return 'O arquivo está incompleto ou foi alterado.';
   return ok ? null : 'O arquivo está incompleto ou foi alterado.';
 }
 
@@ -62,9 +64,13 @@ async function aplicar(t, d, j, passo) {
   if (j.cursoGeral && j.cursoGeral !== d.cursoGeral?.curso) await t.mudarCursoGeral(j.cursoGeral);
   for (const c of PERF) await muda(await t.campo(Object.keys(j[c]).map(Number), CAMPO[c]).then(Object.fromEntries), j[c], CAMPO[c]);
   await muda(Object.fromEntries(Object.entries(d.modo).map(([k, v]) => [k, v & 0xf0])), Object.fromEntries(Object.entries(j.modo).map(([k, v]) => [k, v & 0xf0])), CAMPO.modo);
-  passo('teclas avançadas'); for (const { tecla, tipo, dados } of j.avancadas) { await t.gravarAvancada(tecla, tipo, dados); if (tipo === 'MACRO') copiaMacro(t, d, tecla, dados); }
+  const precisa = (x) => x.tipo === 'MT' && (x.dados.duplo || x.dados.outra || x.dados.teclas.some((c) => c >> 12 === 15));
+  const fora = t.paws ? [] : j.avancadas.filter(precisa);
+  if (fora.length || (j.paws && !t.paws && Object.values(j.paws).some((b) => b.some(Boolean)))) alert('Este perfil usa funções do firmware modificado, que este teclado não tem. Elas ficaram de fora.');
+  passo('teclas avançadas'); for (const { tecla, tipo, dados } of j.avancadas.filter((x) => !fora.includes(x))) { await t.gravarAvancada(tecla, tipo, dados); if (tipo === 'MACRO') copiaMacro(t, d, tecla, dados); }
   passo('luz');
   if (Object.keys(j.cores ?? {}).length) await t.pintar(Object.keys(j.cores).map(Number), new Map(Object.entries(j.cores).map(([k, v]) => [+k, v])));
   await t.mudarLuz(j.luz);
+  if (t.paws && j.paws) { passo('funções MadCat'); for (const [i, b] of Object.entries(j.paws)) if (d.paws[i].some((v, k) => v !== b[k])) await t.mudarAjuste(+i, b); }
   passo('pronto');
 }
