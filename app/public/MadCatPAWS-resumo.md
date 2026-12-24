@@ -23,6 +23,8 @@ O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2.
 
 Teclados do qmk.top (GearHub, do fabricante RongYuan: Akko, Epomaker, MonsGeek, Attack Shark e outros) têm as mesmas funções do site: teclas (combinações, macros, DKS, MT, TGL, Snap), disparo rápido, iluminação, perfil local, calibração e outros ajustes. **Em teste: falta provar num teclado de verdade.** Ficam de fora a atualização de firmware, as imagens da telinha e parte dos sem fio.
 
+Teclados magnéticos AULA (HERO, MINI, F75 HE, WIN e os que usam Sparklink): teclas, acionamento, rapid trigger, iluminação e, na maioria, SOCD, MT, TGL, DKS, macros e calibração. **Em teste: falta provar num teclado de verdade.** A lista está no README.
+
 Teclados MADLIONS (hub.fgg.com.cn, 96 modelos): teclas, acionamento, rapid trigger, calibração, iluminação, luz lateral, SOCD, RS, OKS, MT, TGL, DKS, macros, exportar e importar. **Em teste: falta provar num teclado de verdade.**
 
 ## O que o firmware modificado acrescenta

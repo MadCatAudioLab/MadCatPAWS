@@ -4,7 +4,7 @@
 
 *Purrs After Wicked Sessions*
 
-An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, qmk.top keyboards and MADLIONS keyboards, plus a modified firmware, for the Sparklink ones, with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
+An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, qmk.top, MADLIONS and AULA keyboards, plus a modified firmware, for the Sparklink ones, with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
 - **Use it:** https://madcataudiolab.github.io/MadCatPAWS/ (Chrome or Edge, on a computer; WebHID does not work in Firefox, Safari or on phones)
 - **Code:** https://github.com/MadCatAudioLab/MadCatPAWS
@@ -28,12 +28,33 @@ Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Att
 
 MADLIONS keyboards (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, Z60, Z68, MAD Smart and FGG MIX68; 96 models) have keys on the 4 layers, actuation, rapid trigger, dead zone, Travel Test, calibration, lighting, per-key color, side light, SOCD, RS, OKS, MT, TGL, DKS, macros, export and import. The app also writes official firmware on most models; the MIX68 and the 32 models that use the NANO68 protocol are not covered. **Under test: not proven with this app on a real keyboard yet, firmware updates above all.**
 
+AULA magnetic keyboards speak six different protocols, and the app picks the right one by itself. They have keys, actuation, rapid trigger, dead zone, Travel Test, lighting, export and import; most also have SOCD, MT, TGL, DKS, macros, per-key color and calibration. **Under test: not proven with this app on a real AULA yet.** The full list is below. Mechanical models, mice, headsets, wireless receivers and AULA firmware updates are not covered.
+
 ## Tested keyboards
 | Keyboard | VID:PID | Protocol | Firmware | Status |
 |---|---|---|---|---|
 | MorkBlade MK60 | 0x1CA6:0x1504 | 1.2.1.0 | 2.0.5.0 and 2.0.9.0 | Tested ✔ with the official and the modified firmware |
 | AE64 Pro | 0x1CA6:0x300A | Sparklink v2 | official | Connects and works ✔ (Dec 23, 2026). The modified firmware has not been flashed on it yet |
 | Epomaker G84 HE (qmk.top, model 2959) | 0x3151:0x5030 | gen2 | 405 | Tested ✔ (Dec 24, 2026): keys, the Fn key moved to another place, the Fn layer, profiles and lighting. Not proven yet: actuation, advanced keys, macros, calibration, export and import |
+
+## Supported in theory, not tested
+These models are in the app, and the protocol was checked only on simulated keyboards. The app shows a **not tested** tag for them. If you own one, copy the Log and tell us how it went.
+
+| Brand or family | Models | Protocol | Status |
+|---|---|---|---|
+| Sparklink v2 | The other 586 models of hub.sparklinkplayjoy.com and v2-dev | Sparklink v2 | Not tested |
+| Sparklink v1 | 230 models of the older family | Sparklink v1 | Not tested |
+| qmk.top (RongYuan) | Akko, Epomaker, MonsGeek, Attack Shark and others | yc500, gen2 | Not tested, except the G84 HE |
+| MADLIONS / FGG | MAD60, MAD63, MAD68, MAG68, Z60, Z68, MAD Smart, FGG MIX68 (64 models) | FGG | Not tested |
+| MADLIONS | FIRE68, MAD68 R, MAD68 Pro R, NANO68 (32 models) | NANO68 | Not tested |
+| AULA HERO | HERO 68 HE (also the wireless one, on the cable), 68 HE NEO, 68 HE JIS, 68 MINI, 68 MINI Air, 68 Air, 68 XS, 75 HE, 75 AIR, 84 HE, 84 HE JIS, 87 HE, 99, 99 HE, 108; WIN68HE Ultra | HERO | Not tested |
+| AULA MINI and F75 | MINI 60 HE, MINI60HE MAX, MINI 60 HE PRO, MINI 68 HE, MINI 68 HE PRO, MINI68 HE MAX, F75 HE | MINI | Not tested |
+| AULA WIN (Standard) | WIN 60 HE, WIN 68 HE | WIN | Not tested |
+| AULA WIN SE | WIN 60 SE with firmware 0.1.0.1: keys, actuation, rapid trigger, lighting and profiles. Other versions are read only | WIN SE | Not tested |
+| AULA on Sparklink v2 | AG60, AG60 PRO, AG60 MAX, AG63, AG63 PRO, AG75, AG75 PRO, AG75 Ultra/MAX, AULA 60, AULA 66, GALAXY 600, F68RX, WIN 60 EVO, WIN 68 EVO, BOX 63, BOX 63 MAX | Sparklink v2 | Not tested |
+| AULA on Sparklink v1 | HERO 68 HE PRO, HERO 68 HE ULTRA, WIN 60 HE PRO/MAX, WIN 68 HE PRO/MAX | Sparklink v1 | Not tested |
+
+The AULA WIN60 V2 and WIN60 V2 SE are recognized but not supported yet: the app only reads their number, which helps us if you send the Log.
 
 Features that need protocol 1.3.1.0 or newer, such as two-color lighting, do not apply to the MK60.
 
@@ -60,7 +81,7 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 ## Risks
 - Flashing a modified firmware is at your own risk. Keep the official one so you can go back.
 - We do not know how to recover a keyboard that no longer turns on.
-- Independent project, not affiliated with Sparklink, MorkBlade, MADLIONS (FGG) or the qmk.top manufacturers.
+- Independent project, not affiliated with Sparklink, MorkBlade, MADLIONS (FGG), AULA or the qmk.top manufacturers.
 
 ## Acknowledgments
 - A huge, huge thank you to my brother **Pedro Vasconcelos**. Without him I could not have tested the **Epomaker G84 HE (tested ✔)** or tuned the interface for the qmk.top family of keyboards. And thank you for walking the road of life with me.
@@ -71,15 +92,17 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 - Sparklink keyboards: communication through the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).
 - qmk.top keyboards (RongYuan): protocol facts from the public notes of sharkfin, by dniminenn, and from the qmk.top site. None of their code was used.
 - MADLIONS keyboards: protocol facts from the projects madlions-control, by NasirA1991, mad68-linux, by m3lonxd, OpenMAD, by acciaw, keyboard-protocol, by the OpenMouse Project, and LibreLions, by wmrasw, and from hub.fgg.com.cn. None of their code was used.
+- AULA keyboards: protocol facts from hub.aulacn.com, observed with simulated keyboards, and from the projects hero68-config, by MeWeGo, aula-hero-configurator, by nadsuus, aula-hero68-webdriver, by b9rnardo, aula-hero68-he-config, by adroyyyyy, OpenAula, by shizunavn, keyboard-protocol, by OpenMouse Project, Aether-HE, by MrWhosNexus, aula-he-socd-switcher, by henwasd, AulaControl, by sgtflixy, reaula, by MizProject and Opentility, by foiledgd. None of their code was used.
 - Sticky keys: idea from EPKL, by DreymaR. None of its code was used.
 
 ## Repository structure
-- `app/`: the configurator (Vite, plain JS and the official SDK from npm). Add `?demo` to the address to see the interface with a simulated keyboard, `?demo&paws` for one with the modified firmware, `?demo&v3=gen2zero` for a qmk.top one, `?demo&fgg` for a MADLIONS one or `?demo&fgg=nano` for a NANO68.
+- `app/`: the configurator (Vite, plain JS and the official SDK from npm). Add `?demo` to the address to see the interface with a simulated keyboard, `?demo&paws` for one with the modified firmware, `?demo&v3=gen2zero` for a qmk.top one, `?demo&fgg` for a MADLIONS one, `?demo&fgg=nano` for a NANO68 or `?demo&aula=hero`, `=mini60`, `=f75`, `=win60` and `=win60se` for the AULA ones.
   - `src/main.js`: page logic
   - `src/i18n.js` and `src/en.js`: language. Texts are written in Portuguese in the code; English lives in the dictionary
   - `src/devices.js`: accepted Sparklink VID/PID (the same as the official webdriver; usagePage 0xFFB0, usage 0x01)
   - `src/v3*.js` and `src/telav3.js`: qmk.top keyboards
   - `src/fgg*.js`, `src/arbiter.js` and `src/telafgg.js`: MADLIONS keyboards
+  - `src/hero.js`, `src/hfd.js`, `src/rlw.js`, `src/photon.js` and `src/aulamodelos.js`: AULA keyboards, on the same screens as the MADLIONS
 - `skill/`: the Claude skill that prepares the modified firmware. After changing it, run `tools/empacotar-skill.sh`
 - `referencia/vendor/`: official npm packages (@sparklinkplayjoy/*, MIT license) as published
 - `referencia/vendor-pretty/`: the same packages, formatted for reading

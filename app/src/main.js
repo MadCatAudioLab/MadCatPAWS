@@ -26,10 +26,11 @@ import { mostrarV1 } from './telav1.js';
 import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
 import { criarHidFgg } from './mockfgg.js';
+import { criarHidAula } from './mockaula.js';
 import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 
-const VERSION = '0.4.2';
+const VERSION = '0.5.0';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -42,7 +43,7 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 
 // mesma configuração do webdriver oficial: usagePage 0xFFB0, usage 0x01
 const DEMO = new URLSearchParams(location.search).has('demo');
-store.hid = !DEMO ? navigator.hid : new URLSearchParams(location.search).has('v1') ? criarHidV1() : new URLSearchParams(location.search).has('v3') ? criarHidV3() : new URLSearchParams(location.search).has('fgg') ? criarHidFgg() : criarHidSimulado();
+store.hid = !DEMO ? navigator.hid : new URLSearchParams(location.search).has('v1') ? criarHidV1() : new URLSearchParams(location.search).has('v3') ? criarHidV3() : new URLSearchParams(location.search).has('fgg') ? criarHidFgg() : new URLSearchParams(location.search).has('aula') ? criarHidAula() : criarHidSimulado();
 store.reconectar = connect; // depois de gravar o firmware
 store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
@@ -174,12 +175,18 @@ async function connect(escolhido) {
     if (!partes.length) return log('Nenhum dispositivo selecionado.');
     log('Interfaces do teclado:', partes[0].productName, interfaces(partes));
     // qual família é: ver familia.js. Na dúvida, para aqui, sem mandar mais nada
-    const { familia, dev, teclado, motivo, motivo3, motivoFgg } = await identificar(partes);
+    const { familia, dev, teclado, motivo, motivo3, motivoFgg, motivoAula } = await identificar(partes);
     if (motivo) log('Não é da família antiga:', motivo);
     if (familia === 'v1') {
       tecladoV1 = teclado;
       log('Família antiga (v1):', teclado.info);
       return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('Sparklink v1'), sair: disconnect, hid: store.hid, casca: cascaDe('Sparklink v1') });
+    }
+    if (motivoAula) log('Não é um AULA que o app conheça:', motivoAula);
+    if (familia === 'aula') {
+      tecladoV1 = teclado;
+      log('Família AULA:', teclado.info);
+      return await mostrarFgg(app, teclado, { topo: marcaApp, rodape: () => rodape('AULA'), sair: disconnect, casca: cascaDe('AULA') });
     }
     if (motivoFgg) log('Não é da família MADLIONS:', motivoFgg);
     // gravação interrompida antes: o teclado só volta a digitar com um firmware inteiro
