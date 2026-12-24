@@ -25,15 +25,16 @@ export function atalho(mods, c) { const l = [...[0, 1, 2, 3].filter((i) => mods 
 
 const CATS = ['Combinações', 'Mídia', 'Mouse', 'Especial', 'Macros'];
 let cat = 0, mods = 0, modoMacro = 0; // a escolha continua quando a tela é refeita
-export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4] } = {}) {
-  const el = h('div', { class: 'content-av' });
+export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {}) {
+  const el = h('div', { class: juntas ? 'content-av picker v3-lista' : 'content-av' });
   const grade = (l) => h('div', { class: 'keygrid' }, l.map(([n, v]) => h('button', { class: 'keybtn', 'data-v': hexa(v), onClick: () => ao(v) }, n)));
   const desenha = () => {
+    if (juntas && !quais.includes(0)) return el.replaceChildren(...quais.map((i) => h('div', { class: 'v3-funcoes' }, h('h3', {}, CATS[i]), grade([, MIDIA, MOUSE, ESPECIAIS][i]))));
     const c = quais.includes(cat) ? cat : quais[0];
     el.replaceChildren(quais.length < 2 ? '' : h('div', { class: 'row tight v1-listas' }, quais.map((i) => h('button', { class: 'ghost' + (i === c ? ' on' : ''), onClick: () => { cat = i; desenha(); } }, CATS[i]))),
       ...(c === 0 ? [h('div', { class: 'row tight combine' }, MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; desenha(); } }, n)), h('span', { class: 'muted' }, '+ clique na tecla abaixo')),
           h('p', { class: 'muted small center' }, 'Sem modificador, vale a tecla sozinha. Cabem até três teclas ao todo.'),
-          fullKeyboard((k) => { const v = atalho(mods, k); if (v) ao(v); else alert('Estes teclados aceitam até três teclas por combinação.'); }, 42)]
+          fullKeyboard((k) => { const v = atalho(mods, k); if (v) ao(v); else alert('Estes teclados aceitam até três teclas por combinação.'); }, juntas ? undefined : 42)]
         : c === 1 ? [grade(MIDIA)] : c === 2 ? [grade(MOUSE)] : c === 3 ? [grade(ESPECIAIS)]
         : [h('div', { class: 'row tight v1-listas' }, MODOS_MACRO.map((n, i) => h('button', { class: 'ghost' + (i === modoMacro ? ' on' : ''), onClick: () => { modoMacro = i; desenha(); } }, n))), grade(Array.from({ length: MACROS }, (_, i) => [`Macro ${i + 1}`, [9, modoMacro, i, 0]]))]));
   };
