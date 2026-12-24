@@ -1,6 +1,7 @@
 // AULA WIN 60 SE (38A6:291A, interface FF00 uso 1, 64 bytes sem número): protocolo, com os MESMOS métodos de fgg.js, para usar as telas de telafgg.js.
 // Quadro: 0, comando, parte, dados; a resposta repete o começo do pedido. Números de 16 bits com o maior primeiro; distâncias em milésimos de mm.
 // Fonte única: OpenAula, que tirou os fatos do firmware 0.1.0.1 rodando num simulador (sem teclado). Nenhum código copiado. O hub oficial começa a conversa de outro jeito, que não decifrei, então NADA aqui foi conferido nele.
+// Mídia, mouse, atalhos e Combine são dedução (EM_TESTE, abaixo).
 // Por isso: só grava no firmware 0.1.0.1 e fica de fora o que não tem significado certo (teclas avançadas, macros, calibração, cor por tecla). WIN60 V2 e V2 SE conectam pelo mesmo caminho, mas são recusados: o Log mostra o número deles.
 import { desenhar, DESENHOS, LINHAS_AULA, COLUNAS_AULA } from './aulamodelos.js';
 import { FN1, CRU } from './hero.js';
@@ -13,13 +14,18 @@ export function podePhoton(p, { grava } = {}) {
   if (c === 5) return s === 1; if (c === 6) return [1, 2, 3].includes(s) && a === 0 && (b === 0 || (g && b === 1));
   return c === 7 && s === 1 && Object.values(AJUSTES).includes(b) && (a === 0 || (g && a === 1));
 }
+// EM TESTE, por dedução (pedido do Victor: "coloca, se não funcionar depois desabilitamos"): tecla (1000 + n), igual à principal (1), Fn (F101) e macro (F500) têm aqui os mesmos códigos do Sparklink v2; supomos que mídia (2000 + código HID), mouse (4x00) e combinação (1000 | modificadores << 8 | tecla) também. Ninguém viu este teclado executar nenhum deles.
+// Para desligar: EM_TESTE = []. As telas somem, e tecla que já tenha um deles continua com o nome certo.
+const EM_TESTE = ['Mídia', 'Mouse', 'Atalhos', 'Combine'];
+const EXTRA = new Map(Object.entries({ 0xae: 0x20cd, 0xad: 0x20b7, 0xac: 0x20b6, 0xab: 0x20b5, 0xa8: 0x20e2, 0xa9: 0x20e9, 0xaa: 0x20ea, 0xaf: 0x2183, 0xb1: 0x218a, 0xb2: 0x2192, 0xb3: 0x2194, 0xb5: 0x2223, 0xbd: 0x206f, 0xbe: 0x2070,
+  0xd1: 0x4100, 0xd2: 0x4200, 0xd3: 0x4300, 0xd4: 0x4500, 0xd5: 0x4400, 0xcd: 0x4800, 0xce: 0x4900, 0xcf: 0x4600, 0xd0: 0x4700, 0xd9: 0x4a01, 0xda: 0x4b01 }).map(([a, b]) => [+a, b])), VOLTA = new Map([...EXTRA].map(([a, b]) => [b, a]));
 export const PIDS_PHOTON = [0x291a, 0x291b, 0x2920];
 const EFEITOS = [[0, 'Desligada'], ...['Cor fixa', 'Onda', 'Vento no trigal', 'Respiração colorida', 'Espectro contínuo', 'Correnteza', 'Volta do arco-íris', 'Grão de luz', 'Caos', 'Tempestade', 'Libélula', 'Cata-vento', 'Maré', 'Redemoinho', 'Redemoinho duplo', 'Varredura', 'Blocos de cor', 'Faísca', 'Rastro de neve', 'Ondas ao apertar'].map((n, i) => [i + 2, n, 1, i > 0])]; // nas telas: efeito do teclado + 2
-const u16 = (b, i) => b[i] << 8 | b[i + 1], par = (v) => [v >> 8 & 255, v & 255], iguais = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)), comum = (v) => (v >= 4 && v <= 0x73) || (v >= 0xe0 && v <= 0xe7);
+const u16 = (b, i) => b[i] << 8 | b[i + 1], par = (v) => [v >> 8 & 255, v & 255], iguais = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)), comum = (v) => (v >= 4 && v <= 0x73) || (v >= 0xe0 && v <= 0xe7), combina = (v) => v >= 0x100 && v < 0x1000 && comum(v & 255);
 
 export class TecladoPhoton {
   familia = 'photon'; cod = { mt: 0xb000, tgl: 0xb040, dks: 0xb080, end: 0xb0c0, mpt: 0xb100, macro: 0x7700 }; vagas = 64; fns = [FN1]; nomesCamadas = ['Principal', 'Fn', 'Fn2', 'Fn3']; grupo = 4; maxCod = 2 ** 33; efeitos = EFEITOS; tipos = []; cols = COLUNAS_AULA; passo = 1000; fabrica = null; mortaPorTecla = true; mortaMax = 1; perfis = 4;
-  listas = ['Básico', 'Fn e sistema', 'F13 a F24']; sentidos = ['Normal', 'Invertido']; fnLista = [0, 1, FN1]; semPaginas = ['avancadas', 'macros', 'calibracao']; taxas = [[0, '8K'], [1, '4K'], [2, '2K'], [3, '1K'], [4, '500'], [5, '250'], [6, '125']]; sonos = [[1, '1 min'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min'], [0, 'Nunca']];
+  listas = ['Básico', 'Fn e sistema', 'F13 a F24', ...EM_TESTE]; emTeste = EM_TESTE; midiaLista = [0xae, 0xad, 0xac, 0xab, 0xa8, 0xa9, 0xaa, 0xaf, 0xb3, 0xb2, 0xb1, 0xb5, 0xbd, 0xbe]; mouseLista = [0xd1, 0xd2, 0xd3, 0xd4, 0xd5, 0xcd, 0xce, 0xcf, 0xd0, 0xd9, 0xda]; sentidos = ['Normal', 'Invertido']; fnLista = [0, 1, FN1]; semPaginas = ['avancadas', 'macros', 'calibracao']; taxas = [[0, '8K'], [1, '4K'], [2, '2K'], [3, '1K'], [4, '500'], [5, '250'], [6, '125']]; sonos = [[1, '1 min'], [2, '2 min'], [5, '5 min'], [10, '10 min'], [20, '20 min'], [30, '30 min'], [0, 'Nunca']];
   constructor(dev) { this.dev = dev; this.fila = Promise.resolve(); this.liberado = false; this.trafego = []; this.nome = dev.productName; this.ouvir = (e) => this.chegou?.(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice()); }
   async abrir() { if (!this.dev.opened) await this.dev.open(); this.dev.addEventListener('inputreport', this.ouvir); }
   async fechar() { this.dev.removeEventListener('inputreport', this.ouvir); try { await this.dev.close(); } catch {} }
@@ -46,8 +52,8 @@ export class TecladoPhoton {
   lc = (s) => [Math.floor(s / COLS), s % COLS];
 
   // ---- mapa: 1000 + tecla comum, 0 nada, 1 igual à principal, F101 = Fn ----
-  de = (v) => (v < 2 ? v : v === 0xf101 ? FN1 : comum(v - 0x1000) ? v - 0x1000 : CRU + v);
-  para = (v) => { if (v >= CRU) return v - CRU; if (v === FN1) return 0xf101; if (v < 2) return v; if (comum(v)) return 0x1000 + v; throw new Error('aqui o teclado só aceita uma tecla comum'); };
+  de = (v) => (v < 2 ? v : v === 0xf101 ? FN1 : comum(v - 0x1000) || combina(v - 0x1000) ? v - 0x1000 : VOLTA.get(v) ?? CRU + v);
+  para = (v) => { if (v >= CRU) return v - CRU; if (v === FN1) return 0xf101; if (v < 2) return v; if (EXTRA.has(v)) return EXTRA.get(v); if (comum(v) || combina(v)) return 0x1000 + v; throw new Error('aqui o teclado só aceita uma tecla comum'); };
   linha = async (c, l) => { const b = await this.ler([3, 1, c, l], 5); return Array.from({ length: COLS }, (_, k) => u16(b, 5 + k * 2)); };
   async mapa() { const out = []; for (let c = 0; c < 4; c++) { const m = []; for (let l = 0; l < LIN; l++) m.push(...await this.linha(c, l)); out.push(this.espalhar((s) => this.de(m[s]), 0)); } return out; }
   async gravarTecla(c, i, v) {
