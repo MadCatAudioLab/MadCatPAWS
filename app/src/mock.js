@@ -31,6 +31,7 @@ export function createMock(hid) {
     codes.push(Array.from({ length: 21 }, (_, c) => row[c]?.[0] ?? 0));
   }
   const layers = [codes, codes.map((r) => r.map(() => 1)), codes.map((r, i) => r.map((_, c) => (i === 0 && c >= 1 && c <= 4 ? 0xf204 + c : 1))), codes.map((r) => r.map(() => 1))];
+  const fabrica = structuredClone(layers);
   const perf = {}, adv = {}, macros = {};
   const MODES = ['NONE', 'DKS', 'MPT', 'MT', 'TGL', 'END', 'SOCD', 'RS'];
   const setAdv = (m) => ({ row, col, data }) => {
@@ -121,7 +122,7 @@ export function createMock(hid) {
     setMacroData: ({ macroId, offset, actions }) => { const m = (macros[macroId] ||= {}); (m.data ||= []).splice(offset * 15, 15, ...actions); return wait({}); },
     setMacroMode: ({ macroId, ...head }) => { (macros[macroId] ||= {}).head = { ...head, valid: !!head.valid }; return wait({}); },
     getAxisList: () => wait({ total: 0, list: [] }),
-    getDefaultKeyLayout: ({ system, fn, row }) => wait({ system, fn, row, keyCodes: codes[row] }),
+    getDefaultKeyLayout: ({ system, fn, row }) => wait(new URLSearchParams(location.search).has('semfabrica') ? { system, fn, row, keyCodes: Array(21).fill(0) } : { system, fn, row, keyCodes: [...fabrica[fn][row]] }),
     getHigherKey: ({ row, col }) => { const { cru, ...x } = adv[`${row}-${col}`] ?? { row, col, mode: 0 }; return wait(x); },
     ...Object.fromEntries(MODES.map((n, i) => [`setHigherKey${n}`, setAdv(i)])),
     setHigherKeySOCD: ({ row, col, row2, col2, kcs, delay, socdMode }) => {

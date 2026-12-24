@@ -6,7 +6,7 @@ import { createKeyboard, keyName, combine, isCombine, MODS } from '../keyboard.j
 import { keyMap, keysByType } from '../keymap.js';
 import { fullKeyboard } from '../keypicker.js';
 import { loadLayer, loadAdvanced } from '../store.js';
-import { PRESETS, aplicarPreset, descPreset } from '../presets.js';
+import { PRESETS, aplicarPreset, descPreset, restaurarTeclas } from '../presets.js';
 import { icon } from '../icons.js';
 import { madcat } from '../chave.js';
 import { painelMouse } from '../mouse.js';
@@ -60,6 +60,7 @@ export default {
     const layerBtns = LAYERS.map((t, i) => h('button', { class: 'ghost side-btn' + (i === 0 ? ' on' : ''), onClick: () => selectLayer(i) }, t));
     const sysBtns = ['WIN', 'MAC'].map((s) => h('button', { class: 'ghost' + (s === system ? ' on' : ''), onClick: () => setSystem(s) }, s));
     const catBtns = CATS.map(([key, t]) => h('button', { class: 'ghost' + (key === cat ? ' on' : ''), onClick: () => { cat = key; catBtns.forEach((b, i) => b.classList.toggle('on', CATS[i][0] === cat)); renderPicker(); } }, t));
+    const btRestaurar = h('button', { class: 'ghost small-btn', onClick: restore }, icon('RotateCcw', 14), 'Restaurar');
     const search = h('input', { type: 'text', placeholder: 'Buscar tecla', style: { width: '260px' } });
     search.addEventListener('input', () => renderPicker());
     const picker = h('div', { class: 'picker' });
@@ -84,7 +85,7 @@ export default {
         h('div', { class: 'left' }, layerBtns),
         board.el,
         h('div', { class: 'right' },
-          h('button', { class: 'ghost small-btn', onClick: restore }, icon('RotateCcw', 14), 'Restaurar'),
+          btRestaurar,
         ),
       ),
       h('div', { class: 'panel bottom-panel' },
@@ -168,11 +169,11 @@ export default {
     }
 
     async function restore() {
-      if (!confirm('Restaurar o layout padrão de todas as camadas?')) return;
-      await run('GFSRestore', () => kb.GFSRestore('Layout'));
-      await loadAdvanced(true).catch(() => {});
-      store.layers = {};
-      await loadLayer(0);
+      if (!confirm('Restaurar as teclas de fábrica nas 4 camadas deste perfil?\n\nA luz, o ponto de atuação e as teclas avançadas que você criou não mudam. Exporte seu perfil antes se quiser poder voltar.')) return;
+      btRestaurar.disabled = true;
+      try { await restaurarTeclas(system); }
+      catch (e) { log('✗ Restaurar:', String(e?.message || e)); alert('Não foi possível restaurar todas as teclas. Veja o log (clique na versão, embaixo do menu) e tente de novo.'); }
+      btRestaurar.disabled = false;
       await selectLayer(layer);
     }
 

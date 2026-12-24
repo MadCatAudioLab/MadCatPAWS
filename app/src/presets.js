@@ -1,6 +1,6 @@
 // Presets de digitação: carregam uma disposição + camada Fn de uma vez na tela Teclas.
 // Códigos retirados do perfil ColemakDH exportado do MK60 pelo Victor (o arquivo de 23/12/2026, com a Fn2). Funciona com o firmware oficial; com o modificado, leva também o MT do Caps.
-import { store, physicalKeys } from './store.js';
+import { store, physicalKeys, loadLayer, loadAdvanced } from './store.js';
 import { run, log } from './ui.js';
 import { gravarMT, lerAvancada } from './taphold.js';
 import { madcat } from './chave.js';
@@ -63,4 +63,42 @@ export async function aplicarPreset(id, onStep) {
   }
 
   log(`Preset "${p.nome}" aplicado (${p.base.length} teclas na base, ${p.fn1.length} na Fn1, ${p.fn2.length} na Fn2).`);
+}
+
+// Teclas de fábrica, nas 4 camadas do perfil em uso. O firmware só tem "restaurar tudo" (02 01 com tipo 0; os outros tipos ele recusa
+// com FF): por isso o app lê o mapa de fábrica do próprio teclado (03 06) e grava as teclas que estão diferentes.
+export async function restaurarTeclas(system) {
+  const kb = store.kb, sys = system === 'MAC' ? 1 : 0, teclas = physicalKeys(), fabrica = [];
+  for (let layer = 0; layer < 4; layer++) {
+    fabrica[layer] = {};
+    for (const row of new Set(teclas.map((k) => k.row))) {
+      const x = await run('getDefaultKeyLayout', () => kb.getDefaultKeyLayout({ system: sys, fn: layer, row }));
+      if (x?.system !== sys || x.fn !== layer || x.row !== row) throw new Error('o teclado não informou o mapa de fábrica');
+      fabrica[layer][row] = Array.from(x.keyCodes);
+    }
+  }
+  // firmware antigo pode responder vazio: sem um mapa que pareça um teclado, não grava nada
+  if (teclas.filter((k) => fabrica[0][k.row][k.col] > 1).length < teclas.length * 0.8) throw new Error('o teclado não informou o mapa de fábrica');
+
+  const diferentes = async () => {
+    const fora = [];
+    for (let layer = 0; layer < 4; layer++) {
+      const atual = await loadLayer(layer);
+      for (const { row, col } of teclas) if (atual[row][col] !== fabrica[layer][row][col]) fora.push({ layer, row, col, keycode: fabrica[layer][row][col] });
+    }
+    return fora;
+  };
+  const mudar = await diferentes();
+  for (const t of mudar) await run('setKeyCode', () => kb.setKeyCode(t));
+
+  // o tap/hold que as predefinições põem no Caps faz parte delas; as funções avançadas que a pessoa criou ficam
+  for (const { row, col, data } of Object.values(PRESETS).flatMap((p) => p.mt ?? [])) {
+    const x = await lerAvancada({ row, col });
+    if (x?.mode !== 3 || data.kcs.some((c, i) => x.data?.kcs?.[i] !== c)) continue;
+    await run('setHigherKeyNONE', () => kb.setHigherKeyNONE({ row, col, mode: 'NONE', data: { mode: 0 } }));
+  }
+  await loadAdvanced(true);
+  const faltou = await diferentes();
+  if (faltou.length) throw new Error(`${faltou.length} teclas não mudaram`);
+  log(`Teclas de fábrica restauradas (${mudar.length} alteradas).`);
 }
