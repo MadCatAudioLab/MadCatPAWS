@@ -8,7 +8,7 @@ import { regua } from './regua.js';
 import { COL, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
 import { nomeV3, listaFuncoes, NADA } from './v3funcoes.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
-import { desenhar as formato, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
+import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
 import { exportarV3, importarV3 } from './v3arquivo.js';
 
 const LUZES = { 1: 'Cor fixa', 2: 'Respiração', 3: 'Espectro', 4: 'Onda', 5: 'Ondulação', 6: 'Gotas', 7: 'Cobra', 8: 'Ao apertar', 9: 'Convergir', 10: 'Senoide', 11: 'Caleidoscópio', 12: 'Linha', 13: 'Cor por tecla', 14: 'Laser', 15: 'Onda circular', 16: 'Colorido', 17: 'Chuva', 18: 'Meteoro', 19: 'Apaga ao apertar', 23: 'Trem', 24: 'Fogos' };
@@ -56,6 +56,9 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid }) {
   try { modelo = (await import('./v3nomes.json')).default[t.info.id]; } catch (e) { log(`✗ v3 lista de modelos: ${e?.message || e}`); }
   let ficha = null;
   try { const f = (await import('./v3fichas.json')).default; switches = f.switches; ficha = f.fichas[t.info.id] ?? null; } catch (e) { log(`✗ v3 fichas: ${e?.message || e}`); }
+  let desenho = null, semTecla = new Set(); // o desenho certo deste modelo e os lugares de fábrica que não são tecla nele
+  try { const f = (await import('./v3layouts.json')).default, n = f.m[t.info.id]; if (n != null) { desenho = f.d[n]; semTecla = new Set(f.s[t.info.id]); } } catch (e) { log(`✗ v3 desenhos: ${e?.message || e}`); }
+  log('v3 desenho:', desenho ? `do modelo, ${desenho.length / 5} teclas` : 'aproximado');
   const [nome, marca] = (modelo ?? '').split('|'), titulo = nome || nomeUsb || 'Teclado';
   log('v3 modelo:', t.info.id, modelo ?? 'fora da lista');
   let camada = 'base', aba = 'combo', sel = [], ocupado = false, d, todos = false, conhecidas = new Set(), pincel = '#ff0000', aoSair = null;
@@ -89,9 +92,12 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid }) {
     if (d.base) {
       fileiras = emFileiras(d.base);
       for (let k = 0; k < LUGARES; k++) if (!vazio(d.base[k]) || !vazio(d.fn?.[k])) conhecidas.add(k);
-      if (fileiras) ESSENCIAIS.forEach((k) => conhecidas.add(k));
+      if (fileiras && !desenho) ESSENCIAIS.forEach((k) => conhecidas.add(k));
       const usados = todos ? new Set(Array.from({ length: LUGARES }, (_, k) => k)) : conhecidas;
-      d.lugares = [...usados]; store.styles = formato(usados, fileiras);
+      if (desenho) {
+        const tem = new Set(desenho.filter((_, i) => i % 5 === 0)), r = desenharModelo(desenho, [...usados].filter((k) => !tem.has(k) && (todos || !semTecla.has(k))).sort((a, b) => a - b));
+        d.lugares = r.lugares; store.styles = r.estilos;
+      } else { d.lugares = [...usados]; store.styles = formato(usados, fileiras); }
       const mm = (c, k) => `${t.emMm(c, d.col[c][k])}`, rt = (k) => !!(d.col?.[COL.modo][k] & RT);
       kb = createKeyboard({
         selectable: true,
@@ -114,6 +120,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid }) {
         },
       });
     }
+    if (kb) for (const k of kb.keys) if (k.h < 0.5) kb.el.querySelector(`[data-rc="${k.row}-${k.col}"]`).classList.add('fatia'); // botão giratório
     const bts = [['base', 'Camada principal'], ['fn', 'Camada Fn']].map(([id, n]) => h('button', { class: 'ghost' + (id === camada ? ' on' : ''), disabled: !d[id], 'data-id': id, onClick: () => { camada = id; bts.forEach((b) => b.classList.toggle('on', b.dataset.id === id)); kb.refresh(); painel(); } }, n));
     // os mesmos grupos do qmk.top (pedido do Victor); cada item só aparece se o teclado tiver a função
     const g2 = t.sub === 'gen2', GRUPOS = [
@@ -266,7 +273,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid }) {
       h('div', { class: 'v1-dados' }, dado('Modelo nº', String(t.info.id)), dado('Tipo', t.sub ?? 'Não reconhecido'), dado('Firmware', t.info.versao),
         d.perfil == null ? null : h('div', {}, h('span', { class: 'muted small' }, 'Perfil'), h('div', { class: 'row tight' }, opcoes(Array.from({ length: Math.max(ficha?.p ?? 4, d.perfil + 1) }, (_, i) => String(i + 1)), d.perfil, (i) => mudar(`perfil ${i + 1}`, () => t.trocarPerfil(i), { reler: true }))))),
       modelo ? null : h('p', { class: 'muted small' }, 'Este número não está na nossa lista de teclados.'),
-      ...(kb ? [h('div', { class: 'row' }, bts), kb.el, h('p', { class: 'muted small' }, fileiras ? 'O desenho é aproximado: este teclado não informa a posição nem a largura das teclas.' : 'Ainda não temos o desenho deste modelo: as teclas aparecem na ordem em que o teclado as guarda.'),
+      ...(kb ? [h('div', { class: 'row' }, bts), kb.el, desenho ? null : h('p', { class: 'muted small' }, fileiras ? 'O desenho é aproximado: este teclado não informa a posição nem a largura das teclas.' : 'Ainda não temos o desenho deste modelo: as teclas aparecem na ordem em que o teclado as guarda.'),
         h('div', { class: 'panel v1-painel' }, linhaG, linhaS, conteudo)] : t.sub ? [h('p', { class: 'warn' }, 'O teclado não informou as teclas. Copie o log e envie para vermos.')] : []),
       h('div', { class: 'row' }, h('button', { onClick: () => navigator.clipboard?.writeText(document.getElementById('log').textContent) }, 'Copiar log'),
         t.sub && h('button', { class: 'ghost', onClick: () => !t.calibrando && confirm('Restaurar TUDO para o padrão de fábrica (layout, luz, performance, macros)?') && mudar('padrão de fábrica', async () => { await t.padraoFabrica(); await t.voltar(hid); conhecidas = new Set(); }, { reler: true }) }, 'Restaurar padrão de fábrica'),

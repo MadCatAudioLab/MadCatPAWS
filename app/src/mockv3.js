@@ -4,9 +4,11 @@
 // eco (devolve o próprio pedido) · mudo · duvida (as duas perguntas parecem mapa) · fora (modelo fora da lista) · embaralhado (sem fileiras) · v2 (também oferece FFB0) · surdo (não grava)
 import { criarHidSimulado } from './mockgravacao.js';
 const F = [[41, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 76, 74], [53, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 75], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 78], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40, 77], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 82], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, -1, 0, 80, 81, 79]];
+// mapa de fábrica do Epomaker G84 HE
+const G84 = [[41, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 76, 70, 72], [53, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 74, 75], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 77, 78], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 0, 229, 82], [224, 227, 226, 0, 0, 0, 44, 0, 0, 0, 230, -1, 228, 80, 81, 79]];
 export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3')) {
   const gen2 = /^gen2/.test(jeito), zero = jeito === 'gen2zero', mag = jeito === 'gen2' || zero || jeito === 'ycmag', quatro = jeito === 'ycmag', hid = new EventTarget(); hid.enviados = [];
-  let base = F[0].length && Array.from({ length: 128 }, (_, i) => { const u = F[i % 6][Math.floor(i / 6)] ?? 0; return u === -1 ? [10, 1, 0, 0] : [0, 0, u, 0]; });
+  let base = F[0].length && Array.from({ length: 128 }, (_, i) => { const u = (zero ? G84 : F)[i % 6][Math.floor(i / 6)] ?? 0; return u === -1 ? [10, 1, 0, 0] : [0, 0, u, 0]; });
   if (jeito === 'embaralhado') base = base.map((_, i) => base[(i * 37) % 128]);
   const fn = Array.from({ length: 128 }, () => [0, 0, 0, 0]); fn[6] = [3, 0, 0xe2, 0]; fn[12] = [3, 0, 0xea, 0]; fn[18] = [3, 0, 0xe9, 0]; fn[24] = [3, 0, 0x92, 1]; fn[8] = [9, 0, 0, 0];
   const lisa = (m) => Uint8Array.from(m.flat()), zeros = (n) => new Uint8Array(n);

@@ -12,6 +12,17 @@ export function emFileiras(mapa) {
   return boas([30, 31, 32, 33, 34, 35, 36, 37, 38, 39]) >= 6 || boas([20, 26, 8, 21, 23, 28, 24]) + boas([4, 22, 7, 9, 10, 11]) + boas([29, 27, 6, 25, 5, 17]) >= 11;
 }
 
+// desenho do próprio modelo (v3layouts.json, feito por tools/layouts-qmk.py): lista [lugar, x, y, largura, altura] em 1/20 de tecla.
+// `extras` = lugares em uso que o desenho não tem: vão para uma fileira embaixo
+export function desenharModelo(l, extras) {
+  const estilos = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ({ row: 0, col: 0, ratio: 0 }))), lugares = [];
+  let fim = 0;
+  const por = (k, x, y, w, h) => { const r = `v3-${w}-${h}`; RATIO[r] ??= { w: w / 20, h: h / 20 }; estilos[k % ROWS][Math.floor(k / ROWS)] = { row: y / 20, col: x / 20, ratio: r }; lugares.push(k); fim = Math.max(fim, y + h); };
+  for (let i = 0; i < l.length; i += 5) por(l[i], l[i + 1], l[i + 2], l[i + 3], l[i + 4]);
+  const base = fim + 10; extras.forEach((k, n) => por(k, (n % 16) * 20, base + Math.floor(n / 16) * 20, 20, 20));
+  return { estilos, lugares };
+}
+
 const sobe0 = (tem) => tem(13, 4);
 export function desenhar(usados, fileiras) {
   const estilos = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ({ row: 0, col: 0, ratio: 0 })));

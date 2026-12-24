@@ -432,3 +432,8 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v1-coluna { display: grid; gap: 16px; align-content: start; }
 .v1 .card > .toggle { display: flex; margin-bottom: 12px; }
 .v1 .card > .row { margin: 8px 0; }
+
+/* qmk.top: as partes do botão giratório, uma em cima da outra */
+.key.fatia { border-radius: 4px; }
+.key.fatia .lbl { font-size: 9px; line-height: 1; white-space: nowrap; }
+.key.fatia .badge, .key.fatia .canto, .key.fatia .topo, .key.fatia .pe { display: none; }
