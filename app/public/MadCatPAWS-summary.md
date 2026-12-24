@@ -31,7 +31,7 @@ Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Att
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
-| Colemak-DH preset: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
+| Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
 
 These screens show up with the **MadCat switch** (the one with the paw, at the top of the app), which is off by default. With the official firmware the switch does not turn on and shows how to get the patch. Turning it off only hides the screens: what is saved in the keyboard keeps working.
 

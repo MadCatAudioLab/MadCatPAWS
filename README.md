@@ -33,7 +33,7 @@ Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Att
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
-| Colemak-DH preset: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
+| Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
 
 None of this is on by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
 

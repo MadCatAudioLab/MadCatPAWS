@@ -31,7 +31,7 @@ Teclados do qmk.top (GearHub, do fabricante RongYuan: Akko, Epomaker, MonsGeek, 
 | Teclas de mouse com velocidade constante e DPI ajustável | Aprovada no MK60 |
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
 | Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
-| Predefinição Colemak-DH: letras, camadas Fn e Caps de uma vez, para o MK60 | Testada no teclado simulado |
+| Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60 | Testada no teclado simulado |
 
 Essas telas aparecem com a **chave MadCat** (a da patinha, no topo do app), que vem desligada. Com o firmware oficial, a chave não liga e mostra como conseguir o patch. Desligar a chave só esconde as telas: o que está salvo no teclado continua valendo.
 

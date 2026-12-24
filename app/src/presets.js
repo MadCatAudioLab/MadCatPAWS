@@ -20,6 +20,15 @@ export const PRESETS = {
   },
 };
 
+// QWERTY com as mesmas Fn1, Fn2 e Caps do Colemak-DH (pedido do Victor): só as letras e o ; mudam de lugar.
+const QWERTY = { 2: [20, 26, 8, 21, 23, 28, 24, 12, 18, 19], 3: [4, 22, 7, 9, 10, 11, 13, 14, 15, 51], 4: [null, 29, 27, 6, 25, 5, 17, 16] }; // por linha, a partir da coluna 1
+PRESETS.qwerty = {
+  ...PRESETS['colemak-dh'],
+  nome: 'QWERTY',
+  desc: PRESETS['colemak-dh'].desc.replace('Letras em Colemak-DH', 'Letras em QWERTY'),
+  base: PRESETS['colemak-dh'].base.map(([r, c, k]) => [r, c, QWERTY[r]?.[c - 1] ?? k]),
+};
+
 export const descPreset = (id) => [PRESETS[id].desc, madcat(TAPHOLD) && PRESETS[id].descMt].filter(Boolean).join('\n');
 
 // grava a base (camada 0), a Fn1 e a Fn2 no teclado; as duas Fn ficam limpas nas teclas que o preset não usa. A Fn3 não é tocada.
