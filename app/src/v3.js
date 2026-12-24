@@ -75,6 +75,7 @@ const dorme = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const igual = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const limite = (v, a, b) => Math.min(b, Math.max(a, v));
 export const hexa = (b) => [...b].map((n) => n.toString(16).padStart(2, '0')).join('');
+export const COR_SERVICO = { R: 0, G: 200, B: 200 }; // o que o programa oficial grava em Cor por tecla, no lugar da cor dos efeitos
 const PADRAO_CORES = [[255, 0, 0], [255, 128, 0], [255, 255, 0], [0, 255, 0], [0, 255, 255], [0, 0, 255], [255, 0, 255]]; // cor 0 a 6 = uma das cores prontas do teclado
 
 // ---- macros: repetições (2 bytes) e depois ação e espera, até quatro zeros ----
@@ -199,10 +200,19 @@ export class TecladoV3 {
   lateral() { return this.#lerLuz(LATERAL); }
   async mudarLuz(l, lateral = false) {
     const v = lateral ? l.velocidade : (this.sub === 'yc500' ? 5 : 4) - l.velocidade, fixo = !lateral && l.modo === POR_TECLA;
-    let { R, G, B } = fixo ? { R: 0, G: 200, B: 200 } : l.rgb;
+    let { R, G, B } = fixo ? COR_SERVICO : l.rgb;
     if (R > 250 && G > 250 && B > 250) R = G = B = 250; // o branco do programa oficial
-    await this.gravar(lateral ? POR.lateral : POR.luz, [l.modo, v, l.brilho, (fixo ? 0 : l.opcao << 4) | l.cor, R, G, B]);
-    return this.conferir('luz', () => (lateral ? this.lateral() : this.luz()), (x) => x.modo === l.modo && x.brilho === l.brilho);
+    const mandar = async () => {
+      await this.gravar(lateral ? POR.lateral : POR.luz, [l.modo, v, l.brilho, (fixo ? 0 : l.opcao << 4) | l.cor, R, G, B]);
+      return this.conferir('luz', () => (lateral ? this.lateral() : this.luz()), (x) => x.modo === l.modo && x.brilho === l.brilho);
+    };
+    const outra = (x) => x.cor >= 7 && (x.rgb.R !== R || x.rgb.G !== G || x.rgb.B !== B);
+    let x = await mandar();
+    if (!outra(x)) return x;
+    const veio = Object.values(x.rgb).join(','); // o teclado trocou a cor ao trocar de efeito: manda a escolhida mais uma vez, já dentro dele
+    x = await mandar();
+    const trocou = outra(x); // se insistir, o app segue com a cor escolhida, para ela não se perder nos próximos efeitos
+    return { ...x, rgb: { R, G, B }, trocou: `efeito ${l.modo}: pedi ${R},${G},${B} e veio ${veio}; na segunda vez, ${trocou ? `veio ${Object.values(x.rgb).join(',')}` : 'ficou certa'}` };
   }
   // uma cor por tecla: vai para a memória do teclado e ele não devolve. Envio repetido trava o teclado, por isso a espera entre um e outro
   async mandarCores(cores) {

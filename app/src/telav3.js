@@ -7,7 +7,7 @@ import { escala, ajustaJanela, mudarAjuste } from './escala.js';
 import { createKeyboard } from './keyboard.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
-import { COL, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
+import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
 import { nomeV3, listaFuncoes, NADA } from './v3funcoes.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
 import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
@@ -75,16 +75,25 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   log('v3 desenho:', desenho ? `do modelo, ${desenho.length / 5} teclas` : 'aproximado');
   const [nome, marca] = (modelo ?? '').split('|'), titulo = nome || nomeUsb || 'Teclado';
   log('v3 modelo:', t.info.id, modelo ?? 'fora da lista');
-  let pagina = 'teclas', camada = 'base', aba = 'combo', sel = [], ocupado = false, d, todos = false, conhecidas = new Set(), pincel = '#ff0000', aoSair = null;
+  let pagina = 'teclas', camada = 'base', aba = 'combo', sel = [], ocupado = false, d, todos = false, conhecidas = new Set(), pincel = null, aoSair = null;
   // cor fixa = 7 e arco-íris = 8 na maioria; em Akko e MonsGeek costuma ser o contrário. O teclado não diz: dá para inverter na tela
   let trocada = lembrar(`v3-cor-${t.info.id}`) ?? /akko|monsgeek/i.test(modelo ?? '');
   const FIXA = () => (trocada ? 8 : 7), ARCO = () => (trocada ? 7 : 8), aviso = h('p', { class: 'muted' }, 'Lendo o teclado…');
 
+  // em Cor por tecla, o teclado guarda uma cor de serviço no lugar da cor dos efeitos (COR_SERVICO): a verdadeira fica lembrada aqui, por perfil, e volta nos outros efeitos
+  function acertarCor(luz) {
+    const chave = `v3-cor-efeitos-${t.info.id}-${d.perfil}`, geral = `v3-cor-efeitos-${t.info.id}`, { R, G, B } = luz?.rgb ?? {};
+    if (luz?.trocou) { log('v3 cor trocada pelo teclado:', luz.trocou); delete luz.trocou; }
+    if (luz && luz.modo !== POR_TECLA) { lembrar(chave, luz.rgb); lembrar(geral, luz.rgb); }
+    else if (luz && R === COR_SERVICO.R && G === COR_SERVICO.G && B === COR_SERVICO.B) luz.rgb = lembrar(chave) ?? lembrar(geral) ?? { R: 255, G: 255, B: 255 };
+    return luz;
+  }
   async function parar() { const f = aoSair; aoSair = null; try { await f?.(); } catch (e) { log(`✗ v3 leitura ao vivo: ${e?.message || e}`); } }
   async function carregar() {
     await parar(); sel = [];
     app.replaceChildren(h('div', { class: 'connect' }, topo(), aviso, rodape()));
     d = await lerTudoV3(t, (s) => { aviso.textContent = s; });
+    acertarCor(d.luz);
     d.ficha = ficha; d.cores = lembrar(`v3-cores-${t.info.id}`) ?? {}; // o teclado não devolve as cores por tecla: a cópia fica neste navegador
     desenhar();
   }
@@ -228,7 +237,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     function painelPerfil() {
       conteudo.append(h('div', { class: 'live-box' }, h('p', {}, `O arquivo leva o perfil ${d.perfil + 1} inteiro: teclas, Fn, funções avançadas, curso, luz, cores e macros.`), h('div', { class: 'row' },
         h('button', { onClick: async () => { if (ocupado) return; app.firstChild.inert = true; await exportarV3(t, d, titulo); app.firstChild.inert = false; } }, 'Exportar'),
-        h('button', { class: 'ghost', onClick: async () => { const a = await importarV3(t, d); if (a) mudar('importar perfil', async () => { await a.aplicar((s) => log('v3 importar:', s)); lembrar(`v3-cores-${t.info.id}`, a.cores ?? {}); }, { reler: true }); } }, 'Importar'))));
+        h('button', { class: 'ghost', onClick: async () => { const a = await importarV3(t, d); if (a) mudar('importar perfil', async () => { await a.aplicar((s) => log('v3 importar:', s)); lembrar(`v3-cores-${t.info.id}`, a.cores ?? {}); if (a.rgb) lembrar(`v3-cor-efeitos-${t.info.id}-${d.perfil}`, a.rgb); }, { reler: true }); } }, 'Importar'))));
     }
     function painelCurso() {
       if (!sel.length) return conteudo.append(h('p', { class: 'muted center' }, 'Selecione teclas no teclado acima (clique ou arraste).'));
@@ -266,12 +275,12 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     }
     function painelLuz() {
       if (!d.luz) return conteudo.append(h('p', { class: 'muted center' }, 'O teclado não informou a luz.'));
-      const luz = (o) => { const n = { ...d.luz, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz ${JSON.stringify(o)}`, async () => { d.luz = await t.mudarLuz(n); if (sel.length) kb.select(() => false); redesenhar(); }); };
+      const luz = (o) => { const n = { ...d.luz, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz ${JSON.stringify(o)}`, async () => { d.luz = acertarCor(await t.mudarLuz(n)); if (sel.length) kb.select(() => false); redesenhar(); }); };
       const arco = d.luz.cor === ARCO(), porTecla = d.luz.modo === POR_TECLA;
-      const pintar = (l, c = hexToRgb(pincel)) => { for (const k of l) if (c) d.cores[k] = c; else delete d.cores[k]; lembrar(`v3-cores-${t.info.id}`, d.cores); kb.refresh(); };
-      const enviar = () => mudar('cores por tecla', async () => { aviso.textContent = 'Enviando as cores…'; await t.mandarCores(d.cores); if (d.luz.modo !== POR_TECLA) d.luz = await t.mudarLuz({ ...d.luz, modo: POR_TECLA, cor: FIXA(), opcao: 0 }); redesenhar(); });
+      const pintar = (l, c = hexToRgb(pincel ?? rgbToHex(d.luz.rgb))) => { for (const k of l) if (c) d.cores[k] = c; else delete d.cores[k]; lembrar(`v3-cores-${t.info.id}`, d.cores); kb.refresh(); };
+      const enviar = () => mudar('cores por tecla', async () => { aviso.textContent = 'Enviando as cores…'; await t.mandarCores(d.cores); if (d.luz.modo !== POR_TECLA) d.luz = acertarCor(await t.mudarLuz({ ...d.luz, modo: POR_TECLA, cor: FIXA(), opcao: 0 })); redesenhar(); });
       conteudo.append(h('div', { class: 'v3-luz' },
-        h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), porTecla ? rodaV3({ valor: pincel, aoMover: (v) => { pincel = v; } }) : rodaV3({ valor: rgbToHex(d.luz.rgb), ao: (v) => luz({ cor: FIXA(), rgb: hexToRgb(v) }) }),
+        h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), porTecla ? rodaV3({ valor: pincel ?? rgbToHex(d.luz.rgb), aoMover: (v) => { pincel = v; } }) : rodaV3({ valor: rgbToHex(d.luz.rgb), ao: (v) => luz({ cor: FIXA(), rgb: hexToRgb(v) }) }),
           !porTecla && arco ? h('p', { class: 'muted small' }, 'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.') : null),
         h('div', { class: 'card' }, h('h3', {}, 'Efeito'), h('div', { class: 'keygrid' }, Object.entries(LUZES).map(([m, n]) => h('button', { class: 'keybtn' + (d.luz.modo === +m ? ' on' : ''), 'data-modo': m, onClick: () => luz({ modo: +m, opcao: 0 }) }, n)))),
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajustes'),
@@ -285,7 +294,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
               h('div', { class: 'row tight' }, h('button', { class: 'ghost small-btn', title: 'Alguns modelos usam os dois ao contrário', onClick: () => { trocada = !trocada; lembrar(`v3-cor-${t.info.id}`, trocada); painel(); } }, 'Os dois estão trocados?'))]))));
     }
     function painelLado() {
-      const lado = (o) => { const n = { ...d.lado, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz lateral ${JSON.stringify(o)}`, async () => { d.lado = await t.mudarLuz(n, true); redesenhar(); }); }, arco = d.lado.cor === ARCO();
+      const lado = (o) => { const n = { ...d.lado, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz lateral ${JSON.stringify(o)}`, async () => { d.lado = await t.mudarLuz(n, true); if (d.lado.trocou) { log('v3 cor lateral trocada pelo teclado:', d.lado.trocou); delete d.lado.trocou; } redesenhar(); }); }, arco = d.lado.cor === ARCO();
       conteudo.append(h('div', { class: 'v3-luz v3-lado' },
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), rodaV3({ valor: rgbToHex(d.lado.rgb), ao: (v) => lado({ cor: FIXA(), rgb: hexToRgb(v) }) }), arco ? h('p', { class: 'muted small' }, 'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.') : null),
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajustes'), h('p', { class: 'muted small' }, 'Só faz diferença se o seu teclado tiver LEDs nas laterais.'), h('div', { class: 'row tight' }, opcoes(LADOS, d.lado.modo, (i) => lado({ modo: i }))),

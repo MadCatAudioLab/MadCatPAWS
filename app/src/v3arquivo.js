@@ -1,6 +1,6 @@
 // Terceira família: exportar e importar o perfil ativo num JSON nosso. Leva teclas, Fn, funções avançadas, acionamento, luz, cores e macros.
 import { h, log } from './ui.js';
-import { COL, LUGARES, montarMacro } from './v3.js';
+import { COR_SERVICO, COL, LUGARES, montarMacro } from './v3.js';
 
 const TIPO = 'madcatpaws-v3', COLUNAS = ['curso', 'soltura', 'pressionar', 'soltar', 'inicio', 'tempo', 'morta', 'modo', 'par', 'topo', 'switches'], OPCIONAIS = ['topo', 'switches'];
 export async function exportarV3(t, d, nome) {
@@ -29,7 +29,7 @@ export async function importarV3(t, d) {
   const erro = conferir(j, t);
   if (erro) { alert(erro); return null; }
   if (!confirm(`Substituir tudo do perfil ${(d.perfil ?? 0) + 1} pelo arquivo "${arq.name}"? Os macros valem para o teclado todo e também mudam.`)) return null;
-  return { cores: j.cores, aplicar: async (passo) => { // só o que está diferente
+  return { cores: j.cores, rgb: j.luz?.rgb && !['R', 'G', 'B'].every((c) => j.luz.rgb[c] === COR_SERVICO[c]) ? j.luz.rgb : null, aplicar: async (passo) => { // só o que está diferente
     const muda = async (de, para, op) => { for (let k = 0; k < LUGARES; k++) if (de && para && de[k].some((x, i) => x !== para[k][i])) await t.gravarTecla(d.perfil, k, para[k], op); };
     passo('macros'); for (const [i, m] of Object.entries(j.macros ?? {})) await t.gravarMacro(+i, m);
     passo('teclas'); await muda(d.base, j.base); await muda(d.fn, j.fn, { fn: true });
