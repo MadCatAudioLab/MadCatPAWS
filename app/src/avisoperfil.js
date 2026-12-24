@@ -4,10 +4,9 @@ import { rotulo } from './rotulo.js';
 import { h, log, toggle, stepper, rgbToHex, hexToRgb } from './ui.js';
 import { store, loadLayer } from './store.js';
 import { keyName } from './keyboard.js';
-import { lerAviso, gravarAviso, testarAviso, MAX_CORES } from './pawsluz.js';
+import { lerAviso, gravarAviso, MAX_CORES } from './pawsluz.js';
 import { brilhoEfeito } from './previas.js';
 import { arrastavel } from './arrastar.js';
-import { numero } from './i18n.js';
 
 const CORES = [['Vermelho', '#ff0000'], ['Laranja', '#ff6000'], ['Amarelo', '#ffff00'], ['Verde', '#00ff00'], ['Ciano', '#00ffff'], ['Azul', '#0000ff'], ['Roxo', '#8000ff'], ['Rosa', '#ff00ff'], ['Branco', '#ffffff']];
 const CAMADAS = ['camada principal', 'Fn1', 'Fn2', 'Fn3'];
@@ -37,17 +36,16 @@ export function criarAviso({ board, leds, redesenhar }) {
   let v = null, sel = 0, carregou = false, inicio = performance.now(), espera = null;
 
   // ---- gravação: espera parar de mexer e manda só o que mudou ----
-  const estado = h('span', { class: 'muted small', role: 'status' });
+  const estado = h('p', { class: 'small erro', role: 'status', hidden: true }); // só aparece se o teclado não confirmar
   async function gravar() {
     clearTimeout(espera); espera = null;
     if (salvarJa === gravar) salvarJa = null;
     if (store.currentConfig !== perfil) return; // o perfil mudou pelo teclado: não grava no perfil errado
-    try { await gravarAviso(p, v); estado.textContent = 'Salvo no teclado.'; }
-    catch (e) { log('✗ Luz do perfil: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log (clique na versão, embaixo do menu).'; }
+    try { await gravarAviso(p, v); estado.hidden = true; }
+    catch (e) { log('✗ Luz do perfil: ' + (e?.message || e)); estado.hidden = false; estado.textContent = 'O teclado não confirmou. Veja o Log (clique na versão, embaixo do menu).'; }
   }
   function mudou(patch = {}) {
     Object.assign(v, patch);
-    estado.textContent = 'Salvando…';
     inicio = performance.now();
     clearTimeout(espera); espera = setTimeout(gravar, 350); salvarJa = gravar;
     desenhar();
@@ -55,8 +53,6 @@ export function criarAviso({ board, leds, redesenhar }) {
 
   // ---- controles ----
   const swLigado = toggle({ label: 'Mostrar com luz que estou neste perfil', onChange: (on) => mudou({ ligado: on }) });
-  const btTestar = h('button', { onClick: async () => { inicio = performance.now(); await gravar(); try { await testarAviso(); } catch (e) { log('✗ Luz do perfil: ' + (e?.message || e)); } } }, 'Testar no teclado');
-  const ritmo = h('div', { class: 'ritmo', 'aria-hidden': 'true' }), resumo = h('p', {});
 
   const grupos = h('div', { class: 'grupos' }), onde = h('p', { class: 'small aviso-onde' });
   const livre = h('input', { type: 'color', 'aria-label': 'Outra cor', onInput: (e) => pintar(e.target.value) });
@@ -111,15 +107,15 @@ export function criarAviso({ board, leds, redesenhar }) {
     mudou({ cores, arco: v.arco && sel > 0 && cores[0] === antes[0] }); // o arco-íris é só da primeira cor
   }
 
-  // mesma organização da aba Básico: cores | modo de luz | ajustes
-  const corpo = h('div', { class: 'cards light-cards aviso-grade' },
+  // mesma organização da aba Básico: cores | modo de luz | ajustes. A chave fica fora dos cartões, que apagam com ela
+  const cartoes = [
     h('div', { class: 'card' }, h('h3', {}, 'Cores'), paleta, onde, swArco, swTambem, btLimpar),
     h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), efeitos, jeitoL1),
     h('div', { class: 'card aviso-ajustes' }, h('h3', {}, 'Ajustes'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
-  );
+  ];
+  const corpo = h('div', { class: 'cards light-cards aviso-grade' }, cartoes[0], h('div', { class: 'aviso-meio' }, cartoes[1], swLigado, estado), cartoes[2]);
   const semFw = h('p', { class: 'warn', hidden: true });
-  const topo = h('div', { class: 'aviso-pe' }, h('div', { class: 'aviso-linha' }, swLigado, resumo, ritmo), h('div', { class: 'row tight' }, estado, btTestar));
-  const el = h('div', { class: 'aviso' }, semFw, topo, corpo);
+  const el = h('div', { class: 'aviso' }, semFw, corpo);
 
   // ---- a tecla que tem a função do perfil: a da camada mais alta, como no firmware ----
   function dona() {
@@ -147,19 +143,18 @@ export function criarAviso({ board, leds, redesenhar }) {
     semFw.hidden = !!v && !velho;
     semFw.textContent = velho ? `O teclado está com o firmware v${v.versao}. Grave a v7 para usar esta tela.` : 'Isto precisa do firmware modificado v7 gravado no teclado.';
     const pode = v && !velho;
-    topo.style.display = corpo.style.display = pode ? '' : 'none';
+    corpo.style.display = pode ? '' : 'none';
     if (!pode) { redesenhar(); return; }
     dica.textContent = DICA;
-    corpo.classList.toggle('desligado', !v.ligado); corpo.inert = !v.ligado; btTestar.disabled = !v.ligado;
+    cartoes.forEach((c) => { c.classList.toggle('desligado', !v.ligado); c.inert = !v.ligado; });
     swLigado.set(v.ligado); swTambem.set(v.tambem);
     // cores em uso
     const g = v.cores[sel], d = dona(), pisca = !v.efeito, arcoPode = !pisca && v.efeito > 1 && !SEM_ARCO.includes(v.efeito) && !sel, arcoVale = arcoPode && v.arco;
     grupos.replaceChildren(...v.cores.map((c, i) => { const n = teclasDe(c).length; return h('button', { class: 'ghost grupo' + (i === sel ? ' on' : ''), 'data-hex': c.cor, onClick: () => { sel = i; desenhar(); } },
       h('i', { class: 'ponto', style: { background: c.cor } }), n ? `${n} ${n === 1 ? 'tecla' : 'teclas'}` : i || !nenhuma() ? 'Escolha teclas' : 'Tecla do perfil'); }),
       v.cores.length < MAX_CORES && g.teclas.size ? h('button', { class: 'ghost grupo', onClick: () => { novaCor(); desenhar(); } }, '+ Outra cor') : '');
-    const nomes = teclasDe(g).map(nome);
-    onde.textContent = nomes.length ? nomes.slice(0, 10).join(', ') + (nomes.length > 10 ? '…' : '')
-      : !nenhuma() || sel ? 'Agora clique nas teclas que vão usar esta cor.'
+    onde.hidden = teclasDe(g).length > 0; // o desenho já mostra quais são
+    onde.textContent = !nenhuma() || sel ? 'Agora clique nas teclas que vão usar esta cor.'
       : d ? `Sem teclas escolhidas, acende a tecla deste perfil: ${d.ks.map(nome).join(', ')} (${CAMADAS[d.camada]}).`
       : carregou ? 'Nenhuma tecla deste perfil tem a função dele. Escolha teclas no desenho acima.' : 'Procurando a tecla do perfil…';
     swTambem.style.display = btLimpar.style.display = nenhuma() ? 'none' : '';
@@ -180,18 +175,6 @@ export function criarAviso({ board, leds, redesenhar }) {
     sN.set(v.n); sOn.set(v.on / 100); sOff.set(v.off / 100); sSuave.set(v.suave / 100); sFade.set(v.fade / 10);
     ver(sFade, pisca ? v.manter || v.n > 1 || !v.fica : !v.manter); sDur.set(v.dur / 10); sVel.set(v.vel);
     swContra.set(v.contra); swFica.set(v.fica);
-    ver(ritmo, v.ligado && pisca);
-    ritmo.style.setProperty('--cor', v.cores[0].cor);
-    const n = v.manter ? 6 : v.n;
-    const some = (d) => h('b', { class: 'some', style: { flexGrow: d } }), fd = v.fade * 10;
-    ritmo.replaceChildren(...Array.from({ length: n }, (_, i) => {
-      const fim = i === n - 1 && !v.manter, d = fim ? (v.fica ? 0 : fd) : Math.min(fd, v.off);
-      return [h('b', { style: { flexGrow: v.on } }), d ? some(d) : null, !fim && v.off > d ? h('i', { style: { flexGrow: v.off - d } }) : null];
-    }).flat().filter(Boolean), v.manter ? '' : v.fica ? h('b', { class: 'fica', style: { flexGrow: 60 } }) : h('i', { style: { flexGrow: 20 } }));
-    const num = (x) => numero(x, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), nomeEf = v.efeito === 1 ? 'a luz fica acesa, sem piscar,' : `o efeito L${v.efeito} roda`;
-    resumo.textContent = !v.ligado ? 'Este perfil não acende nada quando você entra nele.'
-      : pisca ? (v.manter ? 'Pisca nestas teclas enquanto você estiver neste perfil.' : `Ao entrar, pisca ${v.n} ${v.n === 1 ? 'vez' : 'vezes'} e ${v.fica ? 'fica aceso nestas teclas' : 'tudo volta ao RGB normal'}.`)
-      : v.manter ? `${nomeEf[0].toUpperCase() + nomeEf.slice(1)} nestas teclas enquanto você estiver neste perfil.` : `Ao entrar, ${nomeEf} nestas teclas por ${num(v.dur / 10)} s e tudo volta ao RGB normal.`;
     redesenhar();
   }
 

@@ -148,7 +148,7 @@ export default {
       areas.map((a, i) => h('button', { class: 'ghost', 'data-i': i, onClick: () => selectArea(i) }, i === 0 ? 'Teclado principal' : `Decorativa ${i}`)),
     );
 
-    // ---- Caps Lock e Fn: controles sempre habilitados; o firmware modificado confirma (assinatura 0x4D), o oficial recusa ----
+    // ---- Caps Lock: controles sempre habilitados; o firmware modificado confirma (assinatura 0x4D), o oficial recusa ----
     const CORES_PADRAO = Array.from({ length: 8 }, () => ({ R: 255, G: 255, B: 255, A: 255 }));
     let cores = CORES_PADRAO.map((c) => ({ ...c })), temFw = false, capsHex = '#ffffff';
     const avisoFw = h('p', { class: 'muted small', style: { marginTop: '0' } }, 'Verificando o firmware do teclado…');
@@ -237,7 +237,7 @@ export default {
       mostrarCapsFn();
     }
     mostrarCapsFn();
-    const fnCard = h('div', { class: 'card fn-lado', style: { display: 'none' } }, // ao lado do teclado, só em Caps Lock e Fn
+    const fnCard = h('div', { class: 'card fn-lado', style: { display: 'none' } }, // ao lado do teclado, só em Caps Lock
       h('h3', {}, 'Camada Fn'),
       swFn,
       h('p', { class: 'muted small' }, 'Desligado, a sua iluminação continua igual enquanto você segura a Fn.'),
@@ -257,7 +257,7 @@ export default {
     // cada tela nossa tem o seu botão abaixo de Básico: [id, nome, corpo, o que o teclado de cima faz]
     const PARTES = [
       ['aviso', 'Luz do perfil', aviso.el, 'aviso'],
-      ['caps', 'Caps Lock e Fn', capsFnParte, 'nada'],
+      ['caps', 'Caps Lock', capsFnParte, 'nada'],
     ];
     let tela = 'basico';
     const avancadoPanel = h('div', { class: 'avancado', style: { display: 'none' } }, PARTES.map(([, , corpo]) => corpo));
@@ -310,7 +310,7 @@ export default {
         ),
       );
 
-    root.append(topPanel, h('div', { class: 'panel' + (madcat(LUZ) ? ' luz-corpo' : '') }, madcat(LUZ) ? viewTabs : '', basicoPanel, avancadoPanel)); // Luz do perfil e Caps Lock e Fn só existem no firmware modificado
+    root.append(topPanel, h('div', { class: 'panel' + (madcat(LUZ) ? ' luz-corpo' : '') }, madcat(LUZ) ? viewTabs : '', basicoPanel, avancadoPanel)); // Luz do perfil e Caps Lock só existem no firmware modificado
 
     // ---- comandos ----
     async function setBase(patch) {

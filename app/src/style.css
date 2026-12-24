@@ -217,7 +217,7 @@ button.axis:disabled { background: var(--card); color: var(--text); }
 .sw-paste { width: min(620px, calc(92vw / var(--z, 1))); } .sw-paste ol { padding-left: 20px; line-height: 1.6; font-size: 14px; }
 textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font: 12px monospace; margin-bottom: 12px; }
 
-/* Iluminação: Básico, Luz do perfil e Caps Lock e Fn à esquerda; a coluna vazia à direita mantém os cartões centrados com o teclado */
+/* Iluminação: Básico, Luz do perfil e Caps Lock à esquerda; a coluna vazia à direita mantém os cartões centrados com o teclado */
 .luz-corpo { display: grid; grid-template-columns: minmax(136px, 1fr) minmax(0, 1100px) minmax(136px, 1fr); gap: 20px; align-items: start; }
 .luz-corpo > div:not(.luz-abas) { grid-column: 2; }
 .luz-abas { flex-direction: column; width: 136px; justify-self: center; }
@@ -245,8 +245,12 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
   .perfis-lista { flex-flow: row wrap; }
 }
 .perfis > span { font-weight: 600; }
-.aviso-grade { width: 100%; align-items: start; transition: opacity .15s; }
-.aviso-grade.desligado { opacity: .35; }
+.aviso-grade { width: 100%; align-items: start; }
+.aviso-grade .card { transition: opacity .15s; }
+.aviso-meio { display: flex; flex-direction: column; align-items: center; gap: 18px; min-width: 0; }
+.aviso-meio > .card { width: 100%; }
+.aviso-meio > p { margin: 0; text-align: center; }
+.aviso-grade .desligado { opacity: .35; }
 .aviso-grade .card { display: flex; flex-direction: column; gap: 14px; }
 .aviso-grade h3 { margin-bottom: 0; }
 .aviso-grade .card p { margin: 0; line-height: 1.5; }
@@ -267,20 +271,11 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .cor.outra { background: conic-gradient(red, #ff0, #0f0, #0ff, #00f, #f0f, red); overflow: hidden; }
 .cor.outra input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .cor.outra:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
-.aviso-pe { padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
-.aviso-linha { flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px; }
-.aviso-linha p { margin: 0; font-size: 15px; }
 .aviso-grade .field { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; margin: 0; }
 .aviso-grade .field label { grid-column: 1; margin: 0; }
 .aviso-grade .field .stepper { grid-column: 2; grid-row: 1; margin: 0; }
 .aviso-grade .stepper .unid { width: 10px; text-align: center; }
 .aviso-grade .field .slider { grid-column: 1 / -1; margin: 0; }
-.ritmo { display: flex; height: 14px; max-width: 560px; border-radius: 7px; overflow: hidden; background: #08080a; border: 1px solid var(--line); }
-.ritmo b, .ritmo i { flex-basis: 0; }
-.ritmo b { background: var(--cor); }
-.ritmo b.some { background: linear-gradient(90deg, var(--cor), transparent); }
-.ritmo b.fica { border-left: 2px solid #08080a; }
-.ritmo b.fica { background: linear-gradient(90deg, var(--cor) 40%, transparent); }
 .atalho-perfil { display: flex; align-items: center; gap: 14px; padding: 10px 14px; margin-bottom: 14px; border: 1px solid #2a3a6a; background: var(--acc-soft); border-radius: 10px; }
 .atalho-perfil[hidden] { display: none; }
 /* arrastar */
@@ -345,7 +340,7 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .painel-fw .solta { border: 1px dashed var(--key-line); border-radius: 10px; padding: 22px; cursor: pointer; }
 .painel-fw .solta:hover, .painel-fw .solta.em { border-color: var(--acc); background: var(--acc-soft); }
 .painel-fw .acoes { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
-.painel-fw .erro { color: #ff8f8f; }
+.painel-fw .erro, .aviso-meio .erro { color: #ff8f8f; }
 .gravando { position: fixed; inset: 0; z-index: 1000; background: #000d; display: grid; place-items: center; padding: 20px; }
 .gravando .caixa { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px; width: min(480px, 100%); text-align: center; }
 .gravando progress { width: 100%; height: 10px; appearance: none; border: 0; }
