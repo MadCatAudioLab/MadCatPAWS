@@ -22,7 +22,7 @@ export const resumoMT = (d) => [['toque', d.kcs[0]], ['segurar', d.kcs[1]], ['du
 
 const LUZ = ['Troca o efeito da luz', 'Troca a cor da luz', 'Aumenta o brilho da luz', 'Diminui o brilho da luz', 'Acelera o efeito da luz', 'Desacelera o efeito da luz', 'Volta ao efeito anterior', 'Liga ou desliga a luz', 'Inverte o sentido do efeito'];
 const TEXTO = {
-  0: 'Sem função', 1: 'Transparente: sem função própria nesta camada',
+  0: 'Sem função', 1: 'Transparente: usa a função da camada de baixo',
   0x39: 'Caps Lock', 0x2a: 'Apaga para trás', 0x4c: 'Apaga para a frente', 0x46: 'Captura a tela', 0x65: 'Menu de contexto',
   0xe0: 'Ctrl esquerdo', 0xe1: 'Shift esquerdo', 0xe2: 'Alt esquerdo', 0xe3: 'Windows esquerdo', 0xe4: 'Ctrl direito', 0xe5: 'Shift direito', 0xe6: 'Alt direito', 0xe7: 'Windows direito',
   0xf100: 'Volta à camada principal', 0xf101: 'Abre a camada Fn1', 0xf102: 'Abre a camada Fn2', 0xf103: 'Abre a camada Fn3',
