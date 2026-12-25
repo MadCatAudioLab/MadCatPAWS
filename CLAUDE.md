@@ -269,3 +269,4 @@ Teste: `?demo&fgg=nano|fire|smart|lateral|boot`. AULA HERO68: está na lista do 
 0.6.10 (2026-12-25), pedido do Victor: saiu a etiqueta "Volta". No toggle, a tecla mostra "on" embaixo à direita na camada principal e "off" na camada que ela desliga; one-shot e momentary têm etiqueta só na camada principal. Só com a chave MadCat. **v11 gravada no MK60 dele: camadas "funcionando perfeitamente" (14:50).**
 Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap/hold mostra MT e o modo vai no balão (pedido dele, 14:52 e 14:53).
 0.6.11 (2026-12-25): balão do △ corrigido. O firmware (oficial e v11) desce Fn3 → Fn2 → Fn1 → principal até achar uma função; a tecla vazia (0) não faz nada.
+0.6.12 (2026-12-25): no balão do △, "camada anterior (Fn3 → Fn2 → Fn1 → principal)" no lugar de "de baixo": no app a Fn2 fica acima da Fn3 (Victor).
