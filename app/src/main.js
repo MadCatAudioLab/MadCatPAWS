@@ -31,7 +31,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.7.1';
+const VERSION = '0.7.2';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -107,7 +107,7 @@ function renderConnect(msg) {
       msg ? h('p', { class: 'warn' }, msg) : null,
       h('button', { class: 'big-btn', disabled: !hasHid, onClick: () => connect() }, icon('Usb', 22), 'Conectar'),
       h('button', { class: 'ghost small-btn', disabled: !hasHid, onClick: escolherTeclado }, 'Escolher outro teclado'),
-      botaoRelato(msg === NAO_RECONHECIDO ? 'nao_reconhecido' : 'erro', msg ? '' : undefined),
+      botaoRelato(msg === NAO_RECONHECIDO ? 'nao_reconhecido' : undefined, msg ? '' : undefined),
       logBox(),
     ),
   );

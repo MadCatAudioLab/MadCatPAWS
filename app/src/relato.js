@@ -45,7 +45,8 @@ function lerLog() {
 
 export const botaoRelato = (tipo, classe = 'ghost small-btn') => h('button', { class: `${classe} botao-relato`, onClick: () => abrirRelato(tipo) }, icon('Send', 15), h('span', {}, 'Enviar relato'));
 
-export function abrirRelato(tipo = 'erro') {
+// sem tipo, nenhum vem marcado e a pessoa tem de escolher: com "Erro" já marcado, um teste em que tudo funcionou chegou como erro
+export function abrirRelato(tipo = null) {
   if (document.querySelector('.relato')) return;
   const app = document.getElementById('app'), volta = document.activeElement;
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; // clicar de novo não duplica
@@ -63,7 +64,7 @@ export function abrirRelato(tipo = 'erro') {
   const aviso = h('p', { class: 'relato-aviso', role: 'status', hidden: true });
   descricao.id = 'relato-descricao'; modelo.id = 'relato-modelo'; contato.id = 'relato-contato';
 
-  const botoes = TIPOS.map(([k, nome]) => h('button', { class: 'ghost', type: 'button', onClick: () => { tipo = k; atualizar(); } }, nome));
+  const botoes = TIPOS.map(([k, nome]) => h('button', { class: 'ghost', type: 'button', onClick: () => { tipo = k; dizer(''); atualizar(); } }, nome));
   const linhas = ITENS.map((nome) => {
     const ops = [['funcionou', 'Funcionou'], ['falhou', 'Falhou'], ['', 'Não testei']].map(([v, t]) => h('button', { class: 'ghost', type: 'button', 'aria-label': `${nome}: ${t}`, onClick: () => { estado[nome] = v; atualizar(); } }, t));
     ops.forEach((b, i) => { b.valor = ['funcionou', 'falhou', ''][i]; });
@@ -79,13 +80,13 @@ export function abrirRelato(tipo = 'erro') {
       descricao: semSerie(descricao.value.trim(), teclado.series), contato: contato.value.trim(), idioma: idiomaApp(), navegador: navigator.userAgent, site: armadilha.value, log: levaLog.checked ? log : '',
     };
   };
-  const emTexto = (d) => [['Tipo', TIPOS.find((t) => t[0] === d.tipo)[1]], ['Modelo', d.modelo], ['VID:PID', d.vidpid], ['Família', d.familia], ['Firmware', d.firmware], ['App', d.app],
+  const emTexto = (d) => [['Tipo', TIPOS.find((t) => t[0] === d.tipo)?.[1]], ['Modelo', d.modelo], ['VID:PID', d.vidpid], ['Família', d.familia], ['Firmware', d.firmware], ['App', d.app],
     ['Funcionou', d.funcionou.join(', ')], ['Falhou', d.falhou.join(', ')], ['Não testou', d.naoTestou.join(', ')], ['Contato', d.contato], ['Idioma', d.idioma], ['Navegador', d.navegador]]
     .filter((x) => x[1]).map((x) => x.join(': ')).join('\n') + `\n\n${d.descricao || '(sem descrição)'}\n${d.log ? `\n===== Log =====\n${d.log}` : ''}`;
 
   function atualizar() {
     botoes.forEach((b, i) => { const on = TIPOS[i][0] === tipo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-    pergunta.textContent = PEDE[tipo];
+    pergunta.textContent = PEDE[tipo] ?? 'Descrição';
     itens.hidden = tipo !== 'erro' && tipo !== 'teste';
     for (const l of linhas) for (const b of l.ops) { const on = b.valor === (estado[l.nome] ?? ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
     previa.value = emTexto(dados());
@@ -99,6 +100,7 @@ export function abrirRelato(tipo = 'erro') {
   async function enviar() {
     if (enviando) return;
     const d = dados();
+    if (!tipo) { dizer('Escolha o tipo do relato: erro, resultado de teste, sugestão ou teclado não reconhecido.', true); return botoes[0].focus(); }
     if (tipo !== 'teste' && !d.descricao) { dizer('Escreva o que aconteceu antes de enviar.', true); return descricao.focus(); }
     if (tipo === 'teste' && !d.funcionou.length && !d.falhou.length && !d.descricao) return dizer('Marque pelo menos um item que você testou.', true);
     enviando = true; bEnviar.disabled = true; dizer('Enviando…');
@@ -122,7 +124,7 @@ export function abrirRelato(tipo = 'erro') {
     h('header', { class: 'relato-topo' }, h('button', { class: 'ghost', onClick: fechar }, 'Voltar'), h('h2', { id: 'relato-titulo' }, 'Enviar relato'), h('span', { class: 'muted small' }, info)),
     h('div', { class: 'relato-corpo' },
       h('div', { class: 'panel relato-form' },
-        h('div', { class: 'relato-tipos' }, botoes),
+        h('div', { class: 'relato-campo' }, h('span', { id: 'relato-tipo' }, 'O que você quer enviar?'), h('div', { class: 'relato-tipos', role: 'group', 'aria-labelledby': 'relato-tipo' }, botoes)),
         h('div', { class: 'relato-campo' }, h('label', { for: 'relato-modelo' }, 'Teclado'), modelo),
         itens,
         h('div', { class: 'relato-campo' }, pergunta, descricao),
@@ -139,5 +141,5 @@ export function abrirRelato(tipo = 'erro') {
   document.body.append(tela);
   app.inert = true;
   addEventListener('keydown', tecla, true);
-  tela.querySelector('.relato-tipos .on').focus();
+  (tela.querySelector('.relato-tipos .on') ?? botoes[0]).focus();
 }

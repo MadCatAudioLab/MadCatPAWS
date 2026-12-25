@@ -653,4 +653,7 @@ export const EN = {
   "Escreva alguma coisa ou inclua o Log.": "Write something or include the Log.",
   "Relato enviado. Obrigado!": "Report sent. Thank you!",
   "Ele ajuda a corrigir o app e a confirmar quais teclados funcionam.": "It helps fix the app and confirm which keyboards work.",
+  "O que você quer enviar?": "What do you want to send?",
+  "Escolha o tipo do relato: erro, resultado de teste, sugestão ou teclado não reconhecido.": "Choose the type of report: error, test result, suggestion or keyboard not recognized.",
+  "Descrição": "Description",
 };

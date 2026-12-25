@@ -291,3 +291,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Família nova: chamar `completarRelato` com família, modelo e firmware.
 - O Log guarda sempre as 40 primeiras linhas da última conexão, mesmo passando das 2.000.
 - Em `?demo` o relato também é enviado de verdade, com "demo" na versão. Teste automático: interceptar `script.google.com`.
+
+0.7.2 (2026-12-25): Enviar relato abre **sem tipo marcado** e só envia depois da escolha (ok do Victor: o teste do MK60 dele, com tudo funcionando, chegou como "Erro"). Teclado não reconhecido continua já marcado. Provado no MK60: relato recebido, número de série fora do Log.
