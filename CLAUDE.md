@@ -283,3 +283,11 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Teste: `?demo&v1=paws` (a chave já vem ligada). A tela inteira foi testada também contra o firmware real no simulador.
 - Skill: `patch.py` reconhece este .bin só pela SHA-256, porque a v1 não tem cabeçalho.
 - **Ideia guardada, não fazer sem ele pedir:** tirar também o conjunto Win/Mac do patch do MK60 para ganhar espaço.
+
+0.7.1 (2026-12-25): **Enviar relato** (`src/relato.js`), pedido do Victor: erro, resultado de teste, sugestão ou teclado não reconhecido, com o Log inteiro. Vai para um script do Google (Apps Script) na conta do projeto: e-mail com o Log anexado, planilha e Drive.
+- POST `text/plain` com JSON (sem consulta prévia do navegador). O `id` é por tela aberta: reenviar não duplica. Resposta `{ok}` ou `{ok:false, erro}`.
+- **Nada sai sozinho**, e a pessoa vê o texto inteiro antes. A prévia é uma textarea para o tradutor não mexer nela. O que é enviado fica em português.
+- `semSerie` tira o número de série, em texto e em bytes. Família nova que informe número de série: passar em `series` no `completarRelato` (main.js).
+- Família nova: chamar `completarRelato` com família, modelo e firmware.
+- O Log guarda sempre as 40 primeiras linhas da última conexão, mesmo passando das 2.000.
+- Em `?demo` o relato também é enviado de verdade, com "demo" na versão. Teste automático: interceptar `script.google.com`.

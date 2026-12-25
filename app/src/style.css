@@ -637,3 +637,28 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v3-casca .subtabs:has(> [data-lista="Predefinições"]):not(.fgg-macros) { gap: 5px; }
 .v3-casca .subtabs:has(> [data-lista="Predefinições"]):not(.fgg-macros) button { padding: 7px 14px; } /* nove itens cabem também a 1366 x 680 */
 .v1-luz-perfil .toggle { margin: 0; }
+
+/* ---------- enviar relato ---------- */
+.side > .botao-relato { margin: auto auto 0; }
+.side > .botao-relato + .familia { margin-top: -28px; }
+.relato { position: fixed; inset: 0; z-index: 100; background: var(--bg); overflow: auto; display: flex; flex-direction: column; }
+.relato-topo { display: flex; align-items: center; gap: 18px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 1; }
+.relato h2 { font-size: 18px; margin: 0; }
+.relato-corpo { flex: 1; width: 100%; max-width: 1360px; margin: 0 auto; padding: 16px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.relato-form, .relato-ver { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.relato-form { position: relative; }
+.relato-tipos { display: flex; flex-wrap: wrap; gap: 8px; }
+.relato-campo { display: grid; gap: 6px; font-size: 14px; }
+.relato-campo input { width: 100%; font-size: 14px; }
+.relato-campo textarea { font: inherit; font-size: 14px; margin: 0; resize: vertical; }
+.relato-itens { display: grid; gap: 6px; }
+.relato-itens[hidden] { display: none; }
+.relato-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.relato-ops { display: flex; gap: 4px; }
+.relato-ops button { padding: 5px 10px; font-size: 12px; }
+.relato-ver h3, .relato-ver p { margin: 0; }
+.relato-previa { flex: 1; min-height: 260px; margin: 0; resize: none; white-space: pre-wrap; }
+.relato-ver > .row { justify-content: flex-end; gap: 10px; }
+.relato-site { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.relato-fim { flex: 1; display: grid; justify-items: center; align-content: center; gap: 14px; padding: 24px; text-align: center; }
+.relato-fim p { margin: 0; }

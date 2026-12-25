@@ -16,12 +16,15 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 const linhas = []; // o Log sobrevive quando a tela é refeita (ex.: reconectar depois de gravar o firmware)
+let conexao = -1; // lugar da linha em que a última conexão começou
 export const linhasLog = () => linhas.slice();
 export function log(...a) {
   const line = a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' ');
   const el = $('log');
   linhas.push(`[${new Date().toLocaleTimeString()}] ${line}\n`);
-  if (linhas.length > 2000) linhas.shift();
+  // passou do limite: sai a linha mais antiga, mas ficam as 40 da última conexão, que dizem qual é o teclado (o relato precisa delas)
+  if (line.startsWith('Interfaces do teclado:')) conexao = linhas.length - 1;
+  if (linhas.length > 2000) { if (conexao > 0) { linhas.shift(); conexao--; } else linhas.splice(conexao === 0 ? 40 : 0, 1); }
   console.log(...a);
   if (!el) return;
   el.append(linhas.at(-1));

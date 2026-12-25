@@ -1,4 +1,5 @@
 // Tela dos teclados da família antiga (v1). Distribuição estudada no hub.sparklinkplayjoy.com, com a nossa moldura (cascaDe, em main.js) e os estilos v3-*: menu à esquerda, teclado em cima, ajustes embaixo. As teclas avançadas ficam em v1avancadas.js; os macros, em v1macros.js; exportar e importar, em v1arquivo.js. Firmware fica de fora: o arquivo desta família não diz de que placa é.
+import { completarRelato } from './relato.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { icon } from './icons.js';
 import { arrastavel } from './arrastar.js';
@@ -146,6 +147,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const modoNa = (c) => { const f = modos && !avancada(c) && fnDaTecla(d.camadas[0][c]); return f && (!naCamada() || (f.modo === 'toggle' && f.n === camada)) ? f.modo : null; };
     const emPerf = (...l) => pagina === 'performance' && l.includes(aba);
     const conteudo = h('div', { class: 'content' }), titulo = d.nome || nomeUsb;
+    completarRelato({ modelo: titulo });
     const opcoes = (itens, atual, f) => itens.map((n, i) => h('button', { class: 'ghost' + (i === atual ? ' on' : ''), onClick: () => i !== atual && f(i) }, n));
     let kb = null; const fundo = new Map(), agora = new Map(); // calibração: o ponto mais fundo de cada tecla; Travel Test: [mm, apertada]
     if (d.posicoes.length) {

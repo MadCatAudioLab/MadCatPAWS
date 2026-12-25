@@ -40,8 +40,11 @@ VGN magnetic keyboards (hub.vgnlab.com) speak four protocols the app already kne
 | AE64 Pro | 0x1CA6:0x300A | Sparklink v2 | official | Connects and works ✔ (Dec 23, 2026). The modified firmware has not been flashed on it yet |
 | Epomaker G84 HE (qmk.top, model 2959) | 0x3151:0x5030 | gen2 | 405 | Tested ✔ (Dec 24, 2026): keys, the Fn key moved to another place, the Fn layer, profiles and lighting. Not proven yet: actuation, advanced keys, macros, calibration, export and import |
 
+## Send a report
+The **Send report** button is on the connect screen and above the version, on every keyboard. Use it for errors, test results, suggestions and keyboards the app did not recognize. No account is needed. You see everything before sending, nothing is sent by itself, and the serial number is removed. The report goes to the project's Google account.
+
 ## Supported in theory, not tested
-These models are in the app, and the protocol was checked only on simulated keyboards. The app shows a **not tested** tag for them. If you own one, copy the Log and tell us how it went.
+These models are in the app, and the protocol was checked only on simulated keyboards. The app shows a **not tested** tag for them. If you own one, tell us how it went with **Send report**, in the app.
 
 | Brand or family | Models | Protocol | Status |
 |---|---|---|---|
@@ -60,7 +63,7 @@ These models are in the app, and the protocol was checked only on simulated keyb
 | VGN on qmk.top | Neon68 Extreme, Neon68 Turbo, Neon75, Neon75 HE, Neon75 Extreme (Tri-mode), Neon75 Air, Neon75 Turbo | gen2 | Not tested |
 | VGN on Sparklink | Flash75 (v1); wired Flash Extreme, Neon75 and Neon75 Extreme, Neon68 Extreme+ (v2) | Sparklink v1 and v2 | Not tested |
 
-The AULA WIN60 V2 and WIN60 V2 SE are recognized but not supported yet: the app only reads their number, which helps us if you send the Log.
+The AULA WIN60 V2 and WIN60 V2 SE are recognized but not supported yet: the app only reads their number, which helps us if you send a report with the Log.
 
 Features that need protocol 1.3.1.0 or newer, such as two-color lighting, do not apply to the MK60.
 
@@ -109,6 +112,7 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
   - `src/devices.js`: accepted Sparklink VID/PID (the same as the official webdriver; usagePage 0xFFB0, usage 0x01)
   - `src/v3*.js` and `src/telav3.js`: qmk.top keyboards
   - `src/fgg*.js`, `src/arbiter.js` and `src/telafgg.js`: MADLIONS keyboards
+  - `src/relato.js`: the Send report screen
   - `src/hero.js`, `src/hfd.js`, `src/rlw.js`, `src/photon.js` and `src/aulamodelos.js`: AULA keyboards, on the same screens as the MADLIONS
 - `skill/`: the Claude skill that prepares the modified firmware. After changing it, run `tools/empacotar-skill.sh`
 - `referencia/vendor/`: official npm packages (@sparklinkplayjoy/*, MIT license) as published

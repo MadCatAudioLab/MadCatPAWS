@@ -1,6 +1,7 @@
 // Tela dos teclados do qmk.top (terceira família). Distribuição das telas como a do site, no nosso visual: menu à esquerda, teclado no centro com os atalhos ao lado, abas embaixo com a lista na vertical. Comandos em v3.js; teclas avançadas e macros em v3avancadas.js; arquivo em v3arquivo.js.
 // Firmware e imagens da telinha ficam de fora.
 import { icon } from './icons.js';
+import { completarRelato } from './relato.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { store, ROWS, physicalKeys } from './store.js';
 import { escala, ajustaJanela, mudarAjuste } from './escala.js';
@@ -82,6 +83,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   log('v3 desenho:', desenho ? `do modelo, ${desenho.length / 5} teclas` : 'aproximado');
   const [nome, marca] = (modelo ?? '').split('|'), titulo = nome || nomeUsb || 'Teclado';
   log('v3 modelo:', t.info.id, modelo ?? 'fora da lista');
+  completarRelato({ modelo: `${[marca, titulo].filter(Boolean).join(' ')} (modelo ${t.info.id})` });
   let pagina = 'teclas', camada = 'base', aba = 'combo', sel = [], ocupado = false, d, todos = false, conhecidas = new Set(), pincel = null, aoSair = null, lendo = false, olhando = false;
   const estadoKnob = { qual: 0, recolhido: false };
   // cor fixa = 7 e arco-íris = 8 na maioria; em Akko e MonsGeek costuma ser o contrário. O teclado não diz

@@ -29,8 +29,9 @@ import { criarHidFgg } from './mockfgg.js';
 import { criarHidAula } from './mockaula.js';
 import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
+import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.7.1';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -43,6 +44,7 @@ const ALL = [config, ...NAV.map((n) => n.page)];
 
 // mesma configuração do webdriver oficial: usagePage 0xFFB0, usage 0x01
 const DEMO = new URLSearchParams(location.search).has('demo');
+definirVersao(DEMO ? `${VERSION} demo` : VERSION);
 store.hid = !DEMO ? navigator.hid : new URLSearchParams(location.search).has('v1') ? criarHidV1() : new URLSearchParams(location.search).has('v3') ? criarHidV3() : new URLSearchParams(location.search).has('fgg') ? criarHidFgg() : new URLSearchParams(location.search).has('aula') ? criarHidAula() : criarHidSimulado();
 store.reconectar = connect; // depois de gravar o firmware
 store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
@@ -105,6 +107,7 @@ function renderConnect(msg) {
       msg ? h('p', { class: 'warn' }, msg) : null,
       h('button', { class: 'big-btn', disabled: !hasHid, onClick: () => connect() }, icon('Usb', 22), 'Conectar'),
       h('button', { class: 'ghost small-btn', disabled: !hasHid, onClick: escolherTeclado }, 'Escolher outro teclado'),
+      botaoRelato(msg === NAO_RECONHECIDO ? 'nao_reconhecido' : 'erro', msg ? '' : undefined),
       logBox(),
     ),
   );
@@ -120,7 +123,7 @@ function renderRecuperacao() {
   app.replaceChildren(h('div', { class: 'connect' },
     h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')),
     h('p', { class: 'warn' }, 'O teclado está no modo de gravação: para voltar a digitar, precisa receber um firmware inteiro. Escolha o arquivo e grave.'),
-    painelFirmware(), logBox()));
+    painelFirmware(), botaoRelato(), logBox()));
 }
 
 function logBox() {
@@ -164,9 +167,9 @@ async function escolherTeclado() {
 const marcaApp = () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS'));
 // a família do teclado conectado, acima da versão do app (pedido do Victor)
 const etiqueta = (familia) => h('span', { class: 'familia' }, familia);
-const rodape = (familia) => h('div', { class: 'rodape' }, etiqueta(familia), h('span', { class: 'muted small' }, `Versão: ${VERSION}`), logBox());
+const rodape = (familia) => h('div', { class: 'rodape' }, etiqueta(familia), h('span', { class: 'muted small' }, `Versão: ${VERSION}`), botaoRelato(), logBox());
 let tecladoV1 = null; // conexão com um teclado da família antiga ou do qmk.top (v3) 
-const NAO_RECONHECIDO = 'O app não reconheceu este teclado, então não mudou nada nele. Copie o log e envie para vermos.';
+const NAO_RECONHECIDO = 'O app não reconheceu este teclado, então não mudou nada nele. Clique em Enviar relato para vermos.';
 async function connect(escolhido) {
   const { kb } = store;
   try {
@@ -174,18 +177,21 @@ async function connect(escolhido) {
     const partes = await acharTeclado(store.hid, escolhido);
     if (!partes.length) return log('Nenhum dispositivo selecionado.');
     log('Interfaces do teclado:', partes[0].productName, interfaces(partes));
+    tecladoDoRelato({ modelo: partes[0].productName, vidpid: vidpid(partes[0]) });
     // qual família é: ver familia.js. Na dúvida, para aqui, sem mandar mais nada
     const { familia, dev, teclado, motivo, motivo3, motivoFgg, motivoAula } = await identificar(partes);
     if (motivo) log('Não é da família antiga:', motivo);
     if (familia === 'v1') {
       tecladoV1 = teclado;
       log('Família antiga (v1):', teclado.info);
+      completarRelato({ familia: 'Sparklink v1', firmware: teclado.info.versao, series: [teclado.info.serie] });
       return await mostrarV1(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('Sparklink v1'), sair: disconnect, hid: store.hid, casca: cascaDe('Sparklink v1') });
     }
     if (motivoAula) log('Não é um AULA que o app conheça:', motivoAula);
     if (familia === 'aula') {
       tecladoV1 = teclado;
       log('Família AULA:', teclado.info);
+      completarRelato({ familia: teclado.protocolo?.startsWith?.('AULA') ? teclado.protocolo : 'AULA', modelo: teclado.nome, firmware: teclado.info.versao });
       return await mostrarFgg(app, teclado, { topo: marcaApp, rodape: () => rodape('AULA'), sair: disconnect, casca: cascaDe('AULA') });
     }
     if (motivoFgg) log('Não é da família MADLIONS:', motivoFgg);
@@ -195,12 +201,14 @@ async function connect(escolhido) {
       tecladoV1 = teclado;
       const marca = teclado.marca ?? 'MADLIONS'; // os VGN FLASH68 falam a língua do NANO68
       log(`Família MADLIONS (FGG)${teclado.marca ? `, ${marca}` : ''}:`, teclado.info);
+      completarRelato({ familia: marca, modelo: teclado.nome, firmware: teclado.info.versao });
       return await mostrarFgg(app, teclado, { topo: marcaApp, rodape: () => rodape(marca), sair: disconnect, casca: cascaDe(marca) });
     }
     if (motivo3) log('Não é da família do qmk.top:', motivo3);
     if (familia === 'v3') {
       tecladoV1 = teclado;
       log('Família do qmk.top (v3):', teclado.info);
+      completarRelato({ familia: `qmk.top (${teclado.info.sub ?? '?'})`, firmware: teclado.info.versao });
       return await mostrarV3(app, teclado, { nomeUsb: partes[0].productName, topo: marcaApp, rodape: () => rodape('qmk.top'), sair: disconnect, hid: store.hid, casca: cascaDe('qmk.top') });
     }
     if (!familia) return renderConnect(NAO_RECONHECIDO);
@@ -210,6 +218,7 @@ async function connect(escolhido) {
     await kb.init(store.dev.id);
     log('Conectado:', store.dev.productName);
     try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }
+    completarRelato({ familia: 'Sparklink v2', firmware: store.info?.appVersion, series: [store.info?.sn] });
     if (!store.info?.appVersion) { try { await kb.closeDevice(); } catch {} store.dev = null; return renderConnect(NAO_RECONHECIDO); }
     // gravação interrompida antes: o teclado não digita até receber um firmware inteiro
     if (store.info.runModeVersion === 255) return renderRecuperacao();
@@ -269,7 +278,7 @@ function renderShell() {
             h('a', { href: `#${page.id}`, class: 'menu-item', 'data-id': page.id }, icon(ic, 20), h('span', {}, page.title)),
           ),
         ),
-        etiqueta('Sparklink v2'),
+        botaoRelato(), etiqueta('Sparklink v2'),
         h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`),
       ),
       h('main', { id: 'page' }),
@@ -286,7 +295,7 @@ const cascaDe = (familia) => ({
     h('div', { class: 'top-actions' }, chave, botaoIdioma(),
       h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
       h('button', { class: 'icon-btn', title: 'Desconectar', onClick: sair }, icon('Usb')))),
-  lateral: (...conteudo) => h('aside', { class: 'side' }, conteudo, etiqueta(familia), h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`)),
+  lateral: (...conteudo) => h('aside', { class: 'side' }, conteudo, botaoRelato(), etiqueta(familia), h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`)),
   montar: (el) => { app.replaceChildren(el, logBox()); mostrarLog(); },
 });
 
