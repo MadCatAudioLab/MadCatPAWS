@@ -34,6 +34,7 @@ Nesta ordem, medido no MK60 2.0.9.0 (4184 bytes livres):
 2. `TABELA_COMPACTA`: as duas tabelas da memória são montadas na pilha. Cerca de 500 bytes.
 3. `PRETO` numa área da RAM que ninguém escreve, em vez de 360 zeros no arquivo.
 4. Um arquivo só (`tudo.c`) e `-Oz`.
+5. **O padrão de fábrica desdobrado pelo compilador: 5624 bytes, o maior ganho de todos.** Duas rotinas que só rodam com o perfil vazio (mapa de teclas, 0x0800E078; curso e Rapid Trigger por perfil, 0x08014568) ocupam 5868 bytes e cabem em 244. A v12 já sai assim: `encurtar.py` e `fabrica.c`, em `exemplos/mk60-2.0.9.0/`, depois do montador com `--fn`. Livres: 0x0800E16C a 0x0800E68E e 0x08014568 a 0x0801563E, cheios de instrução inválida; para usar, ponha em `LIVRE`. Aprovado num MK60 em 25/12/2026. Em outro firmware, procure rotinas longas só de `strh`/`str.w` em sequência, chamadas quando a marca do perfil salvo não confere, e compare a memória nos quatro perfis.
 
 Se ainda não couber, diga à pessoa o que ficaria de fora e deixe que ela escolha.
 

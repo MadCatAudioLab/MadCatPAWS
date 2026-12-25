@@ -303,3 +303,7 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - `src/tema.js`: `botoesTema()` (sol e lua, no topo e na tela de conectar), chave `mcTheme`, a mesma do MadCatEQ, então a escolha vale para os dois; sem escolha, segue o sistema. O `index.html` aplica antes da primeira pintura. Canvas e teclas pintadas por código usam `cor()` e `corCurso()`; aviso de troca: evento `mctema`.
 - Era azul e virou cinza: Travel Test (cinza = apertada, cor forte do tema = acionada) e calibração (cinza = falta; verde continua).
 - `src/marca.js`: nome do app com as duas patinhas, feitas com a patinha do MadCatEQ; também no ícone da aba.
+
+0.8.1 (2026-12-25): **a v12 do MK60 passa a ser a curta** (aprovada pelo Victor no teclado: "ela é a nossa v12 oficial"). CRC 8fc55408, SHA-256 55f58ce1…, mesmas funções e mesma resposta (versão 12, funções 31).
+- Duas rotinas do padrão de fábrica encurtadas (`skill/madcatpaws-firmware/exemplos/mk60-2.0.9.0/encurtar.py` e `fabrica.c`); 5624 bytes livres dentro do arquivo, mais 440 no fim. A skill já gera essa.
+- **Regra do Victor:** tudo o que o patch do MK60 acrescentar ao app só aparece e só age com a chave MadCat ligada.
