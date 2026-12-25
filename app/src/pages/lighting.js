@@ -144,8 +144,8 @@ export default {
     } });
     // ---- Capturar e Salvar: junto dos Ls, só com a chave MadCat e a v13 ----
     const temPadrao = madcat(PADRAO), DICA = 'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.';
-    let padrao = { tem: false, ligado: false, tocando: false };
-    const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : padrao.tem ? tocarPadrao() : capturar()) });
+    let padrao = { tem: false, ligado: false, tocando: false }, pausado = false; // pausado: as chaves de luz apagaram o padrão; acender de novo volta para ele, como num L
+    const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : padrao.tocando ? pararPadrao() : padrao.tem ? tocarPadrao() : capturar()) });
     const txCapturar = h('p', { class: 'muted small', role: 'status' }), btOutro = h('button', { class: 'ghost small-btn', onClick: () => capturar() }, 'Capturar outro'), btApagar = h('button', { class: 'ghost small-btn', onClick: () => tirarPadrao() }, 'Apagar');
     const btBaixar = h('button', { class: 'ghost small-btn', title: 'Baixar o padrão salvo num arquivo, para guardar ou modificar', 'aria-label': 'Baixar padrão', onClick: () => baixarPadrao() }, icon('Download', 16)), btCarregar = h('button', { class: 'ghost small-btn', title: 'Carregar um arquivo de padrão e salvar no teclado', 'aria-label': 'Carregar padrão', onClick: () => carregarPadrao() }, icon('Upload', 16));
     const capturaBox = h('div', { class: 'captura' }, btCapturar, h('p', { class: 'muted small' }, DICA), h('p', { class: 'muted small' }, 'Não captura efeitos que reagem às teclas, à música, à tela ou a jogos.'), txCapturar, h('div', { class: 'row tight' }, btOutro, btApagar, btBaixar, btCarregar));
@@ -154,12 +154,15 @@ export default {
     function pintarCaptura() {
       btCapturar.replaceChildren(icon('CircleDot', 20), h('span', {}, gravando ? 'Parar' : 'Capturar e Salvar'));
       btCapturar.classList.toggle('on', padrao.tocando); btCapturar.setAttribute('aria-pressed', String(padrao.tocando));
+      if (padrao.tocando) btCapturar.title = 'Clique para desligar o padrão. Ele continua salvo.'; else btCapturar.title = DICA;
+      pintarChaves();
       btOutro.hidden = btApagar.hidden = btBaixar.hidden = !padrao.tem || gravando; btCarregar.hidden = gravando;
       modeGrid.querySelectorAll('.mode').forEach((b, i) => b.classList.toggle('on', !padrao.tocando && state.base?.mode === i));
       notaExterno.textContent = padrao.tocando ? 'Tocando o padrão salvo no teclado. Para pintar as teclas, escolha um L.' : NOTA_EXTERNO;
     }
     async function verPadrao() { if (!temPadrao) return; try { padrao = await estadoPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } pintarCaptura(); }
-    async function tocarPadrao() { try { await ligarPadrao(true); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); if (padrao.tocando) dizer(''); }
+    async function pararPadrao(pausa = false) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); pausado = pausa && !padrao.tocando; if (!padrao.tocando) dizer(pausa ? '' : 'Padrão desligado. Ele continua salvo.'); }
+    async function tocarPadrao() { pausado = false; try { await ligarPadrao(true); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); if (padrao.tocando) dizer(''); }
     async function tirarPadrao() { try { await apagarPadrao(); dizer('Padrão apagado.'); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); }
     async function baixarPadrao() {
       try {
@@ -400,6 +403,9 @@ export default {
       const { open, mode, luminance, speed, direction, selectStaticColor } = state.base;
       await run('setLightingBase', () => kb.setLightingBase({ area: area(), config: 'Base', lamp: lampFor(), data: { open, mode, luminance, speed, direction, selectStaticColor } }, lampFor()));
       if (acendeu) setTimeout(aoAcender, 200);
+      if (temPadrao && patch.open && !decorativa()) { // o firmware toca o padrão mesmo com o RGB desligado: quem apaga e acende os dois juntos é o app
+        if (patch.open === 'Close' && padrao.tocando) await pararPadrao(true); else if (patch.open !== 'Close' && pausado) await tocarPadrao();
+      }
       render();
     }
     function setDouble() {
@@ -417,6 +423,7 @@ export default {
     }
     async function escolherL(m) { // um L tira o padrão capturado da frente; ele continua salvo
       if (gravando) return;
+      pausado = false; dizer('');
       if (temPadrao && padrao.tocando && !decorativa()) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } padrao = { ...padrao, ligado: false, tocando: false }; }
       await setBase({ mode: m });
     }
@@ -437,6 +444,11 @@ export default {
       if (decorativa()) await lerLeds();
       render();
     }
+    function pintarChaves() { // RGB desligado com o padrão tocando: os dois LEDs estão acesos, e as chaves mostram isso
+      if (!state.base) return;
+      const o = state.base.open === 'Close' && padrao.tocando && !decorativa() ? 'Open' : state.base.open;
+      swOpen.set(o !== 'Close'); swUp.set(o === 'Open' || o === 'OpenUp'); swDown.set(o === 'Open' || o === 'OpenDown');
+    }
     function render() {
       tabs.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.i === state.areaIdx));
       const b = state.base;
@@ -446,9 +458,7 @@ export default {
       modeGrid.replaceChildren(...Array.from({ length: count }, (_, m) =>
         h('button', { class: 'mode' + (b.mode === m ? ' on' : ''), onClick: () => escolherL(m) }, `L${m + 1}`)));
       if (temPadrao) { capturaBox.hidden = decorativa(); if (!decorativa()) pintarCaptura(); }
-      swOpen.set(b.open !== 'Close');
-      swUp.set(b.open === 'Open' || b.open === 'OpenUp');
-      swDown.set(b.open === 'Open' || b.open === 'OpenDown');
+      pintarChaves();
       sLum.set(b.luminance);
       sSpeed.set(b.speed);
       presets.replaceChildren(...state.palette.map((hex, i) => {
@@ -469,7 +479,8 @@ export default {
         if (state.base?.open === 'Close' && ev.data.open && ev.data.open !== 'Close') setTimeout(aoAcender, 200);
         const outroL = ev.data.mode != null && ev.data.mode !== state.base?.mode;
         state.base = { ...state.base, ...ev.data };
-        if (outroL && padrao.tem) verPadrao(); // trocar o L pelo teclado também tira o padrão
+        if (temPadrao && ev.data.open === 'Close' && padrao.tocando && !decorativa()) pararPadrao(true); else if (temPadrao && ev.data.open && ev.data.open !== 'Close' && pausado) tocarPadrao(); // tecla que apaga a luz
+        else if (outroL && padrao.tem) verPadrao(); // trocar o L pelo teclado também tira o padrão
         if (decorativa() && state.base.open !== 'Close') state.base.open = 'Open';
         render();
       }

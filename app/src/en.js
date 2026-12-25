@@ -662,7 +662,7 @@ export const EN = {
   "Não sei": "I don't know",
   "Marcado com a resposta do teclado.": "Selected from the keyboard's own answer.",
   "Diga se o firmware é o de fábrica. Se não souber, escolha Não sei.": "Tell us whether it is the factory firmware. If you are not sure, choose I don't know.",
-  'Capturar e Salvar': 'Capture and Save', 'Capturar outro': 'Capture another', 'Apagar': 'Delete', 'Parar': 'Stop', 'Padrão apagado.': 'Pattern deleted.', 'Preparando o padrão…': 'Preparing the pattern…',
+  'Capturar e Salvar': 'Capture and Save', 'Capturar outro': 'Capture another', 'Apagar': 'Delete', 'Parar': 'Stop', 'Padrão apagado.': 'Pattern deleted.', 'Padrão desligado. Ele continua salvo.': 'Pattern off. It is still saved.', 'Clique para desligar o padrão. Ele continua salvo.': 'Click to turn the pattern off. It stays saved.', 'Preparando o padrão…': 'Preparing the pattern…',
   'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.': 'Captures the pattern playing in EchoRGB and saves it to the keyboard. It then plays with EchoRGB closed.',
   'Não captura efeitos que reagem às teclas, à música, à tela ou a jogos.': 'It does not capture effects that react to keys, music, the screen or games.',
   'Tocando o padrão salvo no teclado. Para pintar as teclas, escolha um L.': 'Playing the pattern saved on the keyboard. To paint keys, choose an L.',
