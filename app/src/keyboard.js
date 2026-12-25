@@ -51,7 +51,7 @@ export function createKeyboard(opts = {}) {
 
   for (const k of keys) {
     const el = h('div', {
-      class: 'key',
+      class: 'key' + (k.ratio === 12 ? ' redonda' : ''), // 12 = knob nos Sparklink v2
       style: { left: `${k.x * U}px`, top: `${k.y * U}px`, width: `${k.w * U - 4}px`, height: `${k.h * U - 4}px` },
     }, h('span', { class: 'lbl' }), h('span', { class: 'badge' }), opts.info ? [h('span', { class: 'topo' }), h('span', { class: 'pe' })] : null,
       opts.cantos ? ['c1', 'c2', 'c3'].map((c) => h('span', { class: `canto ${c}` })) : null);

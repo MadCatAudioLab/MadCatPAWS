@@ -6,6 +6,7 @@ const ROWS60 = [
   [[225,2.25],[29,1],[27,1],[6,1],[25,1],[5,1],[17,1],[16,1],[54,1],[55,1],[56,1],[229,2.75]],
   [[224,1.25],[227,1.25],[226,1.25],[44,6.25],[230,1.25],[61697,1.25],[101,1.25],[228,1.25]],
 ];
+const KNOB = +(new URLSearchParams(location.search).get('knob') ?? 0); // ?demo&knob=1 (até 3): knob, como o teclado o informa; quantos lugares ele usa é suposição
 const W2R = { 1: 1, 1.25: 2, 1.5: 3, 1.75: 4, 2: 5, 2.25: 6, 2.5: 7, 2.75: 8, 6.25: 9 };
 // ?lat=N: responde em N ms (padrão 5). Abaixo de 5 ms o setTimeout do navegador é impreciso: espera pelo relógio.
 const LAT = Number(new URLSearchParams(location.search).get('lat') ?? 5);
@@ -28,7 +29,8 @@ export function createMock(hid) {
       x += k[1];
       return s;
     }));
-    codes.push(Array.from({ length: 21 }, (_, c) => row[c]?.[0] ?? 0));
+    if (r === 0 && KNOB) for (let c = 14; c < 14 + KNOB; c++) styles[0][c] = { row: 0, col: 15.25, ratio: 12, type: 'knob' };
+    codes.push(Array.from({ length: 21 }, (_, c) => row[c]?.[0] ?? (r === 0 && c >= 14 && c < 14 + KNOB ? [0x20e2, 0x20e9, 0x20ea][c - 14] : 0)));
   }
   const layers = [codes, codes.map((r) => r.map(() => 1)), codes.map((r, i) => r.map((_, c) => (i === 0 && c >= 1 && c <= 4 ? 0xf204 + c : 1))), codes.map((r) => r.map(() => 1))];
   const fabrica = structuredClone(layers);

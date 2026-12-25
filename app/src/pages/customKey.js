@@ -14,9 +14,11 @@ import { modsSticky, ehSticky } from '../conflitos.js';
 import { LUZ, MOUSEKEYS } from '../pawsluz.js';
 import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotulo.js';
 import { arrastavel } from '../arrastar.js';
+import { montarKnobs } from '../knob.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
+const estadoKnob = { qual: 0, recolhido: false };
 const FN_KEYS = [61696, 61697, 61698, 61699];
 const CATS = [
   ['presets', 'Predefinições'],
@@ -50,12 +52,13 @@ export default {
       label: (k) => rotulo(k, layer),
       badge: (k) => NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : ''),
       dica: (k) => dicaTecla(k, layer, temSticky(k)),
-      onClick: (k) => {
-        target = k; board.setActive(k); mostrarAtalho();
-        const c = codeAt(k);
-        if (cat === 'combine' && isCombine(c)) { mods = (c >> 8) & 15; comboKey = c & 0xff; renderPicker(); }
-      },
+      onClick: (k) => escolher(k),
     });
+    function escolher(k) {
+      target = k; board.setActive(k); mostrarAtalho();
+      const c = k && codeAt(k);
+      if (k && cat === 'combine' && isCombine(c)) { mods = (c >> 8) & 15; comboKey = c & 0xff; renderPicker(); }
+    }
 
     const layerBtns = LAYERS.map((t, i) => h('button', { class: 'ghost side-btn' + (i === 0 ? ' on' : ''), onClick: () => selectLayer(i) }, t));
     const sysBtns = ['WIN', 'MAC'].map((s) => h('button', { class: 'ghost' + (s === system ? ' on' : ''), onClick: () => setSystem(s) }, s));
@@ -66,7 +69,8 @@ export default {
     const picker = h('div', { class: 'picker' });
     // tecla de perfil selecionada: atalho para a luz dela
     const atalho = h('div', { class: 'atalho-perfil', hidden: true });
-    function mostrarAtalho() {
+    function mostrarAtalho() { // chamado a cada tecla escolhida, função gravada e camada trocada
+      knob.atualizar();
       const mt = target && mtDe(target, layer);
       if (mt) {
         atalho.hidden = false;
@@ -80,14 +84,15 @@ export default {
     }
 
     let cabeca;
-    root.append(
-      h('div', { class: 'panel top-panel teclas-topo' },
+    const topo = h('div', { class: 'panel top-panel teclas-topo' },
         h('div', { class: 'left' }, layerBtns),
         board.el,
         h('div', { class: 'right' },
           btRestaurar,
         ),
-      ),
+      );
+    const knob = montarKnobs({ kb: board, unidade: 56, topo, estado: estadoKnob, funcao: (k) => ({ texto: rotulo(k, layer) || 'Sem função', herdada: layer > 0 && codeAt(k) === 1 }), escolhida: (k) => !!target && k.row === target.row && k.col === target.col, escolher });
+    root.append(topo,
       h('div', { class: 'panel bottom-panel' },
         h('div', { class: 'subtabs' }, catBtns),
         h('div', { class: 'content teclas-lista' },
@@ -97,7 +102,7 @@ export default {
         ),
       ),
     );
-    renderPicker();
+    renderPicker(); knob.atualizar();
     modsSticky().then((m) => { sticky = m; board.refresh(); }); // ligar e desligar fica em Teclas avançadas
 
     const teclaDe = (el) => board.keys.find((k) => `${k.row}-${k.col}` === el.dataset.rc);
@@ -106,7 +111,7 @@ export default {
       dado: (el) => (cat === 'combine' && !search.value.trim() && !el.dataset.combo ? null : { code: +el.dataset.code, texto: el.textContent, combo: !!el.dataset.combo }),
       soltar: (d, el) => { target = teclaDe(el); board.setActive(target); return d.combo ? applyCombine() : assign(d.code); },
     });
-    arrastavel(board.el, {
+    for (const origem of [board.el, knob.painel]) arrastavel(origem, {
       seletor: '[data-rc]', alvo: '.top-panel [data-rc]',
       dado: (el) => { const k = teclaDe(el), code = codeAt(k); return code > 1 ? { k, code, texto: rotulo(k, layer) } : null; }, // vazia não se arrasta
       soltar: (d, el) => trocar(d.k, teclaDe(el)),

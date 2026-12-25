@@ -588,4 +588,8 @@ export const EN = {
   "Apagar o M{}? Ele também sai destas teclas: {}.": "Delete M{}? It will also be removed from these keys: {}.",
   "Apagar o M{}?": "Delete M{}?",
   "O arquivo tem mais de {} teclas com macro. As que passaram disso ficaram de fora.": "The file has more than {} keys with a macro. The ones beyond that were left out.",
+  "Girar para a direita": "Turn right",
+  "Girar para a esquerda": "Turn left",
+  "Apertar": "Press",
+  "Função {}": "Function {}",
 };

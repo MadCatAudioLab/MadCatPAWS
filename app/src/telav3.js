@@ -8,6 +8,7 @@ import { createKeyboard } from './keyboard.js';
 import { arrastavel } from './arrastar.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
+import { montarKnobs } from './knob.js';
 import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
 import { nomeV3, explicaV3, cuidado, ehFn, listaFuncoes, doItem, PASSOU, NADA } from './v3funcoes.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
@@ -80,6 +81,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   const [nome, marca] = (modelo ?? '').split('|'), titulo = nome || nomeUsb || 'Teclado';
   log('v3 modelo:', t.info.id, modelo ?? 'fora da lista');
   let pagina = 'teclas', camada = 'base', aba = 'combo', sel = [], ocupado = false, d, todos = false, conhecidas = new Set(), pincel = null, aoSair = null, lendo = false, olhando = false;
+  const estadoKnob = { qual: 0, recolhido: false };
   // cor fixa = 7 e arco-íris = 8 na maioria; em Akko e MonsGeek costuma ser o contrário. O teclado não diz
   const trocada = /akko|monsgeek/i.test(modelo ?? '');
   const FIXA = () => (trocada ? 8 : 7), ARCO = () => (trocada ? 7 : 8), aviso = h('p', { class: 'muted' }, 'Lendo o teclado…');
@@ -265,7 +267,12 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         },
       });
     }
-    if (kb) for (const k of kb.keys) if (k.h < 0.5) kb.el.querySelector(`[data-rc="${k.row}-${k.col}"]`).classList.add('fatia'); // botão giratório
+    if (kb) for (const k of kb.keys) if (k.h < 0.5) kb.el.querySelector(`[data-rc="${k.row}-${k.col}"]`).classList.add('fatia'); // botão giratório com uma parte só: continua como tecla
+    const topoKb = h('div', { class: 'panel top-panel v3-topo' }), preparar = Object.assign(() => ir('combo'), { vale: () => pagina === 'teclas' && !t.calibrando });
+    const knob = kb && montarKnobs({ kb, unidade: tamanho, topo: topoKb, estado: estadoKnob, pode: () => MAPEAR.includes(aba), preparar,
+      funcao: (k) => { const i = lugar(k), herdada = camada === 'fn' && !naFn(i); return { texto: herdada ? daBase(i) : nomeNaTela(i) || 'Sem função', herdada }; },
+      escolhida: (k) => sel.includes(lugar(k)), escolher: (k) => kb.select((x) => x === k) });
+    const noKnob = new Set(knob?.lugares.map(lugar)); // não são teclas magnéticas: ficam fora do curso e da calibração
     // cada item só aparece se o teclado tiver a função. Página do menu -> grupos (abas de cima) -> telas (lista na vertical)
     const quantos = Math.max(ficha?.p ?? 4, d.perfil + 1);
     const g2 = t.sub === 'gen2', MAPA = (limpar) => [['combo', 'Combinações'], ['macros', 'Macros'], ['funcoes', 'Funções'], ['desativar', limpar ? 'Limpar tecla' : 'Desativar tecla']];
@@ -293,7 +300,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     };
     const abrir = (p) => ir(p.grupos[0][1][0][0], p.id);
     const itens = PAGINAS.filter((p) => !p.foraDoMenu).map((p) => h('button', { class: 'menu-item', 'data-pagina': p.id, onClick: () => p.id !== pagina && abrir(p) }, icon(p.icone, 20), h('span', {}, p.nome)));
-    const linhaG = h('div', { class: 'v3-abas' }), lista = h('div', { class: 'subtabs' }), topoKb = h('div', { class: 'panel top-panel v3-topo' }), embaixo = h('div', { class: 'panel bottom-panel' }, lista, conteudo);
+    const linhaG = h('div', { class: 'v3-abas' }), lista = h('div', { class: 'subtabs' }), embaixo = h('div', { class: 'panel bottom-panel' }, lista, conteudo);
     encaixar(conteudo);
     // arrastar, como nos Sparklink v2: da lista até uma tecla atribui; tecla sobre tecla troca as duas, na camada aberta.
     const lugarDe = (el) => { const [l, c] = el.dataset.rc.split('-').map(Number); return c * ROWS + l; }, escolher = (i) => kb.select((k) => lugar(k) === i);
@@ -302,7 +309,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       arrastavel(conteudo, { ...solta, seletor: '[data-v], [data-code]',
         dado: (el) => { if (!MAPEAR.includes(aba) || ocupado) return null; const v = doItem(el); return { v, texto: aba === 'macros' ? nomeV3(v) : (v && nomeV3(v)) || el.textContent }; },
         soltar: (x, el) => { const i = lugarDe(el); escolher(i); if (!x.v) return alert(PASSOU); if (!presa(i)) return atribuir(x.v); } }); // presa: a tela já mostra o aviso
-      arrastavel(kb.el, { ...solta, seletor: '[data-rc]',
+      for (const origem of [kb.el, knob.painel]) arrastavel(origem, { ...solta, seletor: '[data-rc]',
         dado: (el) => { const i = lugarDe(el); return !MAPEAR.includes(aba) || ocupado || vazio(d[camada][i]) ? null : { i, texto: nomeNaTela(i) }; }, // sem função não se arrasta
         soltar: (x, el) => trocar(x.i, lugarDe(el)) });
     }
@@ -321,10 +328,10 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       linhaG.hidden = p.grupos.length < 2;
       linhaG.replaceChildren(...p.grupos.map((x) => h('button', { class: x === g ? 'on' : '', 'data-grupo': x[0], onClick: () => x !== g && ir(x[1][0][0]) }, x[0])));
       lista.hidden = g[1].length < 2; embaixo.classList.toggle('so-conteudo', lista.hidden);
-      lista.replaceChildren(...g[1].map(([id, n]) => h('button', { class: 'ghost' + (id === aba ? ' on' : ''), 'data-id': id, onClick: () => ir(id) }, n)));
+      lista.replaceChildren(...g[1].flatMap(([id, n]) => [h('button', { class: 'ghost' + (id === aba ? ' on' : ''), 'data-id': id, onClick: () => ir(id) }, n), ...(id === 'combo' ? knob?.itens ?? [] : [])]));
       topoKb.hidden = ['perfil', 'mais'].includes(aba); // telas sem nada para fazer no teclado
       const usaTudo = ['curso', 'switches'].includes(aba);
-      topoKb.querySelector('.right')?.replaceChildren(...(usaTudo ? [h('button', { class: 'ghost side-btn', onClick: () => kb.select((k) => !vazio(d.base[lugar(k)])) }, 'Selecionar todas')] : []), ...(d.col && g2 && pagina === 'teclas' ? [atalho('calibracao', 'Calibração'), ...(t.temAoVivo ? [atalho('travel', 'Teste de curso')] : [])] : []));
+      topoKb.querySelector('.right')?.replaceChildren(...(usaTudo ? [h('button', { class: 'ghost side-btn', onClick: () => kb.select((k) => !vazio(d.base[lugar(k)]) && !noKnob.has(lugar(k))) }, 'Selecionar todas')] : []), ...(d.col && g2 && pagina === 'teclas' ? [atalho('calibracao', 'Calibração'), ...(t.temAoVivo ? [atalho('travel', 'Teste de curso')] : [])] : []));
     };
     const redesenhar = () => { kb.refresh(); painel(); };
 
@@ -334,7 +341,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const esperarArrastando = (...els) => { esperar('Selecione uma tecla no teclado acima, ou arraste uma função até ela.', ...els); conteudo.lastChild.inert = false; };
     const chamarAviso = () => conteudo.querySelector('.v3-aviso')?.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 250, iterations: 2 });
     function painel() {
-      conteudo.replaceChildren();
+      conteudo.replaceChildren(); knob?.atualizar();
       if (aba === 'luz') return painelLuz();
       if (aba === 'travel') return painelTravel();
       if (aba === 'calibracao') return painelCalibracao();
@@ -395,7 +402,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       t.aoVivo((k, mm) => { if (k >= LUGARES) return; if (mm > 0.05 && !(vivo.get(k) > 0.05)) atual = k; vivo.set(k, mm); quadro ||= requestAnimationFrame(pinta); }).catch((e) => log(`✗ v3 Travel Test: ${e?.message || e}`));
     }
     function painelCalibracao() {
-      const alvo = d.lugares.filter((k) => !vazio(d.base[k])), g = graficoCurso(), conta = h('b', {}, '0'), feitas = () => alvo.filter((k) => fundo.get(k) >= 1).length, estado = h('p', { class: 'small' }, 'Inicie sem nenhuma tecla apertada.');
+      const alvo = d.lugares.filter((k) => !vazio(d.base[k]) && !noKnob.has(k)), g = graficoCurso(), conta = h('b', {}, '0'), feitas = () => alvo.filter((k) => fundo.get(k) >= 1).length, estado = h('p', { class: 'small' }, 'Inicie sem nenhuma tecla apertada.');
       const bt = h('button', { class: 'cal-btn', onClick: async () => {
         if (t.calibrando) {
           const falta = alvo.length - feitas();

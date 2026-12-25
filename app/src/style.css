@@ -491,6 +491,8 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v3-topo .key.na-fn .badge { color: var(--muted); font-size: 8px; }
 .v3-topo .key.na-fn .lbl { margin-top: 7px; font-size: 10px; }
 .v3-topo .key.na-fn.longa .lbl { font-size: 8.5px; }
+.v3-topo .key.fatia.na-fn .lbl { margin-top: 0; font-size: 9px; }
+.v3-topo .key.fatia.na-fn.longa .lbl { font-size: 7.5px; }
 .v3-topo .key.herdada { color: #7d7d88; }
 .v3-casca [data-v], .v3-casca .content [data-code], .v3-topo .key { touch-action: none; }
 .v3-casca .page { transition: opacity .15s; }
@@ -569,3 +571,28 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .v1m-modos .mode-opt.on { background: var(--acc); }
 .v1m-reps { gap: 28px; font-size: 13px; }
 .v1m-fim { margin-top: auto; padding-top: 8px; }
+
+/* botão giratório: redondo no desenho, com a janela dele ao lado do teclado (knob.js) */
+.key.redonda { border-radius: 50%; }
+.key.do-knob { display: none; }
+.knob { position: absolute; padding: 0; display: block; border-radius: 50%; border: 1px solid #4a4a56; background: #2b2b33; }
+.knob:hover { border-color: #8a8a99; }
+.knob.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc), 0 0 0 1px var(--acc); }
+.knob.parado { pointer-events: none; opacity: .45; }
+.knob-item.sel { border-color: var(--acc); background: var(--acc-soft); color: #fff; }
+.knob-bola { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid #6a6a78; background: #2b2b33; }
+.top-panel.com-knob { display: flex; justify-content: center; align-items: center; gap: 28px; }
+.teclas-topo.com-knob { flex-wrap: wrap; }
+.com-knob > .kb-wrap { flex: none; max-width: 100%; }
+.com-knob > .left:empty, .knob-lado > .right:empty { display: none; }
+.knob-lado { flex: 0 1 310px; min-width: 0; display: grid; gap: 10px; }
+.knob-lado > .right { display: flex; gap: 10px; }
+.knob-lado > .right > button { flex: 1; min-width: 0; justify-content: center; }
+.knob-painel { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.knob-topo { display: flex; align-items: center; gap: 8px; }
+.knob-topo h3 { margin: 0; }
+.knob-linha { justify-content: flex-start; gap: 10px; padding: 8px 10px; background: var(--key); touch-action: none; }
+.knob-linha.sel { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.knob-mov { flex: 1; text-align: left; white-space: nowrap; }
+.knob-funcao { min-width: 0; padding: 2px 10px; border-radius: 6px; background: #0a0a0d; border: 1px solid var(--key-line); font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.knob-funcao.herdada { color: #7d7d88; font-weight: 400; }
