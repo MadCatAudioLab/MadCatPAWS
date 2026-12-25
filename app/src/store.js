@@ -19,6 +19,7 @@ export const store = {
   styles: [], // [row][col] = { row(y), col(x), ratio, type }
   layers: {}, // layer -> [row][col] keycode
   advanced: null, // 'linha-coluna' -> { row, col, mode, data } (null = ainda não lido)
+  macros: null, // o que há em cada macro (macrosv2.js); null = ainda não lido
   configs: [], // [{ key: 'Config1', name }]
   currentConfig: null,
   listeners: new Set(),
@@ -35,6 +36,7 @@ export async function loadLayout() {
   store.styles = styles;
   store.layers = {};
   store.advanced = null;
+  store.macros = null;
   await loadLayer(0);
   await loadAdvanced().catch(() => {}); // o desenho de todas as telas mostra o toque do MT; se falhar, quem precisa lê de novo
 }

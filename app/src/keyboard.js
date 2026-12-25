@@ -89,6 +89,7 @@ export function createKeyboard(opts = {}) {
       for (const k of keys) {
         const p = partes.get(id(k));
         escreve(p.lbl, opts.label ? opts.label(k) : '');
+        p.lbl.classList.toggle('car', /^[¡-ÿ€‚-…†-•‘-›™ŒœŠšŽžŸƒ–—]$/.test(p.lbl.textContent)); // º e ª são miúdos demais no tamanho comum
         escreve(p.badge, opts.badge ? opts.badge(k) ?? '' : '');
         if (opts.classe) { const c = opts.classe(k) || ''; if (p.extras !== c) { const l = els.get(id(k)).classList; if (p.extras) l.remove(...p.extras.split(' ')); if (c) l.add(...c.split(' ')); p.extras = c; } }
         if (opts.cantos) { const c = opts.cantos(k); p.cantos.forEach((e, i) => escreve(e, c?.[i] ?? '')); encolher(p, k.w * U); }

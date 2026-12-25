@@ -3,16 +3,18 @@
 import { store } from './store.js';
 import { keyMap } from './keymap.js';
 import { keyName, isCombine } from './keyboard.js';
-import { nomeSaida } from './caracteres.js';
+import { nomeSaida as saidaTecla } from './caracteres.js';
+import { caractereDoCodigo, nomeCaractere } from './macrosv2.js';
 
 export const NOMES_MODO = ['', 'DKS', 'MPT', 'MT', 'TGL', 'END', 'SOCD', 'RS'];
 const MT = 3;
+const nomeSaida = (c) => caractereDoCodigo(c) || saidaTecla(c); // macro que escreve um caractere aparece como o caractere
 const codigo = (k, camada) => store.layers[camada]?.[k.row]?.[k.col];
 export const avancada = (k, camada = 0) => (camada === 0 ? store.advanced?.get(`${k.row}-${k.col}`) : null) ?? null;
 export const mtDe = (k, camada = 0) => { const a = avancada(k, camada); return a?.mode === MT && a.data?.kcs?.[0] ? a : null; };
 export function rotulo(k, camada = 0) {
   const mt = mtDe(k, camada);
-  return mt ? nomeSaida(mt.data.kcs[0]) : keyName(codigo(k, camada));
+  return mt ? nomeSaida(mt.data.kcs[0]) : caractereDoCodigo(codigo(k, camada)) || keyName(codigo(k, camada));
 }
 export const resumoMT = (d) => [['toque', d.kcs[0]], ['segurar', d.kcs[1]], ['duplo', d.duplo]].filter(([, c]) => c).map(([n, c]) => `${n} ${nomeSaida(c)}`).join(' · ');
 
@@ -33,13 +35,14 @@ export function descricao(c) {
   if (TEXTO[c]) return TEXTO[c];
   if (c >= 0xf205 && c <= 0xf208) return `Entra no perfil ${store.configs?.[c - 0xf205]?.name ?? c - 0xf204}`;
   if (c >= 0xf300 && c < 0xf340 && LUZ[c & 15]) return LUZ[c & 15];
+  if (caractereDoCodigo(c)) return `Escreve ${nomeCaractere(caractereDoCodigo(c))}, pela macro M${c - 0xf500}`;
   if (c >= 0xf500 && c <= 0xf50f) return `Executa a macro M${c - 0xf500}`;
   if (isCombine(c)) { const n = nomeSaida(c); return n !== keyName(c) ? `Caractere ${n}` : `Atalho ${n}`; }
   return keyMap[c] ? `Tecla ${keyMap[c].n}` : keyName(c);
 }
 
 // no MT, [ é o caractere, não a tecla "[ {"
-const saida = (c) => (nomeSaida(c) !== keyName(c) ? `Caractere ${nomeSaida(c)}` : descricao(c));
+const saida = (c) => (caractereDoCodigo(c) ? descricao(c) : nomeSaida(c) !== keyName(c) ? `Caractere ${nomeSaida(c)}` : descricao(c));
 
 // balão de uma tecla do desenho: { titulo, linhas: [[nome, texto]] }
 export function dicaTecla(k, camada = 0, sticky = false) {

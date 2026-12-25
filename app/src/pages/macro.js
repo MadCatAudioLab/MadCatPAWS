@@ -7,8 +7,8 @@ import { createKeyboard, keyName } from '../keyboard.js';
 import { loadLayer } from '../store.js';
 import { codeToHid } from '../hidcodes.js';
 import { LAYERS } from './customKey.js';
+import { MACRO_BASE, caractereDoMacro, esquecerMacros, gravarMacro, lerMacros } from '../macrosv2.js';
 
-const MACRO_BASE = 62720; // M0
 const MODES = [
   'Clique: repete N vezes; novo clique: ignorado',
   'Clique: repete N vezes; novo clique: reinicia',
@@ -26,8 +26,6 @@ export default {
     let layer = 0;
     let target = null;
     let cur = 0;
-    let count = 16;
-    try { count = (await run('getMacroSpaceInfo', () => kb.getMacroSpaceInfo())).macroCount || 16; } catch {}
     const macros = []; // {mode, repNum, actions:[{status,delay,keyCode}]}
 
     const codeAt = (k) => store.layers[layer]?.[k.row]?.[k.col];
@@ -60,26 +58,14 @@ export default {
       ),
     );
 
-    // lê todos os macros
-    for (let i = 0; i < count; i++) {
-      if (!list.isConnected) return; // tela trocada: para de ler
-      const m = { mode: 0, repNum: 1, actions: [] };
-      try {
-        const md = await run('getMacroMode', () => kb.getMacroMode({ macroId: i }));
-        m.mode = md.mode; m.repNum = md.repNum || 1;
-        for (let off = 0; off < Math.ceil((md.actNum || 0) / 15); off++) {
-          const d = await run('getMacroData', () => kb.getMacroData({ macroId: i, offset: off }));
-          m.actions.push(...d.macros);
-        }
-        m.actions = m.actions.slice(0, md.actNum);
-      } catch {}
-      macros.push(m);
-    }
+    esquecerMacros(); // relê ao abrir a tela
+    try { macros.push(...structuredClone([...await lerMacros()])); } catch (e) { log('✗ Leitura dos macros:', String(e?.message || e)); recBox.replaceChildren(h('p', { class: 'warn' }, 'Não foi possível ler os macros. Abra a tela de novo.')); return; }
+    if (!list.isConnected) return; // tela trocada
     renderList(); renderMode(); renderRec();
 
     function renderList() {
       list.replaceChildren(...macros.map((m, i) =>
-        h('button', { class: 'mbtn' + (i === cur ? ' on' : '') + (m.actions.length ? ' has' : ''), onClick: () => { cur = i; renderList(); renderMode(); renderRec(); } }, `M${i}`)));
+        h('button', { class: 'mbtn' + (i === cur ? ' on' : '') + (m.actions.length ? ' has' : ''), onClick: () => { cur = i; renderList(); renderMode(); renderRec(); } }, `M${i}`, caractereDoMacro(m) ? h('span', { class: 'mbtn-car' }, caractereDoMacro(m)) : null)));
       keySel.textContent = `Macro${cur}`;
     }
     function renderMode() {
@@ -122,14 +108,8 @@ export default {
 
     async function save() {
       if (recording) toggleRec();
-      const m = macros[cur];
-      const acts = m.actions;
-      for (let off = 0; off < Math.ceil(acts.length / 15); off++) {
-        await run('setMacroData', () => kb.setMacroData({ macroId: cur, offset: off, actions: acts.slice(off * 15, off * 15 + 15) }));
-      }
-      await run('setMacroMode', () => kb.setMacroMode({ macroId: cur, actNum: acts.length, repNum: m.repNum, mode: m.mode, valid: acts.length ? 1 : 0 }));
-      log(`Macro M${cur} salvo (${acts.length} ações).`);
-      renderList();
+      try { await gravarMacro(cur, structuredClone(macros[cur])); } catch (e) { alert(e.aviso ?? String(e?.message || e)); }
+      renderList(); board.refresh();
     }
 
     async function assignToKey() {

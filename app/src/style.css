@@ -596,3 +596,15 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .knob-mov { flex: 1; text-align: left; white-space: nowrap; }
 .knob-funcao { min-width: 0; padding: 2px 10px; border-radius: 6px; background: #0a0a0d; border: 1px solid var(--key-line); font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .knob-funcao.herdada { color: #7d7d88; font-weight: 400; }
+/* caracteres especiais (Teclas) e o caractere na lista de macros */
+.caracteres { display: grid; grid-template-columns: repeat(2, max-content); gap: 16px 56px; justify-content: center; margin: 4px 0 18px; }
+.caracteres .larga { grid-column: 1 / -1; }
+.car-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
+.car-linha .keybtn { position: relative; width: 44px; height: 44px; padding: 0; font-size: 20px; display: grid; place-items: center; }
+.car-linha input { width: 150px; height: 44px; }
+.car-macro { position: absolute; top: 2px; right: 4px; font-size: 9px; color: var(--muted); }
+.mbtn-car { margin-left: 5px; font-weight: 400; }
+@media (max-width: 1250px) { .caracteres { grid-template-columns: minmax(0, 1fr); } }
+.key .lbl.car { font-size: 17px; line-height: 1; }
+.teclas-topo ~ .bottom-panel .subtabs { gap: 7px; }
+.teclas-topo ~ .bottom-panel .subtabs button { padding: 12px 14px; }

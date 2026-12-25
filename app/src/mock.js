@@ -121,8 +121,9 @@ export function createMock(hid) {
     getMacroSpaceInfo: () => wait({ macroCount: 16, macroNumber: 960 }),
     getMacroMode: ({ macroId }) => wait({ macroId, mode: 0, valid: false, actNum: 0, repNum: 1, ...macros[macroId]?.head }),
     getMacroData: ({ macroId, offset }) => wait({ macros: macros[macroId]?.data?.slice(offset * 15, offset * 15 + 15) ?? [] }),
-    setMacroData: ({ macroId, offset, actions }) => { const m = (macros[macroId] ||= {}); (m.data ||= []).splice(offset * 15, 15, ...actions); return wait({}); },
-    setMacroMode: ({ macroId, ...head }) => { (macros[macroId] ||= {}).head = { ...head, valid: !!head.valid }; return wait({}); },
+    // como o firmware: ignora ações de macro sem tamanho e esvazia o macro que não cabe nas 960 (medido no MK60 2.0.9.0)
+    setMacroData: ({ macroId, offset, actions }) => { const m = macros[macroId]; if (m?.head?.valid) m.data.splice(offset * 15, 15, ...actions); return wait({}); },
+    setMacroMode: ({ macroId, ...head }) => { const usadas = Object.entries(macros).reduce((t, [i, m]) => t + (+i === macroId ? 0 : m.head.actNum), 0), cabe = head.valid && usadas + head.actNum <= 960; macros[macroId] = cabe ? { head: { ...head, valid: true }, data: Array.from({ length: head.actNum }, (_, i) => macros[macroId]?.data[i] ?? { status: 0, delay: 0, keyCode: 0 }) } : { head: { valid: false, actNum: 0, mode: 0, repNum: 0 }, data: [] }; return wait({}); },
     getAxisList: () => wait({ total: 0, list: [] }),
     getDefaultKeyLayout: ({ system, fn, row }) => wait(new URLSearchParams(location.search).has('semfabrica') ? { system, fn, row, keyCodes: Array(21).fill(0) } : { system, fn, row, keyCodes: [...fabrica[fn][row]] }),
     getHigherKey: ({ row, col }) => { const { cru, ...x } = adv[`${row}-${col}`] ?? { row, col, mode: 0 }; return wait(x); },

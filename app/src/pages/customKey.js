@@ -15,6 +15,7 @@ import { LUZ, MOUSEKEYS } from '../pawsluz.js';
 import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotulo.js';
 import { arrastavel } from '../arrastar.js';
 import { montarKnobs } from '../knob.js';
+import { GRUPOS, caractereDoMacro, lerMacros, macroDoCaractere, nomeCaractere } from '../macrosv2.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
@@ -24,6 +25,7 @@ const CATS = [
   ['presets', 'Predefinições'],
   ['basic', 'Básico'],
   ['special', 'Especial'],
+  ['caracteres', 'Caracteres'],
   ['media', 'Mídia'],
   ['light', 'Iluminação'],
   ['control', 'Controle'],
@@ -83,6 +85,7 @@ export default {
         h('button', { class: 'ghost', onClick: () => irParaPerfil(p) }, icon('Sparkles'), 'Configurar a luz do aviso'));
     }
 
+    const titulo = h('h3', {}, 'Todas as teclas'), conta = h('span', { class: 'muted small' });
     let cabeca;
     const topo = h('div', { class: 'panel top-panel teclas-topo' },
         h('div', { class: 'left' }, layerBtns),
@@ -96,20 +99,21 @@ export default {
       h('div', { class: 'panel bottom-panel' },
         h('div', { class: 'subtabs' }, catBtns),
         h('div', { class: 'content teclas-lista' },
-          cabeca = h('div', { class: 'picker-head' }, h('h3', {}, 'Todas as teclas'), h('span', { class: 'muted small' }, 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.'), search),
+          cabeca = h('div', { class: 'picker-head' }, titulo, h('span', { class: 'muted small' }, 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.'), conta, search),
           atalho,
           picker,
         ),
       ),
     );
     renderPicker(); knob.atualizar();
+    lerMacros().then(() => { if (!board.el.isConnected) return; board.refresh(); knob.atualizar(); if (cat === 'caracteres') renderPicker(); }, () => {}); // para as teclas mostrarem º, e não M0
     modsSticky().then((m) => { sticky = m; board.refresh(); }); // ligar e desligar fica em Teclas avançadas
 
     const teclaDe = (el) => board.keys.find((k) => `${k.row}-${k.col}` === el.dataset.rc);
     arrastavel(picker, {
-      seletor: '[data-code]', alvo: '.top-panel [data-rc]',
-      dado: (el) => (cat === 'combine' && !search.value.trim() && !el.dataset.combo ? null : { code: +el.dataset.code, texto: el.textContent, combo: !!el.dataset.combo }),
-      soltar: (d, el) => { target = teclaDe(el); board.setActive(target); return d.combo ? applyCombine() : assign(d.code); },
+      seletor: '[data-code], [data-car]', alvo: '.top-panel [data-rc]',
+      dado: (el) => (el.dataset.car ? { car: el.dataset.car, texto: el.dataset.car } : cat === 'combine' && !search.value.trim() && !el.dataset.combo ? null : { code: +el.dataset.code, texto: el.textContent, combo: !!el.dataset.combo }),
+      soltar: (d, el) => { target = teclaDe(el); board.setActive(target); return d.car ? usarCaractere(d.car) : d.combo ? applyCombine() : assign(d.code); },
     });
     for (const origem of [board.el, knob.painel]) arrastavel(origem, {
       seletor: '[data-rc]', alvo: '.top-panel [data-rc]',
@@ -159,6 +163,29 @@ export default {
       log(`Camada ${layer}, tecla ${row}-${col} = ${keyName(code)}`);
       board.refresh();
       mostrarAtalho();
+    }
+
+    // cada caractere é um macro Alt + 0ddd; o app acha ou cria o macro e põe na tecla
+    let pondo = false;
+    async function usarCaractere(ch) {
+      if (pondo) return;
+      if (!target) return alert('Selecione primeiro uma tecla no teclado de cima.');
+      pondo = true;
+      try { await assign(await macroDoCaractere(ch)); knob.atualizar(); } catch (e) { alert(e.aviso ?? `Não foi possível usar o caractere: ${e?.message || e}`); }
+      pondo = false;
+      if (cat === 'caracteres') renderPicker();
+    }
+    function renderCaracteres() {
+      const l = store.macros, onde = new Map(l?.flatMap((m, i) => { const c = caractereDoMacro(m); return c ? [[c, i]] : []; }));
+      const bt = (c) => h('button', { class: 'keybtn' + (onde.has(c) ? ' on' : ''), 'data-car': c, 'aria-label': nomeCaractere(c), onClick: () => usarCaractere(c) }, c, onde.has(c) ? h('span', { class: 'car-macro' }, `M${onde.get(c)}`) : null);
+      const tips = (el, c) => { el.dica = () => ({ titulo: c, linhas: [['', nomeCaractere(c)], ...(onde.has(c) ? [['Macro', `M${onde.get(c)}`]] : [])] }); return el; };
+      const listados = new Set(GRUPOS.flatMap(([, s]) => [...s])), outros = [...onde.keys()].filter((c) => !listados.has(c));
+      const campo = h('input', { type: 'text', placeholder: 'Digite ou cole', 'aria-label': 'Outro caractere' }), usar = () => { const c = [...campo.value.trim().normalize('NFC')]; if (c.length !== 1) return alert('Digite um caractere só.'); return usarCaractere(c[0]); };
+      campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') usar(); });
+      picker.append(h('div', { class: 'caracteres' }, GRUPOS.map(([n, s]) => h('div', { class: s.length > 10 ? 'larga' : '' }, h('div', { class: 'muted small' }, n), h('div', { class: 'car-linha' }, [...s].map((c) => tips(bt(c), c))))),
+        h('div', { class: 'larga' }, h('div', { class: 'muted small' }, 'Outro caractere'), h('div', { class: 'car-linha' }, campo, h('button', { class: 'ghost', onClick: usar }, 'Usar na tecla'), outros.map((c) => tips(bt(c), c))))),
+        h('p', { class: 'muted small center' }, 'Cada caractere usa um macro do teclado; repetir o mesmo em outras teclas não gasta outro. Funciona no Windows, em qualquer idioma, com o Num Lock ligado.'));
+      conta.textContent = l ? `${l.filter((m) => m.actions.length).length} de ${l.length} macros usados` : 'Lendo os macros…';
     }
 
     async function applyPreset(id) {
@@ -218,6 +245,8 @@ export default {
       const q = search.value.trim().toLowerCase();
       picker.replaceChildren();
       cabeca.hidden = cat === 'presets';
+      const car = cat === 'caracteres' && !q; titulo.textContent = car ? 'Caracteres' : 'Todas as teclas'; conta.hidden = !car; search.hidden = car;
+      if (car) { renderCaracteres(); return; }
       if (cat === 'presets') { renderPresets(); return; }
       if (cat === 'basic' && !q) { picker.append(fullKeyboard(assign)); return; }
       if (cat === 'combine' && !q) { renderCombine(); return; }
