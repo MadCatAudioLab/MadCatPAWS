@@ -18,6 +18,8 @@ const base = (k) => store.layers[0]?.[k.row]?.[k.col], id = (k) => `${k.row}-${k
 // teclas que são só a Fn n, e as que a trazem no segurar
 const puras = (keys, n) => keys.filter((k) => (modoFn(k)?.n === n) || (camadaFn(base(k)) === n && !store.advanced?.has(id(k))));
 const noSegurar = (keys, n) => keys.filter((k) => !modoFn(k) && mtDe(k)?.data && [...mtDe(k).data.kcs, mtDe(k).data.duplo].includes(FN + n));
+// tecla que é só Fn, sem modo: momentary
+export const soFn = (k) => camadaFn(base(k)) > 0 && !store.advanced?.has(id(k));
 // posição reservada na camada: é a "volta para casa" da Fn que trava ou vale uma vez
 export const ehVolta = (k, camada) => camada > 0 && modoFn(k)?.n === camada;
 

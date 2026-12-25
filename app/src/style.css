@@ -621,4 +621,6 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .modo-fn input { width: 16px; height: 16px; margin: 0; accent-color: var(--acc); }
 .modo-fn:disabled { opacity: .55; }
 .modo-fn:disabled label { cursor: default; }
+.teclas-topo .key .badge { left: 3px; max-width: calc(100% - 4px); font-size: 8.5px; letter-spacing: -.4px; } /* "Momentary" cabe numa tecla de 1u */
+.teclas-topo .key .c3 { color: #33e1ff; }
 .modo-fn-caixa p { margin: 8px 2px 0; }

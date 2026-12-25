@@ -54,7 +54,7 @@ export function dicaTecla(k, camada = 0, sticky = false) {
   const nome = (r, c) => keyName(store.layers[0]?.[r]?.[c]);
   if (mtDe(k, camada)) {
     linhas.push(['Ao tocar', saida(d.kcs[0])]);
-    if (d.kcs[1]) linhas.push(['Ao segurar', saida(d.kcs[1])], ['Conta como segurar', `${d.time} ms`]);
+    if (d.kcs[1]) linhas.push(['Ao segurar', d.kcs[1] > 0xf100 && d.kcs[1] < 0xf104 ? `Abre a camada Fn${d.kcs[1] & 15} (momentary)` : saida(d.kcs[1])], ['Conta como segurar', `${d.time} ms`]);
     if (d.duplo) linhas.push(['Toque duplo', saida(d.duplo)]);
   } else if (a && d) {
     if (d.row2 != null) linhas.push(['Par', `${nome(k.row, k.col)} ↔ ${nome(d.row2, d.col2)}`]);

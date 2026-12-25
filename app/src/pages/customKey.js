@@ -16,7 +16,7 @@ import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotu
 import { arrastavel } from '../arrastar.js';
 import { montarKnobs } from '../knob.js';
 import { caractereDoMacro, lerMacros, macroDoCaractere } from '../macrosv2.js';
-import { quadroModoFn, modoFn, ehVolta, tirarModo } from '../modofn.js';
+import { quadroModoFn, modoFn, ehVolta, soFn, tirarModo } from '../modofn.js';
 import { quadroCaracteres } from '../telacaracteres.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
@@ -54,6 +54,7 @@ export default {
     const temSticky = (k) => ehSticky(codeAt(k), sticky) && !avancada(k, layer);
     const board = createKeyboard({
       label: (k) => rotulo(k, layer),
+      cantos: (k) => ['', '', modoFn(k)?.modo === 'toggle' && madcat(MODOSFN) ? (!layer ? 'on' : ehVolta(k, layer) ? 'off' : '') : ''],
       badge: (k) => etiquetaFn(k) ?? NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : ''),
       dica: (k) => dicaTecla(k, layer, temSticky(k)),
       onClick: (k) => escolher(k),
@@ -91,7 +92,7 @@ export default {
     const titulo = h('h3', {}, 'Todas as teclas'), conta = h('span', { class: 'muted small' });
     const modoCaixa = h('div', { class: 'modo-fn-lugar' });
     // só com a chave MadCat, e só se o firmware tiver os modos
-    function etiquetaFn(k) { const m = modoFn(k); if (!m || (layer && !ehVolta(k, layer))) return null; return !madcat(MODOSFN) ? '' : layer ? 'Volta' : { oneshot: 'One-shot', toggle: 'Toggle' }[m.modo]; }
+    function etiquetaFn(k) { const m = modoFn(k), so = madcat(MODOSFN); if (!layer && soFn(k)) return so ? 'Momentary' : ''; if (!m || (layer && !ehVolta(k, layer))) return null; return layer || !so ? '' : { oneshot: 'One-shot', toggle: 'Toggle' }[m.modo]; }
     function mostrarModo() { modoCaixa.replaceChildren(...(layer && madcat(MODOSFN) ? [quadroModoFn({ keys: board.keys, n: layer, mudou: () => { board.refresh(); mostrarAtalho(); } })] : [])); }
     let cabeca;
     const topo = h('div', { class: 'panel top-panel teclas-topo' },

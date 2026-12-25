@@ -72,7 +72,7 @@ Features that need protocol 1.3.1.0 or newer, such as two-color lighting, do not
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
-| Fn modes: momentary, one-shot or toggle on/off (only where they fit in the firmware) | Passed in the simulator, not proven on the MK60 yet |
+| Fn modes: momentary, one-shot or toggle on/off (only where they fit in the firmware) | Approved on the MK60 |
 | Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
 
 None of this is on by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
