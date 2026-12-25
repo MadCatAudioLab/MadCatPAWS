@@ -6,7 +6,7 @@ Leia só depois que a pessoa respondeu sim. Acrescenta one-shot e toggle à tecl
 
     python3 patch.py aplicar oficial.bin mk60_2.0.9.0_madcatpaws_v12.bin --fn
 
-Entregue o arquivo com o estado que o script imprimir. Sobram 440 bytes. No simulador passou em 269 testes, 157 deles só dos modos, e o Rapid Trigger saiu igual ao do oficial em cada milissegundo.
+Entregue o arquivo com o estado que o script imprimir. Sobram 440 bytes. Aprovada num MK60 de verdade em 25/12/2026. No simulador passou em 269 testes, 157 deles só dos modos, e o Rapid Trigger saiu igual ao do oficial em cada milissegundo.
 
 ## Outros firmwares: em C, e só com prova
 Não há receita pronta. Se o firmware veio do `portar_arm.py`, ele usa código já compilado, sem os modos: é preciso a pasta em C (`patch-em-c.md`; em RISC-V, `exemplos/ae64-pro/`). Avise que é trabalho longo e que o arquivo da etapa 1 continua valendo se não der.
