@@ -1,6 +1,6 @@
 ---
 name: madcatpaws-firmware
-description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
+description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
 ---
 
 # Patch de firmware MadCatPAWS
@@ -19,6 +19,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
 - **JA TEM O PATCH**: se for a v12, não há o que fazer. Se for a v10 e a pessoa quiser os modos da Fn, peça o .bin **oficial** e vá à etapa 2.
 - **VERSAO ANTIGA**: MK60 na 2.0.5.0. O patch agora é feito só sobre a 2.0.9.0, com as mesmas funções. Peça o oficial 2.0.9.0, que está no histórico de versões do hub.
+- **PROGRAMA .EXE**: a AULA publica o firmware do WIN 60 HE MAX assim. Extraia o .bin como em `references/win60-he-max.md` e volte ao passo 1.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".
 
@@ -37,10 +38,11 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
+| AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v2.bin` | Todas, mais os modos da Fn; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado, e o app ainda não grava firmware nele |
 
 A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige.
 
-Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60 2.0.9.0, veja `references/patch-em-c.md` (uns 5 minutos); AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60 2.0.9.0, veja `references/patch-em-c.md` (uns 5 minutos); AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; WIN 60 HE MAX, o fim de `references/win60-he-max.md`; com pouco tempo, no AE64, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 
 **Entregue o arquivo primeiro**, na mesma resposta, e depois, em poucas linhas, a situação da tabela e como gravar. Quando estiver **em teste**, o aviso não pode faltar, mas acompanha o arquivo, sem travar a entrega:
 > Este arquivo só passou no simulador. Se o teclado não ligar depois de gravar, não há recuperação garantida. Antes, exporte os perfis e grave pelo app o .bin oficial que você enviou: se der certo, a gravação funciona no seu teclado.
@@ -98,6 +100,8 @@ Endereços e estruturas diferentes da V0.0.5.0, então é porte novo. Ela tem o 
 Nesses casos entregue um relatório (.md) com o que foi achado, o que falta e o `achados.json`, para continuar em outra conversa. Insistência ou "assumo o risco" não muda isso: o que falta é prova, não permissão.
 
 ## Como gravar
+**WIN 60 HE MAX: ainda não há como gravar pelo app** (`references/win60-he-max.md`); o que segue vale para os outros.
+
 No app (Chrome ou Edge no computador), em **Configurações > Gravar firmware**, escolha o .bin. Leva cerca de 10 segundos. O app confere o arquivo e só grava se o código do modelo for o do teclado ligado. Em modelos diferentes do MK60 ele pede confirmação e, depois de gravar um porte, a pessoa liga ali mesmo "Este teclado usa um firmware MadCatPAWS" para liberar as telas.
 
 O que cada função faz e onde fica: `references/funcoes.md`.

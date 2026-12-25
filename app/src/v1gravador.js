@@ -9,6 +9,7 @@ export const GRAVADOR_V1 = false; // true só depois da captura e de uma gravaç
 const CONHECIDOS = {
   '2b4b63e80b2a434505afe231af8788e40faa4f1474a50e24da532ae46ed6e426': { placa: 167909634, tamanho: 101208, nome: 'Oficial 1.1.1 do WIN 60 HE MAX' },
   '5395b0cebc50a3ef6700c1afaffb79db6179a405ff2e3e575c52e5579bbc67c9': { placa: 167909634, tamanho: 106332, nome: 'MadCatPAWS v1 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
+  'a3a7e648657e42fb29ea120755261a87ee512efc8b9a49651f250fe113fcf118': { placa: 167909634, tamanho: 105840, nome: 'MadCatPAWS v2 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
 };
 const BLOCO = 244, LIMITE = 0x1a000, FF = 255;
 const LIBERA = { senha: 2, apagar: 3, reiniciar: 4, voltar: 5, gravar: 6 };

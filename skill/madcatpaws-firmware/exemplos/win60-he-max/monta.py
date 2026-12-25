@@ -1,0 +1,80 @@
+"""python3 monta.py oficial.bin saida.bin   Compila o patch MadCatPAWS e encaixa no WIN 60 HE MAX 1.1.1. Precisa de clang, ld.lld, llvm-objcopy, llvm-nm."""
+import sys,struct,hashlib,subprocess,os,re
+S,O=sys.argv[1:3];B=0x4000;d=bytearray(open(S,'rb').read());orig=bytes(d)
+assert hashlib.sha256(orig).hexdigest().startswith('2b4b63e8') and len(d)==101208,'nao e o oficial 1.1.1 do WIN 60 HE MAX'
+D=os.path.dirname(os.path.abspath(__file__));T='/tmp/w60';os.makedirs(T,exist_ok=True)
+while len(d)%4:d.append(0)
+COD=B+len(d)
+# o que so servia ao Mac e vira espaco nosso: mapa de fabrica dele, troca de sistema, teclas F101 e F102, aviso luminoso e as duas mensagens
+BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c644,0x1c690),('aviso',0x9244,0x926e)]
+cc='clang --target=riscv32 -march=rv32imac -mabi=ilp32 -Oz -ffreestanding -fno-builtin -ffunction-sections -msmall-data-limit=0 -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Werror=implicit-function-declaration -c'
+tam={};sai=lambda c:subprocess.check_output(c,shell=True,text=True)
+for f in('patch.c','ganchos.S'):
+    subprocess.check_call(f'{cc} {D}/{f} -o {T}/{f}.o',shell=True)
+    for l in sai(f'llvm-objdump -h {T}/{f}.o').split('\n'):
+        p=l.split()
+        if len(p)>3 and p[1].startswith('.text.'):tam[p[1]]=int(p[2],16)
+        assert not(len(p)>3 and re.match(r'\.(s?bss|s?data|s?rodata)',p[1]) and int(p[2],16)),l
+of=sorted(set(re.findall(r'of_([0-9a-f]+)',open(D+'/ganchos.S').read())))
+usa={n:[] for n,_,_ in BURACOS}
+def liga(usa):
+    dentro={x for l in usa.values() for x in l};cauda=[x for x in tam if x not in dentro]
+    m='MEMORY{ '+' '.join(f'{n} : ORIGIN = {a:#x}, LENGTH = {b-a}' for n,a,b in BURACOS)+f' cauda : ORIGIN = {COD:#x}, LENGTH = 0x4000 }}\n'
+    q='SECTIONS{ '+' '.join(f'.{n} : {{ '+' '.join(f'*({x})' for x in usa[n])+f' }} > {n}' for n,_,_ in BURACOS if usa[n])+' .cauda : { '+' '.join(f'*({x})' for x in cauda)+' } > cauda /DISCARD/ : { *(.text) *(.comment*) *(.riscv*) *(.note*) *(.llvm*) } }'
+    open(T+'/l.ld','w').write(m+q)
+    r=subprocess.run(f'ld.lld -e {COD} -T {T}/l.ld '+' '.join(f'--defsym=of_{x}=0x{x}' for x in of)+f' {T}/patch.c.o {T}/ganchos.S.o -o {T}/p.elf',shell=True,capture_output=True,text=True)
+    return r
+def secoes():return {p[1][1:]:(int(p[2],16),int(p[3],16)) for l in sai(f'llvm-objdump -h {T}/p.elf').split('\n') for p in[l.split()] if len(p)>3 and p[1][1:] in [*usa,'cauda']}
+# do maior para o menor, cada funcao no menor buraco em que o ligador aceita
+livre={n:b-a for n,a,b in BURACOS}
+for x in sorted(tam,key=tam.get,reverse=True):
+    for n in sorted(livre,key=livre.get):
+        if livre[n]<tam[x]*.7:continue
+        usa[n].append(x)
+        if liga(usa).returncode==0:livre[n]=next(b-a for m,a,b in BURACOS if m==n)-secoes()[n][0];break
+        usa[n].pop()
+r=liga(usa);assert r.returncode==0,r.stderr
+sy={l.split()[2]:int(l.split()[0],16) for l in sai(f'llvm-nm {T}/p.elf').split('\n') if len(l.split())==3}
+sc=secoes();tot=sum(t for t,_ in sc.values());usados=[]
+for n,(t,a) in sc.items():
+    subprocess.check_call(f'llvm-objcopy -O binary -j .{n} {T}/p.elf {T}/{n}.bin',shell=True);cod=open(f'{T}/{n}.bin','rb').read();assert len(cod)==t
+    if n=='cauda':assert a==COD;d+=cod
+    else:
+        i,f=next((i,f) for m,i,f in BURACOS if m==n);assert i<=a and a+t<=f;d[i-B:f-B]=bytes(f-i);d[a-B:a-B+t]=cod
+for n,i,f in BURACOS:usados.append((i-B,f-B))
+while len(d)%4:d.append(0)
+def jal(a,alvo,rd=1):
+    x=alvo-a;assert -(1<<20)<=x<1<<20 and x%2==0;x&=0x1fffff
+    return struct.pack('<I',(x>>20&1)<<31|(x>>1&0x3ff)<<21|(x>>11&1)<<20|(x>>12&0xff)<<12|rd<<7|0x6f)
+def lui(rd,v,rs=None):hi=(v+0x800)>>12;lo=v-(hi<<12)&0xfff;return struct.pack('<2I',hi<<12|rd<<7|0x37,lo<<20|rd<<15|rd<<7|0x13)
+NOP=b'\x01\x00'
+def troca(a,velho,novo):
+    o=a-B;velho=bytes.fromhex(velho);assert d[o:o+len(velho)]==velho,(hex(a),d[o:o+len(velho)].hex());assert len(velho)==len(novo);d[o:o+len(novo)]=novo;usados.append((o,o+len(novo)))
+s=sy.__getitem__
+troca(0x14892,'375c0020',jal(0x14892,s('g_antes')))
+troca(0x14962,'e3870438',jal(0x14962,s('g_tecla'),0))
+troca(0x156a4,'0347f106',jal(0x156a4,s('g_fim')))
+troca(0x8b28,'efb0703b',jal(0x8b28,s('estados')))
+troca(0x8e48,'13f70702',jal(0x8e48,s('g_mouse'),0))
+troca(0xa90e,'6f202054',jal(0xa90e,s('g_cmd'),0))
+troca(0x14332,'efb06f9b',jal(0x14332,s('caps')))
+troca(0x115d0,'ce971376f60f9c43',jal(0x115d0,s('g_pixel'))+NOP*2)
+troca(0x9452,'e364f5d0',jal(0x9452,s('g_quadro'),0))
+troca(0x110b2,'efe08fd3',jal(0x110b2,s('passo')))
+troca(0x9412,'13f71700',jal(0x9412,s('g_acesa')))
+# Mac fora: o firmware responde sempre Windows; os comandos 48 e 49 do hub respondem que sim e nada muda; F101 e F102 nao fazem nada
+half=lambda *h:struct.pack('<%dH'%len(h),*h)
+troca(0x12d52,'b737002003c537e98280',half(0x4501,0x8082,1,1,1))
+for a,c in((0xad4e,0x30),(0xad76,0x31)):o=a-B;v=d[o:o+10].hex();troca(a,v,struct.pack('<I',c<<20|12<<7|0x13)+half(0x4685)+jal(a+6,0xaa5a,0))
+troca(0x164d0,'85476394',jal(0x164d0,0x15e3a,0));troca(0x1659e,'85476394',jal(0x1659e,0x15e3a,0))
+troca(0x1b32c,'44920000',struct.pack('<I',0x926e))
+troca(0x49a0+252+2*(4*21+2),'01f102f1',bytes(4))
+# RAM: a area de alocacao encolhe (0x20007800 -> 0x20007640) e o laco que zera a RAM ao ligar passa a cobrir a nossa
+RAM,FIM=0x20007640,0x20007800
+troca(0xa4d8,'b786002093860680',lui(13,RAM))
+troca(0x97cc,'97e5ff1f9385c5dd',lui(11,FIM))
+assert len(d)<=0x1a000,('passou do tamanho',len(d)-0x1a000)
+for i in range(len(orig)):
+    if d[i]!=orig[i]:assert any(a<=i<b for a,b in usados),hex(i)
+open(O,'wb').write(d);print('codigo',tot,'buracos',{n:(sc.get(n,(0,))[0],f-i) for n,i,f in BURACOS},'\n','arquivo',len(orig),'->',len(d),'livres',0x1a000-len(d),'sha',hashlib.sha256(d).hexdigest())
+if '-v' in sys.argv:print({k:hex(v) for k,v in sy.items() if not k.startswith('of_')})

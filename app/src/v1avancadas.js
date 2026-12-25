@@ -27,7 +27,9 @@ export const tiposDe = (t) => [...TIPOS, ...(ligadaV1(t) && t.paws ? [STICKY] : 
 export const tipoAtual = (t) => (tiposDe(t).includes(tipo) ? tipo : 'SOCD');
 export const mudarTipo = (n) => { tipo = n; form = null; };
 
-async function relerModos(t, d, teclas) { for (const [k, v] of await t.campo(teclas, 8)) d.modo[k] = v; }
+export async function relerModos(t, d, teclas) { for (const [k, v] of await t.campo(teclas, 8)) d.modo[k] = v; await lerMts(t, d, teclas); }
+// com o firmware modificado, o desenho mostra a função do toque; por isso os MT são lidos junto
+export async function lerMts(t, d, teclas) { if (!t.paws) return; d.mt ??= {}; for (const k of teclas) { delete d.mt[k]; if (((d.modo[k] ?? 0) & 15) === AV.MT) d.mt[k] = await t.lerAvancada(k, 'MT').catch(() => undefined); } }
 
 export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar }) {
   const chave = `${tipo}:${sel.join(',')}`, teclas = DUPLAS.includes(tipo) ? sel.slice(0, 2) : sel.slice(-1);
@@ -56,7 +58,7 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
   function editor() {
     const vaga = (rotulo, i) => h('div', { class: 'slot' }, h('span', { class: 'muted small' }, rotulo), h('button', { class: 'ghost', onClick: async () => {
       // o MT desta família aceita Combine e mídia no toque e no segurar (visto na varredura do firmware 1.1.1); Fn, perfis e mouse só com o firmware modificado
-      const c = tipo === 'MT' && madcat ? await escolherV1(rotulo, !!t.paws) : await pickKey({ title: rotulo, cats: [['basic', 'Básico']] }); if (c != null) { if (i < 0) form.duplo = c; else form.teclas[i] = c; redesenhar(); } } },
+      const c = tipo === 'MT' && madcat ? await escolherV1(rotulo, t, i === 1 ? 'toque' : '') : await pickKey({ title: rotulo, cats: [['basic', 'Básico']] }); if (c != null) { if (i < 0) form.duplo = c; else form.teclas[i] = c; redesenhar(); } } },
       (i < 0 ? form.duplo : form.teclas[i]) ? rotuloDe(i < 0 ? form.duplo : form.teclas[i]) : 'Nenhuma'));
     const ms = (rotulo, c, min, max) => stepper({ label: rotulo, min, max, step: 10, value: form[c], unit: 'ms', onChange: (v) => { form[c] = v; } });
     const mm = (rotulo, i) => stepper({ label: rotulo, min: d.precisao?.min ?? 0.1, max: d.precisao?.max ?? 3.4, step: 0.01, value: form.pontos[i], unit: 'mm', onChange: (v) => { form.pontos[i] = v; } });
@@ -81,7 +83,7 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
     return f;
   }
   function salvar() {
-    const f = copia(form), n = tipo, falta = n === 'MT' || n === 'SOCD' ? f.teclas.some((c) => !c) : f.teclas && !f.teclas.some(Boolean);
+    const f = copia(form), n = tipo, falta = n === 'MT' && t.paws ? !f.teclas[1] : n === 'MT' || n === 'SOCD' ? f.teclas.some((c) => !c) : f.teclas && !f.teclas.some(Boolean);
     if (falta) return alert('Escolha todas as teclas antes de salvar.');
     if (n === 'DKS' && f.pontos[1] <= f.pontos[0]) return alert('O fim do curso precisa ser mais fundo que o início.');
     mudar(`${n} em ${teclas.join(' ')} ${JSON.stringify(f)}`, async () => {

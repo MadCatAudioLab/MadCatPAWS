@@ -30,7 +30,7 @@ import { criarHidAula } from './mockaula.js';
 import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 
-const VERSION = '0.6.15';
+const VERSION = '0.7.0';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },

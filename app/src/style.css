@@ -624,3 +624,16 @@ textarea { width: 100%; background: #08080a; color: #fff; border: 1px solid var(
 .teclas-topo .key .badge { left: 3px; max-width: calc(100% - 4px); font-size: 8.5px; letter-spacing: -.4px; } /* "Momentary" cabe numa tecla de 1u */
 .teclas-topo .key .c3 { color: #33e1ff; }
 .modo-fn-caixa p { margin: 8px 2px 0; }
+
+/* v1 com o firmware modificado: Windows ou Mac, no canto esquerdo do painel do teclado (lugar marcado pelo Victor) */
+.v1-topo > .left.com-sistema { justify-self: start; align-self: start; }
+.sistemas { display: flex; gap: 8px; }
+.sistema { flex-direction: column; gap: 6px; width: 76px; padding: 10px 6px; font-size: 12px; }
+.sistema.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+.modos-fn .key .c3 { color: #33e1ff; }
+.modos-fn .key .badge { left: 3px; max-width: calc(100% - 4px); font-size: 8.5px; letter-spacing: -.4px; }
+.v1-luz-perfil { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); }
+@container corpo (max-width: 1450px) { .v1-luz-perfil { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.v3-casca .subtabs:has(> [data-lista="Predefinições"]):not(.fgg-macros) { gap: 5px; }
+.v3-casca .subtabs:has(> [data-lista="Predefinições"]):not(.fgg-macros) button { padding: 7px 14px; } /* nove itens cabem também a 1366 x 680 */
+.v1-luz-perfil .toggle { margin: 0; }

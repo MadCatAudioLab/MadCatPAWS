@@ -27,6 +27,7 @@ export async function exportarV1(t, d) {
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })), download: `${(d.nome || 'teclado').replace(/[^\w -]/g, '')} perfil ${(d.perfil ?? 0) + 1}.json` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     log('Perfil exportado.');
+    if (!d.paws && (() => { try { return localStorage.getItem(`madcat-${t.dev.vendorId}-${t.dev.productId}`) === '0'; } catch { return false; } })()) alert('A chave MadCat está desligada: o arquivo não leva as funções do firmware modificado. Para levar tudo, ligue a chave e exporte de novo.');
     if (sem) alert('O perfil foi exportado sem os macros gravados fora deste navegador, porque o teclado não devolve o conteúdo deles.');
   } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Copie o log e envie para vermos.'); }
 }
@@ -75,6 +76,6 @@ async function aplicar(t, d, j, passo) {
   passo('luz');
   if (Object.keys(j.cores ?? {}).length) await t.pintar(Object.keys(j.cores).map(Number), new Map(Object.entries(j.cores).map(([k, v]) => [+k, v])));
   await t.mudarLuz(j.luz);
-  if (t.paws && j.paws) { passo('funções MadCat'); for (const [i, b] of Object.entries(j.paws)) if (d.paws[i].some((v, k) => v !== b[k])) await t.mudarAjuste(+i, b); }
+  if (t.paws && j.paws) { passo('funções MadCat'); for (const [i, b] of Object.entries(j.paws)) if (d.paws[i]?.some((v, k) => v !== b[k])) await t.mudarAjuste(+i, b); }
   passo('pronto');
 }

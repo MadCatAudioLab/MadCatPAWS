@@ -73,7 +73,7 @@ Recursos que exigem protocolo 1.3.1.0 ou mais novo, como a iluminação de duas 
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
 | Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
 | Modos da Fn: momentary, one-shot ou toggle on/off (só onde couber no firmware) | Aprovado no MK60 |
-| Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60 | Testada no teclado simulado |
+| Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60 e o WIN 60 HE MAX | Testada no teclado simulado |
 
 Nenhuma função vem ativada. O que já existia continua funcionando: se duas funções conflitam, o app avisa e você escolhe uma.
 
@@ -82,6 +82,7 @@ Não distribuímos arquivos de firmware. No app, em Configurações, há uma ski
 - **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60. Depois ela informa o espaço livre e, se você quiser, acrescenta os modos da Fn.
 - **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **VGN Flash Extreme com a 2.0.0.2 ou a 1.1.3.2:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
+- **AULA WIN 60 HE MAX com a 1.1.1:** a skill gera o arquivo com todas as funções e os modos da Fn. Nele, Windows ou Mac passa a ser um botão no app, e a tecla de perfil troca na hora. Passou no simulador e ainda não foi gravado num teclado de verdade; o app ainda não grava firmware nesse modelo.
 - **Outros modelos e versões:** a skill traz o passo a passo para o Claude fazer o porte com o .bin que você enviar. É trabalho longo, só entrega o arquivo se passar no simulador e ainda não foi provado em nenhum outro teclado.
 
 ## Riscos

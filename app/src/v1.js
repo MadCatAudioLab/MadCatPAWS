@@ -13,7 +13,7 @@ export const MACRO_ACOES = 84; // por tecla
 export const combineV1 = (mods, tecla) => 0x6000 | (mods << 8) | tecla;
 export const ehCombineV1 = (c) => c >> 12 === 6;
 const LER = 0, GRAVAR = 1; // primeiro byte dos dados
-const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112 }; // ordens que só consultam
+const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112, travaWin: 32 }; // ordens que só consultam
 const TROCAS = { iniciarCalibracao: 12, encerrarCalibracao: 13, padraoFabrica: 17, usarWindows: 48, usarMac: 49 };
 export const MODO = { geral: 0, tecla: 1, rt: 2 };
 export const CAMPO = { modo: 8, curso: 4, pressionar: 20, soltar: 21, mortaPressionar: 22, mortaSoltar: 23 }; // e 0 a 3 = camadas
@@ -27,7 +27,7 @@ export function montar(cmd, dados) {
 }
 export function podeGravar(p) {
   const cmd = p[2], d = p[4];
-  if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && [1, 255].includes(p[5]));
+  if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.travaWin && p[5] === 1) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && [1, 255].includes(p[5]));
   if (cmd === PAWS) return d === 1 || d === 3;
   if (d !== GRAVAR) return false;
   if (cmd === TECLA) return p[1] === 5 && p[5] > 0 && [0, 1, 2, 3, 7, ...Object.values(CAMPO)].includes(p[6]); // uma tecla e um campo por vez
@@ -76,6 +76,7 @@ export class TecladoV1 {
   pedir(cmd, dados, ms = 1000, { longa = false } = {}) {
     const p = montar(cmd, dados);
     if (!podeEnviar(p) && !(this.liberado && podeGravar(p))) return Promise.reject(new Error('comando bloqueado'));
+    if (!podeEnviar(p)) this.mudou = Date.now();
     let longo = null, tem = 0;
     const r = this.fila.then(() => new Promise((ok, falha) => {
       const fim = (f, v) => { clearTimeout(t); this.dev.removeEventListener('inputreport', ouvir); f(v); };
@@ -152,12 +153,15 @@ export class TecladoV1 {
   async verPaws() {
     this.paws = null;
     if (this.info.placa !== 167909634 || !this.info.versao.includes('1.1.1')) return null;
-    try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); if (d[6] === 0x4d) this.paws = { versao: d[2], funcoes: d[3] }; } catch {}
+    try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); if (d[6] === 0x4d) this.paws = { versao: d[2], funcoes: d[3] | (d[4] << 8) }; } catch {}
     return this.paws;
   }
   async pawsPedir(op, i, b = [0, 0, 0, 0]) { const d = await this.pedir(PAWS, [op, i, ...b]); if (d[0] !== op || d[1] !== i || d[6] !== 0x4d) throw new Error('o teclado recusou o comando'); return [...d.slice(2, 6)]; }
   ajuste(i) { return this.pawsPedir(0, i); }
   async mudarAjuste(i, b) { await this.pawsPedir(1, i, b); const v = await this.ajuste(i); if (v.some((x, k) => x !== b[k])) throw new Error('o teclado não confirmou'); return v; }
+  // trava da tecla Windows: qualquer argumento diferente de FF inverte
+  async travaWin() { return !!(await this.ordem('travaWin'))[2]; }
+  async soltarTravaWin() { await this.pedir(ORDEM, [PERGUNTAS.travaWin, 1, ...FF]).catch(() => {}); if (await this.travaWin()) throw new Error('a trava da tecla Windows continua ligada'); }
   testarLuz() { return this.pawsPedir(0, 0x41); }
   posicao(tecla) { const p = this.lugares.find((x) => x.tecla === tecla); return p.linha * 21 + p.coluna; }
 
@@ -170,6 +174,8 @@ export class TecladoV1 {
     return lido;
   }
   async trocarPerfil(i) {
+    // o teclado salva 0,5 s depois da última mudança; trocar de perfil antes disso a jogaria fora
+    const falta = (this.mudou ?? 0) + 700 - Date.now(); if (falta > 0) await new Promise((r) => setTimeout(r, falta));
     await this.pedir(ORDEM, [PERGUNTAS.perfil, i, ...FF]);
     if (await this.perfil() !== i) throw new Error('o teclado não confirmou');
   }

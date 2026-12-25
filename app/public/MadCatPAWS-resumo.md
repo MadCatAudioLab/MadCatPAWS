@@ -1,6 +1,6 @@
 # MadCatPAWS: resumo do projeto
 
-*Purrs After Wicked Sessions*. Atualizado em 25/12/2026, app 0.6.13 e firmware v12.
+*Purrs After Wicked Sessions*. Atualizado em 25/12/2026, app 0.7.0 e firmware v12 (MK60).
 
 Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), mais um firmware modificado com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
 
@@ -37,7 +37,7 @@ Teclados MADLIONS (hub.fgg.com.cn, 96 modelos): teclas, acionamento, rapid trigg
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
 | Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
 | Modos da Fn: momentary, one-shot ou toggle on/off (só onde couber no firmware) | Aprovado no MK60 |
-| Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60 | Testada no teclado simulado |
+| Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60 e o WIN 60 HE MAX | Testada no teclado simulado |
 
 Essas telas aparecem com a **chave MadCat** (a da patinha, no topo do app), que vem desligada. Com o firmware oficial, a chave não liga e mostra como conseguir o patch. Desligar a chave só esconde as telas: o que está salvo no teclado continua valendo.
 
@@ -49,6 +49,7 @@ Não distribuímos arquivos de firmware. No app, em Configurações, há uma ski
 - **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60. Depois ela informa o espaço livre e, se você quiser, acrescenta os modos da Fn.
 - **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **VGN Flash Extreme com a 2.0.0.2 ou a 1.1.3.2:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
+- **AULA WIN 60 HE MAX com a 1.1.1:** a skill gera o arquivo com todas as funções e os modos da Fn. Nele, Windows ou Mac passa a ser um botão no app, e a tecla de perfil troca na hora. Passou no simulador e ainda não foi gravado num teclado de verdade; o app ainda não grava firmware nesse modelo.
 - **Atalhos (Combine) que escrevem só a letra:** é um defeito do firmware oficial em algumas versões novas, como a 2.0.9.0 do MK60. A skill procura e corrige. Aprovado no MK60; em outros modelos, falta provar num teclado.
 - **Outros modelos e versões:** nos teclados ARM parecidos com o MK60 e o VGN, um script da skill tenta o porte sozinho e recusa se tiver dúvida. Nos demais, a skill traz o passo a passo para o Claude fazer o porte com o .bin que você enviar. É trabalho longo, só entrega o arquivo se passar no simulador e ainda não foi provado em nenhum outro teclado.
 

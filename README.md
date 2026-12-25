@@ -73,7 +73,7 @@ Features that need protocol 1.3.1.0 or newer, such as two-color lighting, do not
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
 | Fn modes: momentary, one-shot or toggle on/off (only where they fit in the firmware) | Approved on the MK60 |
-| Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
+| Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60 and the WIN 60 HE MAX | Tested on the simulated keyboard |
 
 None of this is on by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
 
@@ -82,6 +82,7 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 - **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. Approved on the MK60. It then tells you the free space and, if you want, adds the Fn modes.
 - **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **VGN Flash Extreme with 2.0.0.2 or 1.1.3.2:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
+- **AULA WIN 60 HE MAX with 1.1.1:** the skill builds the file with every function plus the Fn modes. On it, Windows or Mac becomes a button in the app, and the profile key switches instantly. It passed in the simulator and has not been flashed on a real keyboard yet; the app does not flash firmware on that model yet.
 - **Other models and versions:** the skill has the step-by-step for Claude to port the patch to the .bin you send. It is long work, it only delivers a file that passes in the simulator, and it has not been proven on any other keyboard yet.
 
 ## Risks

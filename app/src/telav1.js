@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { arrastavel } from './arrastar.js';
 import { rodaV3 } from './v3cor.js';
 import { encaixar } from './telav3.js';
-import { painelAvancadas, tiposDe, tipoAtual, mudarTipo } from './v1avancadas.js';
+import { painelAvancadas, tiposDe, tipoAtual, mudarTipo, relerModos, lerMts } from './v1avancadas.js';
 import { painelMacro, adotar, etiquetaMacro, abrirMacroDa, arrastaMacro, usarMacro, caracteresV1, caractereDaTecla, usarCaractereV1 } from './v1macros.js';
 import { quadroCaracteres } from './telacaracteres.js';
 import { exportarV1, importarV1 } from './v1arquivo.js';
@@ -14,14 +14,15 @@ import { escala, ajustaJanela, mudarAjuste } from './escala.js';
 import { fullKeyboard } from './keypicker.js';
 import { store, COLS, ROWS, physicalKeys } from './store.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
-import { AJUSTES, UMA_VEZ, botaoChaveV1, corDaLuz, ligadaV1, naLuz, notaChaveV1, painelLuzV1, painelMouseV1 } from './v1paws.js';
+import { TEM, ajustesDe, botaoChaveV1, corDaLuz, fnDaTecla, ligadaV1, naLuz, notaChaveV1, painelLuzV1, painelMouseV1, pintarLuz, rotuloDe, tem } from './v1paws.js';
+import { botoesSistema, painelPresetsV1, quadroModoFnV1 } from './v1sistema.js';
 import { mostraFirmwareV1, painelFirmwareV1 } from './v1firmware.js';
 import { CAMPO, MODO, AV, POR_TECLA, combineV1, ehCombineV1 } from './v1.js';
 
 // a v1 informa linha e coluna, mas não a largura: desenho pelo padrão ANSI, a partir do código da tecla (número = código em RATIO)
 const LARGURA = { 42: 5, 43: 3, 49: 3, 57: 4, 40: 6, 225: 6, 229: 8, 44: 9, 224: 2, 226: 2, 227: 2, 228: 2, 230: 2, 231: 2, 101: 2, 1: 2 };
 const UNIDADES = { 1: 1, 2: 1.25, 3: 1.5, 4: 1.75, 5: 2, 6: 2.25, 8: 2.75, 9: 6.25 };
-const NOMES = { 1: '△', 61441: 'Fn1', 61442: 'Fn2', 61443: 'Fn3', 61457: 'Fn1 uma vez', 61458: 'Fn2 uma vez', 61459: 'Fn3 uma vez', 61697: 'Win', 61698: 'Mac', 61704: 'Perfil 1', 61705: 'Perfil 2', 61706: 'Perfil 3', 61707: 'WASD ↔ setas', 61708: 'Perfil 4', 62217: 'Trava Win', 62224: 'Luz modo+', 62225: 'Luz sentido', 62255: 'Luz modo-', 62226: 'Luz +', 62227: 'Luz -', 61696: 'Restaurar', 61699: 'Calibrar', 4483: 'Player', 4490: 'E-mail', 4498: 'Calculadora', 4500: 'Arquivos', 4641: 'Buscar', 4643: 'Navegador', 29441: 'Clique esq.', 29442: 'Clique dir.', 29443: 'Clique do meio', 29444: 'Mouse ←', 29445: 'Mouse →', 29446: 'Mouse ↑', 29447: 'Mouse ↓', 29448: 'Roda +', 29449: 'Roda -', 29450: 'Avançar', 29451: 'Voltar', 4207: 'Tela +', 4208: 'Tela -', 62228: 'Luz veloc.+', 62229: 'Luz veloc.-', 62231: 'Luz', 4277: 'Próxima', 4278: 'Anterior', 4279: 'Stop', 4301: 'Play', 4322: 'Mudo', 4329: 'Vol+', 4330: 'Vol-' };
+const NOMES = { 1: '△', 61441: 'Fn1', 61442: 'Fn2', 61443: 'Fn3', 61457: 'Fn1 one-shot', 61458: 'Fn2 one-shot', 61459: 'Fn3 one-shot', 61473: 'Fn1 toggle', 61474: 'Fn2 toggle', 61475: 'Fn3 toggle', 4644: 'Voltar', 4645: 'Avançar', 61697: 'Win', 61698: 'Mac', 61704: 'Perfil 1', 61705: 'Perfil 2', 61706: 'Perfil 3', 61707: 'WASD ↔ setas', 61708: 'Perfil 4', 62217: 'Trava Win', 62224: 'Luz modo+', 62225: 'Luz sentido', 62255: 'Luz modo-', 62226: 'Luz +', 62227: 'Luz -', 61696: 'Restaurar', 61699: 'Calibrar', 4483: 'Player', 4490: 'E-mail', 4498: 'Calculadora', 4500: 'Arquivos', 4641: 'Buscar', 4643: 'Navegador', 29441: 'Clique esq.', 29442: 'Clique dir.', 29443: 'Clique do meio', 29444: 'Mouse ←', 29445: 'Mouse →', 29446: 'Mouse ↑', 29447: 'Mouse ↓', 29448: 'Roda +', 29449: 'Roda -', 29450: 'Avançar', 29451: 'Voltar', 4207: 'Tela +', 4208: 'Tela -', 62228: 'Luz veloc.+', 62229: 'Luz veloc.-', 62231: 'Luz', 4277: 'Próxima', 4278: 'Anterior', 4279: 'Stop', 4301: 'Play', 4322: 'Mudo', 4329: 'Vol+', 4330: 'Vol-' };
 // só códigos da documentação da v1; os de mídia, luz e sistema também estão no mapa de fábrica do WIN 60 HE MAX. "Restaurar" fica de fora de propósito
 export const LISTAS = [['Básico'], ['Caracteres'], ['Fn e perfis', [0, 1, 61441, 61442, 61443, 61704, 61705, 61706, 61708, 61697, 61698, 62217, 61707]], ['Mídia', [4301, 4277, 4278, 4279, 4322, 4329, 4330, 4483, 4490, 4498, 4500, 4641, 4643, 4207, 4208]], ['Iluminação', [62231, 62224, 62255, 62225, 62226, 62227, 62228, 62229]], ['Mouse', [29441, 29442, 29443, 29444, 29445, 29446, 29447, 29448, 29449, 29450, 29451]], ['F13 a F24', Array.from({ length: 12 }, (_, i) => 104 + i)], ['Combine']];
 const AVANCADAS = Object.fromEntries(Object.entries(AV).map(([n, v]) => [v, n === 'MACRO' ? 'Macro' : n]));
@@ -55,7 +56,8 @@ export async function lerTudo(t, passo = () => {}) {
   passo('Lendo o acionamento…');
   for (const [k, n] of Object.entries(CAMPO)) d[k] = (await campo(k, n)) ?? {};
   d.cores = (await le('cores', async () => Object.fromEntries(await t.cores(teclas)))) ?? {};
-  if (await le('firmware modificado', () => t.verPaws())) { d.paws = {}; for (const i of AJUSTES) d.paws[i] = (await le(`ajuste ${i}`, () => t.ajuste(i))) ?? [0, 0, 0, 0]; }
+  t.paws = null; // chave desligada: nenhum comando nosso vai ao teclado
+  if (ligadaV1(t) && await le('firmware modificado', () => t.verPaws())) { d.paws = {}; await lerMts(t, d, teclas); for (const i of ajustesDe(t)) d.paws[i] = (await le(`ajuste ${i}`, () => t.ajuste(i))) ?? [0, 0, 0, 0]; }
   log('v1 pacotes:', t.trafego.map((par) => par.map((b) => [...b.slice(0, 4 + b[1])].map((n) => n.toString(16).padStart(2, '0')).join('')).join('>')).join(' '));
   return d;
 }
@@ -91,14 +93,14 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     desenhar();
   }
   // uma gravação por vez; falhou, relê tudo para a tela mostrar o que ficou no teclado
-  async function mudar(rotulo, f, { reler = false } = {}) {
+  async function mudar(rotulo, f, { reler = false, texto = 'O teclado não confirmou a mudança. Copie o log e envie para vermos.' } = {}) {
     if (ocupado) return;
     await pararVivo();
     ocupado = true; app.firstChild.inert = true;
     let falhou = false;
     try { log(`v1 → ${rotulo}`); await f(); log(`v1 ← ${rotulo}: ok`); } catch (e) { falhou = true; log(`✗ v1 ${rotulo}: ${e?.message || e}`); }
     ocupado = false; if (app.firstChild) app.firstChild.inert = false;
-    if (falhou) alert('O teclado não confirmou a mudança. Copie o log e envie para vermos.');
+    if (falhou) alert(texto);
     if (falhou || reler) await carregar();
   }
 
@@ -133,7 +135,15 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const curso = (c) => (modoDe(c) === MODO.geral && d.cursoGeral ? d.cursoGeral.curso * 1000 : d.curso[c]);
     const paws = ligadaV1(t) && !!d.paws, naLuzTecla = () => pagina === 'luz' && paws && luzTecla, calibrando = () => !!vivo?.calibrando;
     const naCamada = () => pagina === 'teclas' && camada > 0, temFuncao = (c, n = camada) => ![1, undefined].includes(d.camadas[n][c]);
-    const naTela = (c) => (!naCamada() && avancada(c) === 'Macro' && caractereDaTecla(t, d, c)) || nome(d.camadas[naCamada() && temFuncao(c) ? camada : 0][c]);
+    const semMac = tem(t, TEM.semMac), modos = tem(t, TEM.toggle), extinta = (c) => (semMac && (c === 61697 || c === 61698) ? 0 : c); // Win e Mac como função de tecla não existem no firmware modificado
+    const fnMt = (c) => { const m = !naCamada() && d.mt?.[c]; return m ? fnDaTecla(m.teclas[1]) : null; };
+    const naTela = (c) => {
+      if (!naCamada() && avancada(c) === 'Macro' && caractereDaTecla(t, d, c)) return caractereDaTecla(t, d, c);
+      const m = !naCamada() && d.mt?.[c]?.teclas[1] && d.mt[c], v = m ? m.teclas[1] : extinta(d.camadas[naCamada() && temFuncao(c) ? camada : 0][c]), f = modos && fnDaTecla(v);
+      return f ? `Fn${f.n}` : m ? rotuloDe(v) : nome(v);
+    };
+    // tecla que é só Fn: o modo na etiqueta e, no toggle, on na principal e off na camada que ela desliga
+    const modoNa = (c) => { const f = modos && !avancada(c) && fnDaTecla(d.camadas[0][c]); return f && (!naCamada() || (f.modo === 'toggle' && f.n === camada)) ? f.modo : null; };
     const emPerf = (...l) => pagina === 'performance' && l.includes(aba);
     const conteudo = h('div', { class: 'content' }), titulo = d.nome || nomeUsb;
     const opcoes = (itens, atual, f) => itens.map((n, i) => h('button', { class: 'ghost' + (i === atual ? ' on' : ''), onClick: () => i !== atual && f(i) }, n));
@@ -145,17 +155,18 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         selectable: true, arrasta: () => pagina === 'teclas', unit: (tamanho = unidade()),
         // numa camada Fn: a função dela no meio e o nome da tecla no canto; sem função própria (△), o nome da tecla, apagado
         label: (k) => naTela(tecla(k)).replace(/([+/])(?=.)/g, '$1\u200b'),
-        badge: (k) => (calibrando() ? '' : naCamada() ? (temFuncao(tecla(k)) ? nome(d.camadas[0][tecla(k)]) : '') : avancada(tecla(k)) === 'Macro' ? etiquetaMacro(t, d, tecla(k)) : avancada(tecla(k)) ?? ''),
+        badge: (k) => (calibrando() ? '' : pagina === 'teclas' && modoNa(tecla(k)) ? { momentary: 'Momentary', oneshot: 'One-shot', toggle: 'Toggle' }[modoNa(tecla(k))] : naCamada() ? (temFuncao(tecla(k)) ? nome(d.camadas[0][tecla(k)]) : '') : avancada(tecla(k)) === 'Macro' ? etiquetaMacro(t, d, tecla(k)) : avancada(tecla(k)) ?? ''),
         classe: (k) => [naCamada() && (temFuncao(tecla(k)) ? 'na-fn' : 'herdada'), k.w < 1.4 && naTela(tecla(k)).length > (naCamada() ? 5 : 7) && 'longa'].filter(Boolean).join(' '),
         cantos: (k) => {
           const c = tecla(k), m = modoDe(c);
+          if (pagina === 'teclas') return modoNa(c) === 'toggle' ? ['', '', camada ? 'off' : 'on'] : null;
           if (emPerf('avancado')) return m === MODO.geral ? null : ['', mm(d.mortaPressionar[c]), mm(d.mortaSoltar[c])];
           return !emPerf('curso', 'rt') ? null : m === MODO.rt ? [mm(d.curso[c]), mm(d.pressionar[c]), mm(d.soltar[c])] : [mm(curso(c))];
         },
         color: (k) => {
           const c = tecla(k), a = agora.get(c);
           if (medindo) return a?.[0] > 0.05 ? (a[1] ? '#1f5cff' : '#6f97ff') : null;
-          if (naLuzTecla()) return naLuz(d, c) ? corDaLuz(d) : null;
+          if (naLuzTecla()) return naLuz(d, c) ? corDaLuz(d, c) : null;
           return pagina === 'luz' && d.luz?.modo === POR_TECLA && d.cores[c] ? rgbToHex(d.cores[c]) : null;
         },
         info: (k) => (calibrando() ? { topo: fundo.get(tecla(k)) ? 'Apertada' : '', pe: fundo.get(tecla(k))?.toFixed(2) ?? '', classe: fundo.get(tecla(k)) ? 'cal-sim' : 'cal-nao' } : null),
@@ -192,7 +203,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       menu(); kb.refresh(); painel();
     };
     const itens = PAGINAS.filter((p) => !p.foraDoMenu).map((p) => h('button', { class: 'menu-item', 'data-pagina': p.id, onClick: () => ir(p.id) }, icon(p.icone, 20), h('span', {}, p.nome)));
-    const abas = h('div', { class: 'v3-abas' }), lateral = h('div', { class: 'subtabs' }), topoKb = h('div', { class: 'panel top-panel v3-topo' }), embaixo = h('div', { class: 'panel bottom-panel' }, lateral, conteudo);
+    const abas = h('div', { class: 'v3-abas' }), lateral = h('div', { class: 'subtabs' }), topoKb = h('div', { class: 'panel top-panel v3-topo v1-topo' }), embaixo = h('div', { class: 'panel bottom-panel' }, lateral, conteudo);
     const esquerda = h('div', { class: 'left' }), direita = h('div', { class: 'right' }), camadas = h('div', { class: 'row tight v1-camadas' });
     encaixar(conteudo);
     const ladoBt = (n, f, on) => h('button', { class: 'ghost side-btn' + (on ? ' on' : ''), onClick: f }, n);
@@ -204,31 +215,31 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       abas.hidden = !p.abas.length;
       abas.replaceChildren(...p.abas.map(([id, n]) => h('button', { class: id === aba ? 'on' : '', 'data-id': id, onClick: () => ir(pagina, id) }, n)));
       topoKb.hidden = ['config', 'perfis'].includes(pagina); // telas sem nada para fazer no teclado
-      const l = pagina === 'teclas' ? LISTAS.map(([n], i) => [n, i === lista, () => { lista = i; menu(); painel(); }])
+      const l = pagina === 'teclas' ? [...(semMac ? [['Predefinições', lista < 0, () => { lista = -1; menu(); painel(); }]] : []), ...LISTAS.map(([n], i) => [n, i === lista, () => { lista = i; menu(); painel(); }])]
         : pagina === 'avancadas' ? tiposDe(t).map((n) => [n, n === tipoAtual(t), () => { mudarTipo(n); kb.select(() => false); menu(); painel(); }])
-          : pagina === 'luz' && paws ? ['Luz do teclado', 'Luz da tecla e Caps'].map((n, i) => [n, i === +luzTecla, () => { luzTecla = !!i; kb.select(() => false); menu(); kb.refresh(); painel(); }]) : [];
+          : pagina === 'luz' && paws ? ['Luz do teclado', 'Luz do perfil e Caps'].map((n, i) => [n, i === +luzTecla, () => { luzTecla = !!i; kb.select(() => false); menu(); kb.refresh(); painel(); }]) : [];
       lateral.hidden = !l.length; embaixo.classList.toggle('so-conteudo', !l.length);
       lateral.replaceChildren(...l.map(([n, on, f]) => h('button', { class: 'ghost' + (on ? ' on' : ''), 'data-lista': n, onClick: () => !on && f() }, n)));
-      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : []));
-      esquerda.replaceChildren();
+      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : pagina === 'teclas' && camada && modos ? [quadroModoFnV1({ t, d, n: camada, mudar, redesenhar })] : []));
+      esquerda.replaceChildren(...(semMac ? [botoesSistema({ t, d, mudar, redesenhar })] : [])); esquerda.classList.toggle('com-sistema', semMac); topoKb.classList.toggle('modos-fn', modos && pagina === 'teclas');
       camadas.hidden = pagina !== 'teclas';
-      camadas.replaceChildren(...(d.sistema ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true })))] : []),
+      camadas.replaceChildren(...(d.sistema && !semMac ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true, texto: 'O teclado não trocou de sistema. Se ele tem o firmware modificado, ligue a chave MadCat e use os botões Windows e Mac.' })))] : []),
         h('span', { class: 'v1-grupo' }, opcoes(['Principal', 'Fn1', 'Fn2', 'Fn3'], camada, (i) => { camada = i; menu(); kb.refresh(); })));
     }
 
     // ---- mapear ----
     const chamarAviso = () => conteudo.querySelector('.v3-aviso')?.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 250, iterations: 2 });
     // As camadas desta família têm defeitos no firmware (medidos no 1.1.1 do WIN 60 HE MAX; o hub oficial grava igual a nós). O firmware modificado corrige (d.paws).
-    const fnDe = (v) => (v >= 61441 && v <= 61443 ? v - 61440 : 0), tecladas = [...new Set(todas)], quemTem = (n) => tecladas.filter((x) => fnDe(d.camadas[0][x]) === n);
+    const fnDe = (v) => (v >= 61441 && v <= 61443 ? v - 61440 : (modos && fnDaTecla(v ?? 0)?.n) || 0), tecladas = [...new Set(todas)], quemTem = (n) => tecladas.filter((x) => (d.mt?.[x] ? [...d.mt[x].teclas, d.mt[x].duplo].some((v) => fnDe(v) === n) : fnDe(d.camadas[0][x]) === n));
     const tapada = (x, n) => { const v = d.camadas[n][x]; return v != null && v !== 1 && !fnDe(v); }; // a própria tecla Fn com outra função na camada que ela abre
     function problemas() {
       const l = [];
       for (const n of [1, 2, 3]) {
         const q = quemTem(n);
         if (q.length > 1 && !d.paws) l.push(`Há ${q.length} teclas com Fn${n}. O firmware desta família só atende uma; deixe só uma.`);
-        if (q.some((x) => tapada(x, n))) l.push(`A tecla que abre a Fn${n} tem outra função dentro da própria Fn${n}. A camada pode soltar ou prender; escolha △ para ela nessa camada.`);
+        if (!d.paws && q.some((x) => tapada(x, n))) l.push(`A tecla que abre a Fn${n} tem outra função dentro da própria Fn${n}. A camada pode soltar ou prender; escolha △ para ela nessa camada.`);
         const usa = tecladas.some((x) => !fnDe(d.camadas[n][x]) && ![0, 1, undefined].includes(d.camadas[n][x]));
-        if (camada === n && usa && ![0, 1, 2, 3].some((c) => tecladas.some((x) => fnDe(d.camadas[c][x]) === n))) l.push(`Nenhuma tecla abre a Fn${n}: ponha Fn${n} numa tecla da camada principal.`);
+        if (camada === n && usa && !quemTem(n).length && ![1, 2, 3].some((c) => tecladas.some((x) => fnDe(d.camadas[c][x]) === n))) l.push(`Nenhuma tecla abre a Fn${n}: ponha Fn${n} numa tecla da camada principal.`);
       }
       const escondidas = camada && !d.paws ? tecladas.filter((x) => avancada(x) && ![0, 1, undefined].includes(d.camadas[camada][x])) : [];
       if (escondidas.length) l.push(`Não funcionam nesta camada, porque a tecla usa função avançada: ${escondidas.map((x) => nome(d.camadas[0][x])).join(', ')}.`);
@@ -239,13 +250,15 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       return [
         !c && n && !d.paws && quemTem(n).some((y) => y !== x) && `Já existe outra tecla com Fn${n}. O firmware desta família só atende uma por camada: esta pode não funcionar. Continuar?`,
         !c && antes && antes !== n && quemTem(antes).length === 1 && `Esta é a única tecla que abre a Fn${antes}. Sem ela, a camada não abre; para voltar, ponha a Fn${antes} em outra tecla pelo app. Continuar?`,
-        c && !n && code !== 1 && fnDe(d.camadas[0][x]) === c && `Esta é a própria tecla que abre a Fn${c}. Com outra função aqui, a camada pode soltar ou ficar presa. Continuar?`,
+        c && !n && code !== 1 && !modos && fnDe(d.camadas[0][x]) === c && `Esta é a própria tecla que abre a Fn${c}. Com outra função aqui, a camada pode soltar ou ficar presa. Continuar?`,
         c && !n && code > 1 && !d.paws && avancada(x) && `Esta tecla usa ${avancada(x)}, e no firmware original a função avançada vale sobre a da camada: esta função não vai sair. Continuar?`,
       ].every((p) => !p || confirm(p));
     };
+    const volta = (x) => { const f = camada && modos && (fnDaTecla(d.camadas[0][x]) ?? fnDaTecla(d.mt?.[x]?.teclas[1] ?? 0)); return f && f.n === camada && f.modo !== 'momentary' && !(alert(`Esta tecla liga a Fn${camada}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${camada} dela.`), 0); };
     const atribuir = (code, alvo = [...sel]) => {
       if (!alvo.length) return chamarAviso();
       const c = camada;
+      if (code !== 1 && alvo.some(volta)) return;
       if (!alvo.every((x) => seguro(x, c, code))) return;
       return mudar(`camada ${c}, teclas ${alvo.join(' ')} = ${code}`, async () => { for (const x of alvo) d.camadas[c][x] = await t.gravar(x, c, code); kb.refresh(); painel(); });
     };
@@ -258,11 +271,12 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     }
     const solta = { alvo: '.v3-topo [data-rc]' };
     arrastavel(conteudo, { ...solta, seletor: '[data-code]',
-      dado: (el) => (pagina !== 'teclas' || ocupado || ['Combine', 'Caracteres'].includes(LISTAS[lista][0]) ? null : { code: +el.dataset.code, texto: nome(+el.dataset.code) || 'Nenhuma' }),
+      dado: (el) => (pagina !== 'teclas' || ocupado || lista < 0 || ['Combine', 'Caracteres'].includes(LISTAS[lista][0]) ? null : { code: +el.dataset.code, texto: nome(+el.dataset.code) || 'Nenhuma' }),
       soltar: (x, el) => { const k = daTela(el); kb.select((y) => tecla(y) === k); atribuir(x.code, [k]); } });
     arrastavel(conteudo, { ...solta, seletor: '[data-car]', dado: (el) => (ocupado ? null : { car: el.dataset.car, texto: el.dataset.car }), soltar: (x, el) => { const k = daTela(el); kb.select((y) => tecla(y) === k); usarCaractere(x.car, k); } });
     // nesta família o macro é função avançada da tecla: não existe por camada
     const usarCaractere = (ch, k = sel[0]) => (k == null ? conteudo.querySelector('.v3-aviso')?.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 250, iterations: 2 }) : camada ? alert('Neste teclado, o macro vale para a tecla inteira, não só na camada Fn. Escolha a camada principal.') : usarCaractereV1({ t, d, mudar, redesenhar }, ch, k));
+    arrastavel(conteudo, { ...solta, seletor: '[data-cor-luz]', dado: (el) => (ocupado || !naLuzTecla() ? null : { n: +el.dataset.corLuz, cor: el.style.background }), soltar: (x, el) => mudar('luz do perfil: pintar', async () => { await pintarLuz(t, d, [daTela(el)], x.n); redesenhar(); }) });
     arrastavel(conteudo, { ...solta, seletor: '[data-macro]',
       dado: (el) => (pagina !== 'macros' || ocupado ? null : arrastaMacro(t, d, +el.dataset.macro)),
       soltar: (x, el) => usarMacro({ t, d, mudar, redesenhar }, x.macro, daTela(el)) });
@@ -296,7 +310,8 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       painelTeclas();
     }
     function painelTeclas() {
-      const [aqui, l] = LISTAS[lista], L = l?.flatMap((c) => (paws && c === 61443 ? [c, ...UMA_VEZ] : c === 1 && !camada ? [] : [c])); // △ só existe nas camadas Fn
+      if (lista < 0 && semMac) return conteudo.append(painelPresetsV1({ t, d, mudar, redesenhar, relerMt: (l) => relerModos(t, d, l) }));
+      const [aqui, l] = LISTAS[Math.max(0, lista)], L = l?.filter((c) => !(c === 1 && !camada) && extinta(c) === c && !(paws && c > 29449 && c < 29452)).concat(paws && aqui === 'Mídia' ? [4644, 4645] : []); // △ só existe nas camadas Fn; com o firmware modificado, Avançar e Voltar são teclas do navegador
       if (!sel.length) conteudo.append(h('p', { class: 'v3-aviso center' }, aqui === 'Combine' ? 'Selecione uma tecla no teclado acima.' : 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.'));
       if (aqui === 'Combine') conteudo.append(h('div', { class: 'row tight combine' }, MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; painel(); } }, n)), h('span', { class: 'muted' }, '+'), h('span', { class: 'macro-tag' }, combo ? keyName(combo) : 'Escolha a tecla abaixo'),
         h('button', { disabled: !mods || !combo, onClick: () => atribuir(combineV1(mods, combo)) }, 'Aplicar na tecla')), fullKeyboard((c) => { if (c >= 224) mods ^= 1 << ((c - 224) % 4); else combo = c; painel(); }, 42));
@@ -405,7 +420,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const btPerfil = h('button', { class: 'config-btn', onMouseenter: () => { perfis.hidden = false; }, onClick: () => ir('perfis') }, icon('Keyboard', 20), h('span', {}, 'Perfis', h('small', { title: nomePerfil(d.perfil ?? 0) }, d.perfil == null ? '—' : nomePerfil(d.perfil))), icon('ChevronRight'));
     topoKb.append(esquerda, h('div', { class: 'v1-meio' }, kb.el, camadas), direita);
     casca.montar(h('div', { class: 'v1 v3 v3-casca v1-casca' },
-      casca.cabecalho({ nome: titulo, serie: t.info.serie, testado: false, sair: desconectar, chave: botaoChaveV1(t, async () => { await desligarMedida(); luzTecla = false; desenhar(); }) }),
+      casca.cabecalho({ nome: titulo, serie: t.info.serie, testado: false, sair: desconectar, chave: botaoChaveV1(t, async () => { await desligarMedida(); luzTecla = false; lista = Math.max(0, lista); await carregar(); }) }),
       h('div', { class: 'body' }, casca.lateral(h('div', { class: 'config-wrap', onMouseenter: () => clearTimeout(fechar), onMouseleave: () => { fechar = setTimeout(() => { perfis.hidden = true; }, 700); } }, btPerfil, perfis), h('nav', { class: 'menu' }, itens)),
         h('main', { class: 'page' }, d.incompleto && h('p', { class: 'warn small' }, 'O teclado não respondeu a uma parte das perguntas, então alguns valores podem faltar, também no arquivo exportado. Copie o log e envie para vermos.'), topoKb, h('div', { class: 'v3-embaixo' }, abas, embaixo)))));
     menu(); painel();

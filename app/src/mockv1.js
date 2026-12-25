@@ -1,12 +1,13 @@
 // Teclado simulado da família antiga (?demo&v1). Mapa de fábrica lido no firmware 1.1.1 do WIN 60 HE MAX; os outros valores são inventados.
-// ?v1=dupla (também oferece FFB0) · mudo (FFA0 que não responde) · soma (resposta corrompida) · nova (FFA0 muda + FFB0 da v2) · recusa (recusa as leituras em lote) · surdo (aceita gravar, mas não muda) · paws (firmware modificado: ligue a chave MadCat)
+// ?v1=dupla (também oferece FFB0) · mudo (FFA0 que não responde) · soma (resposta corrompida) · nova (FFA0 muda + FFB0 da v2) · recusa (recusa as leituras em lote) · surdo (aceita gravar, mas não muda) · paws (firmware modificado v2; a chave MadCat já vem ligada)
 import { criarHidSimulado } from './mockgravacao.js';
 import { soma } from './v1.js';
 import { gravacaoV1 } from './mockv1gravacao.js';
 const MAPA = [[], [41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 101, 228, 1]];
 export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1')) {
   const hid = new EventTarget(); hid.enviados = [];
-  const AVANCADOS = { 38: 1, 39: 2, 36: 3, 37: 4, 40: 5, 44: 8, 45: 9 }, avancadas = new Map(), cores = new Map(), macros = new Map(), ajustes = new Map(), mem = new Map(), luz = Array(44).fill(0); let perfil = 1, win = 1, geral = [0, 0, 0, 0x08, 0x07, 0, 0, 0, 0, 0];
+  if (jeito === 'paws') try { localStorage.getItem('madcat-7330-6402') ?? localStorage.setItem('madcat-7330-6402', '1'); } catch {}
+  const AVANCADOS = { 38: 1, 39: 2, 36: 3, 37: 4, 40: 5, 44: 8, 45: 9 }, avancadas = new Map(), cores = new Map(), macros = new Map(), ajustes = new Map(), mem = new Map(), luz = Array(44).fill(0); let perfil = 1, win = 1, trava = 0, geral = [0, 0, 0, 0x08, 0x07, 0, 0, 0, 0, 0];
   luz.splice(5, 28, ...Array(28).fill(0).map((_, i) => (i * 9) & 255)); luz.splice(37, 7, 0x11, 80, 3, 2, 10, 4, 6);
   hid.mem = mem; hid.luz = luz;
   const valor = (t, f) => mem.get(`${perfil}-${t}-${f}`) ?? (f === 0 ? (t === 1 ? 61441 : t) : f < 4 ? (f === 1 && t >= 30 && t < 34 ? [61704, 61705, 61706, 61708][t - 30] : 1) : { 8: t === 4 ? 0x20 : t === 26 ? 0x13 : 0, 4: 1200, 20: 300, 21: 250, 22: 0, 23: 0 }[f]);
@@ -23,9 +24,10 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       const cmd = g ? g[0] : p[2], q = p.slice(4, 4 + p[1]); let d = g?.[1] ?? null, r = cmd | 0x80;
       if (cmd === 1) { d = new Uint8Array(55); d.set([0, 0x02, 0x19, 0x02, 0x0a, 0, 2, 0]); d.set(new TextEncoder().encode('SIMULADO00000001'), 9); d.set(new TextEncoder().encode('App V1.1.1'), 26); d.set(new TextEncoder().encode('Jan 20 2025'), 43); if (grava?.est.boot) d[7] = 255; if (grava?.outra()) d[1] = 9; }
       if (cmd === 0 && q[0] === 112 && q[1] < 4) perfil = q[1];
-      if (cmd === 0 && (q[0] === 48 || q[0] === 49)) win = q[0] === 48 ? 1 : 0;
+      if (cmd === 0 && jeito !== 'paws' && (q[0] === 48 || q[0] === 49)) win = q[0] === 48 ? 1 : 0; // o firmware modificado responde e fica sempre em Windows
+      if (cmd === 0 && q[0] === 32 && q[1] !== 255) trava ^= 1;
       if (cmd === 0 && q[0] === 17) { mem.clear(); macros.clear(); ajustes.clear(); perfil = 0; }
-      if (cmd === 0) d = { 1: [0, 1, 0x09, 1], 12: [0, 12, 1], 13: [0, 13, 1], 17: [0, 17, 1], 48: [0, 48, 1], 49: [0, 49, 1], 33: [0, 33, win], 37: [0, 37, 10, 100, 0, 0xac, 0x0d], 38: [0, 38, ...new TextEncoder().encode('WIN 60 HE MAX')], 80: [0, 80, 0], 112: [0, 112, perfil] }[q[0]];
+      if (cmd === 0) d = { 1: [0, 1, 0x09, 1], 12: [0, 12, 1], 13: [0, 13, 1], 17: [0, 17, 1], 48: [0, 48, 1], 49: [0, 49, 1], 32: [0, 32, trava], 33: [0, 33, win], 37: [0, 37, 10, 100, 0, 0xac, 0x0d], 38: [0, 38, ...new TextEncoder().encode('WIN 60 HE MAX')], 80: [0, 80, 0], 112: [0, 112, perfil] }[q[0]];
       if (cmd === 41) { if (q[0] === 1 && jeito !== 'surdo') geral = [0, 0, 0, ...q.slice(3, 9), 0]; d = geral; }
       if (cmd === 24) { if (q[0] === 1 && jeito !== 'surdo') for (let i = 1; i < q.length; i++) luz[i] = q[i]; d = [...luz]; }
       if (cmd === 43) d = [0, q[1], ...Array.from({ length: 21 }, (_, c) => MAPA[q[1]][c] ?? 0), q[2], ...Array.from({ length: 21 }, (_, c) => MAPA[q[2]][c] ?? 0)];
@@ -37,7 +39,7 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       }
       if (cmd === 32) { const o = q[1] | (q[2] << 8); if (q[0] === 1) macros.set(o, [...q.slice(4)]); d = [0, q[1], q[2], q[3], ...(macros.get(o) ?? [])]; }
       if (cmd === 33) { const k = `${perfil}-${q[1]}`; if (q[0] === 1 && jeito !== 'surdo') macros.set(k, [...q.slice(1)]); d = [0, ...(macros.get(k) ?? [q[1], 0, 0, 0, 0, 0, 0, 0, 0, 0])]; }
-      if (cmd === 60 && jeito === 'paws') { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 ? 'geral' : perfil}-${q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [1, 0x3f, 0, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
+      if (cmd === 60 && jeito === 'paws') { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [2, 0xff, 1, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
       if (cmd === 42) { d = [0]; for (let i = 1; i + 3 < q.length; i += 4) { if (q[0] === 1 && jeito !== 'surdo') cores.set(q[i], q.slice(i + 1, i + 4)); d.push(q[i], ...(cores.get(q[i]) ?? [0, 0, 0])); } }
       if (cmd === 18) { const b = new Uint8Array(132); b.set([0x5c, 128, r, soma(128, r, 0), 0, q[1]]); hid.aoVivo?.(q[0], q[1], b); for (let o = 0; o < 192; o += 64) { const x = new Uint8Array(64); x.set(b.slice(o, o + 64)); queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(x.buffer); this.dispatchEvent(e); }); } return; }
       if (!d || (grava?.est.boot && !g && cmd !== 1)) { d = [1, cmd]; r = 255; }
