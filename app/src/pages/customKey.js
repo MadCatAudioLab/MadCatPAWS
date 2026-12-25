@@ -54,7 +54,7 @@ export default {
     const temSticky = (k) => ehSticky(codeAt(k), sticky) && !avancada(k, layer);
     const board = createKeyboard({
       label: (k) => rotulo(k, layer),
-      badge: (k) => (ehVolta(k, layer) ? 'Volta' : !layer && modoFn(k) ? { oneshot: 'One-shot', toggle: 'Toggle' }[modoFn(k).modo] : '') || (NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : '')),
+      badge: (k) => etiquetaFn(k) ?? NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : ''),
       dica: (k) => dicaTecla(k, layer, temSticky(k)),
       onClick: (k) => escolher(k),
     });
@@ -91,6 +91,7 @@ export default {
     const titulo = h('h3', {}, 'Todas as teclas'), conta = h('span', { class: 'muted small' });
     const modoCaixa = h('div', { class: 'modo-fn-lugar' });
     // só com a chave MadCat, e só se o firmware tiver os modos
+    function etiquetaFn(k) { const m = modoFn(k); if (!m || (layer && !ehVolta(k, layer))) return null; return !madcat(MODOSFN) ? '' : layer ? 'Volta' : { oneshot: 'One-shot', toggle: 'Toggle' }[m.modo]; }
     function mostrarModo() { modoCaixa.replaceChildren(...(layer && madcat(MODOSFN) ? [quadroModoFn({ keys: board.keys, n: layer, mudou: () => { board.refresh(); mostrarAtalho(); } })] : [])); }
     let cabeca;
     const topo = h('div', { class: 'panel top-panel teclas-topo' },
@@ -155,7 +156,7 @@ export default {
       mostrarAtalho();
     }
 
-    const volta = (k) => ehVolta(k, layer) && (alert(`Esta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${layer} desta tecla.`), true);
+    const volta = (k) => ehVolta(k, layer) && (alert(!madcat(MODOSFN) ? `Esta posição é a volta da camada Fn${layer}. Para mudar, ligue a chave MadCat, no topo.` : `Esta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${layer} desta tecla.`), true);
     async function assign(code) {
       if (!target) return log('Selecione primeiro uma tecla no teclado de cima.');
       const { row, col } = target;
