@@ -44,7 +44,7 @@ export function descricao(c) {
 }
 
 // no MT, [ é o caractere, não a tecla "[ {"
-const FN_TOQUE = { 0xf110: 'a próxima tecla sai da camada, e volta sozinho', 0xf120: 'liga a camada; outro toque volta' };
+const FN_TOQUE = { 0xf110: 'vale só para a próxima tecla', 0xf120: 'liga a camada; outro toque volta' }, FN_MODO = { 0xf110: 'One-shot', 0xf120: 'Toggle' };
 const saida = (c) => (FN_TOQUE[c & 0xfff0] ? `Fn${c & 15}: ${FN_TOQUE[c & 0xfff0]}` : ''
 ) ||  (caractereDoCodigo(c) ? descricao(c) : nomeSaida(c) !== keyName(c) ? `Caractere ${nomeSaida(c)}` : descricao(c));
 
@@ -52,6 +52,8 @@ const saida = (c) => (FN_TOQUE[c & 0xfff0] ? `Fn${c & 15}: ${FN_TOQUE[c & 0xfff0
 export function dicaTecla(k, camada = 0, sticky = false) {
   const a = avancada(k, camada), d = a?.data, linhas = [];
   const nome = (r, c) => keyName(store.layers[0]?.[r]?.[c]);
+  const soFn = mtDe(k, camada) && !d.kcs[1] && !d.duplo && FN_MODO[d.kcs[0] & 0xfff0]; // tecla só Fn, com um modo
+  if (soFn) return { titulo: `${rotulo(k, camada)} · ${soFn}`, linhas: [['', FN_TOQUE[d.kcs[0] & 0xfff0]]] };
   if (mtDe(k, camada)) {
     linhas.push(['Ao tocar', saida(d.kcs[0])]);
     if (d.kcs[1]) linhas.push(['Ao segurar', d.kcs[1] > 0xf100 && d.kcs[1] < 0xf104 ? `Abre a camada Fn${d.kcs[1] & 15} (momentary)` : saida(d.kcs[1])], ['Conta como segurar', `${d.time} ms`]);

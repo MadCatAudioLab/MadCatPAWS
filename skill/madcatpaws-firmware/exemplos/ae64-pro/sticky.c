@@ -2,7 +2,7 @@
    Tocou e soltou dentro do tempo, sem outra tecla no meio: entra na lista uma copia do modificador, dono 0xFD. Ela sai no relatorio seguinte ao da proxima tecla, ou quando o tempo acaba. */
 #include "alvo.h"
 typedef struct { u8 armados,virtuais,fase,x; u32 hora[8]; u8 dono[8]; } Sticky;
-#define S ((volatile Sticky*)STICKY_RAM)
+#define S ((Sticky*)STICKY_RAM)
 #define VIRTUAL 0xfd
 void aperta(u32,u32); void solta(u32,u32);
 static int modificador(u32 c){ return c>>12==0&&(c&0xff)-0xe0<8?(int)(c&7):-1; }

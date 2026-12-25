@@ -49,13 +49,13 @@ F g_modo
   bne 2f
 1: movs r3,#0
 2: b.w volta_modo
-/* no lugar da chamada do MT. mt() devolve -1, ou a camada Fn que a varredura tem de soltar (codigo em r7) */
+/* no lugar da chamada do MT. mt() devolve 0, ou 1 + a camada Fn que a varredura tem de soltar (codigo em r7) */
 F g_mt
   push {r3,lr}
   bl mt
-  cmp r0,#0
+  subs r0,#1
   pop.w {r3,lr}
-  bge 1f
+  bpl 1f
   bx lr
 1: mov r7,r0
   b.w solta_fn

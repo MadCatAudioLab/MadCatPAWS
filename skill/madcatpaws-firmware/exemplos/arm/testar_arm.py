@@ -317,10 +317,11 @@ def combine():
         else: x=[(mo,k) for mo,k in r if k in teclas]; total+=len(x); ruins+=any(mo&teclas[k]!=teclas[k] for mo,k in x)
     ok(f'sorteio com Combine em tudo: {ev} eventos, {total} atalhos lidos; sessoes com atalho sem modificador ou algo preso',(ruins,total>200),(0,True))
 def fn():
-    if not FUNC&16: return
+    if FUNC&16: [_fn(th) for th in(0,1)]
+def _fn(th):  # th=0: tecla so Fn, nada no segurar; th=1: tap/hold que a pessoa montou, com a Fn momentanea no segurar
     C3,PAR=0x1106,PA; ALT=[(1,0xe2)]+[x for n in(0x62,0x59,0x60,0x5e) for x in((1,n),(0,n))]+[(0,0xe2)]
     def tec(f=1,modo=0x10,atraso=1,mais=(),adv_=(),base={}):  # FN = tecla Fn com o modo; na camada: A = atalho, B = (, G = macro Alt+0186
-        t=T0(N,{**BASE,FN:0xf100|f,**base}); assert adv(t,FN,'MT',mt(0xf100|modo|f,0xf100|f,200,op=1))
+        t=T0(N,{**BASE,FN:0xf100|f,**base}); assert adv(t,FN,'MT',mt(0xf100|modo|f,0xf100|f,200,op=1) if th else mt(0xf100|modo|f,0,200))
         for k,c in {A_:C3,B_:PAR,G_:0xf500,**dict(mais)}.items():
             for l in range(1,4): t.poe(k,l,c); t.poe(k,l+4,c)
         for k,d in adv_: assert adv(t,k,'MT',d)
@@ -331,7 +332,7 @@ def fn():
             if q!=KQ: continue
             o+=[(b[0],x) for x in b[2:8] if x and x not in ant]; ant={x for x in b[2:8] if x}; ult=b
         assert not o or ult[:8]==bytes(8),'algo preso'; assert t.m(E['QUANTAS'],4)==bytes(4),'lista'; return o,t.m(E['CAMADAS']+1,5)==bytes(5)
-    def c(nome,f,b): ok(nome,seguro(f),(b,True))
+    def c(nome,f,b): ok(('tap/hold: ' if th else 'so Fn: ')+nome,seguro(f),(b,True))
     a,b_,d=(0,4),(0,5),(0,7); X3,P9=(1,6),(2,38); M=[(4,0x62),(4,0x59),(4,0x60),(4,0x5e)]
     def s(*p,**k):
         def f():
@@ -342,8 +343,42 @@ def fn():
     tf=('toca',FN); ta,tb,tg=(('toca',k) for k in(A_,B_,G_))
     for f in(1,2,3):
         c(f'Fn{f} uma vez: atalho e volta',s(tf,ta,ta,tb,f=f),[X3,a,b_]); c(f'Fn{f} trava: liga, usa, desliga',s(tf,ta,tb,ta,tf,ta,f=f,modo=0x20),[X3,P9,X3,a])
-        for m in(0x10,0x20): c(f'Fn{f} modo {m:#x}: segurar continua momentanea',s(('ap',FN),300,ta,tb,('so',FN),30,ta,f=f,modo=m),[X3,P9,a])
+        if th:
+            for m in(0x10,0x20): c(f'Fn{f} modo {m:#x}: segurar e momentanea',s(('ap',FN),300,ta,tb,('so',FN),30,ta,f=f,modo=m),[X3,P9,a])
+        else:
+            for h in(10,300,4000):
+                c(f'Fn{f} uma vez, segurada {h} ms: vale so a proxima',s(('ap',FN),h,ta,tb,ta,('so',FN),30,ta,tb,f=f),[X3,b_,a,a,b_]); c(f'Fn{f} trava, segurada {h} ms: continua ligada',s(('ap',FN),h,ta,('so',FN),30,tb,tf,tb,f=f,modo=0x20),[X3,P9,b_])
+            c(f'Fn{f} uma vez, segurada 4 s e solta: ainda vale',s(('ap',FN),4000,('so',FN),500,ta,tb,f=f),[X3,b_]); c(f'Fn{f} uma vez, usada segurando, e de novo',s(('ap',FN),50,ta,50,('so',FN),30,tf,tb,ta,f=f),[X3,P9,a])
+            c(f'Fn{f} uma vez, apertada com outra tecla ainda no fundo',s(('ap',A_),40,('ap',FN),30,('so',A_),30,('so',FN),30,tb,ta,f=f),[a,P9,a])
+            for m in([(B_,0x20e9)],[(B_,0xf302)],[(B_,0x4100)]): c(f'Fn{f} uma vez segurada, midia, luz ou clique: gasta',s(('ap',FN),60,tb,60,ta,('so',FN),30,ta,f=f,mais=m),[a,a])
+            c(f'Fn{f} uma vez segurada, macro inteiro',s(('ap',FN),60,tg,200,ta,('so',FN),30,ta,f=f),M+[a,a])
         c(f'Fn{f} uma vez: macro Alt+0186 inteiro',s(tf,tg,200,ta,f=f),M+[a])
+    if th:  # toque = uma Fn (uma vez ou trava), segurar = outra Fn: A da 6 na camada do toque e 7 na do segurar
+        for x,y in((1,2),(2,1),(1,3),(3,1),(2,3),(3,2)):
+            def duas(modo,*p):
+                def f():
+                    t=tec(adv_=[(CB,mt(0xf100|modo|x,0xf100|y,150))])
+                    for l in(1,2,3): v={x:6,y:7}.get(l,1); t.poe(A_,l,v); t.poe(A_,l+4,v); t.poe(CB,l,1); t.poe(CB,l+4,1)
+                    for q in p: t.ms(q) if isinstance(q,int) else getattr(t,q[0])(*q[1:])
+                    return le_(t)
+                return f
+            tc=('toca',CB); se=(('ap',CB),300,ta,ta,('so',CB),30)
+            c(f'toque Fn{x} uma vez, segurar Fn{y}',duas(0x10,tc,ta,ta,*se,ta,tc,ta,ta),[(0,6),a,(0,7),(0,7),a,(0,6),a])
+            c(f'toque Fn{x} trava, segurar Fn{y}',duas(0x20,tc,ta,ta,tc,ta,*se,ta),[(0,6),(0,6),a,(0,7),(0,7),a])
+            c(f'toque Fn{x} trava e segurar com ela ligada: desliga primeiro',duas(0x20,tc,ta,('ap',CB),300,('so',CB),30,ta,*se,ta),[(0,6),a,(0,7),(0,7),a])
+        # toque = Fn, segurar = tecla comum
+        for x in(1,2,3):
+            for op in(0,1):
+                def com(modo,hold,*p):
+                    def f():
+                        t=tec(adv_=[(CB,mt(0xf100|modo|x,hold,150,op=op))],mais=[(CB,1)])
+                        for q in p: t.ms(q) if isinstance(q,int) else getattr(t,q[0])(*q[1:])
+                        return le_(t)
+                    return f
+                tc=('toca',CB); sh=(('ap',CB),300,ta,tb,('so',CB),30)
+                c(f'toque Fn{x} uma vez, segurar Shift, op={op}',com(0x10,0xe1,tc,ta,ta,*sh,ta,tc,tb,ta),[X3,a,(2,4),(2,5),a,P9,a])
+                c(f'toque Fn{x} trava, segurar Shift, op={op}',com(0x20,0xe1,tc,ta,tb,tc,ta,*sh,ta),[X3,P9,a,(2,4),(2,5),a])
+                c(f'toque Fn{x} uma vez, segurar letra, op={op}',com(0x10,7,('ap',CB),300,('so',CB),30,tc,ta,ta),[d,X3,a])
     for at in(1,4,10): c(f'macro com atraso {at}: segurar e soltar a Fn no meio',s(('ap',FN),250,('ap',G_),5,('so',FN),20,('so',G_),300,ta,atraso=at),M+[a])
     for q in(1,3,5,10,20): c(f'uma vez, tecla seguinte {q} ms depois',s(tf,('ap',B_),q+8,('ap',A_),25,('so',B_),10,('so',A_)),[P9,a])
     c('Fn e tecla roladas (vale como segurar)',s(('ap',FN),20,('ap',B_),20,('so',FN),20,('so',B_),30,ta),[P9,a]); c('uma vez, 1 s parado',s(tf,1000,tb,ta),[P9,a]); c('uma vez, passou de 3 s',s(tf,3200,tb),[b_]); c('uma vez, tocou de novo: cancela',s(tf,tf,tb),[b_])
@@ -357,9 +392,9 @@ def fn():
     for m in(0x10,0x20):
         def f():
             t=tec(modo=m,mais=[(CB,0xf206)]); t.toca(FN); t.toca(CB); t.ms(400); cam=t.m(E['CAMADAS']+1,5)==bytes(5); p=t.m(E['PERFIL'],1)[0]; return (cam,p),True
-        ok(f'modo {m:#x}: tecla de perfil na camada troca e volta',seguro(f),((True,1),True))
+        ok(f'th={th} modo {m:#x}: tecla de perfil na camada troca e volta',seguro(f),((True,1),True))
     def f(): t=tec(modo=0x20); r=t.cmd(5,6,32,3,2,0,45,0); t.toca(FN); t.toca(LS); t.toca(B_); t.toca(FN); t.toca(A_); return le_(t,1500)
-    ok('trava com sticky ligado: nada preso',seguro(lambda:f()[1]),True)
+    ok(f'th={th}: trava com sticky ligado: nada preso',seguro(lambda:f()[1]),True)
     random.seed(77); ev=ruins=0
     for rod in range(16):
         fs=[random.choice([0x10,0x20]) for _ in range(2)]; cb=random.choice([(0xf101,1),(0xf102,1),(0x1106,random.choice([0x20e9,0xf302,5]))]); t=tec(f=random.choice([1,2,3]),modo=fs[0],atraso=random.choice([1,5]),mais=[(CB,cb[1])],base={CB:cb[0]},adv_=[(CAPS,mt(random.choice([0x39,0xf100|fs[1]|2]),0xf102,op=1))]); on=set()
@@ -371,7 +406,7 @@ def fn():
         r=seguro(lambda:le_(t,3500)); mau=isinstance(r,str) or not r[1]; ruins+=mau
         if mau: print('sorteio',rod,str(r)[-200:],t.m(E['CAMADAS'],6).hex())
     ok(f'sorteio dos modos da Fn: {ev} eventos; sessoes com camada ou tecla presa',ruins,0)
-PARTES=dict(fn=fn,base=base,combine=combine,casos=casos,igual1=igual,igual2=lambda:igual(range(10,20)),luzperfil=luzperfil,sticky=sticky,mouse=mouse,luz=luz,memoria=memoria,misto=misto)
+PARTES=dict(fn=fn,fn0=lambda:_fn(0),fn1=lambda:_fn(1),base=base,combine=combine,casos=casos,igual1=igual,igual2=lambda:igual(range(10,20)),luzperfil=luzperfil,sticky=sticky,mouse=mouse,luz=luz,memoria=memoria,misto=misto)
 if __name__=='__main__':
     a=sys.argv[4:]; lim=200
     if '--limite' in a: i=a.index('--limite'); lim=int(a[i+1]); del a[i:i+2]
@@ -382,7 +417,7 @@ if __name__=='__main__':
     import time,hashlib; ini=time.time(); h=hashlib.sha256(b''.join(open(f,'rb').read() for f in(O,N,MAPAJ,__file__,os.path.join(os.path.dirname(os.path.abspath(__file__)),'simulador.py')))).hexdigest(); reg=MAPAJ+'.testes'
     try: feito=json.load(open(reg)); feito=feito if feito.get('h')==h else {'h':h}
     except (OSError,ValueError): feito={'h':h}
-    fila=[p for p in(*(['combine'] if FL else []),*(['fn'] if FUNC&16 else []),'luzperfil','memoria','misto','luz','igual1','igual2','casos','sticky','mouse','base') if p not in feito]; rod={}; mau=[]
+    fila=[p for p in(*(['combine'] if FL else []),*(['fn0','fn1'] if FUNC&16 else []),'luzperfil','memoria','misto','luz','igual1','igual2','casos','sticky','mouse','base') if p not in feito]; rod={}; mau=[]
     while rod or (fila and time.time()-ini<lim):
         while fila and time.time()-ini<lim and len(rod)<max(1,os.cpu_count() or 1): p=fila.pop(0); f=open(f'{MAPAJ}.{p}.log','w+'); rod[p]=(subprocess.Popen([sys.executable,'-B',__file__,O,N,MAPAJ,p],stdout=f,stderr=subprocess.STDOUT),f,time.time())
         for p in list(rod):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 -B montar_c.py pasta_do_teclado oficial.bin saida.bin [--fn] [-v]   Compila o patch em C, encaixa no firmware ARM e confere. --fn: com os modos da Fn (v11). So monta: quem aprova e o testar_arm.py.
+"""python3 -B montar_c.py pasta_do_teclado oficial.bin saida.bin [--fn] [-v]   Compila o patch em C, encaixa no firmware ARM e confere. --fn: com os modos da Fn (v12). Sem --fn sai um .bin menor que o aprovado: o aprovado da etapa 1 e o da receita em assets/. So monta: quem aprova e o testar_arm.py.
 A pasta tem alvo.h, tudo.c, ganchos.S e mapa.py (molde: ../mk60-2.0.9.0). Precisa de clang, ld.lld (pacotes clang e lld) e "pip install capstone".
 Faltou espaco? O codigo de fabrica que os ganchos deixam sem uso (LIVRE, em mapa.py) recebe funcoes nossas; o resto vai para o fim do arquivo."""
 import sys,os,struct,zlib,hashlib,subprocess,tempfile,importlib.util,json,shutil
@@ -7,7 +7,7 @@ sys.dont_write_bytecode=True; D=os.path.dirname(os.path.abspath(__file__)); sys.
 from achar import Codigo,CARGA,CAB,num
 from portar_arm import salto,elf,mov
 LIMITE=0x28000
-CC='clang --target=thumbv7em-none-eabi -mcpu=cortex-m4 -mfloat-abi=soft -Oz -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -Wall -Wno-incompatible-library-redeclaration -Wno-unused-function -c'
+CC='clang --target=thumbv7em-none-eabi -mcpu=cortex-m4 -mfloat-abi=soft -Oz -fomit-frame-pointer -mllvm -inline-threshold=0 -mllvm -disable-block-placement -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -Wall -Wno-incompatible-library-redeclaration -Wno-unused-function -c'
 def quer(c,m):
     if not c: raise SystemExit('RECUSADO: '+m)
 def monta(pasta,b,fala=print,fn=False):
@@ -77,6 +77,6 @@ def M_h(M,C): return [(a,a+sum(C.t[x][0] for x,_,_ in C.ins(a,len(v.split('; '))
 if __name__=='__main__':
     if len(sys.argv)<4: raise SystemExit(__doc__)
     b=open(sys.argv[2],'rb').read(); fn='--fn' in sys.argv; o,M,sy,secs=monta(sys.argv[1],b,fn=fn); open(sys.argv[3],'wb').write(o)
-    json.dump({'E':M.E,'R':{},'func':31 if fn else 15,'versao':11 if fn else 10,'placa':struct.unpack_from('<I',b,4)[0]},open(sys.argv[3]+'.mapa.json','w'))
+    json.dump({'E':M.E,'R':{},'func':31 if fn else 15,'versao':12 if fn else 10,'placa':struct.unpack_from('<I',b,4)[0]},open(sys.argv[3]+'.mapa.json','w'))
     if '-v' in sys.argv: [print(f'  {t:5} {n}') for t,_,n,_ in sorted(secs,reverse=True)]
     print('SHA-256',hashlib.sha256(o).hexdigest(),'| CRC',f'{zlib.crc32(o[CAB:]):08x}','| NAO TESTADO: rode testar_arm.py oficial.bin',sys.argv[3],sys.argv[3]+'.mapa.json')

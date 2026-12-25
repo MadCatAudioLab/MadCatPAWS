@@ -10,10 +10,9 @@
 #define COMBINE_ENVIA ((void(*)(void*,const void*))F_FILA_USB)
 void combine_envia(void*fila,const u8*atual){
   const volatile u8*ant=(const volatile u8*)COMBINE_ANTERIOR; u32 mod=atual[COMBINE_MOD]&~ant[COMBINE_MOD],tecla=0;
-  for(u32 i=1;i<COMBINE_MOD;i++) tecla|=atual[i]&~ant[i];
+  u8 r[COMBINE_TAM]; r[0]=atual[0];
+  for(u32 i=1;i<COMBINE_MOD;i++){ u32 a=ant[i]; r[i]=a; tecla|=atual[i]&~a; }
   if(mod&&tecla){ /* os dois novos no mesmo relatorio: manda antes o anterior com o modificador novo */
-    u8 r[COMBINE_TAM]; r[0]=atual[0];
-    for(u32 i=1;i<COMBINE_MOD;i++) r[i]=ant[i];
     r[COMBINE_MOD]=ant[COMBINE_MOD]|mod; COMBINE_ENVIA(fila,r);
   }
   COMBINE_ENVIA(fila,atual);

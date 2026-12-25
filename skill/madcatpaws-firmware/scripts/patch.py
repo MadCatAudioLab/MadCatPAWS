@@ -6,7 +6,7 @@
 import sys,json,base64,glob,os
 sys.dont_write_bytecode=True
 from fw import *
-MODOS=400 # bytes que os modos da Fn ocuparam no MK60 2.0.9.0; em RISC-V a conta e outra: medir
+MODOS=520 # bytes que os modos da Fn ocuparam no MK60 2.0.9.0; em RISC-V a conta e outra: medir
 VELHOS={'e232a0fcd632a286e1fe8bd59e02bb8d68ff952cbb6bdebedafd22b0ddcde6ea':'MK60 2.0.5.0 oficial','901f9ce6d2737a0dc631f78b37754a0852338c94cdaed778cf3d1af48daedb47':'MK60 2.0.5.0 com o patch v9','c4ebec35cff78ec0d4d8d13fb5663a1d3d106fa2e970e0c76c2eb7be2bf1523b':'MK60 2.0.5.0 com o patch v10'}
 def limite(b): return 0x40000 if int.from_bytes(b[CAB:CAB+4],'little')&0xfff==0x197 else LIMITE
 def receitas():

@@ -157,7 +157,7 @@ export default {
       mostrarAtalho();
     }
 
-    const volta = (k) => ehVolta(k, layer) && (alert(!madcat(MODOSFN) ? `Esta posição é a volta da camada Fn${layer}. Para mudar, ligue a chave MadCat, no topo.` : `Esta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${layer} desta tecla.`), true);
+    const volta = (k) => ehVolta(k, layer) && (alert(!madcat(MODOSFN) ? `Esta posição é a volta da camada Fn${layer}. Para mudar, ligue a chave MadCat, no topo.` : !modoFn(k) ? `O toque desta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, tire a Fn${layer} do toque em Teclas avançadas.` : `Esta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${layer} desta tecla.`), true);
     async function assign(code) {
       if (!target) return log('Selecione primeiro uma tecla no teclado de cima.');
       const { row, col } = target;

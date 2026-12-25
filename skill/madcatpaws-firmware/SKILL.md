@@ -17,7 +17,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 
 - **CONHECIDO**: passo 2.
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
-- **JA TEM O PATCH**: se for a v11, não há o que fazer. Se for a v10 e a pessoa quiser os modos da Fn, peça o .bin **oficial** e vá à etapa 2.
+- **JA TEM O PATCH**: se for a v12, não há o que fazer. Se for a v10 e a pessoa quiser os modos da Fn, peça o .bin **oficial** e vá à etapa 2.
 - **VERSAO ANTIGA**: MK60 na 2.0.5.0. O patch agora é feito só sobre a 2.0.9.0, com as mesmas funções. Peça o oficial 2.0.9.0, que está no histórico de versões do hub.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".

@@ -9,7 +9,8 @@ import { lerAvancada, gravarMT, SEGURAR, ESPERA } from '../taphold.js';
 import { rotulo, dicaTecla, resumoMT } from '../rotulo.js';
 import { nomeSaida } from '../caracteres.js';
 import { madcat, ligarChave } from '../chave.js';
-import { versaoPaws, TAPHOLD, STICKYKEYS } from '../pawsluz.js';
+import { versaoPaws, TAPHOLD, STICKYKEYS, MODOSFN } from '../pawsluz.js';
+import { fnNoToque } from '../modofn.js';
 import { codeToHid } from '../hidcodes.js';
 
 // número do modo no firmware
@@ -183,9 +184,11 @@ export default {
     function tapHold() {
       const v10 = versao >= 10 && madcat(TAPHOLD);
       const nao = (camada) => (c) => c === 0 || c === 1 || c === 0xf200 || (!camada && c >= 0xf100 && c < 0xf200) || (c >= 0x4600 && c < 0x5000); // Reset e mover o cursor ficam de fora
+      // no toque, a Fn só pode ser one-shot ou toggle (momentary não funciona ali); no segurar e no toque duplo, só momentary
+      const modos = v10 && madcat(MODOSFN), fnToque = fnNoToque(form.kcs[0]);
       const vaga = (label, get, set, camada) => h('div', { class: 'slot' }, h('span', { class: 'muted small' }, label),
         h('button', { class: 'ghost', onClick: async () => {
-          const c = await pickKey(v10 ? { title: label, cats: camada ? CATS_V10 : CATS_V10.filter(([k]) => k !== 'special'), fora: nao(camada) } : { title: label, cats: [['basic', 'Básico']] });
+          const c = await pickKey(v10 ? { title: label, cats: camada || modos ? CATS_V10 : CATS_V10.filter(([k]) => k !== 'special'), fora: nao(camada), listas: camada ? {} : { special: [0xf111, 0xf112, 0xf113, 0xf121, 0xf122, 0xf123] } } : { title: label, cats: [['basic', 'Básico']] });
           if (c != null) { set(c); render(); }
         } }, get() ? nomeSaida(get()) : 'Nenhuma'));
       const duplo = [vaga('Toque duplo', () => form.duplo, (c) => (form.duplo = c), true)];
@@ -194,7 +197,8 @@ export default {
         h('p', { class: 'muted small' }, 'O toque simples só sai depois dessa espera, ou assim que você apertar outra tecla.'));
       if (!v10) return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c))), tempos[0],
         madcat(TAPHOLD) && h('p', { class: 'warn small' }, 'Caracteres como ( e {, atalhos, camada Fn, perfis, macros e toque duplo precisam do firmware modificado v10.')];
-      return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => (form.kcs[0] = c)), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c), true), duplo), ...tempos,
+      return [h('div', { class: 'slots' }, vaga('Ao tocar', () => form.kcs[0], (c) => { form.kcs[0] = c; if (fnNoToque(c)) form.duplo = 0; }), vaga('Ao segurar', () => form.kcs[1], (c) => (form.kcs[1] = c), true), fnToque ? null : duplo), ...tempos,
+        fnToque && h('p', { class: 'muted small' }, `Esta tecla liga a Fn${fnToque.n} no toque. Na camada Fn${fnToque.n}, a posição dela fica reservada para voltar.`),
         toggle({ label: 'Apertar outra tecla no meio também conta como segurar', value: form.outra, onChange: (v) => (form.outra = v) }),
         h('p', { class: 'muted small' }, 'Ligue em letras e quando segurar for Shift, Ctrl ou Fn: evita erros digitando rápido.')];
     }

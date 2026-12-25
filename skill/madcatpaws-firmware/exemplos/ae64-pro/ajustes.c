@@ -51,7 +51,7 @@ void salva_global(u32 a,u32 n,const void*t){ SALVA(a,n,t); SALVA(a,n,GLOBAIS); S
 
 void cmd0506(void){
   u32 i=B8(RX,6),m=B8(RX,7); if(i>45){ B8(TX,2)=0xff; return; }
-  u32 v=B8(RX,2)|B8(RX,3)<<8|B8(RX,4)<<16|(u32)B8(RX,5)<<24, r=W[i];
+  u32 v=H16(RX,2)|(u32)H16(RX,4)<<16, r=W[i];
   if(i==30){ if(m!=1){ B8(TX,2)=0xff; return; } r=VERSAO|FUNCOES<<8; }
   else if(m==0){
     u32 ok=1,lo=v&0xffff,b2=v>>16&255;
@@ -61,5 +61,5 @@ void cmd0506(void){
     if(ok&&i==29){ r=v; W32(EVENTOS)|=8; }
     else if(ok){ W[i]=r=v; W32(SALVAR)|=(i>=9&&i<=28)||i==44?8:1; }
   }
-  B8(TX,2)=r; B8(TX,3)=r>>8; B8(TX,4)=r>>16; B8(TX,5)=r>>24; B8(TX,6)=i; B8(TX,7)=0x4d;
+  H16(TX,2)=r; H16(TX,4)=r>>16; H16(TX,6)=i|0x4d00;
 }
