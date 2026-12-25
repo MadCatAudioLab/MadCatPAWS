@@ -156,6 +156,11 @@ export class TecladoV1 {
     try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); if (d[6] === 0x4d) this.paws = { versao: d[2], funcoes: d[3] | (d[4] << 8) }; } catch {}
     return this.paws;
   }
+  // só para o relato: pergunta a versão, sem ligar nada (vale também com a chave MadCat desligada). null = sem resposta
+  async versaoPatch() {
+    if (this.info.placa !== 167909634 || !this.info.versao.includes('1.1.1')) return null;
+    try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); return d[6] === 0x4d ? d[2] : 0; } catch { return null; }
+  }
   async pawsPedir(op, i, b = [0, 0, 0, 0]) { const d = await this.pedir(PAWS, [op, i, ...b]); if (d[0] !== op || d[1] !== i || d[6] !== 0x4d) throw new Error('o teclado recusou o comando'); return [...d.slice(2, 6)]; }
   ajuste(i) { return this.pawsPedir(0, i); }
   async mudarAjuste(i, b) { await this.pawsPedir(1, i, b); const v = await this.ajuste(i); if (v.some((x, k) => x !== b[k])) throw new Error('o teclado não confirmou'); return v; }

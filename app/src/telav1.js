@@ -59,6 +59,9 @@ export async function lerTudo(t, passo = () => {}) {
   d.cores = (await le('cores', async () => Object.fromEntries(await t.cores(teclas)))) ?? {};
   t.paws = null; // chave desligada: nenhum comando nosso vai ao teclado
   if (ligadaV1(t) && await le('firmware modificado', () => t.verPaws())) { d.paws = {}; await lerMts(t, d, teclas); for (const i of ajustesDe(t)) d.paws[i] = (await le(`ajuste ${i}`, () => t.ajuste(i))) ?? [0, 0, 0, 0]; }
+  // o relato sempre diz se o firmware é o de fábrica (pedido do Victor): é uma leitura só, e nada das funções MadCat aparece por causa dela
+  const patch = t.paws ? t.paws.versao : await t.versaoPatch();
+  completarRelato({ patch, origem: patch ? 'modificado' : patch === 0 ? 'oficial' : null });
   log('v1 pacotes:', t.trafego.map((par) => par.map((b) => [...b.slice(0, 4 + b[1])].map((n) => n.toString(16).padStart(2, '0')).join('')).join('>')).join(' '));
   return d;
 }

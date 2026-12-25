@@ -293,3 +293,7 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Em `?demo` o relato também é enviado de verdade, com "demo" na versão. Teste automático: interceptar `script.google.com`.
 
 0.7.2 (2026-12-25): Enviar relato abre **sem tipo marcado** e só envia depois da escolha (ok do Victor: o teste do MK60 dele, com tudo funcionando, chegou como "Erro"). Teclado não reconhecido continua já marcado. Provado no MK60: relato recebido, número de série fora do Log.
+
+0.7.3 (2026-12-25): regra do Victor: **o relato sempre pergunta se o firmware é o de fábrica.** Sim, Não ou Não sei; obrigatório em erro e teste. O campo Firmware sai como `2.0.9.0 (oficial)` ou `2.0.9.0 + MadCatPAWS v12`.
+- Vem marcado quando o teclado responde: MK60 (`05 06`, índice 30) e WIN 60 HE MAX 1.1.1 (comando 60, `versaoPatch`). No WIN 60 essa leitura vai também com a chave MadCat desligada: única exceção à regra "desligada = nenhum comando nosso". Nenhuma função aparece por causa dela.
+- **Nos outros v2 o app não pergunta ao teclado:** no firmware oficial deles, o `05 06` pode mudar a cor do Caps. Quem responde é a pessoa.

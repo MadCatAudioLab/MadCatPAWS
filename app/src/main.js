@@ -15,7 +15,7 @@ import advancedKey from './pages/advancedKey.js';
 import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
-import { garantirAmbos } from './pawsluz.js';
+import { garantirAmbos, firmwareConferido } from './pawsluz.js';
 import { verPatch, botaoChave, aoMudarChave } from './chave.js';
 import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
@@ -31,7 +31,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.7.2';
+const VERSION = '0.7.3';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -225,7 +225,8 @@ async function connect(escolhido) {
     // igual ao site oficial: pergunta logo se o teclado tem LED duplo (em cima/embaixo da tecla).
     // Sem isso o SDK lê os avisos de luz do teclado (Fn) como liga/desliga simples.
     try { await run('getDoubleLighting', () => kb.getDoubleLighting()); } catch {}
-    await verPatch(); // decide se a chave MadCat pode ligar
+    const patch = await verPatch(); // decide se a chave MadCat pode ligar
+    completarRelato({ patch, origem: patch ? 'modificado' : firmwareConferido() ? 'oficial' : null });
     await loadConfigs();
     await loadLayout();
     await garantirAmbos();

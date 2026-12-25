@@ -656,4 +656,10 @@ export const EN = {
   "O que você quer enviar?": "What do you want to send?",
   "Escolha o tipo do relato: erro, resultado de teste, sugestão ou teclado não reconhecido.": "Choose the type of report: error, test result, suggestion or keyboard not recognized.",
   "Descrição": "Description",
+  "O firmware é o de fábrica?": "Is it the factory firmware?",
+  "Sim, oficial": "Yes, official",
+  "Não, modificado": "No, modified",
+  "Não sei": "I don't know",
+  "Marcado com a resposta do teclado.": "Selected from the keyboard's own answer.",
+  "Diga se o firmware é o de fábrica. Se não souber, escolha Não sei.": "Tell us whether it is the factory firmware. If you are not sure, choose I don't know.",
 };

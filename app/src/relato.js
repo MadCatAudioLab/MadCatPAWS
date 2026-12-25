@@ -9,6 +9,7 @@ const DESTINO = 'https://script.google.com/macros/s/AKfycbzELVU4nP2OwNrKutGcIbOc
 const MAX_LOG = 2500000; // o script recusa envios acima de 3 milhões de caracteres
 const ITENS = ['Teclas', 'Camada Fn', 'Curso das teclas', 'Rapid Trigger', 'Iluminação', 'Macros', 'Teclas avançadas', 'Calibração', 'Perfis', 'Exportar e importar'];
 const TIPOS = [['erro', 'Erro'], ['teste', 'Resultado de teste'], ['sugestao', 'Sugestão'], ['nao_reconhecido', 'Teclado não reconhecido']];
+const ORIGENS = [['oficial', 'Sim, oficial'], ['modificado', 'Não, modificado'], ['nao_sei', 'Não sei']];
 const PEDE = {
   erro: 'O que aconteceu e o que você fez antes?', teste: 'Quer contar mais alguma coisa? (opcional)',
   sugestao: 'Qual é a sua ideia?', nao_reconhecido: 'Qual é a marca e o modelo do teclado, e qual programa oficial ele usa?',
@@ -19,6 +20,7 @@ const FALHAS = {
 };
 
 // o último teclado conectado; continua valendo depois de desconectar, porque é aí que muita gente vai contar o erro
+// origem: 'oficial' ou 'modificado' quando o próprio teclado respondeu; patch: a versão do nosso firmware
 let teclado = {};
 let versaoApp = '';
 export const definirVersao = (v) => { versaoApp = v; };
@@ -51,7 +53,7 @@ export function abrirRelato(tipo = null) {
   const app = document.getElementById('app'), volta = document.activeElement;
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; // clicar de novo não duplica
   const log = lerLog(), estado = {};
-  let enviando = false;
+  let enviando = false, origem = teclado.origem ?? null;
 
   const modelo = h('input', { type: 'text', maxlength: '120', placeholder: 'Ex.: AULA HERO 68 HE' });
   modelo.value = teclado.modelo ?? '';
@@ -70,12 +72,19 @@ export function abrirRelato(tipo = null) {
     ops.forEach((b, i) => { b.valor = ['funcionou', 'falhou', ''][i]; });
     return { nome, ops, el: h('div', { class: 'relato-item' }, h('span', {}, nome), h('div', { class: 'relato-ops' }, ops)) };
   });
+  // sempre pergunta se o firmware é o de fábrica (pedido do Victor); se o teclado já respondeu, vem marcado
+  const bOrigem = ORIGENS.map(([k, nome]) => h('button', { class: 'ghost', type: 'button', onClick: () => { origem = k; dizer(''); atualizar(); } }, nome));
+  const firmware = () => {
+    const v = teclado.firmware ?? '';
+    if (origem === 'modificado') return teclado.patch ? `${v} + MadCatPAWS v${teclado.patch}` : `${v} (modificado)`.trim();
+    return `${v}${origem === 'oficial' ? ' (oficial)' : origem === 'nao_sei' ? ' (não sabe se é o oficial)' : ''}`.trim();
+  };
   const itens = h('div', { class: 'relato-itens' }, linhas.map((l) => l.el));
 
   const dados = () => {
     const comItens = tipo === 'erro' || tipo === 'teste', quais = (v) => (comItens ? ITENS.filter((n) => (estado[n] ?? '') === v) : []);
     return {
-      id, tipo, modelo: modelo.value.trim(), vidpid: teclado.vidpid ?? '', familia: teclado.familia ?? '', firmware: teclado.firmware ?? '', app: versaoApp,
+      id, tipo, modelo: modelo.value.trim(), vidpid: teclado.vidpid ?? '', familia: teclado.familia ?? '', firmware: firmware(), app: versaoApp,
       funcionou: quais('funcionou'), falhou: quais('falhou'), naoTestou: tipo === 'teste' ? quais('') : [],
       descricao: semSerie(descricao.value.trim(), teclado.series), contato: contato.value.trim(), idioma: idiomaApp(), navegador: navigator.userAgent, site: armadilha.value, log: levaLog.checked ? log : '',
     };
@@ -86,6 +95,7 @@ export function abrirRelato(tipo = null) {
 
   function atualizar() {
     botoes.forEach((b, i) => { const on = TIPOS[i][0] === tipo; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    bOrigem.forEach((b, i) => { const on = ORIGENS[i][0] === origem; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
     pergunta.textContent = PEDE[tipo] ?? 'Descrição';
     itens.hidden = tipo !== 'erro' && tipo !== 'teste';
     for (const l of linhas) for (const b of l.ops) { const on = b.valor === (estado[l.nome] ?? ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
@@ -101,6 +111,7 @@ export function abrirRelato(tipo = null) {
     if (enviando) return;
     const d = dados();
     if (!tipo) { dizer('Escolha o tipo do relato: erro, resultado de teste, sugestão ou teclado não reconhecido.', true); return botoes[0].focus(); }
+    if (!origem && (tipo === 'erro' || tipo === 'teste')) { dizer('Diga se o firmware é o de fábrica. Se não souber, escolha Não sei.', true); return bOrigem[0].focus(); }
     if (tipo !== 'teste' && !d.descricao) { dizer('Escreva o que aconteceu antes de enviar.', true); return descricao.focus(); }
     if (tipo === 'teste' && !d.funcionou.length && !d.falhou.length && !d.descricao) return dizer('Marque pelo menos um item que você testou.', true);
     enviando = true; bEnviar.disabled = true; dizer('Enviando…');
@@ -126,6 +137,7 @@ export function abrirRelato(tipo = null) {
       h('div', { class: 'panel relato-form' },
         h('div', { class: 'relato-campo' }, h('span', { id: 'relato-tipo' }, 'O que você quer enviar?'), h('div', { class: 'relato-tipos', role: 'group', 'aria-labelledby': 'relato-tipo' }, botoes)),
         h('div', { class: 'relato-campo' }, h('label', { for: 'relato-modelo' }, 'Teclado'), modelo),
+        h('div', { class: 'relato-campo' }, h('span', { id: 'relato-origem' }, 'O firmware é o de fábrica?'), h('div', { class: 'relato-tipos', role: 'group', 'aria-labelledby': 'relato-origem' }, bOrigem), teclado.origem ? h('span', { class: 'muted small' }, 'Marcado com a resposta do teclado.') : null),
         itens,
         h('div', { class: 'relato-campo' }, pergunta, descricao),
         h('div', { class: 'relato-campo' }, h('label', { for: 'relato-contato' }, 'Contato (opcional, só para responder você)'), contato),

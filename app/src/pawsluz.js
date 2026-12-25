@@ -140,8 +140,11 @@ const STICKY = 45;
 export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16; // MODOSFN: v11, só onde coube no firmware
 let funcoes = 0;
 export const temFuncao = (f) => (funcoes & f) === f;
+let respondeu = false; // o teclado respondeu à pergunta da versão? Sem resposta não dá para dizer que o firmware é o oficial
+export const firmwareConferido = () => respondeu;
 export async function versaoPaws() {
-  const c = ehMk60() ? await lerPalavra(30).catch(() => null) : null;
+  respondeu = false;
+  const c = ehMk60() ? await lerPalavra(30).then((r) => { respondeu = true; return r; }, () => null) : null;
   funcoes = c?.B ? c.G || 15 : 0;
   return c?.B || 0;
 }
