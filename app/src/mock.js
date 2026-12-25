@@ -105,14 +105,22 @@ export function createMock(hid) {
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
-      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 12)); r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : 31)); r[6] = 30; r[7] = 0x4d; }
+      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 13)); r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : Number(new URLSearchParams(location.search).get('fw') ?? 13) >= 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
       if (paws && p[6] >= 9 && p[6] <= 29) { if (!p[7]) pawsAviso[p[6]] = [...p.slice(2, 6)]; r.set(pawsAviso[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] >= 31 && p[6] <= 43) { const e = (pawsAviso[perfil] ||= {}); if (!p[7]) e[p[6]] = [...p.slice(2, 6)]; r.set(e[p[6]] ?? [0, 0, 0, 0], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 44) { if (!p[7]) pawsMouse = [...p.slice(2, 6)]; r.set(pawsMouse, 2); r[6] = 44; r[7] = 0x4d; }
+      if (paws && p[6] === 46) { // padrão capturado, como a v13
+        const m = (window.__padrao ||= {})[perfil] ||= { b: new Uint8Array(8192).fill(255), on: false, modo: -1 }, tem = m.b[0] === 0x50, o = p[4] | (p[5] << 8), n = p[3]; let ok = true; r[6] = 46;
+        if (p[7]) r[2] = tem | (m.on << 1) | ((tem && m.on && m.modo === base.mode) << 2);
+        else if (p[2] === 0) { m.b.fill(255); m.on = false; } else if (p[2] === 3) m.on = false; else if (p[2] === 2) { ok = tem; if (tem) { m.on = true; m.modo = base.mode; } }
+        else if (!n || n > 56 || n & 7 || o & 7 || o + n > 8192 || (p[2] === 1 && m.on)) ok = false; else { if (p[2] === 1) for (let i = 0; i < n; i++) m.b[o + i] &= p[8 + i]; r.set(m.b.slice(o, o + n), 8); }
+        if (ok) r[7] = 0x4d; else r[2] = 0xff;
+      }
       if (paws && p[6] === 45) { if (!p[7]) pawsSticky[perfil] = [...p.slice(2, 6)]; r.set(pawsSticky[perfil] ?? [32, 3, 0, 0], 2); r[6] = 45; r[7] = 0x4d; }
       return wait(r);
     } },
-    getLightingCustom: () => wait(custom.map((r) => r.map((c, i) => {
+    getLightingCustom: () => wait(custom.map((r, l) => r.map((c, i) => {
+      if (window.__externo ?? new URLSearchParams(location.search).has('externo')) { const v = Math.sin(Date.now() / 300 + i * 0.6 + l); return { R: 255, G: Math.round(110 + 100 * v), B: 0, isCustom: true }; } // programa no computador (05 05): vem marcado como pintura, também com o RGB desligado
       if (base.open === 'Close') return { R: 0, G: 0, B: 0, isCustom: false }; // igual ao MK60
       if (c.isCustom) return { ...c };
       const t = Date.now() / 600 + i * 0.42, ch = (o) => Math.round(127 + 127 * Math.sin(t + o)); // arco-íris em movimento

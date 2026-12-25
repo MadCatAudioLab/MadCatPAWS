@@ -42,6 +42,7 @@ const FUNCOES = [
   ['Sticky keys', 'toque no Shift, solte, e a próxima letra sai maiúscula'],
   ['Teclas de mouse', 'velocidade constante, com DPI ajustável'],
   ['Luz do perfil', 'as teclas que você escolher acendem, piscam ou fazem um efeito ao trocar de perfil'],
+  ['Capturar e Salvar', 'grava o padrão que está tocando no EchoRGB e o teclado passa a tocar sozinho (MK60, firmware v13)'],
   ['Modos da Fn', 'momentary, one-shot ou toggle on/off, uma escolha por camada (se couber no firmware)'],
   ['Caps Lock e camada Fn', 'cor do Caps à sua escolha, e a luz da Fn pode ser desligada'],
 ];

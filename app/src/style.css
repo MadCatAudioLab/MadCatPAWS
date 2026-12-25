@@ -680,3 +680,6 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .relato-site { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .relato-fim { flex: 1; display: grid; justify-items: center; align-content: center; gap: 14px; padding: 24px; text-align: center; }
 .relato-fim p { margin: 0; }
+.captura { display: grid; gap: 6px; margin-top: 8px; } .captura[hidden] { display: none; } .captura p { margin: 0; } .captura p:empty { display: none; }
+.capturar { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.luz-externa { margin: 0; max-width: 260px; }

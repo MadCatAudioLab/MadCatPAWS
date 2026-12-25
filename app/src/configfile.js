@@ -2,6 +2,8 @@
 import { h, run, log } from './ui.js';
 import { modsSticky, conflitos, inativar, descreve, esquecerInativas } from './conflitos.js';
 import { lerPaws, gravarPaws } from './arquivopaws.js';
+import { temFuncao, PADRAO } from './pawsluz.js';
+import { estadoPadrao, ligarPadrao } from './padraoluz.js';
 import { usaV10, gravarMT } from './taphold.js';
 import { store, ROWS, COLS, loadAdvanced, loadLayout, physicalKeys } from './store.js';
 
@@ -80,7 +82,7 @@ export const fromFile = (a, pos) => {
 
 export async function exportConfig() {
   const { kb, dev, info } = store;
-  const done = progress('Exportando o perfil');
+  const done = progress('Exportando o perfil'); let tocava = false;
   try {
     const layers = {}, defaults = {};
     const system = await eachSystem(async (s) => { done.step(`Teclas (${s})`); layers[s] = await readLayers(); });
@@ -99,12 +101,15 @@ export async function exportConfig() {
     const v2list = [];
     for (let i = 0; i < count; i++) v2list.push(await readMacro(i));
     done.step('Iluminação');
+    tocava = temFuncao(PADRAO) && (await estadoPadrao().catch(() => ({}))).tocando; // tocando, as cores do padrão sairiam como teclas pintadas
+    if (tocava) { await ligarPadrao(false); await new Promise((r) => setTimeout(r, 200)); }
     const v2light = { Keyboard: await lerLuz('Keyboard', await lampOf()) }, { customLight } = v2light.Keyboard;
     let areas = [], semLuz = false;
     try { areas = (await run('getLightingArea', () => kb.getLightingArea())).areas || []; } catch {}
     for (const [i, a] of areas.slice(1, 6).entries()) {
       try { v2light[DECORATIVAS[i]] = await lerLuz(DECORATIVAS[i], 'SingleLighting', a); } catch { semLuz = true; } // o resto do perfil sai assim mesmo
     }
+    if (tocava) { await ligarPadrao(true); tocava = false; }
     done.step('Funções MadCat');
     const paws = await lerPaws();
     const zero = Object.fromEntries(PERF.map((f) => [f, 0]));
@@ -125,7 +130,7 @@ export async function exportConfig() {
     log('Perfil exportado.');
     if (paws?.faltou.length) alert('O perfil foi exportado, mas o teclado não informou uma das funções MadCat, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
     if (semLuz) alert('O perfil foi exportado, mas o teclado não informou uma das luzes decorativas, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
-  } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log (clique na versão, embaixo do menu).'); } finally { done.close(); }
+  } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log (clique na versão, embaixo do menu).'); } finally { if (tocava) await ligarPadrao(true).catch(() => {}); done.close(); }
 }
 
 export function importConfig(after) {

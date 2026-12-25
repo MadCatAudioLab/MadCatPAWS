@@ -2,7 +2,8 @@
 // Regra do Victor (23/12/2026): o JSON exportado leva tudo. O hub não conhece o bloco. Tela nova que grave no teclado: incluir aqui.
 import { store } from './store.js';
 import { log } from './ui.js';
-import { versaoPaws, temFuncao, lerCores, gravarCor, lerAviso, gravarAviso, lerSticky, gravarSticky, lerMouse, gravarMouse, LUZ, STICKYKEYS, MOUSEKEYS } from './pawsluz.js';
+import { versaoPaws, temFuncao, lerCores, gravarCor, lerAviso, gravarAviso, lerSticky, gravarSticky, lerMouse, gravarMouse, PADRAO, LUZ, STICKYKEYS, MOUSEKEYS } from './pawsluz.js';
+import { estadoPadrao, lerPadrao, salvarPadrao, ligarPadrao, padraoValido, paraTexto, deTexto } from './padraoluz.js';
 import { inativas, guardarInativas } from './conflitos.js';
 
 const posicao = () => store.configs.findIndex((c) => c.key === store.currentConfig); // a luz do perfil é gravada pela posição dele, 0 a 3
@@ -22,6 +23,7 @@ export async function lerPaws() {
   });
   await pega('sticky', temFuncao(STICKYKEYS) && versao >= 9, lerSticky);
   await pega('mouse', temFuncao(MOUSEKEYS) && versao >= 8, async () => { const m = await lerMouse(); return m && { dpi: m.dpi, roda: m.roda }; });
+  if (temFuncao(PADRAO)) try { const e = await estadoPadrao(), b = e.tem && await lerPadrao(); if (b) bloco.padrao = { ligado: e.ligado, dados: paraTexto(b) }; } catch { faltou.push('padrao'); } // sem padrão salvo não é falha
   if (inativas().length) bloco.inativas = inativas(); // funções paradas por causa do sticky: voltam quando ele for desligado
   return { bloco, faltou };
 }
@@ -54,6 +56,7 @@ export async function gravarPaws(b) {
   });
   await poe('Teclas de mouse', 'mouse', versao >= 8 && temFuncao(MOUSEKEYS), (m) => gravarMouse({ dpi: inteiro(m.dpi, 10, 10000), roda: inteiro(m.roda, 1, 100) }));
   await poe('Sticky keys', 'sticky', versao >= 9 && temFuncao(STICKYKEYS), (s) => gravarSticky({ ms: inteiro(s.ms, 100, 5000), mods: inteiro(s.mods, 0, 255) }));
+  await poe('Padrão capturado', 'padrao', temFuncao(PADRAO), async (x) => { const d = deTexto(x.dados); if (!padraoValido(d)) throw new Error('padrão inválido no arquivo'); await salvarPadrao(d); if (x.ligado) await ligarPadrao(true); });
   if (Array.isArray(b.inativas) && b.sticky && !falhou.includes('Sticky keys')) {
     guardarInativas(b.inativas.filter((x) => [x?.row, x?.col].every(Number.isInteger) && x.mode >= 1 && x.mode <= 7 && x.data));
   }

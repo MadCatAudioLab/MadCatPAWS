@@ -45,7 +45,7 @@ def seguro(f):
 def base():
     b=open(N,'rb').read(); ok('cabecalho',(struct.unpack_from('<2I',b,12)==(len(b)-4096,zlib.crc32(b[4096:])),b[:8]==open(O,'rb').read()[:8],len(b)<=0x28000),(True,)*3)
     t=T0(N,BASE); ok('versao e funcoes',t.cmd(5,6,0,0,0,0,30,1)[2:8],[X.get('versao',10),FUNC,0,0,30,0x4d]); ok('partida zera a RAM do patch',Fw(N,E).m(RAM,RAM_TAM)==bytes(RAM_TAM))
-    r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i,m in((46,0),(46,1),(200,0),(30,0))]; ok('indices invalidos recusados',r,[0]*4); [t.cmd(5,6,9,9,9,9,i,0) for i in(8,44,45)]
+    r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i,m in((46+(FUNC>>5&1),0),(46+(FUNC>>5&1),1),(200,0),(30,0))]; ok('indices invalidos recusados',r,[0]*4); [t.cmd(5,6,9,9,9,9,i,0) for i in(8,44,45)]
     ok('valores invalidos nao gravam',[t.cmd(5,6,0,0,0,0,i,1)[2:6] for i in(8,44,45)],[[1,0,0,0],[32,3,15,0],[32,3,0,0]])
     for f in(O,N):
         t=T0(f,BASE); ok('06 02 sem a marca, '+('oficial' if f==O else 'novo'),[adv(t,A_,m,x) for m,x in(('MT',H(4,0xe1,200)),('MT',H(PA,0xe1,200)),('DKS',H(PA,0,0,0)),('END',H(PA,4,0)),('TGL',H(PA,9)))],[True,False,False,False,False])

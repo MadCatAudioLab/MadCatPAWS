@@ -137,7 +137,7 @@ export const gravarMouse = ({ dpi, roda }) => gravarPalavra(MOUSE, [dpi & 255, d
 const STICKY = 45;
 // versão do firmware modificado (0 = oficial)
 // O byte G do índice 30 diz quais funções o firmware tem (bit 0 tap/hold, 1 sticky keys, 2 mouse, 3 luz). G = 0: MK60, que tem todas as da sua versão.
-export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16; // MODOSFN: v11, só onde coube no firmware
+export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16, PADRAO = 32; // MODOSFN: v11, só onde coube no firmware
 let funcoes = 0;
 export const temFuncao = (f) => (funcoes & f) === f;
 let respondeu = false; // o teclado respondeu à pergunta da versão? Sem resposta não dá para dizer que o firmware é o oficial

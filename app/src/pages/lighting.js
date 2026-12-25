@@ -4,12 +4,16 @@
 import { rotulo } from '../rotulo.js';
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
-import { CAPS, FN, LUZ, lerCores, gravarCor } from '../pawsluz.js';
+import { CAPS, FN, LUZ, PADRAO, lerCores, gravarCor } from '../pawsluz.js';
 import { madcat } from '../chave.js';
 import { criarAviso, telaPedida as pedido, irParaPerfil } from '../avisoperfil.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { criarFaixa } from '../faixa.js';
+import { gravarEfeito, paraGrade } from '../gravaefeito.js';
+import { acharCiclo, montarPadrao, estadoPadrao, ligarPadrao, apagarPadrao, salvarPadrao, lerPadrao, paraJson, deJson } from '../padraoluz.js';
+import { icon } from '../icons.js';
 
+const NOTA_EXTERNO = 'Outro programa está mandando as cores. Para pintar as teclas aqui, feche ele primeiro.';
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
 
 export default {
@@ -50,12 +54,23 @@ export default {
       span.set(k, out);
       return out;
     }
+    // Programa no computador mandando cores (05 05, ex.: EchoRGB): elas chegam com a mesma marca das teclas pintadas. Pintura parada = da pessoa;
+    // mudando sem ninguém ter pintado aqui = de fora. Enquanto dura, mostra o quadro e não deixa pintar: gravaria as cores do programa no teclado
+    let externo = 0, mexeu = 0, gravando = false;
+    const notaExterno = h('p', { class: 'muted small luz-externa', role: 'status', hidden: true }, NOTA_EXTERNO);
+    function verExterno(f) {
+      const agora = Date.now(); if (agora - mexeu < 1500) return;
+      const muda = f.some((l, r) => l.some((c, i) => { const s = state.custom?.[r]?.[i]; return s && c && (c.isCustom !== s.isCustom || (c.isCustom && (c.R !== s.R || c.G !== s.G || c.B !== s.B))); }));
+      if (muda) { state.custom = f.map((l) => l.map((c) => c && { ...c })); if (f.some((l) => l.some((c) => c?.isCustom))) externo = agora; }
+      if (externo && (agora - externo > 4000 || !f.some((l) => l.some((c) => c?.isCustom)))) externo = 0;
+      notaExterno.hidden = !externo;
+    }
     let modo = 'pintar'; // o que o teclado de cima faz: 'pintar', 'aviso' (escolhe teclas) ou 'nada'
     function keyColor(k) {
       if (modo === 'aviso') return aviso.cor(k);
       const c = cell(k);
-      if (c?.isCustom) return rgbToHex(c);
-      if (!liveOn || !frame || state.base?.open === 'Close') return null;
+      if (c?.isCustom && !(externo && liveOn && frame)) return rgbToHex(c);
+      if (!liveOn || !frame || (state.base?.open === 'Close' && !externo && !gravando)) return null;
       const lit = ledCols(k).map((col) => frame[k.row]?.[col]).filter((x) => x && (x.R || x.G || x.B)).map(rgbToHex);
       return lit.length > 1 ? lit : lit[0] ?? null;
     }
@@ -70,7 +85,8 @@ export default {
     const saveCustom = debounce(() => run('setLightingCustom', () => kb.setLightingCustom({ area: 'Keyboard', protocol: 'Custom', data: state.custom })), 150);
     function paint(k, on) {
       const c = cell(k);
-      if (!c) return;
+      if (!c || externo || gravando) return;
+      mexeu = Date.now();
       Object.assign(c, on ? { ...hexToRgb(state.brush), isCustom: true } : { isCustom: false });
       board.refresh();
       saveCustom();
@@ -126,8 +142,71 @@ export default {
       if (!v) frame = null;
       board.recolor();
     } });
+    // ---- Capturar e Salvar: junto dos Ls, só com a chave MadCat e a v13 ----
+    const temPadrao = madcat(PADRAO), DICA = 'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.';
+    let padrao = { tem: false, ligado: false, tocando: false };
+    const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : padrao.tem ? tocarPadrao() : capturar()) });
+    const txCapturar = h('p', { class: 'muted small', role: 'status' }), btOutro = h('button', { class: 'ghost small-btn', onClick: () => capturar() }, 'Capturar outro'), btApagar = h('button', { class: 'ghost small-btn', onClick: () => tirarPadrao() }, 'Apagar');
+    const btBaixar = h('button', { class: 'ghost small-btn', title: 'Baixar o padrão salvo num arquivo, para guardar ou modificar', 'aria-label': 'Baixar padrão', onClick: () => baixarPadrao() }, icon('Download', 16)), btCarregar = h('button', { class: 'ghost small-btn', title: 'Carregar um arquivo de padrão e salvar no teclado', 'aria-label': 'Carregar padrão', onClick: () => carregarPadrao() }, icon('Upload', 16));
+    const capturaBox = h('div', { class: 'captura' }, btCapturar, h('p', { class: 'muted small' }, DICA), h('p', { class: 'muted small' }, 'Não captura efeitos que reagem às teclas, à música, à tela ou a jogos.'), txCapturar, h('div', { class: 'row tight' }, btOutro, btApagar, btBaixar, btCarregar));
+    let parar = false; const pararJa = () => { parar = true; };
+    const dizer = (x) => { txCapturar.textContent = x; };
+    function pintarCaptura() {
+      btCapturar.replaceChildren(icon('CircleDot', 20), h('span', {}, gravando ? 'Parar' : 'Capturar e Salvar'));
+      btCapturar.classList.toggle('on', padrao.tocando); btCapturar.setAttribute('aria-pressed', String(padrao.tocando));
+      btOutro.hidden = btApagar.hidden = btBaixar.hidden = !padrao.tem || gravando; btCarregar.hidden = gravando;
+      modeGrid.querySelectorAll('.mode').forEach((b, i) => b.classList.toggle('on', !padrao.tocando && state.base?.mode === i));
+      notaExterno.textContent = padrao.tocando ? 'Tocando o padrão salvo no teclado. Para pintar as teclas, escolha um L.' : NOTA_EXTERNO;
+    }
+    async function verPadrao() { if (!temPadrao) return; try { padrao = await estadoPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } pintarCaptura(); }
+    async function tocarPadrao() { try { await ligarPadrao(true); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); if (padrao.tocando) dizer(''); }
+    async function tirarPadrao() { try { await apagarPadrao(); dizer('Padrão apagado.'); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); }
+    async function baixarPadrao() {
+      try {
+        const b = await lerPadrao(); if (!b) throw new Error('não há padrão inteiro na memória');
+        const nome = store.configs?.find((c) => c.key === store.currentConfig)?.name?.replace(/[^\p{L}\p{N} ._-]/gu, '') || 'perfil', a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(paraJson(b), null, 1)], { type: 'application/json' })), download: `padrao-${nome}.json` });
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); dizer('Padrão baixado. O arquivo está em Downloads.');
+      } catch (e) { log('✗ Baixar padrão: ' + (e?.message || e)); dizer('Não deu para baixar. O motivo está no Log.'); }
+    }
+    function carregarPadrao() {
+      const input = h('input', { type: 'file', accept: '.json,application/json' });
+      input.addEventListener('change', async () => {
+        if (!input.files[0] || gravando) return; let b;
+        try { let j; try { j = JSON.parse(await input.files[0].text()); } catch { j = null; } b = deJson(j); } catch (e) { dizer(e.message); return; }
+        gravando = true; pintarCaptura();
+        try { await salvarPadrao(b, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await ligarPadrao(true); dizer('Padrão carregado e salvo no teclado.'); }
+        catch (e) { log('✗ Carregar padrão: ' + (e?.message || e)); dizer('Não deu para salvar. O motivo está no Log.'); }
+        finally { gravando = false; await verPadrao(); board.recolor(); }
+      });
+      input.click();
+    }
+    async function capturar() {
+      if (gravando) return;
+      gravando = true; parar = false; let pintou = 0, ciclo = null; const olhar = [5, 8, 12, 17, 24, 32, 39]; // segundos em que procura a repetição
+      pintarCaptura();
+      try {
+        if (padrao.tocando) { await ligarPadrao(false); padrao = { ...padrao, tocando: false }; await new Promise((r) => setTimeout(r, 300)); } // para não capturar a si mesmo
+        const g = await gravarEfeito(40, (q, s) => {
+          const agora = performance.now(); if (agora - pintou < 50) return;
+          pintou = agora; frame = paraGrade(q); dizer(`Capturando: ${Math.floor(s)} s. Procurando onde o padrão se repete.`);
+          if (liveOn) { const e = externo; externo = 1; board.recolor(); externo = e; }
+        }, (g) => { if (parar || !topPanel.isConnected) return true; if (!olhar.length || g.duracao < olhar[0] * 1000) return false; olhar.shift(); ciclo = acharCiclo(g); return !!ciclo; });
+        if (parar || !topPanel.isConnected) { dizer('Captura cancelada. Nada foi salvo.'); return; }
+        log(`Captura: ${g.quadros.length} quadros em ${(g.duracao / 1000).toFixed(1)} s, ${g.leituras} leituras, ${g.perdidas} perdidas; repetição: ${ciclo ? (ciclo.ms / 1000).toFixed(2) + ' s, diferença ' + ciclo.erro.toFixed(3) : 'não achada'}.`);
+        if (g.quadros.length < 2) { dizer('As cores não mudaram. Deixe o padrão tocando no EchoRGB e tente de novo.'); return; }
+        dizer('Preparando o padrão…'); await new Promise((r) => setTimeout(r, 30));
+        const leds = [...new Set(board.keys.flatMap((k) => ledCols(k).filter((c) => c < 15).map((c) => k.row * 15 + c)))], p = montarPadrao(g, ciclo, leds);
+        if (!p) { dizer('Todas as teclas estavam apagadas. Nada foi salvo.'); return; }
+        await salvarPadrao(p.bytes, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await ligarPadrao(true);
+        log(`Padrão salvo: ${p.quadros} quadros, ${p.porSegundo.toFixed(1)} por segundo, ${p.cores} cores, ${p.bytes.length} bytes, desvio médio ${p.erro.toFixed(1)} de 255.`);
+        dizer(ciclo ? `Salvo: o padrão se repete a cada ${p.segundos.toFixed(1).replace('.', ',')} s. Feche o EchoRGB para ver o teclado tocando sozinho.` : `Salvo, mas o app não achou a repetição: juntou o fim com o começo de um trecho de ${p.segundos.toFixed(0)} s. Feche o EchoRGB para ver.`);
+      } catch (e) { log('✗ Capturar e Salvar: ' + (e?.message || e)); dizer('Não deu para salvar. O motivo está no Log.'); }
+      finally { gravando = false; await verPadrao(); board.recolor(); }
+    }
     const clearAll = () => {
       if (decorativa()) return pintarLeds(leds.flat(), false);
+      if (externo || gravando) return;
+      mexeu = Date.now();
       state.custom.forEach((row) => row.forEach((c) => (c.isCustom = false)));
       board.refresh();
       saveCustom();
@@ -281,7 +360,7 @@ export default {
       board.recolor();
     }
 
-    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive, fnCard));
+    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive, fnCard, notaExterno));
     function mostrarTopo(deco) {
       const sai = deco ? board.el : faixa.el, entra = deco ? faixa.el : board.el;
       if (sai.isConnected) sai.replaceWith(entra);
@@ -300,7 +379,7 @@ export default {
             dicaPintar,
             h('button', { class: 'ghost', onClick: clearAll }, 'Limpar'),
           ),
-          h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), modeGrid),
+          h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), modeGrid, temPadrao ? capturaBox : null),
           h('div', { class: 'card' },
             h('h3', {}, 'Ajustes'),
             chaves,
@@ -336,6 +415,11 @@ export default {
       state.sat[ch] = v;
       await run('setLightingColorCorrection', () => kb.setLightingColorCorrection({ area: area(), config: 'ColorCorrection', data: state.sat }));
     }
+    async function escolherL(m) { // um L tira o padrão capturado da frente; ele continua salvo
+      if (gravando) return;
+      if (temPadrao && padrao.tocando && !decorativa()) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } padrao = { ...padrao, ligado: false, tocando: false }; }
+      await setBase({ mode: m });
+    }
     async function selectArea(i) {
       gravarJa(); // pintura da outra aba que ainda esperava
       state.areaIdx = i;
@@ -360,7 +444,8 @@ export default {
       if (!b) return;
       const count = areas[state.areaIdx]?.count || 20;
       modeGrid.replaceChildren(...Array.from({ length: count }, (_, m) =>
-        h('button', { class: 'mode' + (b.mode === m ? ' on' : ''), onClick: () => setBase({ mode: m }) }, `L${m + 1}`)));
+        h('button', { class: 'mode' + (b.mode === m ? ' on' : ''), onClick: () => escolherL(m) }, `L${m + 1}`)));
+      if (temPadrao) { capturaBox.hidden = decorativa(); if (!decorativa()) pintarCaptura(); }
       swOpen.set(b.open !== 'Close');
       swUp.set(b.open === 'Open' || b.open === 'OpenUp');
       swDown.set(b.open === 'Open' || b.open === 'OpenDown');
@@ -374,6 +459,7 @@ export default {
       sats.forEach((s, i) => s.set(state.sat['RGB'[i]]));
     }
     await selectArea(0);
+    await verPadrao();
     if (madcat(LUZ)) await abrirCapsFn(); // o cartão Camada Fn está sempre à vista
     if (pedido.tela) { const abrir = pedido.tela; pedido.tela = null; if (madcat(LUZ)) switchView(abrir); }
 
@@ -381,7 +467,9 @@ export default {
     const onEvent = (ev) => {
       if (ev.type === 'lightingBase' && ev.data?.area === area()) {
         if (state.base?.open === 'Close' && ev.data.open && ev.data.open !== 'Close') setTimeout(aoAcender, 200);
+        const outroL = ev.data.mode != null && ev.data.mode !== state.base?.mode;
         state.base = { ...state.base, ...ev.data };
+        if (outroL && padrao.tem) verPadrao(); // trocar o L pelo teclado também tira o padrão
         if (decorativa() && state.base.open !== 'Close') state.base.open = 'Open';
         render();
       }
@@ -399,6 +487,7 @@ export default {
             const f = await run('getLightingCustom', () => kb.getLightingCustom());
             if (!Array.isArray(f)) throw f;
             fails = 0;
+            verExterno(f);
             if (alive && liveOn) { frame = f; if (modo !== 'aviso') board.recolor(); }
           } catch { fails++; }
         }
