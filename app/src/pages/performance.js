@@ -1,6 +1,7 @@
 // Performance — mesma organização da tela /performance oficial:
 // teclado com o curso de cada tecla, ações (WASD / Selecionar tudo / Inverter / Cancelar)
 // e sub-abas: Trigger, Dead Zone, Axis, Calibration, Travel Test.
+import { corCurso } from '../tema.js';
 import { rotulo } from '../rotulo.js';
 import { h, run, log, toggle, stepper } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
@@ -68,7 +69,7 @@ export default {
           linhas: [...curso, ['Zona morta ao pressionar', p.pressDeadStroke], ['Zona morta ao soltar', p.releaseDeadStroke]].map(([n, v]) => [n, `${fmt(v ?? 0)} mm`]),
         };
       },
-      color: (k) => (sub === 'travel' && depth.get(id(k)) > 0.05 ? (down.has(id(k)) ? '#1f5cff' : '#6f97ff') : null),
+      color: (k) => (sub === 'travel' && depth.get(id(k)) > 0.05 ? corCurso(down.has(id(k))) : null),
       info: (k) => {
         const c = sub === 'calibration' ? calib.get(id(k)) : null;
         return c == null ? null : { topo: c === 2 ? 'Calibrada' : 'A calibrar', pe: adc.get(id(k)) ?? '', classe: c === 2 ? 'cal-sim' : 'cal-nao' };
@@ -284,7 +285,7 @@ export default {
       } }, on ? 'Parar calibração' : 'Iniciar calibração');
       content.replaceChildren(h('div', { class: 'live-box' },
         h('h3', {}, 'Calibração do teclado'), btn,
-        h('p', { class: 'small' }, on ? ['Aperte cada tecla até o fundo e solte. ', h('span', { class: 'cal-azul' }, 'Azul'), ': ainda não calibrada. ', h('span', { class: 'cal-verde' }, 'Verde'), ': calibrada.']
+        h('p', { class: 'small' }, on ? ['Aperte cada tecla até o fundo e solte. ', h('span', { class: 'cal-falta' }, 'Cinza'), ': ainda não calibrada. ', h('span', { class: 'cal-verde' }, 'Verde'), ': calibrada.']
           : 'Inicie sem nenhuma tecla apertada. Só as teclas que você apertar são recalibradas.'),
         on ? h('p', { class: 'muted small' }, 'Calibradas agora: ', count) : null,
         grafico.el));

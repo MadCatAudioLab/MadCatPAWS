@@ -402,7 +402,7 @@ export const EN = {
   "Começar a calibração": "Start calibration",
   "Encerrar e guardar": "Finish and save",
   "Não toque no teclado: {}": "Do not touch the keyboard: {}",
-  "Faltam {} teclas (azul). As verdes já estão calibradas.": "{} keys left (blue). The green ones are already calibrated.",
+  "Faltam {} teclas (cinza). As verdes já estão calibradas.": "{} keys left (gray). The green ones are already calibrated.",
   "Todas as teclas estão calibradas. Clique em Encerrar para guardar.": "All keys are calibrated. Click Finish to save.",
   "{} mm · sensor {}": "{} mm · sensor {}",
   "Começar a calibração? Não toque nas teclas nos primeiros 3 segundos. Depois, leve cada tecla até o fundo e segure 1 segundo.": "Start calibration? Do not touch the keys for the first 3 seconds. Then press each key all the way down and hold it for 1 second.",
@@ -662,4 +662,5 @@ export const EN = {
   "Não sei": "I don't know",
   "Marcado com a resposta do teclado.": "Selected from the keyboard's own answer.",
   "Diga se o firmware é o de fábrica. Se não souber, escolha Não sei.": "Tell us whether it is the factory firmware. If you are not sure, choose I don't know.",
+  'Tema claro': 'Light theme', 'Tema escuro': 'Dark theme', 'Cinza': 'Gray',
 };

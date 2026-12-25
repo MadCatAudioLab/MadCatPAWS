@@ -2,6 +2,7 @@
 // Serve às duas famílias do hub.fgg.com.cn e às da AULA: `t` é TecladoFgg (fgg.js), TecladoArb (arbiter.js, NANO68) TecladoVgn (vgn.js, FLASH68) ou um dos AULA (hero.js, hfd.js, rlw.js, photon.js), com os mesmos métodos. O que um não tem vem null e some da tela.
 // O que é só de alguns vem em campos de `t`: grupo (camadas por sistema), perfis, efeitos, lateralNomes, taxas, sonos, tipos, mortaPorTecla, trocas (switch de cada tecla), restaura, recado, listas, fnLista, luzLista e mouseLista (funções que ele aceita), emTeste (listas com aviso de teste), macroModos, filtros, soTeclas, semPaginas, tempoMin.
 // Fora de propósito: padrão de fábrica do teclado e, na família do NANO68, gravar firmware.
+import { corCurso } from './tema.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { icon } from './icons.js';
 import { arrastavel } from './arrastar.js';
@@ -161,7 +162,7 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
       badge: (k) => { const i = idx(k); return ehFn() ? (vazia(d.camadas[camada][i]) ? '' : rotulo(d.camadas[daC(camada)][i], i)) : tipoDaTecla(i) ?? ''; },
       classe: (k) => { const i = idx(k); return [k.h > 1 && k.w === 1.5 && 'enter-iso', ehFn() && (vazia(d.camadas[camada][i]) ? 'herdada' : 'na-fn'), k.w < 1.4 && rotulo(mostrada(i), i).length > (ehFn() ? 5 : 7) && 'longa'].filter(Boolean).join(' '); },
       cantos: (k) => { const i = idx(k), r = d.rt?.[i]; return !emPerf('curso', 'rt') || !d.curso ? null : r?.liga ? [mmDe(d.curso[i]), mmDe(r.apertar), mmDe(r.soltar)] : [mmDe(d.curso[i])]; },
-      color: (k) => { const i = idx(k), a = agora.get(i); if (vivo?.calib) return vivo.calib[i]?.ok ? '#1f8f4d' : '#1f4f9f'; if (vivo) return a > 0.05 ? (a * t.passo >= d.curso[i] ? '#1f5cff' : '#6f97ff') : null; return pagina === 'luz' && corTecla() && d.cores ? rgbToHex(d.cores[i]) : null; },
+      color: (k) => { const i = idx(k), a = agora.get(i); if (vivo?.calib) return vivo.calib[i]?.ok ? '#1f8f4d' : '#6a6a6a'; if (vivo) return a > 0.05 ? corCurso(a * t.passo >= d.curso[i]) : null; return pagina === 'luz' && corTecla() && d.cores ? rgbToHex(d.cores[i]) : null; },
       onSelect: (l) => {
         if (['config', 'perfis'].includes(pagina) || emPerf('ajustes', 'calibracao') || (pagina === 'luz' && !corTecla())) return l.length && kb.select(() => false);
         const novaK = l.find((k) => !sel.includes(idx(k))), max = pagina === 'teclas' || (pagina === 'avancadas' && !DUPLAS.includes(tipo)) ? 1 : pagina === 'avancadas' ? 2 : 99;
@@ -278,7 +279,7 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     // ---- calibração: a pessoa leva cada tecla até o fundo; verde = calibrada ----
     function painelCalibracao() {
       const faltam = h('p', { class: 'center' }), detalhe = h('p', { class: 'muted small center' });
-      const contar = (e) => { const n = ordem.filter((i) => !e?.[i]?.ok).length; faltam.textContent = !e ? '' : n ? `Faltam ${n} teclas (azul). As verdes já estão calibradas.` : 'Todas as teclas estão calibradas. Clique em Encerrar para guardar.'; };
+      const contar = (e) => { const n = ordem.filter((i) => !e?.[i]?.ok).length; faltam.textContent = !e ? '' : n ? `Faltam ${n} teclas (cinza). As verdes já estão calibradas.` : 'Todas as teclas estão calibradas. Clique em Encerrar para guardar.'; };
       const medir = () => { const v = vivo = { on: true, calib: [] }; v.fim = (async () => { try { while (v.on && conteudo.isConnected) { const e = await t.estadoCalib(); if (!v.on) break; v.calib = e; const i = ordem.reduce((a, b) => ((e[b]?.mm ?? 0) > (e[a]?.mm ?? 0) ? b : a)); detalhe.textContent = e[i]?.mm > 0.1 ? `${rotulo(d.camadas[base()][i], i)}: ${e[i].mm.toFixed(2)} mm · sensor ${e[i].adc}` : ' '; contar(e); kb.refresh(); await new Promise((ok) => setTimeout(ok, 40)); } } catch (e) { log(`✗ fgg calibração: ${e?.message || e}`); } })(); };
       const comecar = () => { if (!confirm('Começar a calibração? Não toque nas teclas nos primeiros 3 segundos. Depois, leve cada tecla até o fundo e segure 1 segundo.')) return; return emFila(async () => { await pararVivo(); bt.disabled = true; try { log('fgg calibração: começou'); await t.calibrar(true); calibrando = true; for (let s = 3; s > 0; s--) { faltam.textContent = `Não toque no teclado: ${s}`; await new Promise((ok) => setTimeout(ok, 1000)); } medir(); } catch (e) { log(`✗ fgg calibração: ${e?.message || e}`); alert('O teclado não confirmou a mudança. Copie o log e envie para vermos.'); await t.calibrar(false).catch(() => {}); calibrando = false; } painelBt(); }); };
       const encerrar = async () => { const falta = ordem.some((i) => !vivo?.calib?.[i]?.ok); if (falta && !confirm('Ainda há teclas sem calibrar. Elas podem responder mal até uma calibração completa. Encerrar mesmo assim?')) return; bt.disabled = true; await pararVivo(); agora.clear(); kb.refresh(); painel(); };

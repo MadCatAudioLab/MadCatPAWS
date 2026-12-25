@@ -4,6 +4,8 @@ import { deviceFilters } from './devices.js';
 import { h, dicaSerie, log, run, linhasLog } from './ui.js';
 import { icon } from './icons.js';
 import { idiomaApp, mudarIdiomaApp } from './i18n.js';
+import { botoesTema } from './tema.js';
+import { marca } from './marca.js';
 import './escala.js';
 import './balao.js';
 import { store, loadLayout, loadConfigs } from './store.js';
@@ -31,7 +33,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.7.3';
+const VERSION = '0.8.0';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -100,7 +102,7 @@ function renderConnect(msg) {
   const hasHid = DEMO || 'hid' in navigator;
   app.replaceChildren(
     h('div', { class: 'connect' },
-      h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')), botaoIdioma(),
+      marca('big'), h('div', { class: 'conecta-ops' }, botoesTema(), botaoIdioma()),
       h('p', { class: 'muted' }, 'Funciona no Chrome e no Edge · Windows, Mac e Linux'),
       h('p', { class: 'muted small' }, 'Feche outras abas com webdriver (inclusive o site oficial) antes de conectar.'),
       !hasHid ? h('p', { class: 'warn' }, 'Este navegador não suporta WebHID.') : null,
@@ -121,7 +123,7 @@ function botaoIdioma() {
 
 function renderRecuperacao() {
   app.replaceChildren(h('div', { class: 'connect' },
-    h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS')),
+    marca('big'),
     h('p', { class: 'warn' }, 'O teclado está no modo de gravação: para voltar a digitar, precisa receber um firmware inteiro. Escolha o arquivo e grave.'),
     painelFirmware(), botaoRelato(), logBox()));
 }
@@ -164,7 +166,7 @@ async function escolherTeclado() {
   } catch (e) { log('Erro ao escolher o teclado:', String(e?.message || e)); }
 }
 
-const marcaApp = () => h('div', { class: 'brand big' }, 'MadCat', h('span', {}, 'PAWS'));
+const marcaApp = () => marca('big');
 // a família do teclado conectado, acima da versão do app (pedido do Victor)
 const etiqueta = (familia) => h('span', { class: 'familia' }, familia);
 const rodape = (familia) => h('div', { class: 'rodape' }, etiqueta(familia), h('span', { class: 'muted small' }, `Versão: ${VERSION}`), botaoRelato(), logBox());
@@ -262,11 +264,11 @@ function renderShell() {
   const { dev, info } = store;
   app.replaceChildren(
     h('header', { class: 'top' },
-      h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
+      marca(),
       h('div', { class: 'devinfo' },
         h('span', { title: dicaSerie(info.sn) }, dev.productName),
       ),
-      h('div', { class: 'top-actions' }, botaoChave(), botaoIdioma(),
+      h('div', { class: 'top-actions' }, botaoChave(), botoesTema(), botaoIdioma(),
         h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
         h('button', { class: 'icon-btn', title: 'Desconectar', onClick: disconnect }, icon('Usb')),
       ),
@@ -291,9 +293,9 @@ function renderShell() {
 
 // a mesma moldura (cabeçalho, menu e Log) para os teclados do qmk.top e da família antiga; o que vai dentro é da telav3.js e da telav1.js
 const cascaDe = (familia) => ({
-  cabecalho: ({ nome, serie, detalhe, sair, testado, chave }) => h('header', { class: 'top' }, h('div', { class: 'brand' }, 'MadCat', h('span', {}, 'PAWS')),
+  cabecalho: ({ nome, serie, detalhe, sair, testado, chave }) => h('header', { class: 'top' }, marca(),
     h('div', { class: 'devinfo' }, h('span', { title: dicaSerie(serie) }, nome), testado ? null : h('span', { class: 'familia nao-testado', title: 'Ainda não confirmado em todos os modelos desta família. Exporte o perfil antes de mudar; se algo sair errado, copie o log e envie.' }, 'não testado'), detalhe ? h('span', { class: 'muted' }, detalhe) : null),
-    h('div', { class: 'top-actions' }, chave, botaoIdioma(),
+    h('div', { class: 'top-actions' }, chave, botoesTema(), botaoIdioma(),
       h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),
       h('button', { class: 'icon-btn', title: 'Desconectar', onClick: sair }, icon('Usb')))),
   lateral: (...conteudo) => h('aside', { class: 'side' }, conteudo, botaoRelato(), etiqueta(familia), h('button', { class: 'ver', title: 'Mostrar ou esconder o Log', 'aria-expanded': String(logVisivel()), onClick: alternarLog }, `Versão: ${VERSION}`)),

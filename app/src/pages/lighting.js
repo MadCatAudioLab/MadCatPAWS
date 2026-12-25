@@ -295,7 +295,7 @@ export default {
           h('div', { class: 'card' },
             h('h3', {}, 'Cor personalizada'),
             pick,
-            h('div', { class: 'rgbrow' }, h('span', {}, 'RGB'), h('b', { style: { color: '#f55' } }, 'R'), inR, h('b', { style: { color: '#5d5' } }, 'G'), inG, h('b', { style: { color: '#59f' } }, 'B'), inB),
+            h('div', { class: 'rgbrow' }, h('span', {}, 'RGB'), h('b', { style: { color: 'var(--vermelho)' } }, 'R'), inR, h('b', { style: { color: 'var(--verde)' } }, 'G'), inG, h('b', { style: { color: 'var(--letra-b)' } }, 'B'), inB),
             h('div', { class: 'rgbrow' }, h('span', {}, 'HEX'), inHex),
             dicaPintar,
             h('button', { class: 'ghost', onClick: clearAll }, 'Limpar'),

@@ -23,6 +23,6 @@ export function rodaV3({ valor, ao, aoMover }) {
   mostrar();
   const letra = (l, cor) => h('b', { style: { color: cor } }, l);
   return h('div', { class: 'v3-roda' }, roda, h('div', { class: 'v3-coluna' },
-    h('div', { class: 'v3-rgb' }, letra('R', '#f55'), r, letra('G', '#5d5'), g, letra('B', '#59f'), b, h('span', { class: 'small' }, 'HEX'), campo),
+    h('div', { class: 'v3-rgb' }, letra('R', 'var(--vermelho)'), r, letra('G', 'var(--verde)'), g, letra('B', 'var(--letra-b)'), b, h('span', { class: 'small' }, 'HEX'), campo),
     h('div', { class: 'v3-paleta' }, cores)));
 }

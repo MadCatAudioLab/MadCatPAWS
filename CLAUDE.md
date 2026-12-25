@@ -297,3 +297,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 0.7.3 (2026-12-25): regra do Victor: **o relato sempre pergunta se o firmware é o de fábrica.** Sim, Não ou Não sei; obrigatório em erro e teste. O campo Firmware sai como `2.0.9.0 (oficial)` ou `2.0.9.0 + MadCatPAWS v12`.
 - Vem marcado quando o teclado responde: MK60 (`05 06`, índice 30) e WIN 60 HE MAX 1.1.1 (comando 60, `versaoPatch`). No WIN 60 essa leitura vai também com a chave MadCat desligada: única exceção à regra "desligada = nenhum comando nosso". Nenhuma função aparece por causa dela.
 - **Nos outros v2 o app não pergunta ao teclado:** no firmware oficial deles, o `05 06` pode mudar a cor do Caps. Quem responde é a pessoa.
+
+0.8.0 (2026-12-25): **cores do MadCatEQ, tema claro/escuro e as duas patinhas** (pedido do Victor: preto, branco e cinza; "não gosto do azul no nosso").
+- Cores: só variáveis, no começo do `style.css`, uma lista por tema (`:root` = escuro, `[data-theme=light]` = claro). **Tela nova: nunca cor fixa de fundo, borda ou texto.** Sobre `--acc`, o texto é `--on-acc`. Botão que troca o fundo tem de dizer a cor do texto. Cor viva só com significado (aviso, erro, calibrada, números do acionamento) e nas cores do próprio teclado.
+- `src/tema.js`: `botoesTema()` (sol e lua, no topo e na tela de conectar), chave `mcTheme`, a mesma do MadCatEQ, então a escolha vale para os dois; sem escolha, segue o sistema. O `index.html` aplica antes da primeira pintura. Canvas e teclas pintadas por código usam `cor()` e `corCurso()`; aviso de troca: evento `mctema`.
+- Era azul e virou cinza: Travel Test (cinza = apertada, cor forte do tema = acionada) e calibração (cinza = falta; verde continua).
+- `src/marca.js`: nome do app com as duas patinhas, feitas com a patinha do MadCatEQ; também no ícone da aba.

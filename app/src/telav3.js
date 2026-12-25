@@ -1,5 +1,6 @@
 // Tela dos teclados do qmk.top (terceira família). Distribuição das telas como a do site, no nosso visual: menu à esquerda, teclado no centro com os atalhos ao lado, abas embaixo com a lista na vertical. Comandos em v3.js; teclas avançadas e macros em v3avancadas.js; arquivo em v3arquivo.js.
 // Firmware e imagens da telinha ficam de fora.
+import { corCurso } from './tema.js';
 import { icon } from './icons.js';
 import { completarRelato } from './relato.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
@@ -259,7 +260,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         cantos: (k) => { const i = lugar(k); return aba !== 'curso' || !d.col ? null : rt(i) ? [mm(COL.curso, i), mm(COL.pressionar, i), mm(COL.soltar, i)] : [mm(COL.curso, i)]; },
         color: (k) => {
           const i = lugar(k), a = vivo.get(i);
-          if (aba === 'travel') return a > 0.05 ? (a >= t.emMm(COL.curso, d.col[COL.curso][i]) ? '#1f5cff' : '#6f97ff') : null;
+          if (aba === 'travel') return a > 0.05 ? corCurso(a >= t.emMm(COL.curso, d.col[COL.curso][i])) : null;
           return aba === 'luz' && d.luz?.modo === POR_TECLA && d.cores[i] ? rgbToHex(d.cores[i]) : null;
         },
         info: (k) => { const i = lugar(k); return aba === 'calibracao' && t.calibrando && !vazio(d.base[i]) ? { topo: fundo.get(i) >= 1 ? 'Pronta' : 'Falta', pe: `${Math.min(100, Math.round((fundo.get(i) ?? 0) * 100))}%`, classe: fundo.get(i) >= 1 ? 'cal-sim' : 'cal-nao' } : null; },

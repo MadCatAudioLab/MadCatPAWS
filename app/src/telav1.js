@@ -1,4 +1,5 @@
 // Tela dos teclados da família antiga (v1). Distribuição estudada no hub.sparklinkplayjoy.com, com a nossa moldura (cascaDe, em main.js) e os estilos v3-*: menu à esquerda, teclado em cima, ajustes embaixo. As teclas avançadas ficam em v1avancadas.js; os macros, em v1macros.js; exportar e importar, em v1arquivo.js. Firmware fica de fora: o arquivo desta família não diz de que placa é.
+import { corCurso } from './tema.js';
 import { completarRelato } from './relato.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { icon } from './icons.js';
@@ -170,7 +171,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         },
         color: (k) => {
           const c = tecla(k), a = agora.get(c);
-          if (medindo) return a?.[0] > 0.05 ? (a[1] ? '#1f5cff' : '#6f97ff') : null;
+          if (medindo) return a?.[0] > 0.05 ? corCurso(a[1]) : null;
           if (naLuzTecla()) return naLuz(d, c) ? corDaLuz(d, c) : null;
           return pagina === 'luz' && d.luz?.modo === POR_TECLA && d.cores[c] ? rgbToHex(d.cores[c]) : null;
         },
