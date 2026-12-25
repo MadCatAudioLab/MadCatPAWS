@@ -17,7 +17,8 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 
 - **CONHECIDO**: passo 2.
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
-- **JA TEM O PATCH**: se for a v10, não há o que fazer. Se for a v9, peça o .bin **oficial**: a v10 é feita a partir dele, e os ajustes salvos no teclado continuam valendo.
+- **JA TEM O PATCH**: se for a v11, não há o que fazer. Se for a v10 e a pessoa quiser os modos da Fn, peça o .bin **oficial** e vá à etapa 2.
+- **VERSAO ANTIGA**: MK60 na 2.0.5.0. O patch agora é feito só sobre a 2.0.9.0, com as mesmas funções. Peça o oficial 2.0.9.0, que está no histórico de versões do hub.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".
 
@@ -32,18 +33,24 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 
 | Firmware | Nome do arquivo entregue | Funções | Situação |
 |---|---|---|---|
-| MK60 2.0.5.0 | `mk60_2.0.5.0_madcatpaws_v10.bin` | Todas | Aprovado no teclado |
 | AE64 Pro V0.0.5.0 | `ae64pro_V0.0.5.0_madcatpaws_v10_completo.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
 
-A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige. A 2.0.5.0 também está aprovada, com as mesmas funções: gere a da versão que a pessoa enviou, sem mandar trocar.
+A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige.
 
-Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60 2.0.5.0, `python3 testar.py oficial.bin saida.bin`; MK60 2.0.9.0, veja `references/patch-em-c.md` (uns 5 minutos); AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
+Teste no simulador, se houver tempo (`pip install unicorn capstone --break-system-packages`): VGN, o `portar_arm.py` do passo 3a refaz o mesmo arquivo com todos os testes; MK60 2.0.9.0, veja `references/patch-em-c.md` (uns 5 minutos); AE64 Pro, `python3 -B testar.py oficial.bin saida.bin casos` e `python3 -B testar_novas.py oficial.bin saida.bin` dentro de `exemplos/ae64-pro/` (uns 2 e 8 minutos; com pouco tempo, rode só o primeiro e `testar_novas.py ... sticky mouse memoria`). Sem ele, diga que o simulador não rodou; a conferência por SHA-256 continua valendo.
 
 **Entregue o arquivo primeiro**, na mesma resposta, e depois, em poucas linhas, a situação da tabela e como gravar. Quando estiver **em teste**, o aviso não pode faltar, mas acompanha o arquivo, sem travar a entrega:
 > Este arquivo só passou no simulador. Se o teclado não ligar depois de gravar, não há recuperação garantida. Antes, exporte os perfis e grave pelo app o .bin oficial que você enviou: se der certo, a gravação funciona no seu teclado.
+
+### Etapa 2, só se couber: modos da Fn
+Depois de entregar o arquivo da etapa 1, leia as duas últimas linhas do `patch.py` (no porte automático ou em C, faça a conta: limite menos o tamanho do arquivo) e diga à pessoa quanto espaço sobrou.
+- **Cabe**: diga "cabe o restante: os modos da Fn (one-shot e toggle on/off). Prossigo?" e **espere a resposta**. Com o sim, e só então, leia `references/modos-fn.md`.
+- **Não cabe**: diga em uma frase que os modos da Fn não couberam e pare. O patch da etapa 1 está completo.
+
+A etapa 2 nunca atrasa nem muda a entrega da etapa 1.
 
 ## Passo 3: outra versão ou outro teclado
 ### 3a. ARM: porte automático, sempre a primeira tentativa
@@ -73,7 +80,7 @@ Se uma função não puder ser provada, deixe-a de fora, tire o bit dela em `FUN
 
 Guarde o andamento em `andamento.md` a cada etapa: SHA-256 do arquivo, endereços achados e como foram provados, o que falta. Se a conversa ou a cota estiver acabando, entregue o `andamento.md` com a pasta do porte compactada, sem o .bin, e diga: "abra outra conversa, envie este pacote e o mesmo .bin e peça para continuar". Ao receber um `andamento.md`, confira o SHA-256 e siga de onde parou.
 
-Material de apoio: `references/mapear.md` (mapa das amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber), `references/combine.md` (erro do Combine). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py` e o `testar.py` da pasta `scripts/`, só para ARM.
+Material de apoio: `references/mapear.md` (mapa das amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber), `references/combine.md` (erro do Combine). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py`, só para ARM. Todo o código do patch é em C; os ganchos são poucas linhas por processador.
 
 Não importa se a conta é gratuita ou qual é o modelo: o que decide é haver tempo para mapear **e** testar. Se a conversa estiver acabando, salve o mapa e entregue o relatório, em vez de pular os testes.
 

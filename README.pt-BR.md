@@ -19,6 +19,7 @@ Tudo fica salvo no próprio teclado. Nenhum programa precisa ficar aberto.
 | Performance | Acionamento, rapid trigger, zona morta, switches, calibração e teste de curso |
 | Teclas avançadas | SOCD (snap tap), DKS, MPT, tap/hold comum, TGL, END e RS |
 | Iluminação | Efeitos, cor por tecla, RGB e HEX, efeito ao vivo no desenho |
+| Caracteres | º, ª, §, travessão e outros em qualquer tecla, por macro (Windows, Num Lock ligado) |
 | Macros e perfis | Gravação de macros, exportar e importar perfis (aceita arquivos do oficial) |
 | Firmware | Gravação pelo app, conferindo o arquivo, o modelo e cada bloco |
 
@@ -71,14 +72,14 @@ Recursos que exigem protocolo 1.3.1.0 ou mais novo, como a iluminação de duas 
 | Teclas de mouse com velocidade constante e DPI ajustável | Aprovada no MK60 |
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
 | Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
+| Modos da Fn: momentary, one-shot ou toggle on/off (só onde couber no firmware) | Passou no simulador, falta provar no MK60 |
 | Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60 | Testada no teclado simulado |
 
 Nenhuma função vem ativada. O que já existia continua funcionando: se duas funções conflitam, o app avisa e você escolhe uma.
 
 ## Como conseguir o firmware modificado
 Não distribuímos arquivos de firmware. No app, em Configurações, há uma skill para o Claude: você envia o .bin oficial do seu teclado e recebe o arquivo modificado.
-- **MK60 com a 2.0.5.0:** pronto.
-- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60.
+- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60. Depois ela informa o espaço livre e, se você quiser, acrescenta os modos da Fn.
 - **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **VGN Flash Extreme com a 2.0.0.2 ou a 1.1.3.2:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **Outros modelos e versões:** a skill traz o passo a passo para o Claude fazer o porte com o .bin que você enviar. É trabalho longo, só entrega o arquivo se passar no simulador e ainda não foi provado em nenhum outro teclado.

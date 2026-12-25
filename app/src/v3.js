@@ -267,8 +267,11 @@ export class TecladoV3 {
     return (this.corrido = !igual(quatro, zero) || igual(quatro, um));
   }
   async macro(n, corrido) { const c = corrido ?? await this.#macroCorrido(), b = []; for (let i = 0; i < 4; i++) b.push(...await this.pedir(MACRO, c ? [0, n * 4 + i] : [n, i], { eco: false })); return b; }
-  async lerMacro(n) { return lerMacro(await this.macro(n)); }
+  async lerMacro(n) { const m = lerMacro(await this.macro(n)); if (this.lidos) this.lidos[n] = m; return m; }
+  // todos, uma vez só: para a tela Caracteres achar os vazios e os que escrevem um caractere
+  async lerMacros() { if (!this.lidos) { const l = []; for (let i = 0; i < MACROS; i++) l.push(lerMacro(await this.macro(i))); this.lidos = l; } return this.lidos; }
   async gravarMacro(n, m) {
+    if (this.lidos) this.lidos[n] = m ? JSON.parse(JSON.stringify(m)) : { vezes: 1, acoes: [] };
     const b = m ? montarMacro(m) : new Uint8Array(MACRO_BYTES); let fim = b.length; while (fim > 1 && !b[fim - 1]) fim--;
     fim = Math.min(b.length, fim + 4); // os quatro zeros do fim vão junto: o firmware só garante dois, e o resto do macro anterior continuaria
     const pags = Math.ceil(fim / 56);

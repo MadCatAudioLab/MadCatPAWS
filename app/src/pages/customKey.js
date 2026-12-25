@@ -11,11 +11,13 @@ import { icon } from '../icons.js';
 import { madcat } from '../chave.js';
 import { painelMouse } from '../mouse.js';
 import { modsSticky, ehSticky } from '../conflitos.js';
-import { LUZ, MOUSEKEYS } from '../pawsluz.js';
+import { LUZ, MOUSEKEYS, MODOSFN } from '../pawsluz.js';
 import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotulo.js';
 import { arrastavel } from '../arrastar.js';
 import { montarKnobs } from '../knob.js';
-import { GRUPOS, caractereDoMacro, lerMacros, macroDoCaractere, nomeCaractere } from '../macrosv2.js';
+import { caractereDoMacro, lerMacros, macroDoCaractere } from '../macrosv2.js';
+import { quadroModoFn, modoFn, ehVolta, tirarModo } from '../modofn.js';
+import { quadroCaracteres } from '../telacaracteres.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
 export const LAYERS = ['Camada principal', 'Camada Fn1', 'Camada Fn2', 'Camada Fn3'];
@@ -52,7 +54,7 @@ export default {
     const temSticky = (k) => ehSticky(codeAt(k), sticky) && !avancada(k, layer);
     const board = createKeyboard({
       label: (k) => rotulo(k, layer),
-      badge: (k) => NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : ''),
+      badge: (k) => (ehVolta(k, layer) ? 'Volta' : !layer && modoFn(k) ? { oneshot: 'One-shot', toggle: 'Toggle' }[modoFn(k).modo] : '') || (NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : '')),
       dica: (k) => dicaTecla(k, layer, temSticky(k)),
       onClick: (k) => escolher(k),
     });
@@ -73,8 +75,9 @@ export default {
     const atalho = h('div', { class: 'atalho-perfil', hidden: true });
     function mostrarAtalho() { // chamado a cada tecla escolhida, função gravada e camada trocada
       knob.atualizar();
+      mostrarModo();
       const mt = target && mtDe(target, layer);
-      if (mt) {
+      if (mt && !modoFn(target)) {
         atalho.hidden = false;
         return atalho.replaceChildren(h('span', {}, `Esta tecla usa MT: ${resumoMT(mt.data)}.`), h('span', { class: 'muted small' }, 'A função escolhida aqui só vale depois de excluir o MT.'),
           h('button', { class: 'ghost', onClick: () => { location.hash = '#advancedKey'; } }, 'Abrir Teclas avançadas'));
@@ -86,11 +89,15 @@ export default {
     }
 
     const titulo = h('h3', {}, 'Todas as teclas'), conta = h('span', { class: 'muted small' });
+    const modoCaixa = h('div', { class: 'modo-fn-lugar' });
+    // só com a chave MadCat, e só se o firmware tiver os modos
+    function mostrarModo() { modoCaixa.replaceChildren(...(layer && madcat(MODOSFN) ? [quadroModoFn({ keys: board.keys, n: layer, mudou: () => { board.refresh(); mostrarAtalho(); } })] : [])); }
     let cabeca;
     const topo = h('div', { class: 'panel top-panel teclas-topo' },
         h('div', { class: 'left' }, layerBtns),
         board.el,
         h('div', { class: 'right' },
+          modoCaixa,
           btRestaurar,
         ),
       );
@@ -122,6 +129,7 @@ export default {
     });
     // troca as funções de duas teclas da camada aberta
     async function trocar(a, b) {
+      if (volta(a) || volta(b)) return;
       const mt = [a, b].find((k) => mtDe(k, layer)); // o MT não muda de lugar: trocar só o que está por baixo confundiria
       if (mt) { target = mt; board.setActive(mt); return mostrarAtalho(); }
       const ca = codeAt(a), cb = codeAt(b);
@@ -147,10 +155,12 @@ export default {
       mostrarAtalho();
     }
 
+    const volta = (k) => ehVolta(k, layer) && (alert(`Esta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${layer} desta tecla.`), true);
     async function assign(code) {
       if (!target) return log('Selecione primeiro uma tecla no teclado de cima.');
       const { row, col } = target;
-      if (await barrada(target, code)) return;
+      if (volta(target) || await barrada(target, code)) return;
+      if (!layer && modoFn(target)) await tirarModo(target); // deixou de ser esta Fn: o modo sai junto
       await run('setKeyCode', () => kb.setKeyCode({ layer, row, col, keycode: code }));
       store.layers[layer][row][col] = code;
       // teclas Fn: camadas acima ficam "transparentes" (1), como no webdriver oficial
@@ -176,15 +186,8 @@ export default {
       if (cat === 'caracteres') renderPicker();
     }
     function renderCaracteres() {
-      const l = store.macros, onde = new Map(l?.flatMap((m, i) => { const c = caractereDoMacro(m); return c ? [[c, i]] : []; }));
-      const bt = (c) => h('button', { class: 'keybtn' + (onde.has(c) ? ' on' : ''), 'data-car': c, 'aria-label': nomeCaractere(c), onClick: () => usarCaractere(c) }, c, onde.has(c) ? h('span', { class: 'car-macro' }, `M${onde.get(c)}`) : null);
-      const tips = (el, c) => { el.dica = () => ({ titulo: c, linhas: [['', nomeCaractere(c)], ...(onde.has(c) ? [['Macro', `M${onde.get(c)}`]] : [])] }); return el; };
-      const listados = new Set(GRUPOS.flatMap(([, s]) => [...s])), outros = [...onde.keys()].filter((c) => !listados.has(c));
-      const campo = h('input', { type: 'text', placeholder: 'Digite ou cole', 'aria-label': 'Outro caractere' }), usar = () => { const c = [...campo.value.trim().normalize('NFC')]; if (c.length !== 1) return alert('Digite um caractere só.'); return usarCaractere(c[0]); };
-      campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') usar(); });
-      picker.append(h('div', { class: 'caracteres' }, GRUPOS.map(([n, s]) => h('div', { class: s.length > 10 ? 'larga' : '' }, h('div', { class: 'muted small' }, n), h('div', { class: 'car-linha' }, [...s].map((c) => tips(bt(c), c))))),
-        h('div', { class: 'larga' }, h('div', { class: 'muted small' }, 'Outro caractere'), h('div', { class: 'car-linha' }, campo, h('button', { class: 'ghost', onClick: usar }, 'Usar na tecla'), outros.map((c) => tips(bt(c), c))))),
-        h('p', { class: 'muted small center' }, 'Cada caractere usa um macro do teclado; repetir o mesmo em outras teclas não gasta outro. Funciona no Windows, em qualquer idioma, com o Num Lock ligado.'));
+      const l = store.macros, onde = new Map(l?.flatMap((m, i) => { const c = caractereDoMacro(m); return c ? [[c, `M${i}`]] : []; }));
+      picker.append(quadroCaracteres({ onde, usar: usarCaractere }));
       conta.textContent = l ? `${l.filter((m) => m.actions.length).length} de ${l.length} macros usados` : 'Lendo os macros…';
     }
 

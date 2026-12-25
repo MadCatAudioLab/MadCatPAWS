@@ -44,7 +44,7 @@ def seguro(f):
     except (AssertionError,RuntimeError) as x: return f'{type(x).__name__} {x}'
 def base():
     b=open(N,'rb').read(); ok('cabecalho',(struct.unpack_from('<2I',b,12)==(len(b)-4096,zlib.crc32(b[4096:])),b[:8]==open(O,'rb').read()[:8],len(b)<=0x28000),(True,)*3)
-    t=T0(N,BASE); ok('versao e funcoes',t.cmd(5,6,0,0,0,0,30,1)[2:8],[10,FUNC,0,0,30,0x4d]); ok('partida zera a RAM do patch',Fw(N,E).m(RAM,RAM_TAM)==bytes(RAM_TAM))
+    t=T0(N,BASE); ok('versao e funcoes',t.cmd(5,6,0,0,0,0,30,1)[2:8],[X.get('versao',10),FUNC,0,0,30,0x4d]); ok('partida zera a RAM do patch',Fw(N,E).m(RAM,RAM_TAM)==bytes(RAM_TAM))
     r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i,m in((46,0),(46,1),(200,0),(30,0))]; ok('indices invalidos recusados',r,[0]*4); [t.cmd(5,6,9,9,9,9,i,0) for i in(8,44,45)]
     ok('valores invalidos nao gravam',[t.cmd(5,6,0,0,0,0,i,1)[2:6] for i in(8,44,45)],[[1,0,0,0],[32,3,15,0],[32,3,0,0]])
     for f in(O,N):
@@ -316,7 +316,62 @@ def combine():
         if isinstance(r,str): ruins+=1; print(r)
         else: x=[(mo,k) for mo,k in r if k in teclas]; total+=len(x); ruins+=any(mo&teclas[k]!=teclas[k] for mo,k in x)
     ok(f'sorteio com Combine em tudo: {ev} eventos, {total} atalhos lidos; sessoes com atalho sem modificador ou algo preso',(ruins,total>200),(0,True))
-PARTES=dict(base=base,combine=combine,casos=casos,igual1=igual,igual2=lambda:igual(range(10,20)),luzperfil=luzperfil,sticky=sticky,mouse=mouse,luz=luz,memoria=memoria,misto=misto)
+def fn():
+    if not FUNC&16: return
+    C3,PAR=0x1106,PA; ALT=[(1,0xe2)]+[x for n in(0x62,0x59,0x60,0x5e) for x in((1,n),(0,n))]+[(0,0xe2)]
+    def tec(f=1,modo=0x10,atraso=1,mais=(),adv_=(),base={}):  # FN = tecla Fn com o modo; na camada: A = atalho, B = (, G = macro Alt+0186
+        t=T0(N,{**BASE,FN:0xf100|f,**base}); assert adv(t,FN,'MT',mt(0xf100|modo|f,0xf100|f,200,op=1))
+        for k,c in {A_:C3,B_:PAR,G_:0xf500,**dict(mais)}.items():
+            for l in range(1,4): t.poe(k,l,c); t.poe(k,l+4,c)
+        for k,d in adv_: assert adv(t,k,'MT',d)
+        t.cmd(7,2,0,1,len(ALT),0,1,0,0); t.cmd(7,4,0,0,*b''.join(struct.pack('<I',s<<31|atraso<<16|k) for s,k in ALT)); t.saida=[]; return t
+    def le_(t,folga=600):
+        t.ms(folga); ant=set(); o=[]
+        for _,q,b in t.saida:
+            if q!=KQ: continue
+            o+=[(b[0],x) for x in b[2:8] if x and x not in ant]; ant={x for x in b[2:8] if x}; ult=b
+        assert not o or ult[:8]==bytes(8),'algo preso'; assert t.m(E['QUANTAS'],4)==bytes(4),'lista'; return o,t.m(E['CAMADAS']+1,5)==bytes(5)
+    def c(nome,f,b): ok(nome,seguro(f),(b,True))
+    a,b_,d=(0,4),(0,5),(0,7); X3,P9=(1,6),(2,38); M=[(4,0x62),(4,0x59),(4,0x60),(4,0x5e)]
+    def s(*p,**k):
+        def f():
+            t=tec(**k)
+            for x in p: t.ms(x) if isinstance(x,int) else getattr(t,x[0])(*x[1:])
+            return le_(t)
+        return f
+    tf=('toca',FN); ta,tb,tg=(('toca',k) for k in(A_,B_,G_))
+    for f in(1,2,3):
+        c(f'Fn{f} uma vez: atalho e volta',s(tf,ta,ta,tb,f=f),[X3,a,b_]); c(f'Fn{f} trava: liga, usa, desliga',s(tf,ta,tb,ta,tf,ta,f=f,modo=0x20),[X3,P9,X3,a])
+        for m in(0x10,0x20): c(f'Fn{f} modo {m:#x}: segurar continua momentanea',s(('ap',FN),300,ta,tb,('so',FN),30,ta,f=f,modo=m),[X3,P9,a])
+        c(f'Fn{f} uma vez: macro Alt+0186 inteiro',s(tf,tg,200,ta,f=f),M+[a])
+    for at in(1,4,10): c(f'macro com atraso {at}: segurar e soltar a Fn no meio',s(('ap',FN),250,('ap',G_),5,('so',FN),20,('so',G_),300,ta,atraso=at),M+[a])
+    for q in(1,3,5,10,20): c(f'uma vez, tecla seguinte {q} ms depois',s(tf,('ap',B_),q+8,('ap',A_),25,('so',B_),10,('so',A_)),[P9,a])
+    c('Fn e tecla roladas (vale como segurar)',s(('ap',FN),20,('ap',B_),20,('so',FN),20,('so',B_),30,ta),[P9,a]); c('uma vez, 1 s parado',s(tf,1000,tb,ta),[P9,a]); c('uma vez, passou de 3 s',s(tf,3200,tb),[b_]); c('uma vez, tocou de novo: cancela',s(tf,tf,tb),[b_])
+    c('uma vez, tecla segurada 500 ms',s(tf,('ap',B_),500,('so',B_),30,tb),[P9,b_]); c('trava, 20 s parado',s(tf,20000,tb,tf,tb,modo=0x20),[P9,b_]); c('trava, dois macros',s(tf,tg,150,tg,150,tf,ta,modo=0x20),M+M+[a])
+    c('uma vez com Shift apertado no meio',s(tf,('ap',LS),40,('toca',A_),('so',LS),40,ta,mais=[(LS,1)]),[(0,0xe1)]*0+[(3,6),a]); c('uma vez, tecla sem funcao na camada',s(tf,tb,tb,mais=[(B_,0)]),[b_]); c('uma vez, tecla transparente',s(tf,tb,ta,mais=[(B_,1)]),[b_,a])
+    c('uma vez, tecla de luz',s(tf,tb,100,ta,mais=[(B_,0xf302)]),[a]); c('uma vez, midia',s(tf,tb,100,ta,mais=[(B_,0x20e9)]),[a]); c('uma vez, clique do mouse',s(tf,tb,100,ta,mais=[(B_,0x4100)]),[a])
+    c('trava Fn1 e Fn2 comum por cima, depois casa',s(tf,('ap',CB),40,('toca',B_),('so',CB),40,ta,tf,ta,modo=0x20,base={CB:0xf102},mais=[(CB,1)]),[P9,X3,a]); c('uma vez Fn1 e Fn2 comum: vale a Fn2',s(tf,('ap',CB),40,('toca',B_),('toca',A_),('so',CB),40,ta,base={CB:0xf102},mais=[(CB,1)]),[P9,X3,a])
+    c('trava Fn2 e toque na Fn1 comum: casa, e a trava segue boa',s(tf,('toca',CB),ta,tf,ta,tf,ta,f=2,modo=0x20,base={CB:0xf101},mais=[(CB,1)]),[a,X3,a])
+    CF=(CAPS,mt(0x39,0xf101,op=1)); c('Caps/Fn1 de sempre, com a Fn3 uma vez',s(('toca',CAPS),('ap',CAPS),250,ta,('so',CAPS),30,tf,tb,ta,f=3,adv_=[CF]),[(0,0x39),X3,P9,a])
+    # trocar de perfil com a Fn travada: volta para casa
+    for m in(0x10,0x20):
+        def f():
+            t=tec(modo=m,mais=[(CB,0xf206)]); t.toca(FN); t.toca(CB); t.ms(400); cam=t.m(E['CAMADAS']+1,5)==bytes(5); p=t.m(E['PERFIL'],1)[0]; return (cam,p),True
+        ok(f'modo {m:#x}: tecla de perfil na camada troca e volta',seguro(f),((True,1),True))
+    def f(): t=tec(modo=0x20); r=t.cmd(5,6,32,3,2,0,45,0); t.toca(FN); t.toca(LS); t.toca(B_); t.toca(FN); t.toca(A_); return le_(t,1500)
+    ok('trava com sticky ligado: nada preso',seguro(lambda:f()[1]),True)
+    random.seed(77); ev=ruins=0
+    for rod in range(16):
+        fs=[random.choice([0x10,0x20]) for _ in range(2)]; cb=random.choice([(0xf101,1),(0xf102,1),(0x1106,random.choice([0x20e9,0xf302,5]))]); t=tec(f=random.choice([1,2,3]),modo=fs[0],atraso=random.choice([1,5]),mais=[(CB,cb[1])],base={CB:cb[0]},adv_=[(CAPS,mt(random.choice([0x39,0xf100|fs[1]|2]),0xf102,op=1))]); on=set()
+        if rod%2: t.cmd(5,6,32,3,3,0,45,0)
+        for _ in range(70): k=random.choice([FN,FN,CAPS,LS,A_,B_,G_,CB]); (t.so if k in on else t.ap)(k); on^={k}; t.ms(random.choice([1,2,5,15,40,120,260])); ev+=1
+        t.so(*on); t.ms(500)
+        for k in(FN,CAPS):  # quem ficou travado desliga com um toque
+            if t.m(E['CAMADAS']+1,5)!=bytes(5): t.toca(k); t.ms(3500)
+        r=seguro(lambda:le_(t,3500)); mau=isinstance(r,str) or not r[1]; ruins+=mau
+        if mau: print('sorteio',rod,str(r)[-200:],t.m(E['CAMADAS'],6).hex())
+    ok(f'sorteio dos modos da Fn: {ev} eventos; sessoes com camada ou tecla presa',ruins,0)
+PARTES=dict(fn=fn,base=base,combine=combine,casos=casos,igual1=igual,igual2=lambda:igual(range(10,20)),luzperfil=luzperfil,sticky=sticky,mouse=mouse,luz=luz,memoria=memoria,misto=misto)
 if __name__=='__main__':
     a=sys.argv[4:]; lim=200
     if '--limite' in a: i=a.index('--limite'); lim=int(a[i+1]); del a[i:i+2]
@@ -327,7 +382,7 @@ if __name__=='__main__':
     import time,hashlib; ini=time.time(); h=hashlib.sha256(b''.join(open(f,'rb').read() for f in(O,N,MAPAJ,__file__,os.path.join(os.path.dirname(os.path.abspath(__file__)),'simulador.py')))).hexdigest(); reg=MAPAJ+'.testes'
     try: feito=json.load(open(reg)); feito=feito if feito.get('h')==h else {'h':h}
     except (OSError,ValueError): feito={'h':h}
-    fila=[p for p in(*(['combine'] if FL else []),'luzperfil','memoria','misto','luz','igual1','igual2','casos','sticky','mouse','base') if p not in feito]; rod={}; mau=[]
+    fila=[p for p in(*(['combine'] if FL else []),*(['fn'] if FUNC&16 else []),'luzperfil','memoria','misto','luz','igual1','igual2','casos','sticky','mouse','base') if p not in feito]; rod={}; mau=[]
     while rod or (fila and time.time()-ini<lim):
         while fila and time.time()-ini<lim and len(rod)<max(1,os.cpu_count() or 1): p=fila.pop(0); f=open(f'{MAPAJ}.{p}.log','w+'); rod[p]=(subprocess.Popen([sys.executable,'-B',__file__,O,N,MAPAJ,p],stdout=f,stderr=subprocess.STDOUT),f,time.time())
         for p in list(rod):

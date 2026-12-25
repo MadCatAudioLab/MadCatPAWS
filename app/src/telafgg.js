@@ -15,6 +15,8 @@ import { codeToHid } from './hidcodes.js';
 import { store, ROWS, physicalKeys } from './store.js';
 import { desenharModelo } from './v3desenho.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
+import { caractereDa, semEspaco, sequenciaDe } from './altcode.js';
+import { quadroCaracteres } from './telacaracteres.js';
 import { MODO, BRILHO_MAX, vagaDe as vagaFgg, lerMacro, escreverMacro } from './fgg.js';
 import { vagaAv } from './hero.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
@@ -145,7 +147,9 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     const base = () => (d.opcoes?.mac ? G : 0), ehFn = () => pagina === 'teclas' && camada % G > 0, vazia = (c) => c === 0 || c === 1;
     const parDe = (i) => d.pares?.findIndex((p) => p.modo && (p.a === i || p.b === i)) ?? -1;
     const tipoDaTecla = (i) => { const v = vagaDe(d.camadas[base()][i]); if (v) return v[0]; const p = d.pares?.[parDe(i)]; return p ? (p.modo === 1 ? 'RS' : p.modo < 6 ? 'SOCD' : 'OKS') : null; };
-    const rotulo = (c, i) => { const v = vagaDe(c); if (!v) return nome(c); const x = dentro(v); return x ? nome(x) : nome(fab.get(i)); };
+    // macro que escreve um caractere (Alt + 0ddd) aparece como o caractere
+    const carDoMacro = (i) => caractereDa(lerMacro(d.macros?.[i] ?? []).filter((a) => a.t !== 'espera').map((a) => [a.t === 'aperta', a.tecla])), carDe = (c) => (c >= t.cod.macro && c < t.cod.macro + 64 && carDoMacro(c - t.cod.macro)) || '';
+    const rotulo = (c, i) => { if (carDe(c)) return carDe(c); const v = vagaDe(c); if (!v) return nome(c); const x = dentro(v); return x ? nome(x) : nome(fab.get(i)); };
     const mostrada = (i) => { const c = pagina === 'teclas' ? camada : base(); return ehFn() && vazia(d.camadas[c][i]) ? d.camadas[daC(c)][i] : d.camadas[c][i]; };
     const emPerf = (...l) => pagina === 'performance' && l.includes(aba), mmDe = (v) => String(Math.round(v / t.passo * 1000) / 1000), agora = new Map();
     let lugares = []; for (const [y, f] of t.desenho.entries()) { let x = 0; for (const [l, c, w, alt = 1] of f) { if (l >= 0) lugares.push(c * ROWS + l, x * 20, y * 20, w * 20, alt * 20); x += w; } }
@@ -177,7 +181,7 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     const redesenhar = () => { menu(); kb.refresh(); painel(); };
     async function ir(p, a) { if (p === pagina && (!a || a === aba)) return; await pararVivo(); agora.clear(); const fica = p === pagina; pagina = p; if (a) aba = a; form = null; if (!fica && sel.length) kb.select(() => false); redesenhar(); }
 
-    const LISTA = (t.grupo ? LISTAS_HERO : arb ? LISTAS_ARB : LISTAS).filter(([n]) => !t.listas || t.listas.includes(n)).filter(([n]) => n !== 'Iluminação' || !(t.semLuz || (t.fnLista && !t.luzLista))).map(([n, l]) => (n === 'Fn e sistema' && t.fnLista ? [n, t.fnLista] : n === 'Iluminação' && t.luzLista ? [n, t.luzLista] : n === 'Mídia' && t.midiaLista ? [n, t.midiaLista] : n === 'Mouse' && t.mouseLista ? [n, t.mouseLista] : n === 'Fn e sistema' && t.tipo === '60iso' ? [n, [...l, 0x32, 0x64]] : [n, l]));
+    const LISTA = (t.grupo ? LISTAS_HERO : arb ? LISTAS_ARB : LISTAS).filter(([n]) => !t.listas || t.listas.includes(n)).filter(([n]) => n !== 'Iluminação' || !(t.semLuz || (t.fnLista && !t.luzLista))).map(([n, l]) => (n === 'Fn e sistema' && t.fnLista ? [n, t.fnLista] : n === 'Iluminação' && t.luzLista ? [n, t.luzLista] : n === 'Mídia' && t.midiaLista ? [n, t.midiaLista] : n === 'Mouse' && t.mouseLista ? [n, t.mouseLista] : n === 'Fn e sistema' && t.tipo === '60iso' ? [n, [...l, 0x32, 0x64]] : [n, l])).flatMap((x) => (x[0] === 'Macros' && d.macros?.length ? [['Caracteres'], x] : [x]));
     function menu() {
       itens.forEach((b) => b.classList.toggle('on', b.dataset.pagina === pagina));
       const ab = (PAGINAS.find(([id]) => id === pagina)[3] ?? []).filter(([id]) => !t.semPaginas?.includes(id)); abas.hidden = !ab.length;
@@ -205,6 +209,18 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
       const c = camada; if (!alvo.every((i) => seguro(i, c, code))) return;
       return mudar(`camada ${c}, tecla ${alvo.join(' ')} = ${code.toString(16)}`, async () => { for (const i of alvo) d.camadas[c][i] = await t.gravarTecla(c, i, code); redesenhar(); });
     };
+    // o caractere é um macro: usa o que já existe, ou o primeiro vazio. O macro vai antes da tecla
+    async function usarCaractere(ch, alvo = [...sel]) {
+      if (!alvo.length) return atribuir(0, []);
+      const c = camada; let i = d.macros.findIndex((_, k) => carDoMacro(k) === ch), seq = null;
+      if (i < 0) try { seq = sequenciaDe(ch); i = d.macros.findIndex((m, k) => !m.length && k < 64); if (i < 0) throw semEspaco(d.macros.length); } catch (e) { return alert(e.aviso ?? String(e)); }
+      const code = t.cod.macro + i; if (!alvo.every((x) => seguro(x, c, code))) return;
+      return mudar(`caractere ${ch} no M${i + 1}, camada ${c}, tecla ${alvo.join(' ')}`, async () => {
+        if (seq) { const novos = copia(d.macros); novos[i] = escreverMacro(seq.flatMap(([ap, tecla]) => [{ t: ap ? 'aperta' : 'solta', tecla }, { t: 'espera', ms: 5 }]).slice(0, -1)); await t.mudarMacros(novos); d.macros = novos; acoes = null; }
+        for (const x of alvo) d.camadas[c][x] = await t.gravarTecla(c, x, code);
+        redesenhar();
+      });
+    }
     const trocar = (a, b) => {
       const c = camada, m = d.camadas[c], va = m[a], vb = m[b]; if (va === vb) return;
       if (c % G && ![[a, vb], [b, va]].every(([i, v]) => seguro(i, c, v))) return;
@@ -212,6 +228,7 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     };
     const solta = { alvo: '.v3-topo [data-rc]' };
     arrastavel(conteudo, { ...solta, seletor: '[data-code]', dado: (el) => (pagina !== 'teclas' || LISTA[qual][0] === 'Combine' ? null : { code: +el.dataset.code, texto: nome(+el.dataset.code) || 'Nenhuma' }), soltar: (x, el) => { const i = daTela(el); kb.select((k) => idx(k) === i); atribuir(x.code, [i]); } });
+    arrastavel(conteudo, { ...solta, seletor: '[data-car]', dado: (el) => ({ car: el.dataset.car, texto: el.dataset.car }), soltar: (x, el) => { const i = daTela(el); kb.select((k) => idx(k) === i); usarCaractere(x.car, [i]); } });
     arrastavel(kb.el, { ...solta, seletor: '[data-rc]', dado: (el) => { const i = daTela(el), v = d.camadas[camada][i]; return pagina !== 'teclas' || vazia(v) ? null : { i, texto: rotulo(v, i) }; }, soltar: (x, el) => trocar(x.i, daTela(el)) });
     const restaurarTeclas = () => (t.restaura ? confirm('Voltar todas as teclas deste perfil ao mapa de fábrica?') && mudar('teclas de fábrica', async () => { for (let c = 0; c < CAMADA.length; c++) await t.restaurarCamada(c); }, { reler: true }) : confirm('Voltar as teclas de todas as camadas ao mapa de fábrica? MT, TGL e DKS saem das teclas.') && mudar('teclas de fábrica', async () => { for (let c = 0; c < CAMADA.length; c++) for (const [k, i] of ordem.entries()) if (d.camadas[c][i] !== daFabrica[c][k]) d.camadas[c][i] = await t.gravarTecla(c, i, daFabrica[c][k]); redesenhar(); }));
     function painelTeclas() {
@@ -220,6 +237,7 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
       if (t.emTeste?.includes(aqui)) conteudo.append(h('p', { class: 'warn small center' }, 'Em teste neste modelo: a função pode ser gravada e não fazer nada. Para desfazer, escolha outra em Básico.'));
       if (aqui === 'Combine') conteudo.append(h('div', { class: 'row tight combine fgg-centro' }, MODS.map(([b, n]) => h('button', { class: 'ghost' + (mods & b ? ' on' : ''), onClick: () => { mods ^= b; painel(); } }, n)), h('span', { class: 'muted' }, '+'), h('span', { class: 'macro-tag' }, combo ? keyName(combo) : 'Escolha a tecla abaixo'), h('button', { disabled: !mods || !combo, onClick: () => (t.maxMods && MODS.filter(([b]) => mods & b).length > t.maxMods ? alert(`Neste teclado a combinação aceita até ${t.maxMods} modificadores.`) : atribuir(mods << 8 | combo)) }, 'Aplicar na tecla')), fullKeyboard((c) => { if (c >= 224) mods ^= 1 << ((c - 224) % 4); else combo = c; painel(); }, 42));
       else if (aqui === 'Básico') conteudo.append(fullKeyboard((c) => atribuir(c), 42));
+      else if (aqui === 'Caracteres') conteudo.append(quadroCaracteres({ onde: new Map(d.macros.flatMap((_, i) => (carDoMacro(i) ? [[carDoMacro(i), `M${i + 1}`]] : []))), usar: (ch) => usarCaractere(ch) }));
       else conteudo.append(h('div', { class: 'keygrid fgg-grade' }, (aqui === 'Macros' ? [...(d.macros ?? []).map((_, i) => t.cod.macro + i), ...(t.macroModos || (t.grupo && !t.fnLista) ? [64, 128].flatMap((x) => (d.macros ?? []).flatMap((m, i) => (m.length ? [t.cod.macro + x + i] : []))) : [])] : l.filter((c) => camada % G || c !== 1)).map((c) => h('button', { class: 'keybtn', 'data-code': c, onClick: () => atribuir(c) }, c === 1 ? '△ Igual à principal' : aqui === 'Atalhos' ? [h('span', {}, ATALHOS.get(c)), h('small', { class: 'muted' }, nome(c).replace('Gui', 'Win'))] : nome(c) || 'Nenhuma'))));
       if (aqui === 'Fn e sistema' && (daFabrica || t.restaura)) conteudo.append(h('div', { class: 'row tight fgg-centro fgg-restaura' }, h('button', { class: 'ghost small-btn', onClick: restaurarTeclas }, 'Restaurar teclas de fábrica')));
     }

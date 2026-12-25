@@ -4,7 +4,8 @@ import { store } from './store.js';
 import { keyMap } from './keymap.js';
 import { keyName, isCombine } from './keyboard.js';
 import { nomeSaida as saidaTecla } from './caracteres.js';
-import { caractereDoCodigo, nomeCaractere } from './macrosv2.js';
+import { caractereDoCodigo } from './macrosv2.js';
+import { nomeCaractere } from './altcode.js';
 
 export const NOMES_MODO = ['', 'DKS', 'MPT', 'MT', 'TGL', 'END', 'SOCD', 'RS'];
 const MT = 3;
@@ -14,6 +15,7 @@ export const avancada = (k, camada = 0) => (camada === 0 ? store.advanced?.get(`
 export const mtDe = (k, camada = 0) => { const a = avancada(k, camada); return a?.mode === MT && a.data?.kcs?.[0] ? a : null; };
 export function rotulo(k, camada = 0) {
   const mt = mtDe(k, camada);
+  if (mt && mt.data.kcs[0] >= 0xf110 && mt.data.kcs[0] < 0xf130) return `Fn${mt.data.kcs[0] & 15}`; // o modo vai na etiqueta
   return mt ? nomeSaida(mt.data.kcs[0]) : caractereDoCodigo(codigo(k, camada)) || keyName(codigo(k, camada));
 }
 export const resumoMT = (d) => [['toque', d.kcs[0]], ['segurar', d.kcs[1]], ['duplo', d.duplo]].filter(([, c]) => c).map(([n, c]) => `${n} ${nomeSaida(c)}`).join(' · ');
@@ -42,7 +44,9 @@ export function descricao(c) {
 }
 
 // no MT, [ é o caractere, não a tecla "[ {"
-const saida = (c) => (caractereDoCodigo(c) ? descricao(c) : nomeSaida(c) !== keyName(c) ? `Caractere ${nomeSaida(c)}` : descricao(c));
+const FN_TOQUE = { 0xf110: 'a próxima tecla sai da camada, e volta sozinho', 0xf120: 'liga a camada; outro toque volta' };
+const saida = (c) => (FN_TOQUE[c & 0xfff0] ? `Fn${c & 15}: ${FN_TOQUE[c & 0xfff0]}` : ''
+) ||  (caractereDoCodigo(c) ? descricao(c) : nomeSaida(c) !== keyName(c) ? `Caractere ${nomeSaida(c)}` : descricao(c));
 
 // balão de uma tecla do desenho: { titulo, linhas: [[nome, texto]] }
 export function dicaTecla(k, camada = 0, sticky = false) {

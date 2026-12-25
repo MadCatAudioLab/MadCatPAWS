@@ -18,12 +18,12 @@ function mostrar(t) {
   if (!el.isConnected) document.body.append(el);
   if (el.matches(':popover-open')) el.hidePopover();
   el.showPopover();
-  const r = t.getBoundingClientRect(), b = el.getBoundingClientRect(), acima = r.top - b.height - 8;
+  const quadro = t.closest('.modo-fn'), r = (quadro ?? t).getBoundingClientRect(), b = el.getBoundingClientRect(), acima = quadro ? -1 : r.top - b.height - 8; // no quadro, embaixo dele: em cima cobriria as opções
   el.style.left = `${Math.max(8, Math.min(innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2)) / escala}px`;
   el.style.top = `${(acima >= 8 ? acima : r.bottom + 8) / escala}px`;
 }
 document.addEventListener('mouseover', (e) => {
-  const x = e.target.closest?.('.key, .keybtn'), t = x && (x.dica || x.dataset.code) ? x : null;
+  const x = e.target.closest?.('.key, .keybtn, .com-dica'), t = x && (x.dica || x.dataset.code) ? x : null;
   if (t === alvo) return;
   esconder();
   if (!t || e.buttons) return;

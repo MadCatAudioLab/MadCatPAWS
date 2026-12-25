@@ -5,7 +5,7 @@ O app (https://madcataudiolab.github.io/MadCatPAWS/) fala por WebHID, página de
 ## Versão e funções: `05 06 0 0 0 0 1E 01`
 Resposta: `05 06 V F 0 0 1E 4D`
 - `V` = versão do patch. O tap/hold avançado exige 10 ou mais.
-- `F` = funções presentes: 1 tap/hold, 2 sticky keys, 4 teclas de mouse, 8 luz do perfil e do Caps/Fn. Some os valores. **0 quer dizer "todas"** e é só do MK60. Num porte, declare apenas o que existe: o app esconde o resto (desde a 0.3.51).
+- `F` = funções presentes: 1 tap/hold, 2 sticky keys, 4 teclas de mouse, 8 luz do perfil e do Caps/Fn, 16 modos da Fn. Some os valores. **0 quer dizer "todas"** e é só do MK60. Num porte, declare apenas o que existe: o app esconde o resto (desde a 0.3.51).
 - `4D` no byte 7 é a assinatura. O oficial não a envia.
 
 ## Cuidado com o `05 06`

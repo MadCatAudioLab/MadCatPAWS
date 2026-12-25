@@ -42,6 +42,7 @@ const FUNCOES = [
   ['Sticky keys', 'toque no Shift, solte, e a próxima letra sai maiúscula'],
   ['Teclas de mouse', 'velocidade constante, com DPI ajustável'],
   ['Luz do perfil', 'as teclas que você escolher acendem, piscam ou fazem um efeito ao trocar de perfil'],
+  ['Modos da Fn', 'momentary, one-shot ou toggle on/off, uma escolha por camada (se couber no firmware)'],
   ['Caps Lock e camada Fn', 'cor do Caps à sua escolha, e a luz da Fn pode ser desligada'],
 ];
 const PASSOS = [
@@ -60,7 +61,7 @@ const COMO_BIN = [
   'Antes de abrir a tela de firmware, aperte F12, abra a aba Console, cole o script e aperte Enter. Se o navegador bloquear, digite allow pasting, aperte Enter e cole de novo.',
   'Vá até a tela de firmware (Update/Restore). Se já estava nela, saia e entre de novo.',
   'Espere: um .zip com todas as versões do seu teclado baixa sozinho para Downloads. Se não baixar, ou para baixar de novo, clique no botão roxo no canto da página. Não precisa escolher a versão nem iniciar a gravação.',
-  'Abra o .zip e pegue o .bin da versão certa; os nomes são os da lista do hub. No MK60, é o que começa com v2.0.5.0.',
+  'Abra o .zip e pegue o .bin da versão certa; os nomes são os da lista do hub. No MK60, é o que começa com v2.0.9.0.',
   'Feche a aba do hub e recarregue esta.',
 ];
 function comoConseguirBin() {

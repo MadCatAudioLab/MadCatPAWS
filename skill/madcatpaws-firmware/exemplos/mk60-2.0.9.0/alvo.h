@@ -51,8 +51,14 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define VAR_EFEITOS 0x20009f84
 #define TAB_PERFIL_A 0x0802e0c0
 #define TAB_GLOBAL_A 0x0802ce24
+#define MACROS_RAM 0x200095e8   /* 16 macros de 16 bytes; +0xc bit 0 = tocando */
+#ifdef FN_MODOS
+#define VERSAO 11
+#define FUNCOES 31              /* 16 = modos da Fn */
+#else
 #define VERSAO 10
 #define FUNCOES 15
+#endif
 #define BIT_MOUSE 0x100
 #define MT_HORA_ZERO            /* a passada previa do MT desta versao */
 #define TABELA_COMPACTA

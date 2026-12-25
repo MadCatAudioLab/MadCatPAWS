@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 23, 2026, app 0.3.64 and firmware v10.
+*Purrs After Wicked Sessions*. Updated Dec 25, 2026, app 0.6.8 and firmware v11.
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -16,6 +16,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Performance | Actuation, rapid trigger, dead zone, switches, calibration and travel test |
 | Advanced keys | SOCD (snap tap), DKS, MPT, regular tap/hold, TGL, END and RS |
 | Lighting | Effects, per-key color, RGB and HEX, live effect on the drawing |
+| Characters | º, ª, §, em dash and others on any key, using macros (Windows, Num Lock on) |
 | Macros and profiles | Macro recording, profile export and import, with decorative lights (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
@@ -35,6 +36,7 @@ MADLIONS keyboards (hub.fgg.com.cn, 96 models): keys, actuation, rapid trigger, 
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
+| Fn modes: momentary, one-shot or toggle on/off (only where they fit in the firmware) | Passed in the simulator, not proven on the MK60 yet |
 | Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60 | Tested on the simulated keyboard |
 
 These screens show up with the **MadCat switch** (the one with the paw, at the top of the app), which is off by default. With the official firmware the switch does not turn on and shows how to get the patch. Turning it off only hides the screens: what is saved in the keyboard keeps working.
@@ -44,8 +46,7 @@ No function is active on the keyboard by default. What already existed keeps wor
 ## How to get the modified firmware
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
 - **The official .bin:** the MadCat switch guide shows how to save it from the Sparklink hub.
-- **MK60 with 2.0.5.0:** ready.
-- **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. Approved on the MK60.
+- **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. Approved on the MK60. It then tells you the free space and, if you want, adds the Fn modes.
 - **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **VGN Flash Extreme with 2.0.0.2 or 1.1.3.2:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **Shortcuts (Combine) that only type the letter:** a defect of the official firmware in some newer versions, such as 2.0.9.0 on the MK60. The skill looks for it and fixes it. Approved on the MK60; not proven on other models yet.

@@ -1,6 +1,6 @@
 # MadCatPAWS: resumo do projeto
 
-*Purrs After Wicked Sessions*. Atualizado em 23/12/2026, app 0.3.64 e firmware v10.
+*Purrs After Wicked Sessions*. Atualizado em 25/12/2026, app 0.6.8 e firmware v11.
 
 Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), mais um firmware modificado com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
 
@@ -16,6 +16,7 @@ Tudo fica salvo no próprio teclado. Nenhum programa precisa ficar aberto.
 | Performance | Acionamento, rapid trigger, zona morta, switches, calibração e teste de curso |
 | Teclas avançadas | SOCD (snap tap), DKS, MPT, tap/hold comum, TGL, END e RS |
 | Iluminação | Efeitos, cor por tecla, RGB e HEX, efeito ao vivo no desenho |
+| Caracteres | º, ª, §, travessão e outros em qualquer tecla, por macro (Windows, Num Lock ligado) |
 | Macros e perfis | Gravação de macros, exportar e importar perfis, com as luzes decorativas (aceita arquivos do oficial) |
 | Firmware | Gravação pelo app, conferindo o arquivo, o modelo e cada bloco |
 
@@ -35,6 +36,7 @@ Teclados MADLIONS (hub.fgg.com.cn, 96 modelos): teclas, acionamento, rapid trigg
 | Teclas de mouse com velocidade constante e DPI ajustável | Aprovada no MK60 |
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
 | Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
+| Modos da Fn: momentary, one-shot ou toggle on/off (só onde couber no firmware) | Passou no simulador, falta provar no MK60 |
 | Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60 | Testada no teclado simulado |
 
 Essas telas aparecem com a **chave MadCat** (a da patinha, no topo do app), que vem desligada. Com o firmware oficial, a chave não liga e mostra como conseguir o patch. Desligar a chave só esconde as telas: o que está salvo no teclado continua valendo.
@@ -44,8 +46,7 @@ Nenhuma função vem ativada no teclado. O que já existia continua funcionando:
 ## Como conseguir o firmware modificado
 Não distribuímos arquivos de firmware. No app, em Configurações, há uma skill para o Claude: você envia o .bin oficial do seu teclado e recebe o arquivo modificado.
 - **O .bin oficial:** o guia da chave MadCat mostra como salvá-lo pelo hub da Sparklink.
-- **MK60 com a 2.0.5.0:** pronto.
-- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60.
+- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60. Depois ela informa o espaço livre e, se você quiser, acrescenta os modos da Fn.
 - **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **VGN Flash Extreme com a 2.0.0.2 ou a 1.1.3.2:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **Atalhos (Combine) que escrevem só a letra:** é um defeito do firmware oficial em algumas versões novas, como a 2.0.9.0 do MK60. A skill procura e corrige. Aprovado no MK60; em outros modelos, falta provar num teclado.

@@ -10,7 +10,9 @@ import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
 import { montarKnobs } from './knob.js';
 import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
-import { nomeV3, explicaV3, cuidado, ehFn, listaFuncoes, doItem, PASSOU, NADA } from './v3funcoes.js';
+import { nomeV3 as nomeDaV3, explicaV3, cuidado, ehFn, listaFuncoes, doItem, PASSOU, NADA } from './v3funcoes.js';
+import { caractereDa, semEspaco, sequenciaDe } from './altcode.js';
+import { quadroCaracteres } from './telacaracteres.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
 import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
 import { rodaV3 } from './v3cor.js';
@@ -20,7 +22,7 @@ import { progress } from './configfile.js';
 const LUZES = { 1: 'Cor fixa', 2: 'Respiração', 3: 'Espectro', 4: 'Onda', 5: 'Ondulação', 6: 'Gotas', 7: 'Cobra', 8: 'Ao apertar', 9: 'Convergir', 10: 'Senoide', 11: 'Caleidoscópio', 12: 'Linha', 13: 'Cor por tecla', 14: 'Laser', 15: 'Onda circular', 16: 'Colorido', 17: 'Chuva', 18: 'Meteoro', 19: 'Apaga ao apertar', 23: 'Trem', 24: 'Fogos' };
 const LADOS = ['Apagada', 'Cor fixa', 'Respiração', 'Espectro', 'Onda', 'Cobra'];
 const SENTIDOS = { 4: ['→', '←', '↓', '↑'], 7: ['Em Z', 'Em círculo'], 11: ['Para fora', 'Para dentro'], 12: ['→', '←'], 15: ['Anti-horário', 'Horário'], 24: ['1', '2'] };
-const MAPEAR = ['combo', 'macros', 'funcoes', 'desativar'], AVANCADAS = TIPOS.map(([n]) => n);
+const MAPEAR = ['combo', 'caracteres', 'macros', 'funcoes', 'desativar'], AVANCADAS = TIPOS.map(([n]) => n);
 const TESTADOS = [2959]; // provados num teclado de verdade: Epomaker G84 HE. Os outros mostram "não testado"
 let switches = {};
 const lembrar = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, JSON.stringify(v)); return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -222,6 +224,8 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         : camada === 'base' && ehFn(d.base[k]) && !ehFn(v) && d.base.filter(ehFn).length === 1 ? 'Esta é a única tecla Fn deste perfil. Sem ela, a camada Fn não abre; para voltar, coloque a Fn em outra tecla pelo app. Continuar?' : null;
       return [p, cuidado(v)].every((x) => !x || confirm(x));
     };
+    // macro que escreve um caractere aparece como ele, depois que a tela Caracteres leu os macros
+    const carDoMacro = (m) => caractereDa(m?.acoes.map((a) => [a.aperta, a.tecla])), nomeV3 = (v) => (v?.[0] === 9 && carDoMacro(t.lidos?.[v[2]])) || nomeDaV3(v);
     const daBase = (i) => nomeV3(tipoV3(d, i) === 'MT' ? d.sub[1][i] : d.base[i]), naFn = (i) => !vazio(d.fn?.[i]);
     const nomeNaTela = (i) => (camada === 'fn' && naFn(i) ? nomeV3(d.fn[i]) : daBase(i));
     const vivo = new Map(), fundo = new Map(); let kb = null, fileiras = true;
@@ -275,7 +279,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const noKnob = new Set(knob?.lugares.map(lugar)); // não são teclas magnéticas: ficam fora do curso e da calibração
     // cada item só aparece se o teclado tiver a função. Página do menu -> grupos (abas de cima) -> telas (lista na vertical)
     const quantos = Math.max(ficha?.p ?? 4, d.perfil + 1);
-    const g2 = t.sub === 'gen2', MAPA = (limpar) => [['combo', 'Combinações'], ['macros', 'Macros'], ['funcoes', 'Funções'], ['desativar', limpar ? 'Limpar tecla' : 'Desativar tecla']];
+    const g2 = t.sub === 'gen2', MAPA = (limpar) => [['combo', 'Combinações'], ['caracteres', 'Caracteres'], ['macros', 'Macros'], ['funcoes', 'Funções'], ['desativar', limpar ? 'Limpar tecla' : 'Desativar tecla']];
     const PAGINAS = [
       { id: 'teclas', nome: 'Teclas', icone: 'Keyboard', grupos: [
         ['Personalizar teclas', MAPA()],
@@ -309,6 +313,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       arrastavel(conteudo, { ...solta, seletor: '[data-v], [data-code]',
         dado: (el) => { if (!MAPEAR.includes(aba) || ocupado) return null; const v = doItem(el); return { v, texto: aba === 'macros' ? nomeV3(v) : (v && nomeV3(v)) || el.textContent }; },
         soltar: (x, el) => { const i = lugarDe(el); escolher(i); if (!x.v) return alert(PASSOU); if (!presa(i)) return atribuir(x.v); } }); // presa: a tela já mostra o aviso
+      arrastavel(conteudo, { ...solta, seletor: '[data-car]', dado: (el) => (ocupado ? null : { car: el.dataset.car, texto: el.dataset.car }), soltar: (x, el) => { const i = lugarDe(el); escolher(i); if (!presa(i)) return usarCaractere(x.car, i); } });
       for (const origem of [kb.el, knob.painel]) arrastavel(origem, { ...solta, seletor: '[data-rc]',
         dado: (el) => { const i = lugarDe(el); return !MAPEAR.includes(aba) || ocupado || vazio(d[camada][i]) ? null : { i, texto: nomeNaTela(i) }; }, // sem função não se arrasta
         soltar: (x, el) => trocar(x.i, lugarDe(el)) });
@@ -350,6 +355,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       if (aba === 'switches') return painelSwitches();
       if (aba === 'perfil') return painelPerfil();
       if (aba === 'mais') return painelMais();
+      if (aba === 'caracteres') return painelCaracteres();
       if (aba === 'macros') return conteudo.append(painelMacroV3({ t, mudar, redesenhar: painel, usar: usarMacro }));
       if (AVANCADAS.includes(aba)) return conteudo.append(painelAvancadasV3({ t, d, qual: aba, sel, mudar, limpar: () => kb.select(() => false), escolher: (l) => kb.select((k) => l.includes(lugar(k))), redesenhar }));
       if (MAPEAR.includes(aba)) {
@@ -365,6 +371,25 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     }
     const presa = (k) => { const n = tipoV3(d, k); return camada === 'base' && n && n !== 'SOCD' ? h('p', { class: 'warn' }, `Esta tecla usa ${n}. Mude na aba ${n}, ou exclua a função lá antes de trocar a tecla aqui.`) : null; };
     const atribuir = (v) => { if (!sel.length) return chamarAviso(); const k = sel[0], qual = camada, fn = qual === 'fn'; if (!seguro(k, v)) return; return mudar(`${fn ? 'Fn' : 'tecla'} ${k} = ${hexa(v)}`, async () => { d[qual][k] = await t.gravarTecla(d.perfil, k, v, { fn }); kb.refresh(); painel(); }); };
+    async function painelCaracteres() {
+      const preso = sel.length ? presa(sel[0]) : null; if (preso) return conteudo.append(preso);
+      if (!sel.length) conteudo.append(h('p', { class: 'v3-aviso center' }, 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.'));
+      if (!t.lidos) {
+        const espera = h('p', { class: 'muted center' }, 'Lendo os macros…'); conteudo.append(espera);
+        try { await t.lerMacros(); } catch (e) { log(`✗ v3 macros: ${e?.message || e}`); espera.textContent = 'Não foi possível ler os macros. Abra a tela de novo.'; return; }
+        if (!espera.isConnected || aba !== 'caracteres') return;
+        kb.refresh(); return painel();
+      }
+      conteudo.append(quadroCaracteres({ onde: new Map(t.lidos.flatMap((m, i) => (carDoMacro(m) ? [[carDoMacro(m), `M${i + 1}`]] : []))), usar: (ch) => usarCaractere(ch) }));
+    }
+    // usa o macro que já escreve o caractere, ou o primeiro vazio
+    function usarCaractere(ch, i = sel[0]) {
+      if (i == null) return chamarAviso();
+      const qual = camada, fn = qual === 'fn'; let n = t.lidos.findIndex((m) => carDoMacro(m) === ch && m.vezes <= 1), acoes = null;
+      if (n < 0) try { acoes = sequenciaDe(ch).map(([ap, tecla]) => ({ tecla, aperta: !!ap, espera: 5 })); n = t.lidos.findIndex((m) => !m.acoes.length); if (n < 0) throw semEspaco(t.lidos.length); } catch (e) { return alert(e.aviso ?? String(e)); }
+      const v = [9, 0, n, 0]; if (!seguro(i, v)) return;
+      return mudar(`caractere ${ch} no macro ${n + 1}, ${fn ? 'Fn' : 'tecla'} ${i}`, async () => { if (acoes) await t.gravarMacro(n, { vezes: 1, acoes }); d[qual][i] = await t.gravarTecla(d.perfil, i, v, { fn }); kb.refresh(); painel(); });
+    }
     function usarMacro(n) {
       const semTecla = !sel.length;
       return (semTecla ? null : presa(sel[0])) ?? h('div', { class: 'row v1-listas' }, h('span', semTecla ? { class: 'v3-aviso' } : {}, semTecla ? 'Para usar o macro, selecione uma tecla no teclado acima, ou arraste até ela:' : 'Usar este macro na tecla selecionada:'), ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'].map((r, i) => h('button', { class: 'ghost small-btn', 'data-v': hexa([9, i, n, 0]), onClick: () => atribuir([9, i, n, 0]) }, r)));

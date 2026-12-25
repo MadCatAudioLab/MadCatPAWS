@@ -56,7 +56,7 @@ Comece pela tabela de comandos do `mapear.py`, porque ela dá nome às coisas. C
 Linhas, colunas do mapa, colunas de LED, posição do Caps e número de LEDs mudam entre teclados. No C há medidas escritas direto: 90 LEDs (15 × 6), Caps na linha 3, coluna 0 (LED 45), passos 0x3C6 e 0x2E. O app usa LED = linha × 15 + coluna e três palavras por máscara (até 90 LEDs). Teclado maior que isso: deixe a luz do perfil de fora e mantenha as outras.
 
 ## 4. Simulador com o oficial
-Adapte `exemplos/ae64-pro/simulador.py` (RISC-V) ou `scripts/simulador.py` (ARM). Troque por imitações só a flash, a espera dos sensores, o envio USB e o `printf`. **Prova:** apertar e soltar uma tecla pelo valor do sensor gera os dois relatórios certos; a luz muda o quadro; salvar e ler funciona. Sem isso, nada do que vem depois vale.
+Adapte `exemplos/ae64-pro/simulador.py` (RISC-V) ou `exemplos/arm/simulador.py` (ARM). Troque por imitações só a flash, a espera dos sensores, o envio USB e o `printf`. **Prova:** apertar e soltar uma tecla pelo valor do sensor gera os dois relatórios certos; a luz muda o quadro; salvar e ler funciona. Sem isso, nada do que vem depois vale.
 
 **Aproveite e procure o erro do Combine:** com o oficial no simulador, aperte uma tecla 0x1106 (Ctrl+C) e veja se o modificador sai antes da tecla. Como decidir e corrigir: `combine.md`. Em ARM, `combine.py procurar` já aponta o lugar.
 
@@ -67,9 +67,9 @@ Adapte `exemplos/ae64-pro/simulador.py` (RISC-V) ou `scripts/simulador.py` (ARM)
 ## 6. Montar
 Copie `exemplos/ae64-pro/` e troque: `alvo.h` (tudo), `SIM`, SHA-256 e ganchos de `monta.py`, registradores de `ganchos.S`. Em cada gancho, leia as instruções em volta e anote: que registradores estão vivos, quais o trecho original mudava, para onde voltar. `velhos.txt` recebe os bytes antigos, lidos do arquivo **dela**: na primeira vez o `monta.py` imprime as linhas que faltam; confira cada uma na lista antes de aceitar.
 
-Em ARM Thumb, compile o mesmo C (`--target=thumbv7em-none-eabi`) e refaça os ganchos com `bl`/`b.w`, vendo `patch-v10.py`. Não misture com o assembly antigo.
+Em ARM Thumb, compile o mesmo C (`--target=thumbv7em-none-eabi`) e refaça os ganchos com `bl`/`b.w`, como em `exemplos/mk60-2.0.9.0/`.
 
-Ligue em `FUNCOES` só o que estiver portado: 1 tap/hold, 2 sticky, 4 mouse, 8 luz.
+Ligue em `FUNCOES` só o que estiver portado: 1 tap/hold, 2 sticky, 4 mouse, 8 luz (16 = modos da Fn, etapa 2).
 
 ## 7. Uma função por vez
 Correção do Combine, se o erro existir (`combine.md`), tap/hold, sticky, mouse, comando `05 06` com memória, luz. Depois de cada uma, rode os testes dela **e** a comparação com o oficial.

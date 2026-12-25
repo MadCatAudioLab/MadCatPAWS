@@ -10,6 +10,7 @@ export const isCombine = (code) => code >= 0x1000 && code < 0x2000 && !keyMap[co
 export const keyName = (code) => {
   if (code == null || code < 0) return '';
   if (keyMap[code]) return keyMap[code].n;
+  if (code > 0xf110 && code < 0xf124 && (code & 15) > 0 && (code & 15) < 4) return `Fn${code & 15} ${code < 0xf120 ? 'one-shot' : 'toggle'}`; // toque de uma Fn com modo (modofn.js)
   if (!isCombine(code)) return `0x${code.toString(16)}`;
   const names = MODS.filter(([bit]) => (code >> 8) & bit).map(([, n]) => n);
   if (code & 0xff) names.push(keyName(code & 0xff));

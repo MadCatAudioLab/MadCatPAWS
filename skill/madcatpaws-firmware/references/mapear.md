@@ -50,9 +50,9 @@ O código guarda endereços absolutos de textos. Subtraia a posição do texto n
 | Descrição da zona das teclas | na flash | 0x8003B730: 15 × 6 LEDs, quadro 0x8D12C, pintura 0x8CFC4, mostrado 0x8CCF4 |
 | Pintura de Fn, Caps e troca de perfil | 0x08013C60 | 0x80034D08 |
 | Variáveis fixas de L8 e L14 | 0x2000A100 | 0x8D2F0 |
-| Mouse: apertar e repetir / soltar | ver `patch-v10.py` | 0x80025386 / 0x80025488; relatório em 0x807FF |
-| Tabelas da memória, por perfil / global | ver `patch-v10.py` | 0x80039394 e 0x8003B860 / 0x8003A50C e 0x8003A2FC |
-| Ler e gravar uma tabela | ver `patch-v10.py` | 0x8002B68A / 0x8002B6C0 (endereço, tamanho, tabela) |
+| Mouse: apertar e repetir / soltar | ver o do MK60 2.0.9.0 em `mapa.py` | 0x80025386 / 0x80025488; relatório em 0x807FF |
+| Tabelas da memória, por perfil / global | ver o do MK60 2.0.9.0 em `mapa.py` | 0x80039394 e 0x8003B860 / 0x8003A50C e 0x8003A2FC |
+| Ler e gravar uma tabela | ver o do MK60 2.0.9.0 em `mapa.py` | 0x8002B68A / 0x8002B6C0 (endereço, tamanho, tabela) |
 | Pedidos de gravação | 0x2000A2AC | 0x8D378: 1 luz do perfil, 8 global |
 | Pacote recebido / resposta | 0x20009970 / 0x2000071C (varia por tratador) | 0x81010 / 0x80FD0 |
 
@@ -80,7 +80,7 @@ Mapa em `exemplos/mk60-2.0.9.0/mapa.py`. Mesmo teclado da primeira amostra, outr
 Rode o **oficial** no `unicorn` até uma tecla apertada virar o relatório USB certo. O jeito mais fiel é o do AE64: escrever o valor do sensor na RAM e deixar o firmware calcular curso, acionamento e relatório (`exemplos/ae64-pro/simulador.py`). Lá, só foram trocadas por imitações a flash, a espera do sensor, o envio USB e o `printf`.
 
 ## 8. Escrever e encaixar
-- Escreva em **C** (`exemplos/ae64-pro/taphold.c`): a lógica é a mesma em todo teclado e só o `alvo.h` muda. Os ganchos são poucas linhas de montagem por processador (`ganchos.S`). A versão ARM em assembly é `patch-v10.py`.
+- Escreva em **C** (`exemplos/ae64-pro/taphold.c`): a lógica é a mesma em todo teclado e só o `alvo.h` muda. Os ganchos são poucas linhas de montagem por processador (`ganchos.S`). Em ARM, o molde é `exemplos/mk60-2.0.9.0/`.
 - Um arquivo por função em `exemplos/ae64-pro/`: `taphold.c`, `sticky.c`, `mouse.c`, `luz.c` e `ajustes.c` (comando `05 06` e memória). **Porte todas de uma vez**: é o que a pessoa espera.
 - Ganchos das outras (AE64, em `monta.py`): sticky, só as chamadas de apertar e soltar **da varredura**; mouse, apertar, segurar, soltar e enviar; luz, pintura da Fn, do Caps e da troca de perfil, escolha dos LEDs com o RGB desligado e a chamada do quadro; memória, as quatro chamadas de ler e gravar, com uma tabela a mais em cada.
 - Memória: cada ajuste tem um número próprio (0x8280 a 0x82AC) que não pode existir nas tabelas do oficial. Gravando em tabelas separadas, uma área cheia faz o firmware apagar tudo e regravar só a tabela da vez: salve as outras de novo.

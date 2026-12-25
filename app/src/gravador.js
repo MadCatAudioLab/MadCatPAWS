@@ -18,6 +18,7 @@ const CONHECIDOS = {
   'a6326820': 'MadCatPAWS v9 (sobre a 2.0.5.0)',
   '9c7567fa': 'MadCatPAWS v10 (sobre a 2.0.5.0)',
   'd933a31d': 'MadCatPAWS v10 (sobre a 2.0.9.0)',
+  '33cf3bbe': 'MadCatPAWS v11 (sobre a 2.0.9.0)',
   '872a56bd': 'Oficial V0.0.5.0 do AE64 Pro',
   'e7e8a423': 'Oficial V0.1.0.0 do AE64 Pro',
   'c5a24f4c': 'MadCatPAWS v10 do AE64 Pro, só tap/hold (sobre a V0.0.5.0)',

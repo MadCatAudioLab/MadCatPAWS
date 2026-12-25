@@ -6,6 +6,7 @@ import { keyName } from './keyboard.js';
 import { codeToHid } from './hidcodes.js';
 import { AV } from './v1.js';
 import { nome } from './telav1.js';
+import { caractereDa, semEspaco, sequenciaDe } from './altcode.js';
 
 export const MACROS = 8, ACOES = 64;
 const MODOS = ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para na hora', 'Segurar: repete; soltar termina o atual'];
@@ -71,6 +72,21 @@ async function confirmarRascunho(t, d, i) {
   return m;
 }
 const pronto = (m) => (m?.acoes.length ? m.acoes.length <= ACOES || (alert(`Um macro tem no máximo ${ACOES} ações.`), false) : (alert('Grave pelo menos uma tecla antes de salvar.'), false));
+
+// ---- caracteres: macro da lista que escreve Alt + 0ddd ----
+const carDo = (m) => (m && m.vezes === 1 && !m.modo ? caractereDa(m.acoes.map((a) => [a.aperta, a.tecla])) : '');
+export const caracteresV1 = (t, d) => new Map(adotar(t, d).flatMap((m, i) => (carDo(rascunhos[i] ?? m) ? [[carDo(rascunhos[i] ?? m), `M${i + 1}`]] : [])));
+export const caractereDaTecla = (t, d, tecla) => { const c = copiaMacro(t, d, tecla); return macroValido(c) ? carDo(c) : ''; };
+export function usarCaractereV1(ctx, ch, tecla) {
+  const { t, d } = ctx, l = adotar(t, d); let i = l.findIndex((m, k) => carDo(rascunhos[k] ?? m) === ch);
+  if (i < 0) try {
+    const seq = sequenciaDe(ch); i = l.findIndex((m, k) => !m && !rascunhos[k]); if (i < 0) throw semEspaco(MACROS);
+    rascunhos[i] = { ...vazio(), nome: ch, acoes: seq.map(([ap, k], j) => ({ tecla: k, tempo: j ? 5 : 0, aperta: !!ap })) };
+  } catch (e) { return alert(e.aviso ?? String(e)); }
+  const novo = !l[i], r = usarMacro(ctx, i, tecla);
+  if (!r && novo) delete rascunhos[i]; // recusou na pergunta: a lista fica como estava
+  return r;
+}
 
 // solta o macro i na tecla
 export function usarMacro({ t, d, mudar, redesenhar }, i, tecla) {
