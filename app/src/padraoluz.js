@@ -93,7 +93,8 @@ async function pede(op, n = 0, onde = 0, dados = null, modo = 0) {
   return r && r[0] === 5 && r[1] === 6 && r[6] === INDICE && r[7] === 0x4d ? r : null;
 }
 const exige = (r, o) => { if (!r) throw new Error(`o teclado não confirmou: ${o}`); return r; };
-export const estadoPadrao = () => run('padrão de luz: estado', async () => { const e = exige(await pede(0, 0, 0, null, 1), 'estado')[2]; return { tem: !!(e & 1), ligado: !!(e & 2), tocando: !!(e & 4) }; });
+// bits: 1 há padrão, 2 ligado, 4 tocando, 8 (v14) escolhido, mesmo com o RGB desligado
+export const estadoPadrao = () => run('padrão de luz: estado', async () => { const e = exige(await pede(0, 0, 0, null, 1), 'estado')[2]; return { tem: !!(e & 1), ligado: !!(e & 2), tocando: !!(e & 12) }; });
 export const ligarPadrao = (sim) => run(`padrão de luz: ${sim ? 'ligar' : 'desligar'}`, async () => { exige(await pede(sim ? 2 : 3), sim ? 'ligar' : 'desligar'); });
 export const apagarPadrao = () => run('padrão de luz: apagar', async () => { exige(await pede(0), 'apagar'); });
 // o começo do arquivo vai por último: se o cabo sair no meio, o teclado não vê padrão nenhum

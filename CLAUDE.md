@@ -316,3 +316,7 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 
 0.8.3 (2026-12-25): **desligar o padrão capturado** (bug visto pelo Victor no MK60 com a v13; captura e memória sem o cabo funcionaram). Clicar de novo em Capturar e Salvar desliga; Luz superior e inferior apagam e acendem o padrão como num L.
 - A v13 toca o padrão mesmo com o RGB desligado: quem os junta é o app (`pararPadrao(true)`, `pausado`). Com o app fechado, a tecla que apaga a luz não o apaga; só firmware novo corrige.
+
+0.8.4 (2026-12-25): app pronto para o firmware **v14** do MK60 (CRC 54cdaa73, função 64, `PADRAO_RGB`): o RGB desligado, pelo app ou pelo atalho do teclado, apaga também o padrão capturado. Na v13 o "desligado" do atalho acendia os dois lados.
+- Com a v14 as chaves de luz são do firmware; `pausado` só vale para a v13. Ligar, capturar ou carregar com o RGB desligado acende o RGB antes. Testar as duas: `?demo&paws` e `&fw=13`.
+- **Brilho e Velocidade não mexem no padrão, por decisão do Victor:** ele toca igual ao capturado.

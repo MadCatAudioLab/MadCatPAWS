@@ -1,4 +1,4 @@
-"""EM TESTE, ainda nao aprovado num teclado: nao entregue sem a pessoa pedir. python3 -B efeito.py mk60_2.0.9.0_madcatpaws_v12.bin saida.bin   v12 -> v13 do MK60 2.0.9.0: toca um padrao salvo no teclado (efeito.c).
+"""EM TESTE, ainda nao aprovado num teclado: nao entregue sem a pessoa pedir. python3 -B efeito.py mk60_2.0.9.0_madcatpaws_v12.bin saida.bin   v12 -> v14 do MK60 2.0.9.0: toca um padrao salvo no teclado (efeito.c).
 O resto fica igual a v12, byte a byte. Precisa de clang, ld.lld, llvm-objcopy, llvm-nm e keystone-engine."""
 import sys,os,struct,zlib,hashlib,subprocess,tempfile
 from keystone import *
@@ -11,7 +11,7 @@ sy={l.split()[2]:int(l.split()[0],16)&~1 for l in subprocess.check_output(['llvm
 ks=Ks(KS_ARCH_ARM,KS_MODE_THUMB); asm=lambda t,a:bytes(ks.asm(t,a)[0]); s=bytearray(b); mudou=[]
 def poe(a,novo,velho): p=a-B; assert len(novo)==len(velho) and b[p:p+len(velho)]==velho,(hex(a),b[p:p+len(velho)].hex(),velho.hex()); s[p:p+len(novo)]=novo; mudou.append((p,p+len(novo)))
 poe(ALVO,n,b'\xde'*len(n))
-for a,op,velho,novo in((0x802730a,'bl',0x80140a4,'efeito_roda'),(0x801450c,'bl',0x802fd88,'efeito_zona'),(0x8018480,'b.w',0x802f56c,'efeito_cmd')): poe(a,asm(f'{op} #{sy[novo]:#x}',a),asm(f'{op} #{velho:#x}',a))
+for a,op,velho,novo in((0x802730a,'bl',0x80140a4,'efeito_roda'),(0x8018480,'b.w',0x802f56c,'efeito_cmd')): poe(a,asm(f'{op} #{sy[novo]:#x}',a),asm(f'{op} #{velho:#x}',a))
 poe(0x800eecc,asm('mov.w r1,#0x2000',0),asm('mov.w r1,#0x4000',0))
 struct.pack_into('<I',s,16,zlib.crc32(bytes(s[4096:]))); mudou.append((16,20))
 for i in range(len(b)): assert s[i]==b[i] or any(x<=i<y for x,y in mudou),hex(i)

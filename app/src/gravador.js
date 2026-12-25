@@ -19,6 +19,7 @@ const CONHECIDOS = {
   '9c7567fa': 'MadCatPAWS v10 (sobre a 2.0.5.0)',
   'd933a31d': 'MadCatPAWS v10 (sobre a 2.0.9.0)',
   '33cf3bbe': 'MadCatPAWS v11 (sobre a 2.0.9.0)',
+  '54cdaa73': 'MadCatPAWS v14 (sobre a 2.0.9.0)',
   '244493c4': 'MadCatPAWS v13 (sobre a 2.0.9.0)',
   '8fc55408': 'MadCatPAWS v12 (sobre a 2.0.9.0)',
   '1a3c6eca': 'MadCatPAWS v12, primeira montagem (sobre a 2.0.9.0)',

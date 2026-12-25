@@ -105,13 +105,13 @@ export function createMock(hid) {
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
-      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 13)); r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : Number(new URLSearchParams(location.search).get('fw') ?? 13) >= 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
+      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 14)); r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : Number(new URLSearchParams(location.search).get('fw') ?? 14) >= 14 ? 127 : Number(new URLSearchParams(location.search).get('fw')) === 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
       if (paws && p[6] >= 9 && p[6] <= 29) { if (!p[7]) pawsAviso[p[6]] = [...p.slice(2, 6)]; r.set(pawsAviso[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] >= 31 && p[6] <= 43) { const e = (pawsAviso[perfil] ||= {}); if (!p[7]) e[p[6]] = [...p.slice(2, 6)]; r.set(e[p[6]] ?? [0, 0, 0, 0], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 44) { if (!p[7]) pawsMouse = [...p.slice(2, 6)]; r.set(pawsMouse, 2); r[6] = 44; r[7] = 0x4d; }
       if (paws && p[6] === 46) { // padrão capturado, como a v13
         const m = (window.__padrao ||= {})[perfil] ||= { b: new Uint8Array(8192).fill(255), on: false, modo: -1 }, tem = m.b[0] === 0x50, o = p[4] | (p[5] << 8), n = p[3]; let ok = true; r[6] = 46;
-        if (p[7]) r[2] = tem | (m.on << 1) | ((tem && m.on && m.modo === base.mode) << 2);
+        if (p[7]) { const v14 = Number(new URLSearchParams(location.search).get('fw') ?? 14) >= 14, sim = tem && m.on && m.modo === base.mode; r[2] = tem | (m.on << 1) | ((sim && (!v14 || base.open !== 'Close')) << 2) | ((sim && v14) << 3); }
         else if (p[2] === 0) { m.b.fill(255); m.on = false; } else if (p[2] === 3) m.on = false; else if (p[2] === 2) { ok = tem; if (tem) { m.on = true; m.modo = base.mode; } }
         else if (!n || n > 56 || n & 7 || o & 7 || o + n > 8192 || (p[2] === 1 && m.on)) ok = false; else { if (p[2] === 1) for (let i = 0; i < n; i++) m.b[o + i] &= p[8 + i]; r.set(m.b.slice(o, o + n), 8); }
         if (ok) r[7] = 0x4d; else r[2] = 0xff;

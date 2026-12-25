@@ -4,7 +4,7 @@
 import { rotulo } from '../rotulo.js';
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
-import { CAPS, FN, LUZ, PADRAO, lerCores, gravarCor } from '../pawsluz.js';
+import { CAPS, FN, LUZ, PADRAO, PADRAO_RGB, lerCores, gravarCor } from '../pawsluz.js';
 import { madcat } from '../chave.js';
 import { criarAviso, telaPedida as pedido, irParaPerfil } from '../avisoperfil.js';
 import { createKeyboard, keyName } from '../keyboard.js';
@@ -143,7 +143,7 @@ export default {
       board.recolor();
     } });
     // ---- Capturar e Salvar: junto dos Ls, só com a chave MadCat e a v13 ----
-    const temPadrao = madcat(PADRAO), DICA = 'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.';
+    const temPadrao = madcat(PADRAO), segueRgb = madcat(PADRAO_RGB), DICA = 'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.';
     let padrao = { tem: false, ligado: false, tocando: false }, pausado = false; // pausado: as chaves de luz apagaram o padrão; acender de novo volta para ele, como num L
     const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : padrao.tocando ? pararPadrao() : padrao.tem ? tocarPadrao() : capturar()) });
     const txCapturar = h('p', { class: 'muted small', role: 'status' }), btOutro = h('button', { class: 'ghost small-btn', onClick: () => capturar() }, 'Capturar outro'), btApagar = h('button', { class: 'ghost small-btn', onClick: () => tirarPadrao() }, 'Apagar');
@@ -162,7 +162,8 @@ export default {
     }
     async function verPadrao() { if (!temPadrao) return; try { padrao = await estadoPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } pintarCaptura(); }
     async function pararPadrao(pausa = false) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); pausado = pausa && !padrao.tocando; if (!padrao.tocando) dizer(pausa ? '' : 'Padrão desligado. Ele continua salvo.'); }
-    async function tocarPadrao() { pausado = false; try { await ligarPadrao(true); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); if (padrao.tocando) dizer(''); }
+    const acender = async () => { if (segueRgb && state.base?.open === 'Close') await setBase({ open: 'Open' }); }; // na v14, com o RGB desligado ele não apareceria
+    async function tocarPadrao() { pausado = false; try { await acender(); } catch {} try { await ligarPadrao(true); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); if (padrao.tocando) dizer(''); }
     async function tirarPadrao() { try { await apagarPadrao(); dizer('Padrão apagado.'); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); }
     async function baixarPadrao() {
       try {
@@ -177,7 +178,7 @@ export default {
         if (!input.files[0] || gravando) return; let b;
         try { let j; try { j = JSON.parse(await input.files[0].text()); } catch { j = null; } b = deJson(j); } catch (e) { dizer(e.message); return; }
         gravando = true; pintarCaptura();
-        try { await salvarPadrao(b, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await ligarPadrao(true); dizer('Padrão carregado e salvo no teclado.'); }
+        try { await salvarPadrao(b, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await acender(); await ligarPadrao(true); dizer('Padrão carregado e salvo no teclado.'); }
         catch (e) { log('✗ Carregar padrão: ' + (e?.message || e)); dizer('Não deu para salvar. O motivo está no Log.'); }
         finally { gravando = false; await verPadrao(); board.recolor(); }
       });
@@ -200,7 +201,7 @@ export default {
         dizer('Preparando o padrão…'); await new Promise((r) => setTimeout(r, 30));
         const leds = [...new Set(board.keys.flatMap((k) => ledCols(k).filter((c) => c < 15).map((c) => k.row * 15 + c)))], p = montarPadrao(g, ciclo, leds);
         if (!p) { dizer('Todas as teclas estavam apagadas. Nada foi salvo.'); return; }
-        await salvarPadrao(p.bytes, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await ligarPadrao(true);
+        await salvarPadrao(p.bytes, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await acender(); await ligarPadrao(true);
         log(`Padrão salvo: ${p.quadros} quadros, ${p.porSegundo.toFixed(1)} por segundo, ${p.cores} cores, ${p.bytes.length} bytes, desvio médio ${p.erro.toFixed(1)} de 255.`);
         dizer(ciclo ? `Salvo: o padrão se repete a cada ${p.segundos.toFixed(1).replace('.', ',')} s. Feche o EchoRGB para ver o teclado tocando sozinho.` : `Salvo, mas o app não achou a repetição: juntou o fim com o começo de um trecho de ${p.segundos.toFixed(0)} s. Feche o EchoRGB para ver.`);
       } catch (e) { log('✗ Capturar e Salvar: ' + (e?.message || e)); dizer('Não deu para salvar. O motivo está no Log.'); }
@@ -403,7 +404,7 @@ export default {
       const { open, mode, luminance, speed, direction, selectStaticColor } = state.base;
       await run('setLightingBase', () => kb.setLightingBase({ area: area(), config: 'Base', lamp: lampFor(), data: { open, mode, luminance, speed, direction, selectStaticColor } }, lampFor()));
       if (acendeu) setTimeout(aoAcender, 200);
-      if (temPadrao && patch.open && !decorativa()) { // o firmware toca o padrão mesmo com o RGB desligado: quem apaga e acende os dois juntos é o app
+      if (temPadrao && !segueRgb && patch.open && !decorativa()) { // a v13 toca o padrão mesmo com o RGB desligado: quem apaga e acende os dois juntos é o app
         if (patch.open === 'Close' && padrao.tocando) await pararPadrao(true); else if (patch.open !== 'Close' && pausado) await tocarPadrao();
       }
       render();
@@ -446,7 +447,7 @@ export default {
     }
     function pintarChaves() { // RGB desligado com o padrão tocando: os dois LEDs estão acesos, e as chaves mostram isso
       if (!state.base) return;
-      const o = state.base.open === 'Close' && padrao.tocando && !decorativa() ? 'Open' : state.base.open;
+      const o = state.base.open === 'Close' && padrao.tocando && !segueRgb && !decorativa() ? 'Open' : state.base.open;
       swOpen.set(o !== 'Close'); swUp.set(o === 'Open' || o === 'OpenUp'); swDown.set(o === 'Open' || o === 'OpenDown');
     }
     function render() {
@@ -479,7 +480,7 @@ export default {
         if (state.base?.open === 'Close' && ev.data.open && ev.data.open !== 'Close') setTimeout(aoAcender, 200);
         const outroL = ev.data.mode != null && ev.data.mode !== state.base?.mode;
         state.base = { ...state.base, ...ev.data };
-        if (temPadrao && ev.data.open === 'Close' && padrao.tocando && !decorativa()) pararPadrao(true); else if (temPadrao && ev.data.open && ev.data.open !== 'Close' && pausado) tocarPadrao(); // tecla que apaga a luz
+        if (temPadrao && !segueRgb && ev.data.open === 'Close' && padrao.tocando && !decorativa()) pararPadrao(true); else if (temPadrao && !segueRgb && ev.data.open && ev.data.open !== 'Close' && pausado) tocarPadrao(); // tecla que apaga a luz
         else if (outroL && padrao.tem) verPadrao(); // trocar o L pelo teclado também tira o padrão
         if (decorativa() && state.base.open !== 'Close') state.base.open = 'Open';
         render();
