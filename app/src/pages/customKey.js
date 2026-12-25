@@ -57,8 +57,11 @@ export default {
       cantos: (k) => ['', '', modoFn(k)?.modo === 'toggle' && madcat(MODOSFN) ? (!layer ? 'on' : ehVolta(k, layer) ? 'off' : '') : ''],
       badge: (k) => etiquetaFn(k) ?? NOMES_MODO[avancada(k, layer)?.mode] ?? (temSticky(k) ? 'Sticky' : ''),
       dica: (k) => dicaTecla(k, layer, temSticky(k)),
-      onClick: (k) => escolher(k),
+      onClick: (k) => { deNovo = target && k.row === target.row && k.col === target.col; escolher(k); },
     });
+    // clicar de novo na tecla selecionada tira a seleção. No click, e não no mousedown: arrastar a tecla não conta
+    let deNovo = false;
+    board.el.addEventListener('click', (e) => { if (deNovo && e.target.closest('.key')) { target = null; board.setActive(null); mostrarAtalho(); } deNovo = false; });
     function escolher(k) {
       target = k; board.setActive(k); mostrarAtalho();
       const c = k && codeAt(k);
