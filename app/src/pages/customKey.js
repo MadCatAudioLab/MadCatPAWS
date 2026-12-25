@@ -92,7 +92,7 @@ export default {
     const titulo = h('h3', {}, 'Todas as teclas'), conta = h('span', { class: 'muted small' });
     const modoCaixa = h('div', { class: 'modo-fn-lugar' });
     // só com a chave MadCat, e só se o firmware tiver os modos
-    function etiquetaFn(k) { const m = modoFn(k), so = madcat(MODOSFN); if (!layer && soFn(k)) return so ? 'Momentary' : ''; if (!m || (layer && !ehVolta(k, layer))) return null; return layer || !so ? '' : { oneshot: 'One-shot', toggle: 'Toggle' }[m.modo]; }
+    function etiquetaFn(k) { const m = modoFn(k), so = madcat(MODOSFN); if (!layer && soFn(k)) return so ? 'Momentary' : ''; if (!m || (layer && !ehVolta(k, layer))) return null; return !so || (layer && m.modo !== 'toggle') ? '' : { oneshot: 'One-shot', toggle: 'Toggle' }[m.modo]; }
     function mostrarModo() { modoCaixa.replaceChildren(...(layer && madcat(MODOSFN) ? [quadroModoFn({ keys: board.keys, n: layer, mudou: () => { board.refresh(); mostrarAtalho(); } })] : [])); }
     let cabeca;
     const topo = h('div', { class: 'panel top-panel teclas-topo' },
