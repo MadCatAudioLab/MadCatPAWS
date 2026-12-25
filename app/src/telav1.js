@@ -1,10 +1,11 @@
-// Tela dos teclados da família antiga (v1). Distribuição estudada no hub.sparklinkplayjoy.com, com a nossa moldura (cascaDe, em main.js) e os estilos v3-*: menu à esquerda, teclado em cima, ajustes embaixo. As teclas avançadas e os macros ficam em v1avancadas.js; exportar e importar, em v1arquivo.js. Firmware fica de fora: o arquivo desta família não diz de que placa é.
+// Tela dos teclados da família antiga (v1). Distribuição estudada no hub.sparklinkplayjoy.com, com a nossa moldura (cascaDe, em main.js) e os estilos v3-*: menu à esquerda, teclado em cima, ajustes embaixo. As teclas avançadas ficam em v1avancadas.js; os macros, em v1macros.js; exportar e importar, em v1arquivo.js. Firmware fica de fora: o arquivo desta família não diz de que placa é.
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { icon } from './icons.js';
 import { arrastavel } from './arrastar.js';
 import { rodaV3 } from './v3cor.js';
 import { encaixar } from './telav3.js';
-import { painelAvancadas, painelMacro, tiposDe, tipoAtual, mudarTipo } from './v1avancadas.js';
+import { painelAvancadas, tiposDe, tipoAtual, mudarTipo } from './v1avancadas.js';
+import { painelMacro, adotar, etiquetaMacro, abrirMacroDa, arrastaMacro, usarMacro } from './v1macros.js';
 import { exportarV1, importarV1 } from './v1arquivo.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
@@ -125,6 +126,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
 
   function desenhar() {
     sel = [];
+    if (d.perfil != null) adotar(t, d); // antes do teclado, para as etiquetas já saírem certas
     const modoDe = (c) => (d.modo[c] ?? 0) >> 4 & 15, avancada = (c) => AVANCADAS[(d.modo[c] ?? 0) & 15];
     const de = new Map(d.posicoes.map((p) => [`${p.linha}-${p.coluna}`, p.tecla])), tecla = (k) => de.get(`${k.row}-${k.col}`), daTela = (el) => de.get(el.dataset.rc);
     const curso = (c) => (modoDe(c) === MODO.geral && d.cursoGeral ? d.cursoGeral.curso * 1000 : d.curso[c]);
@@ -142,7 +144,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         selectable: true, arrasta: () => pagina === 'teclas', unit: (tamanho = unidade()),
         // numa camada Fn: a função dela no meio e o nome da tecla no canto; sem função própria (△), o nome da tecla, apagado
         label: (k) => naTela(tecla(k)).replace(/([+/])(?=.)/g, '$1\u200b'),
-        badge: (k) => (calibrando() ? '' : naCamada() ? (temFuncao(tecla(k)) ? nome(d.camadas[0][tecla(k)]) : '') : avancada(tecla(k)) ?? ''),
+        badge: (k) => (calibrando() ? '' : naCamada() ? (temFuncao(tecla(k)) ? nome(d.camadas[0][tecla(k)]) : '') : avancada(tecla(k)) === 'Macro' ? etiquetaMacro(t, d, tecla(k)) : avancada(tecla(k)) ?? ''),
         classe: (k) => [naCamada() && (temFuncao(tecla(k)) ? 'na-fn' : 'herdada'), k.w < 1.4 && naTela(tecla(k)).length > (naCamada() ? 5 : 7) && 'longa'].filter(Boolean).join(' '),
         cantos: (k) => {
           const c = tecla(k), m = modoDe(c);
@@ -164,6 +166,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           const antes = sel.filter((x) => l.some((k) => tecla(k) === x)); // na ordem em que foram escolhidas
           sel = [...antes, ...l.map(tecla).filter((x) => !antes.includes(x))];
           if (medindo) return desligarMedida().then(painel);
+          if (pagina === 'macros' && sel[0]) abrirMacroDa(t, d, sel[0]);
           painel();
         },
       });
@@ -256,6 +259,9 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     arrastavel(conteudo, { ...solta, seletor: '[data-code]',
       dado: (el) => (pagina !== 'teclas' || ocupado || LISTAS[lista][0] === 'Combine' ? null : { code: +el.dataset.code, texto: nome(+el.dataset.code) || 'Nenhuma' }),
       soltar: (x, el) => { const k = daTela(el); kb.select((y) => tecla(y) === k); atribuir(x.code, [k]); } });
+    arrastavel(conteudo, { ...solta, seletor: '[data-macro]',
+      dado: (el) => (pagina !== 'macros' || ocupado ? null : arrastaMacro(t, d, +el.dataset.macro)),
+      soltar: (x, el) => usarMacro({ t, d, mudar, redesenhar }, x.macro, daTela(el)) });
     arrastavel(kb.el, { ...solta, seletor: '[data-rc]',
       dado: (el) => { const v = d.camadas[camada][daTela(el)]; return pagina !== 'teclas' || ocupado || !v || (camada && v === 1) ? null : { tecla: daTela(el), texto: nome(v) }; },
       soltar: (x, el) => trocar(x.tecla, daTela(el)) });

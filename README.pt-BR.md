@@ -101,7 +101,7 @@ Não distribuímos arquivos de firmware. No app, em Configurações, há uma ski
 - Sticky keys: ideia do EPKL, de DreymaR. Nenhum código dele foi usado.
 
 ## Estrutura do repositório
-- `app/`: o configurador (Vite, JS puro e o SDK oficial pelo npm). Acrescente `?demo` ao endereço para ver a interface com um teclado simulado, `?demo&paws` para um com o firmware modificado, `?demo&v3=gen2zero` para um do qmk.top, `?demo&fgg` para um MADLIONS, `?demo&fgg=nano` para um NANO68 ou `?demo&aula=hero`, `=mini60`, `=f75`, `=win60` e `=win60se` para os AULA.
+- `app/`: o configurador (Vite, JS puro e o SDK oficial pelo npm). Acrescente `?demo` ao endereço para ver a interface com um teclado simulado, `?demo&paws` para um com o firmware modificado, `?demo&v1` para um WIN 60 HE MAX, `?demo&v1=paws` para ele com o firmware modificado, `?demo&v3=gen2zero` para um do qmk.top, `?demo&fgg` para um MADLIONS, `?demo&fgg=nano` para um NANO68 ou `?demo&aula=hero`, `=mini60`, `=f75`, `=win60` e `=win60se` para os AULA.
   - `src/main.js`: lógica da página
   - `src/i18n.js` e `src/en.js`: idioma. Os textos são escritos em português no código; o inglês fica no dicionário
   - `src/devices.js`: VID/PID aceitos dos Sparklink (os mesmos do webdriver oficial; usagePage 0xFFB0, usage 0x01)

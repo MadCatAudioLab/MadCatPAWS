@@ -1,7 +1,7 @@
 // Família antiga (v1): exportar e importar o perfil ativo num JSON nosso. Não é o formato do site oficial, que é cifrado.
 import { h, log } from './ui.js';
 import { AV, CAMPO } from './v1.js';
-import { copiaMacro } from './v1avancadas.js';
+import { MACROS, copiaMacro, listaMacros, macroValido } from './v1macros.js';
 import { AJUSTES } from './v1paws.js';
 
 const TIPO = 'madcatpaws-v1', PERF = ['curso', 'pressionar', 'soltar', 'mortaPressionar', 'mortaSoltar'];
@@ -23,7 +23,7 @@ export async function exportarV1(t, d) {
   try {
     const adv = await avancadas(t, d), sem = adv.filter((x) => !x.dados).length, l = await t.luz();
     const j = { formato: TIPO, versao: 1, placa: t.info.placa, nome: d.nome, firmware: t.info.versao, cursoGeral: d.cursoGeral?.curso ?? null, camadas: d.camadas, modo: d.modo,
-      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, cores: l.cores }, cores: d.cores, ...(d.paws ? { paws: d.paws } : {}) };
+      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, cores: l.cores }, cores: d.cores, macros: listaMacros(t, d), ...(d.paws ? { paws: d.paws } : {}) };
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })), download: `${(d.nome || 'teclado').replace(/[^\w -]/g, '')} perfil ${(d.perfil ?? 0) + 1}.json` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     log('Perfil exportado.');
@@ -42,6 +42,7 @@ function conferir(j, t, d) {
     && Array.isArray(j.avancadas) && j.avancadas.every((x) => teclas.has(x.tecla) && AV[x.tipo] && x.dados && (!x.dados.par || x.dados.par.every((k) => teclas.has(k))))
     && j.luz?.cores?.length === 7 && j.luz.cores.every(cor) && [j.luz.brilho, j.luz.modo, j.luz.velocidade, j.luz.fixa].every((v) => n(v, 255)) && Object.entries(j.cores ?? {}).every(([k, c]) => teclas.has(+k) && cor(c));
   if (ok && j.paws && !Object.entries(j.paws).every(([i, b]) => AJUSTES.includes(+i) && Array.isArray(b) && b.length === 4 && b.every((v) => n(v, 255)))) return 'O arquivo está incompleto ou foi alterado.';
+  if (ok && j.macros && !(Array.isArray(j.macros) && j.macros.every((m) => m === null || macroValido(m)))) return 'O arquivo está incompleto ou foi alterado.';
   return ok ? null : 'O arquivo está incompleto ou foi alterado.';
 }
 
@@ -67,6 +68,9 @@ async function aplicar(t, d, j, passo) {
   const precisa = (x) => x.tipo === 'MT' && (x.dados.duplo || x.dados.outra || x.dados.teclas.some((c) => c >> 12 === 15));
   const fora = t.paws ? [] : j.avancadas.filter(precisa);
   if (fora.length || (j.paws && !t.paws && Object.values(j.paws).some((b) => b.some(Boolean)))) alert('Este perfil usa funções do firmware modificado, que este teclado não tem. Elas ficaram de fora.');
+  const demais = j.avancadas.filter((x) => x.tipo === 'MACRO').slice(MACROS); // o limite é por perfil
+  if (demais.length) { fora.push(...demais); alert(`O arquivo tem mais de ${MACROS} teclas com macro. As que passaram disso ficaram de fora.`); }
+  listaMacros(t, d, Array.from({ length: MACROS }, (_, i) => j.macros?.[i] ?? null)); // a lista do perfil também é substituída; os macros das teclas entram ao abrir a tela
   passo('teclas avançadas'); for (const { tecla, tipo, dados } of j.avancadas.filter((x) => !fora.includes(x))) { await t.gravarAvancada(tecla, tipo, dados); if (tipo === 'MACRO') copiaMacro(t, d, tecla, dados); }
   passo('luz');
   if (Object.keys(j.cores ?? {}).length) await t.pintar(Object.keys(j.cores).map(Number), new Map(Object.entries(j.cores).map(([k, v]) => [+k, v])));

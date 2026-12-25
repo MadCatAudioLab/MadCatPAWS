@@ -22,7 +22,7 @@ export function botaoChaveV1(t, refazer) {
     onClick: () => { naHora = !on; try { localStorage.setItem(id(t), on ? '0' : '1'); } catch {} refazer(); } },
   h('span', {}, 'MadCat'), h('span', { class: 'trilho' }, h('span', { class: 'pata' }, icon('PawPrint', 16))));
 }
-export const notaChaveV1 = (t) => (!ligadaV1(t) || t.paws ? null : h('p', { class: 'muted small' }, 'Chave MadCat ligada. Com o firmware original, ela libera caracteres, atalhos e mídia no MT. As outras funções precisam do firmware modificado.'));
+export const notaChaveV1 = (t) => (!ligadaV1(t) || t.paws ? null : h('p', { class: 'muted small' }, 'Este teclado está com o firmware original: a chave MadCat libera caracteres, atalhos e mídia no MT. Sticky keys, Fn e mouse no MT, camada "uma vez", velocidade do mouse, cor do Caps e luz da tecla precisam do firmware modificado.'));
 
 export const rotuloDe = (c) => { if (!ehCombineV1(c)) return nome(c); const s = nomeSaida(0x1000 | (c & 0xfff)); return s.length === 1 || / \(/.test(s) ? s : nome(c); };
 

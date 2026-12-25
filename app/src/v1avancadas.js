@@ -1,9 +1,7 @@
-// Família antiga (v1): teclas avançadas e macros. Só monta a tela; os comandos estão em v1.js.
+// Família antiga (v1): teclas avançadas (os macros ficam em v1macros.js). Só monta a tela; os comandos estão em v1.js.
 import { h, log, stepper, toggle } from './ui.js';
-import { keyName } from './keyboard.js';
 import { pickKey } from './keypicker.js';
-import { codeToHid } from './hidcodes.js';
-import { AV, MACRO_ACOES } from './v1.js';
+import { AV } from './v1.js';
 import { ligadaV1, escolherV1, rotuloDe, painelStickyV1 } from './v1paws.js';
 import { nome } from './telav1.js';
 
@@ -94,56 +92,4 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
     });
   }
   function excluir(k, n) { mudar(`excluir ${n} de ${k}`, async () => { await relerModos(t, d, await t.tirarAvancada(k, n)); form = null; redesenhar(); }); }
-}
-
-// ---- macros ----
-// O teclado não devolve as ações gravadas: a cópia fica neste navegador, por teclado, perfil e tecla
-const chaveMacro = (t, d, tecla) => `macro-v1-${t.info.placa}-${t.info.serie}-${d.perfil}-${tecla}`;
-export const copiaMacro = (t, d, tecla, v) => { try { if (v) localStorage.setItem(chaveMacro(t, d, tecla), JSON.stringify(v)); return JSON.parse(localStorage.getItem(chaveMacro(t, d, tecla))); } catch { return null; } };
-const MODOS = ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para na hora', 'Segurar: repete; soltar termina o atual'];
-let mac = null, macDono = '';
-
-export function painelMacro({ t, d, tecla, mudar, redesenhar }) {
-  const box = h('div', { class: 'content-av' });
-  const comMacro = d.posicoes.map((p) => p.tecla).filter((k) => tipoDe(d, k) === 'MACRO');
-  if (!tecla) box.append(h('div', { class: 'add-adv' }, 'Clique em uma tecla no teclado acima para configurar'));
-  else {
-    const id = chaveMacro(t, d, tecla);
-    if (macDono !== id) { macDono = id; mac = { modo: 0, vezes: 1, intervalo: 0, acoes: [], ...copiaMacro(t, d, tecla) }; }
-    const m = mac, lista = h('div', { class: 'rec-list' }), outra = tipoDe(d, tecla);
-    const num = (v, min, max, f) => h('input', { type: 'number', class: 'num', min, max, value: v, onChange: (e) => { const x = Math.min(max, Math.max(min, Math.round(+e.target.value) || min)); e.target.value = x; f(x); } });
-    const acoes = () => lista.replaceChildren(m.acoes.length ? h('div', { class: 'acts' }, m.acoes.map((a, i) => h('div', { class: 'act' }, num(a.tempo, 0, 4095, (x) => { a.tempo = x; }), h('span', { class: 'muted' }, 'ms'),
-      h('span', { class: a.aperta ? 'down' : 'up' }, a.aperta ? '↓' : '↑'), h('b', {}, keyName(a.tecla)), h('button', { class: 'icon-btn', onClick: () => { m.acoes.splice(i, 1); acoes(); } }, '✕'))))
-      : h('p', { class: 'muted center' }, 'Clique em "Iniciar gravação" e pressione as teclas no seu teclado.'));
-    let gravando = false, antes = 0;
-    const ouvir = (e) => {
-      if (!lista.isConnected) return parar();
-      const c = codeToHid(e.code); if (!c || e.repeat) return;
-      e.preventDefault();
-      if (m.acoes.length >= MACRO_ACOES) { parar(); return log(`Um macro tem no máximo ${MACRO_ACOES} ações.`); }
-      const agora = performance.now();
-      m.acoes.push({ tecla: c, tempo: m.acoes.length && antes ? Math.min(4095, Math.round(agora - antes)) : 0, aperta: e.type === 'keydown' });
-      antes = agora; acoes();
-    };
-    const parar = () => { gravando = false; bt.textContent = 'Iniciar gravação'; bt.classList.remove('danger'); for (const ev of ['keydown', 'keyup']) window.removeEventListener(ev, ouvir, true); };
-    const bt = h('button', { onClick: () => { if (gravando) return parar(); bt.blur(); gravando = true; antes = 0; bt.textContent = 'Parar gravação'; bt.classList.add('danger'); for (const ev of ['keydown', 'keyup']) window.addEventListener(ev, ouvir, true); } }, 'Iniciar gravação');
-    acoes();
-    if (outra && outra !== 'MACRO') box.append(h('p', { class: 'warn' }, `Esta tecla já usa ${outra}. Salvar substitui a função atual.`));
-    if (outra === 'MACRO' && !copiaMacro(t, d, tecla)) box.append(h('p', { class: 'warn' }, 'Esta tecla já tem um macro, gravado fora deste navegador. O teclado não mostra o conteúdo dele; salvar aqui substitui.'));
-    box.append(h('div', { class: 'grid-btns' }, MODOS.map((n, i) => h('div', { class: 'mode-opt' + (m.modo === i ? ' on' : ''), onClick: () => { parar(); m.modo = i; redesenhar(); } }, n))),
-      h('div', { class: 'row v1-listas' }, h('label', {}, 'Repetições ', num(m.vezes, 1, 65535, (x) => { m.vezes = x; })), h('label', {}, 'Intervalo entre repetições ', num(m.intervalo, 0, 65535, (x) => { m.intervalo = x; }), ' ms')),
-      lista, h('div', { class: 'row v1-listas' }, bt, h('button', { class: 'ghost', onClick: () => { parar(); m.acoes = []; acoes(); } }, 'Limpar'),
-        h('button', { onClick: () => {
-          parar();
-          if (!m.acoes.length) return alert('Grave pelo menos uma tecla antes de salvar.');
-          const f = copia(m);
-          mudar(`macro em ${tecla}: ${f.acoes.length} ações, modo ${f.modo}`, async () => {
-            const mexidas = [tecla]; if (outra && outra !== 'MACRO') mexidas.push(...await t.tirarAvancada(tecla, outra));
-            await t.gravarMacro(tecla, f); copiaMacro(t, d, tecla, f); await relerModos(t, d, [...new Set(mexidas)]); redesenhar();
-          });
-        } }, 'Salvar')));
-  }
-  if (comMacro.length) box.append(h('div', { class: 'adv-list' }, comMacro.map((k) => h('div', { class: 'adv-item' }, h('b', {}, nome(d.camadas[0][k])),
-    h('button', { class: 'ghost small-btn', onClick: () => mudar(`excluir macro de ${k}`, async () => { await relerModos(t, d, await t.tirarAvancada(k, 'MACRO')); redesenhar(); }) }, 'Excluir')))));
-  return box;
 }
