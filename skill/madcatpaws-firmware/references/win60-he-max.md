@@ -15,8 +15,10 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
 - Alguns jogos proíbem SOCD, como o Counter-Strike 2: avise a pessoa.
 - Cores ao vivo mandadas pelo computador (comando 61, para uso futuro com o OpenRGB): o firmware já aceita; ainda não há programa que use.
 - **Cores ao vivo no app** (comando 62): o app mostra no desenho o que os LEDs mostram.
-- **Leitura das teclas mais rápida.** Ao apertar uma tecla, a volta do firmware custa 9587 instruções; no original, 13638. Com três seguras, 11976 contra 13992. Parado, igual (3135 contra 3085).
-- **Leitura mais precisa.** O filtro acompanha o ruído medido e há reta entre os pontos da curva. Erro médio com a tecla em movimento: de 69 a 93 µm para 7 a 33 µm. Com Rapid Trigger de 0,1 mm, a volta é percebida em torno de 150 a 180 µm, e não 220 a 247. O tremor com a tecla parada no meio sobe um pouco (de 5 a 10 para 9 a 17 µm), sem acionamento falso.
+- **Leitura das teclas mais rápida.** Ao apertar uma tecla, a volta do firmware custa cerca de 9600 instruções; no original, 13638. Com três seguras, 11976 contra 13992. Parado, igual (3135 contra 3085).
+- **Leitura mais precisa.** Com ruído comum, o erro com a tecla em movimento cai de 26 a 93 µm para 5 a 15 µm. Rapid Trigger de 0,1 mm: a volta é percebida em cerca de 125 a 157 µm, e não 212 a 252.
+- **Sem toque fantasma por pico do sensor.** Um salto só vale se a leitura seguinte confirmar: 4 seguidas com a tecla solta, 2 com ela em uso, 3 num salto grande. Zona morta 0 e tudo em 0,01 mm: picos de uma leitura, de qualquer tamanho, deram 0 mudanças; no original, os de 40 contagens ou mais passam. Picos de duas leituras: 0 com a tecla segura, 4 com ela solta (original: 124 e 383). Rajada mais longa que isso é igual a um toque. A v6 não tinha esta proteção e era pior que o original nos picos pequenos: **não use a v6**.
+- Tremor com a tecla parada no meio: 9 µm contra 5 com ruído comum, sem mudar o estado da tecla.
 - **Rapid Trigger que ficava ligado:** com o repouso um tico abaixo do calibrado, a tecla solta continuava "no meio do RT" e o toque seguinte acionava cedo demais. Corrigido.
 - **Switch da lista** (índice 18, geral: curso em µm e coeficiente). O firmware original já aceita 4 switches por tecla (11, 1, 14 e 3 na numeração do hub; o 1 e o 3 têm a mesma curva). O patch põe no lugar do último qualquer switch da lista da família v2, um por vez. Depois de trocar, calibrar.
 - **Padrão de fábrica apaga a calibração** (no original também): avise para calibrar depois.
@@ -36,9 +38,10 @@ Em `exemplos/win60-he-max/` (clang, ld.lld, llvm-objcopy, llvm-nm, gcc):
     python3 testar.py saida.bin; python3 novos.py saida.bin; python3 luz.py saida.bin
     python3 pares.py saida.bin; python3 aovivo.py saida.bin; python3 pesado.py saida.bin
     python3 leitura.py saida.bin; python3 sensor2.py saida.bin
+    python3 fantasma.py saida.bin               # toques fantasmas, atraso e erro, comparados com o original
     python3 sensor.py saida.bin                 # tabela de precisão, comparada com o original
     python3 igual.py antes.bin depois.bin 24    # duas versões: mesmos relatórios, no mesmo ms
 
 Do `testar.py` ao `sensor2.py`, cada teste termina com `FALHAS 0`. O comando do app é o 60 (`5C tam 60 soma [0 lê | 1 grava, índice, 4 bytes]`); índices e bits estão no começo de `patch.c`. A opção do fundo fica nas palavras 22 a 25 do perfil (índices 0x96 a 0x99), nas duas teclas do par, e não nos dados do SOCD: ali o firmware oficial deixaria o par mudo.
 
-Sobram 1144 bytes. RAM: nada além do que o oficial já reservava; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.
+Sobram 960 bytes. RAM: nada além do que o oficial já reservava; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.

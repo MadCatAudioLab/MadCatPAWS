@@ -384,3 +384,7 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Firmware: volta mais rápida (só varre fileira em uso), filtro pelo ruído, reta entre os pontos da curva, Rapid Trigger que ficava ligado corrigido. Números em `references/win60-he-max.md`; provas em `sensor2.py`.
 - **Wing Chun (咏春轴) na aba Aula da lista v2:** o hub da Aula o põe junto do Greywood e do Xingyi, sem números à vista, então usa o número e a curva do Greywood. **É dedução.** No teclado, os dois são o mesmo switch: em uso, aparece Greywood.
 - Restaurar padrão de fábrica apaga a calibração na v1 (também no firmware original): o app avisa.
+
+0.9.12 (26/12/2026, pedido do Victor): **WIN 60 HE MAX com o patch v7**, SHA-256 41504d5c…, 105536 bytes, sobram 960. **Só no simulador.** Substitui a v6, que **não deve ser gravada**: o filtro dela deixava um pico isolado do sensor virar toque, pior que o original com o teclado muito sensível.
+- Um salto só vale confirmado pela leitura seguinte (`g_fil` em `ganchos.S`); andando, não há espera. Números em `references/win60-he-max.md`; prova: `fantasma.py`. **Mexeu no filtro: rodar `fantasma.py`, `sensor.py` e `sensor2.py`.** Ruído comum não basta como teste, foi assim que a v6 passou.
+- O app só mudou o nome em `CONHECIDOS`; a v6 saiu de lá.

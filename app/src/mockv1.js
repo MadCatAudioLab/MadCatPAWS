@@ -38,7 +38,7 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       }
       if (cmd === 32) { const o = q[1] | (q[2] << 8); if (q[0] === 1) macros.set(o, [...q.slice(4)]); d = [0, q[1], q[2], q[3], ...(macros.get(o) ?? [])]; }
       if (cmd === 33) { const k = `${perfil}-${q[1]}`; if (q[0] === 1 && jeito !== 'surdo') macros.set(k, [...q.slice(1)]); d = [0, ...(macros.get(k) ?? [q[1], 0, 0, 0, 0, 0, 0, 0, 0, 0])]; }
-      if (cmd === 60 && jeito === 'paws') { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [6, 0xff, 0x3f, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
+      if (cmd === 60 && jeito === 'paws') { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [7, 0xff, 0x3f, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
       if (cmd === 62 && jeito === 'paws') { // uma onda colorida que anda, só para ver a tela
         const x = (n, f) => Math.round(31 * (1 + Math.sin(performance.now() / 400 + n / 5 + f)) * (luz[37] & 1));
         d = [q[0], luz[37], 4, ...Array.from({ length: 18 }, (_, i) => (q[0] + i < 61 ? [0, 2.1, 4.2].map((f) => x(q[0] + i, f)) : [0, 0, 0])).flat(), 0x4d];

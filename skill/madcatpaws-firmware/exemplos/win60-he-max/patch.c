@@ -1,6 +1,6 @@
 /* Funcoes MadCatPAWS no WIN 60 HE MAX 1.1.1. A varredura deste firmware refaz o relatorio inteiro a cada volta: aqui so se decide o que esta apertado agora. */
 #include "alvo.h"
-#define VERSAO 6
+#define VERSAO 7
 /* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos, 512 cores ao vivo do computador, 1024 SOCD e RS sem espera, 2048 leitura das cores dos LEDs, 4096 curva de switch escolhida, 8192 filtro do sensor pelo ruido */
 #define FUNCOES 0x3fff
 #define MAGICA 0x3157434d

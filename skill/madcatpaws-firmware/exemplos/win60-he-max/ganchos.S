@@ -1,3 +1,7 @@
+#define MEIA 2    /* andando: um quarto da faixa */
+#define SP 4      /* peso perto do centro da faixa: 1/16 */
+#define SG 3      /* e longe: 1/8 */
+#define REPC 4   /* leituras seguidas para uma tecla solta comecar a andar */
 .globl g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa
 /* 0x14892, no lugar de "lui s8,0x20005" */
 .section .text.g_antes,"ax",@progbits
@@ -120,7 +124,8 @@ g_linha: lw a5,0x18(sp)
   tail of_14910
 /* ==== sensor ====
    De fabrica: duas medias de 1/8 em serie e um salto quando a leitura foge 30 contagens. Atrasa e anda aos degraus.
-   Aqui: a leitura filtrada fica a no maximo uma faixa da crua. A faixa e o ruido daquela tecla (4,5 vezes o desvio medio, medido com ela em repouso), com o salto de fabrica como teto; dentro dela, media de 1/8.
+   Aqui: a leitura filtrada fica a no maximo uma faixa da crua. A faixa e o ruido daquela tecla (4,5 vezes o desvio medio, medido com ela em repouso), com o salto de fabrica como teto; dentro dela, media.
+   Sair da faixa exige confirmacao, para um pico do sensor nao virar toque: 4 leituras seguidas com a tecla solta, 2 com ela em uso, 3 num salto grande. Enquanto ela anda, toda leitura vale e a faixa cai a um quarto.
    0x137aa: a1 = leitura crua, a5 = 0x200037a6 + 2k (repouso), -0x7e2(a5) = filtrada x8, t4 + a5 = o ruido, na posicao que era da primeira media. Volta em 0x13802 com a3 = filtrada x8 */
 .section .text.g_fil,"ax",@progbits
 g_fil: lhu a3,-0x7e2(a5)
@@ -134,21 +139,74 @@ g_fil: lhu a3,-0x7e2(a5)
   sub t6,t6,s1        /* quanto fugiu, x8 */
   addi a6,a6,-24
   bltu a1,a6,1f       /* fora do repouso: nao mede ruido */
-  sltiu a6,t6,257
+  sltiu a6,t6,256
   beqz a6,1f
   srli a6,a4,6
+  andi a6,a6,255       /* o ruido usa 14 bits; os 2 de cima sao a espera */
   sub a4,a4,a6
   add a4,a4,t6
   sh a4,0(t5)
-1: srli a6,a4,4
+1: slli a4,a4,18
+  srli a4,a4,18
+  srli a6,a4,4
   srli a4,a4,7
   add a4,a4,a6
   addi a4,a4,4
   li a6,240
   bltu a4,a6,2f
   mv a4,a6
-2: bgeu a4,t6,3f
-  sub a6,t6,a4        /* fugiu da faixa: anda ate a borda e mais 1/8 */
+2: lhu a6,0(t5)
+  srli t4,a6,14
+  beqz t4,1f
+  slli t4,t4,1        /* 1 desce = 2, 2 sobe = 4 */
+  add t4,t4,s1        /* s1: -1 desce, 0 sobe */
+  addi t4,t4,-1
+  beqz t4,0f          /* ja andava para baixo */
+  addi t4,t4,-3
+  bnez t4,1f
+0: srli a4,a4,MEIA    /* tecla andando para esse lado: faixa menor, segue mais de perto */
+1: bgeu a4,t6,3f
+  /* fugiu da faixa. Uma leitura so nao basta. Solta: vale na REPC-esima seguida. Em uso: vale na segunda seguida para o mesmo lado; enquanto a tecla anda, todas valem, sem atraso */
+  lhu t4,0(a5)
+  slli t4,t4,3
+  sub t4,t4,a3
+  slti t4,t4,64       /* filtrada a menos de 8 contagens do repouso */
+  srli s1,a6,14
+  beqz t4,5f
+  li t4,REPC-1
+  bgeu s1,t4,6f
+  li t4,0x4000
+  add a6,a6,t4
+  j 7f
+5: slli t4,a1,3
+  sltu t4,a3,t4
+  addi t4,t4,1        /* 1 desce (leitura menor), 2 sobe */
+  beq s1,t4,8f
+  slli a4,a4,1        /* salto grande de uma vez, mais de 2 faixas: tecla nenhuma sai do lugar assim. Pede uma leitura a mais (3) */
+  bgeu a4,t6,1f
+  addi s1,s1,-3
+  beqz s1,1f
+  li t4,3
+1: slli a6,a6,18
+  srli a6,a6,18
+  slli t4,t4,14
+  or a6,a6,t4
+7: sh a6,0(t5)        /* espera: a filtrada nao muda */
+  sub t4,t5,a5
+  j 9f
+6: slli t4,a1,3
+  sltu t4,a3,t4
+  addi t4,t4,1
+  slli a6,a6,18
+  srli a6,a6,18
+  slli t4,t4,14
+  or a6,a6,t4
+  sh a6,0(t5)
+8: sub t4,t5,a5
+  slli s1,a1,3
+  sltu s1,s1,a3
+  neg s1,s1
+  sub a6,t6,a4        /* anda ate a borda da faixa e mais 1/8 */
   addi a4,a4,4
   srli a4,a4,3
   add t6,a4,a6
@@ -156,11 +214,24 @@ g_fil: lhu a3,-0x7e2(a5)
   sub t6,t6,s1
   add a3,a3,t6
 4: tail of_13802
-3: addi t6,t6,4
-  srli t6,t6,3
+3: srli t4,a6,14
+  beqz t4,1f
+  slli a6,a6,18
+  srli a6,a6,18
+  sh a6,0(t5)
+1: sub t4,t5,a5
+  srli a4,a4,1        /* perto do centro da faixa so ha ruido: pesa pouco. Longe dele a tecla deve estar andando devagar: pesa mais */
+  bltu a4,t6,1f
+  addi t6,t6,1<<(SP-1)
+  srli t6,t6,SP
+  j 2f
+1: addi t6,t6,1<<(SG-1)
+  srli t6,t6,SG
+2:
   xor t6,t6,s1
   sub t6,t6,s1
   add a3,a3,t6
+9:
   /* tecla em repouso, que ja estava solta, e nada pendente (calibracao, ajuste do repouso): o resto da conta daria o mesmo */
   lhu a6,0(a5)
   srli t6,a3,3
