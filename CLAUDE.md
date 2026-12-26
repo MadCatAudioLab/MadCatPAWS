@@ -349,3 +349,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - No firmware 2.0.0.2 (simulador), o sentido é gravado e lido nos 21 efeitos e muda o desenho em L1 a L6, L8, L10 a L12 e L15. L17 a L20 só acendem ao digitar e não foram testados com teclas.
 - Switch de fábrica: número 8337, curso 3400, coeficiente 17536; o hub o chama de "Magnetic Jade Axis" (ligação deduzida). Não está na nossa lista.
 - Teste: `?demo&vgn`.
+
+0.9.5 (26/12/2026), pedido do Victor: em Performance, clicar de novo em WASD, Números, Letras ou Selecionar tudo tira a seleção (`grupo` em `performance.js`). Só quando a seleção é exatamente aquele grupo; com outra seleção, o botão troca para o grupo, como antes. **0.9.4 aberta no MK60 dele:** botões novos à vista.

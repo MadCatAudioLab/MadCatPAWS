@@ -83,11 +83,17 @@ export default {
     const active = board.keys.filter((k) => layer0?.[k.row]?.[k.col]);
 
     const entre = (k, de, ate) => { const c = layer0?.[k.row]?.[k.col]; return c >= de && c <= ate; };
+    // o mesmo botão de novo, com só aquele grupo selecionado, tira a seleção
+    const grupo = (quais) => {
+      const agora = new Set(board.selected().map(id)), alvo = board.keys.filter(quais);
+      const jaEstava = alvo.length > 0 && alvo.length === agora.size && alvo.every((k) => agora.has(id(k)));
+      board.select(jaEstava ? () => false : quais);
+    };
     const actions = [
-      ['WASD', 'Keyboard', () => board.select((k) => WASD.includes(layer0?.[k.row]?.[k.col]))],
-      ['Números', 'Hash', () => board.select((k) => entre(k, 30, 39))],
-      ['Letras', 'Type', () => board.select((k) => entre(k, 4, 29))],
-      ['Selecionar tudo', 'Check', () => board.select(() => true)],
+      ['WASD', 'Keyboard', () => grupo((k) => WASD.includes(layer0?.[k.row]?.[k.col]))],
+      ['Números', 'Hash', () => grupo((k) => entre(k, 30, 39))],
+      ['Letras', 'Type', () => grupo((k) => entre(k, 4, 29))],
+      ['Selecionar tudo', 'Check', () => grupo(() => true)],
       ['Inverter', 'RotateCcw', () => { const s = new Set(board.selected().map(id)); board.select((k) => !s.has(id(k))); }],
       ['Cancelar', 'RotateCcw', () => board.select(() => false)],
       ...(FABRICA[store.info?.boardId] ? [['Restaurar curso', 'RotateCcw', restaurarCurso]] : []),
