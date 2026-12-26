@@ -45,6 +45,7 @@ typedef struct {
   u8 armados,virt,fase,ultp; u32 sth,stv;
   i8 dir[3],d[3]; u8 mbot,mb,sai[4]; u16 resto[3]; u8 pend,luzon; u32 mt,luzt,luzq;
   u8 ultef,cb[42]; u32 ef[18];
+  u32 pct; u8 pcv,pcn;
 } Estado;
 #define P ((volatile Estado*)RAM)
 _Static_assert(sizeof(Estado)<=448,"RAM");

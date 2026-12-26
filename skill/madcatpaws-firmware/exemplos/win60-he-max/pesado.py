@@ -16,12 +16,14 @@ def sorteia(rng,n,teclas,passo=(1,60)):
     for k in d:t+=20;ev.append((t,k,0))
     return ev,t+400
 if __name__=='__main__':
+    AV0=AV;AV=[x for x in AV if x[0] not in(44,45)] # SOCD e RS mudaram de proposito na v4: ver pares.py
     tot=0
     for semente in range(int(os.environ.get("N1",60))):
         ev,fim=sorteia(random.Random(semente),200,TODAS);a=novo(AV,OF);b=novo(AV);la=a.roda(ev,fim);lb=b.roda(ev,fim);tot+=len(ev)
         if la!=lb:
             i=next((i for i in range(min(len(la),len(lb))) if la[i]!=lb[i]),min(len(la),len(lb)));ok(f'igual ao original, sorteio {semente}',txt(lb[i-2:i+3]),txt(la[i-2:i+3]));break
     else:ok(f'tudo desligado: igual ao original em {tot} eventos, {len(TODAS)} teclas com todas as funcoes',1,1)
+    AV=AV0
     TD=[F1,cam(CT,0,0xf002),cam(0xe2,0,0xf013),cam(0x2c,0,0xf021),aj(1,300|0xff<<16),aj(17,1200|20<<16),aj(2,0x01ff0000),aj(3,0x0300ff00),aj(4,3|10<<8|10<<16|30<<24),aj(6,0xffffffff),aj(7,0xffffffff)]+AV[3:]+mt(A,0xf001,A,120,E1,100,1)+mt(D_,SH,D_,150,0,0,1)+mt(Q,0x10e9,E1,100,0x7301,80)+mt(SH,SH,E1,120,0x2f,100,1)+mt(E_,0x7305,0x6106,100,0xf003,120)+mt(0x1c,0xf002,0xf022,110,outra=1)+mt(0x17,E1,0xf011,110)
     for k_ in (A,D_,Q,W_,S1,Z,0x15,B_):
         for l,c in((1,0x4c),(2,0x6106),(3,0x10e9)):TD.append(cam(k_,l,random.Random(k_*l).choice([c,1,0x7302,0x3a,0xf317,E1,0xf109,0xf108,0xf012,0xf023])))
@@ -41,5 +43,5 @@ if __name__=='__main__':
     a,b=novo([aj(1,1)]),novo([]);ok('so a nossa pagina muda',[hex(0x8020000+i) for i in range(0,0x20000,256) if a.r(0x8020000+i,256)!=b.r(0x8020000+i,256)],['0x8039000'])
     def custo(b,prep):
         k=novo(prep,b);k.roda([(5,0x17,1)],20);i=(u32*6)();X.info(k.c,i);x=i[4];[k.volta() for _ in range(100)];X.info(k.c,i);q=(i[4]-x)//100;k.tecla(0x1c,1);X.info(k.c,i);x=i[4];k.volta();X.info(k.c,i);return q,i[4]-x
-    print('instrucoes por volta (uma tecla segura, com tecla nova): original',custo(OF,[]),'v2',custo(PA,[]),'v2 com tudo',custo(PA,TD))
+    print('instrucoes por volta (uma tecla segura, com tecla nova): original',custo(OF,[]),'com o patch',custo(PA,[]),'com tudo',custo(PA,TD))
     print('FALHAS',testar.falhas)

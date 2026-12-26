@@ -6,7 +6,9 @@ D=os.path.dirname(os.path.abspath(__file__));T='/tmp/w60';os.makedirs(T,exist_ok
 while len(d)%4:d.append(0)
 COD=B+len(d)
 # o que so servia ao Mac e vira espaco nosso: mapa de fabrica dele, troca de sistema, teclas F101 e F102, aviso luminoso e as duas mensagens
-BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c644,0x1c690),('aviso',0x9244,0x926e)]
+BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c644,0x1c690),('aviso',0x9244,0x926e),
+ # mensagens de depuracao da fabrica (rt_kprintf e o que so ela usa) e a subtracao float, que passa a usar a soma
+ ('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2)]
 cc='clang --target=riscv32 -march=rv32imac -mabi=ilp32 -Oz -ffreestanding -fno-builtin -ffunction-sections -msmall-data-limit=0 -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Werror=implicit-function-declaration -c'
 tam={};sai=lambda c:subprocess.check_output(c,shell=True,text=True)
 for f in('patch.c','ganchos.S'):
@@ -51,6 +53,8 @@ NOP=b'\x01\x00'
 def troca(a,velho,novo):
     o=a-B;velho=bytes.fromhex(velho);assert d[o:o+len(velho)]==velho,(hex(a),d[o:o+len(velho)].hex());assert len(velho)==len(novo);d[o:o+len(novo)]=novo;usados.append((o,o+len(novo)))
 s=sy.__getitem__
+troca(0x1949c,orig[0x1949c-B:0x194a8-B].hex(),bytes.fromhex('b7020080b3c55500')+jal(0x194a4,0x18ada,0)) # a - b = a + (-b)
+troca(0x1a2de,orig[0x1a2de-B:0x1a2e0-B].hex(),b'\x82\x80') # ret
 troca(0x14892,'375c0020',jal(0x14892,s('g_antes')))
 troca(0x14962,'e3870438',jal(0x14962,s('g_tecla'),0))
 troca(0x156a4,'0347f106',jal(0x156a4,s('g_fim')))

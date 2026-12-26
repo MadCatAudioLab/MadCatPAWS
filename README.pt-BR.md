@@ -89,7 +89,7 @@ Não distribuímos arquivos de firmware. No app, em Configurações, há uma ski
 - **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60. Depois ela informa o espaço livre e, se você quiser, acrescenta a correção do SOCD e do RS, os modos da Fn e as funções de luz (firmware v17, também aprovado no MK60).
 - **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **VGN Flash Extreme com a 2.0.0.2 ou a 1.1.3.2:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
-- **AULA WIN 60 HE MAX com a 1.1.1:** a skill gera o arquivo com todas as funções e os modos da Fn. Nele, Windows ou Mac passa a ser um botão no app, e a tecla de perfil troca na hora. Passou no simulador e ainda não foi gravado num teclado de verdade; o app ainda não grava firmware nesse modelo.
+- **AULA WIN 60 HE MAX com a 1.1.1:** a skill gera o arquivo com todas as funções e os modos da Fn. Nele, Windows ou Mac passa a ser um botão no app, e a tecla de perfil troca na hora. O SOCD responde sem a espera de fábrica, com a opção de as duas teclas valerem no fundo, e o RS não solta mais as duas quando ficam na mesma altura. Passou no simulador e ainda não foi gravado num teclado de verdade; o app ainda não grava firmware nesse modelo.
 - **Outros modelos e versões:** a skill traz o passo a passo para o Claude fazer o porte com o .bin que você enviar. É trabalho longo, só entrega o arquivo se passar no simulador e ainda não foi provado em nenhum outro teclado.
 
 ## Riscos

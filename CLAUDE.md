@@ -367,3 +367,11 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Causa, correção, custo e como procurar em outro teclado: `skill/madcatpaws-firmware/references/socd-rs.md`. Montar: `pares.py` sobre a v16. Testes: `testar_pares.py` (tem de falhar na v16), `testar_arm.py` (269) e `testar_luz.py` (84).
 - Livres: 1986 bytes (544 + 574 + 428 dentro do arquivo e 440 no fim). RAM: nenhum byte novo.
 - No app, só textos: guia do patch e resumos.
+
+0.9.10 (26/12/2026, pedido do Victor): **WIN 60 HE MAX 1.1.1 com o patch v5** e a tela de SOCD e RS do MK60 na v1 ("acho que dá para usar aquilo?": dá). SHA-256 2c916d01…, 104236 bytes, sobram 2260. **Só no simulador, nunca gravado num teclado**; o app continua sem gravar firmware na v1. Substitui a v2 na skill (a v3 e a v4 nunca foram publicadas).
+- SOCD sem a espera sorteada de 16 a 35 ms, nos quatro modos; RS não solta as duas no empate. `TEM.pares` (1024) mostra a chave "As duas valem quando chegam ao fundo", o aviso do CS2 e o texto do RS; sem ela, ou com a chave MadCat desligada, a tela é a de antes.
+- A opção do fundo são bits das duas teclas nas palavras 0x96 a 0x99 (`gravarFundo`, `noFundo` em `v1paws.js`), **não nos dados do SOCD**: o firmware oficial deixaria o par mudo. Vai no JSON; arquivo antigo volta a opção a desligada.
+- Função 512 (comando 61): cores ao vivo do computador, para o OpenRGB. O app não usa; o módulo do OpenRGB só depois da aprovação no teclado.
+- **Recuperação:** um WIN 60 parado no modo de gravação já foi recuperado com o `WIN60_HE_MAX_V1.1.1.exe` (Victor). Falta saber o que acontece se o arquivo entrar inteiro e travar ao ligar.
+- Testes: na pasta da skill, `testar`, `novos`, `luz`, `pares`, `aovivo` e `pesado`; a tela, por `?demo&v1=paws`.
+- Também na 0.9.10 (pedido do Victor): saiu o **Atraso** de SOCD e RS no MK60, com qualquer firmware (nem o de fábrica o usa), e no WIN 60 com o patch. O valor guardado no teclado não muda. Nos outros modelos o ajuste continua, porque lá não foi conferido; o Atraso do END também continua.

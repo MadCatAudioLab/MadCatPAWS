@@ -1,13 +1,13 @@
 /* Funcoes MadCatPAWS no WIN 60 HE MAX 1.1.1. A varredura deste firmware refaz o relatorio inteiro a cada volta: aqui so se decide o que esta apertado agora. */
 #include "alvo.h"
-#define VERSAO 2
-/* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos */
-#define FUNCOES 0x1ff
+#define VERSAO 5
+/* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos, 512 cores ao vivo do computador, 1024 SOCD e RS sem espera */
+#define FUNCOES 0x7ff
 #define MAGICA 0x3157434d
 /* ---- ajustes: uma pagina de 64 palavras por perfil e uma geral ---- */
 static u32 pagina(u32 g){ return FLASH+(g?4u:(u32)(PERFIL&3))*0x100; }
 static __attribute__((noinline)) u32 aj(u32 g,u32 i){ u32 p=pagina(g); return W32(p)==MAGICA?W32(p+4*i):0; }
-/* perfil: 1 sticky, 2 Caps, 3 cor 1 e bandeiras, 4 ritmo, 5 a 8 teclas, 9 a 12 e 13 a 16 qual das 4 cores, 17 a 19 cores 2 a 4, 20 efeito, 21 subida */
+/* perfil: 1 sticky, 2 Caps, 3 cor 1 e bandeiras, 4 ritmo, 5 a 8 teclas, 9 a 12 e 13 a 16 qual das 4 cores, 17 a 19 cores 2 a 4, 20 efeito, 21 subida, 22 a 25 teclas de SOCD em que as duas valem no fundo (bit = linha x 21 + coluna, nas duas do par) */
 #define A_STICKY aj(0,1)
 #define A_CAPS aj(0,2)
 #define A_LUZ aj(0,3)
@@ -20,6 +20,16 @@ static void guarda(u32 g,u32 i,u32 v){
   b[0]=MAGICA; b[i]=v; APAGA256(p); GRAVA256(p,b);
 }
 static __attribute__((noinline)) void acende(void){ P->luzt=TICK(); P->luzon=1; }
+/* cores ao vivo do computador (OpenRGB): [primeira tecla (linha x 21 + coluna) ou FF = mostrar, quantas, R G B...]. Ficam no quadro que o firmware ja usa; 3 s sem envio e o efeito volta */
+static u32 vivo(void){ return P->pcv&&TICK()-P->pct<3000; }
+void aovivo(u8*b){
+  u32 i=b[4],n=b[5]>19?19:b[5]; volatile u32*q=(volatile u32*)QUADRO;
+  if(!vivo()) for(u32 k=0;k<TECLAS;k++) q[k]=0;
+  P->pct=TICK(); P->pcv=1;
+  if(i<TECLAS) for(u8*c=b+6;n--&&i<TECLAS;c+=3) q[i++]=0xff000000|c[0]<<16|c[1]<<8|c[2];
+  else P->pcn=1;
+  b[0]=0x5c; b[1]=1; b[2]=61|0x80; b[4]=0x4d; b[3]=(u8)(53+0x5c+1+(61|0x80)+0x4d);
+}
 /* comando 60: [0 le | 1 grava, indice, 4 bytes]. 1 a 15 = perfil atual, 17 a 31 = geral, 0x40 = versao, 0x41 = testar a luz, 0x81 a 0xbf = palavra 1 a 63 do perfil atual.
    [2 le | 3 grava, posicao (linha x 21 + coluna), tempo e opcoes, toque duplo] = os dois ultimos campos do MT, que o comando 35 do firmware corta em 1 byte */
 void comando(u8*b){
@@ -144,6 +154,27 @@ void antes(u8*quadro){
   if(P->nfila||P->pfase||P->troca) P->quer=1;
   W32((u32)quadro+0x10)=0; /* o firmware nunca ve camada ativa: as funcoes das camadas saem por aqui, senao ele so solta mouse e midia depois da Fn */
 }
+/* ---- SOCD (modo 8) e RS (modo 9), no lugar das rotinas de fabrica: sem a espera sorteada de 16 a 35 ms do SOCD e com margem no RS, que soltava as duas no empate ---- */
+#define CURSO(k) H16(0x20003c9au+2*(k))  /* ao vivo, em micrometros */
+/* SOCD: campo 12 = [modo 0 a 3; 1 = usa as funcoes dos campos 10 e 11]. A opcao do fundo mora na nossa pagina: no campo 12, o firmware oficial deixaria o par mudo. O fundo e o de fabrica do RS: 0,05 mm antes do fim do curso.
+   aux: bit 2 = estava apertada, bit 3 = vale (a ultima apertada; no RS, a mais funda) */
+static __attribute__((noinline)) u32 viva(u32 k,u32 o){
+  u32 e=P->est[k],v=apertada(k)&&!(e&7)&&e>>3&7&&!da_camada(k,(e>>3&7)-1);
+  if(!v) P->aux[k]&=~4; else if(!(P->aux[k]&4)){ P->aux[k]|=12; P->aux[o]&=~8; }
+  return v;
+}
+static u32 par(u32 k,u32 pos,u32*x){
+  u32 rs=MODO(k)==9,a=CAMPO(0,k),b=CAMPO(3,k),prim=a>>8==pos,o=rs?CAMPO(1,k)&255:prim?a&255:a>>8;
+  if(!rs&&b>>8==1) *x=CAMPO(prim?1:2,k); /* funcoes escolhidas para o par */
+  o=(o>>5)*21+(o&31); if(o>=TECLAS||o==k) return 1;
+  u32 p=viva(k,o),q=viva(o,k); if(!p||!q) return 1;
+  u32 v=P->aux[k]>>3&1; b&=255;
+  u32 d=CURSO(k),e=CURSO(o);
+  if(rs||aj(0,22+(k>>5))>>(k&31)&1){ P->quer=1; if(d>=3350&&e>=3350) return 1; } /* muda no meio do curso, sem ninguem mudar de estado: pede nova passada. As duas no fundo valem */
+  if(!rs) return !b?v:b==1?prim:b==2?!prim:0;
+  if(k<o&&(v?e>d+50:d>e+50)){ v^=1; P->aux[k]^=8; P->aux[o]^=8; } /* so a primeira do par decide, para as duas verem o mesmo */
+  return v;
+}
 /* cada tecla, dentro da varredura: -1 = ja resolvida aqui; senao, o estado que o firmware deve ver */
 int tecla(u32 l,u32 c,u32 s,u8*quadro){
   u32 k=l*21+c,e=P->est[k],f=e&7,cam=e>>3&7; u8*m=quadro+0x6f;
@@ -159,6 +190,7 @@ int tecla(u32 l,u32 c,u32 s,u8*quadro){
   }
   if(simples&&rato(x,s)) return -1;
   if(da){ DESPACHA(l,c,0,x,s,m); return -1; } /* a funcao da camada vale sobre a avancada da tecla */
+  if((MODO(k)&14)==8){ u32 y=x,v=par(k,l<<5|c,&y); s=v?s:11; if(s!=11||y>>12!=6) DESPACHA(l,c,0,y,s,m); return -1; } /* atalho: basta nao por no relatorio */
   return s;
 }
 /* fim da varredura: devolve os modificadores do relatorio */
@@ -203,12 +235,13 @@ static u32 fica(void){ return A_LUZ>>25&1; }
 /* a cada volta da tarefa de luz: acende mesmo com o RGB desligado, enquanto a luz do perfil estiver valendo */
 u32 acesa(u32 b){
   if(P->ultp!=PERFIL+1){ if(P->ultp) acende(); P->ultp=PERFIL+1; }
-  return (b&1)|(A_LUZ>>24&1&&(P->luzon||fica()));
+  u32 v=vivo(); if(!v) P->pcv=0;
+  return (b&1)|v|(A_LUZ>>24&1&&(P->luzon||fica()));
 }
 static volatile u8*cor_b(u32 i){ u32 r=i/21-1,c=i%21,n=r*14+c; return n<56?(volatile u8*)(CORES_B+3*n):P->cb+3*(n-56); }
 /* cor de um LED ao mandar o quadro: o quadro do efeito nao e tocado */
 u32 pixel(const u32*p){
-  u32 i=((u32)p-QUADRO)>>2,cor=LUZ_LIGADA?*p:0,l=A_LUZ;
+  u32 i=((u32)p-QUADRO)>>2,cor=LUZ_LIGADA||P->pcv?*p:0,l=A_LUZ;
   if(!(l>>24&1)||i<21||i>=TECLAS) return cor;
   u32 x=cor_de(i); if(!x) return cor;
   u32 t=TICK()-P->luzt,ef=A_EFEITO,fic=fica(),de=0,k=256;
@@ -228,6 +261,7 @@ u32 pixel(const u32*p){
 static void permuta(void){ volatile u32*e=(volatile u32*)EFEITO; for(u32 i=0;i<18;i++){ volatile u32*a=e+(i<8?i:i+8); u32 x=*a; *a=P->ef[i]; P->ef[i]=x; } }
 /* um passo do efeito da luz do teclado. Antes dele, um passo do efeito da luz do perfil, no mesmo quadro e com estado proprio */
 u32 passo(u32 a,u32 vel,u32 dir,u32 br){
+  if(vivo()) return 16;
   u32 ef=A_EFEITO,e=ef&255; volatile u32*q=(volatile u32*)QUADRO,*g=IMAGEM; volatile u32*E=(volatile u32*)EFEITO;
   if(e>7&&e<17&&A_LUZ>>24&1&&(P->luzon||fica())){
     u32 i; const u32*tab=(const u32*)(TABELA+8*e);
@@ -242,4 +276,4 @@ u32 passo(u32 a,u32 vel,u32 dir,u32 br){
   return PASSO(a,vel,dir,br);
 }
 /* entre um quadro e outro do efeito: enquanto a luz pisca, manda de novo o mesmo quadro */
-void entre_quadros(u32 agora){ if(P->luzon&&A_LUZ>>24&1&&agora-P->luzq>=15){ P->luzq=agora; MOSTRA(BRILHO()); } }
+void entre_quadros(u32 agora){ if(P->pcn){ P->pcn=0; MOSTRA(BRILHO()); } if(P->luzon&&A_LUZ>>24&1&&agora-P->luzq>=15){ P->luzq=agora; MOSTRA(BRILHO()); } }

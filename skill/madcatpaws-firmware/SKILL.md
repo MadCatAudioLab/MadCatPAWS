@@ -1,6 +1,6 @@
 ---
 name: madcatpaws-firmware
-description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, corrige o SOCD e o RS do MK60, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
+description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, corrige o SOCD e o RS do MK60 e do WIN 60 HE MAX, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
 ---
 
 # Patch de firmware MadCatPAWS
@@ -38,7 +38,7 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
-| AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v2.bin` | Todas, mais os modos da Fn; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado, e o app ainda não grava firmware nele |
+| AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v5.bin` | Todas, mais os modos da Fn e o SOCD e o RS corrigidos; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado, e o app ainda não grava firmware nele |
 
 A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige.
 

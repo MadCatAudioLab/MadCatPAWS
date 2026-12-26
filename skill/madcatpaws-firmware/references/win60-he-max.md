@@ -10,10 +10,16 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
 - Fn momentary, one-shot e toggle (já inclusos: não há etapa 2) e correção dos defeitos de camada do firmware original.
 - Troca de perfil pela tecla **na hora** (de fábrica são 3 segundos segurando). Se houver ajuste do app ainda não salvo, espera até 0,5 s o teclado salvar.
 - Luz do perfil: quaisquer teclas, até 4 cores, estático, piscar ou os efeitos L8 a L16 do próprio teclado só nelas. Sem tecla escolhida, acende a que troca para o perfil.
+- **SOCD sem espera.** De fábrica, ao trocar de tecla o firmware solta as duas e espera de 16 a 35 ms, sorteados. Agora a troca sai na mesma volta, nos quatro modos. O campo de atraso do SOCD deixa de ter efeito. Opção "As duas valem quando chegam ao fundo", como no MK60, desligada de início.
+- **RS com margem.** De fábrica, com as duas teclas na mesma altura, as duas soltavam. Agora vale sempre a mais funda e, com as duas no fundo (3,35 mm), as duas valem.
+- Alguns jogos proíbem SOCD, como o Counter-Strike 2: avise a pessoa.
+- Cores ao vivo mandadas pelo computador (comando 61, para uso futuro com o OpenRGB): o firmware já aceita; ainda não há programa que use.
 - **Sai o conjunto de teclas Mac do firmware**, para dar espaço. Windows ou Mac passa a ser um botão no app, que troca as teclas do perfil em uso. Quem usava o lado Mac reconfigura. No hub oficial, o botão MAC deixa de fazer efeito, sem travar nada.
 
 ## Situação: EM TESTE
-Passou no simulador, comparado com o oficial; **nunca foi gravado num teclado**. O MadCatPAWS ainda não grava firmware nesta família: diga isso ao entregar e não invente um caminho. Não se sabe se há recuperação para um WIN 60 que não ligue: o primeiro passo da gravação já apaga o começo do programa.
+Passou no simulador, comparado com o oficial; **nunca foi gravado num teclado**. O MadCatPAWS ainda não grava firmware nesta família: diga isso ao entregar e não invente um caminho. O primeiro passo da gravação já apaga o começo do programa: dali em diante o teclado fica no modo de gravação até receber um arquivo completo.
+
+Recuperação: um WIN 60 parado no modo de gravação já foi recuperado com o programa oficial, `WIN60_HE_MAX_V1.1.1.exe`. O que não se sabe é se o teclado volta ao modo de gravação sozinho quando o arquivo entra inteiro mas trava ao ligar. Diga as duas coisas.
 
 ## Refazer e testar
 Em `exemplos/win60-he-max/` (clang, ld.lld, llvm-objcopy, llvm-nm, gcc):
@@ -21,6 +27,9 @@ Em `exemplos/win60-he-max/` (clang, ld.lld, llvm-objcopy, llvm-nm, gcc):
     gcc -O3 -shared -fPIC -o cpu.so cpu.c
     export OFICIAL=/caminho/oficial.bin
     python3 monta.py $OFICIAL saida.bin
-    python3 testar.py saida.bin; python3 novos.py saida.bin; python3 luz.py saida.bin; python3 pesado.py saida.bin
+    python3 testar.py saida.bin; python3 novos.py saida.bin; python3 luz.py saida.bin
+    python3 pares.py saida.bin; python3 aovivo.py saida.bin; python3 pesado.py saida.bin
 
-Cada teste termina com `FALHAS 0`. O comando do app é o 60 (`5C tam 60 soma [0 lê | 1 grava, índice, 4 bytes]`); índices e bits estão no começo de `patch.c`.
+Cada teste termina com `FALHAS 0`. O comando do app é o 60 (`5C tam 60 soma [0 lê | 1 grava, índice, 4 bytes]`); índices e bits estão no começo de `patch.c`. A opção do fundo fica nas palavras 22 a 25 do perfil (índices 0x96 a 0x99), nas duas teclas do par, e não nos dados do SOCD: ali o firmware oficial deixaria o par mudo.
+
+Sobram 2260 bytes. RAM: nada além do que o oficial já reservava.

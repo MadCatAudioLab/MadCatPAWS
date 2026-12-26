@@ -76,6 +76,7 @@ async function aplicar(t, d, j, passo) {
   passo('luz');
   if (Object.keys(j.cores ?? {}).length) await t.pintar(Object.keys(j.cores).map(Number), new Map(Object.entries(j.cores).map(([k, v]) => [+k, v])));
   await t.mudarLuz(j.luz);
-  if (t.paws && j.paws) { passo('funções MadCat'); for (const [i, b] of Object.entries(j.paws)) if (d.paws[i]?.some((v, k) => v !== b[k])) await t.mudarAjuste(+i, b); }
+  if (t.paws && j.paws) { passo('funções MadCat'); for (const [i, b] of Object.entries(j.paws)) if (d.paws[i]?.some((v, k) => v !== b[k])) await t.mudarAjuste(+i, b);
+    for (const i of Object.keys(d.paws)) if (!j.paws[i] && +i > 0x95 && d.paws[i].some(Boolean)) await t.mudarAjuste(+i, [0, 0, 0, 0]); } // arquivo de antes da v5: a opção do fundo volta a desligada
   passo('pronto');
 }

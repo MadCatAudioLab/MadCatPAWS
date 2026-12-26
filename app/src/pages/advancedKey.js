@@ -10,7 +10,7 @@ import { rotulo, dicaTecla, resumoMT } from '../rotulo.js';
 import { nomeSaida } from '../caracteres.js';
 import { madcat, ligarChave } from '../chave.js';
 import { gravarSOCD } from '../pares.js';
-import { versaoPaws, TAPHOLD, STICKYKEYS, MODOSFN, PARES } from '../pawsluz.js';
+import { versaoPaws, TAPHOLD, STICKYKEYS, MODOSFN, PARES, ehModelo } from '../pawsluz.js';
 import { fnNoToque } from '../modofn.js';
 import { codeToHid } from '../hidcodes.js';
 
@@ -174,8 +174,7 @@ export default {
         if (t === 'SOCD') box.append(h('div', { class: 'grid-btns' }, SOCD_MODES.map((n, i) => h('div', { class: 'mode-opt' + (form.socdMode === i ? ' on' : ''), onClick: () => { form.socdMode = i; render(); } }, n))));
         if (t === 'SOCD' && madcat(PARES)) box.append(toggle({ label: 'As duas valem quando chegam ao fundo', value: !!form.fundo, onChange: (v) => (form.fundo = v) }),
           h('p', { class: 'muted small' }, 'Alguns jogos proíbem SOCD, como o Counter-Strike 2. Confira a regra antes de jogar.'));
-        box.append(ms('Atraso', 'delay'));
-        if (madcat(PARES)) box.append(h('p', { class: 'muted small' }, 'O firmware do MK60 guarda este atraso, mas não o usa.'));
+        if (!ehModelo()) box.append(ms('Atraso', 'delay')); // o firmware do MK60, de fábrica ou nosso, guarda este atraso e não o usa
       }
       if (t === 'MT') box.append(...tapHold().filter(Boolean));
       if (t === 'TGL') box.append(h('div', { class: 'slots' }, slot('Tecla', () => form.kcs, (c) => (form.kcs = c))), ms('Tempo', 'time'));

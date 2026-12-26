@@ -21,7 +21,7 @@ class L(Tec):
         X.poe(s.c,3,s.gp);s.chama(0x1167c);return s.led[-1][1]
     def laco(s):
         """um pedaco do laco de luz de verdade: do teste de luz ligada ate voltar ao comeco"""
-        for r_,v in((3,s.gp),(2,0x20007e00),(18,0x20002e60),(9,0x20002e60),(19,0x20007de0)):X.poe(s.c,r_,v)
+        for r_,v in((3,s.gp),(2,0x20007d00),(18,0x20002e60),(9,0x20002e60),(19,0x20007de0)):X.poe(s.c,r_,v)
         s.w32(s.gp-0x69c,s.r32(s.gp-0x69c)&~0xa|1);n=len(s.led);X.poe(s.c,32,0x940e);s.anda(0x915a);return s.led[-1][1] if len(s.led)>n else None
 SORTE=(14,15,16,17,21)
 def cor(q):return aj(3,q|1<<24)

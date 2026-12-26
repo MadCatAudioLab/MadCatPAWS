@@ -31,4 +31,6 @@ Sobre a v16 (`efeito.py`), em `exemplos/mk60-2.0.9.0/`:
 O `testar_pares.py` tem de **falhar** com a v16 no lugar: é a prova de que ele enxerga o defeito.
 
 ## Em outro teclado
+AULA WIN 60 HE MAX 1.1.1: também tem correção, por outro caminho (o defeito lá é outro); veja `win60-he-max.md`. Nos demais:
+
 Não há receita. Ache a leitura dos sensores e o SOCD, e prove o defeito no simulador com o .bin da pessoa: aperte uma tecla, a outra 1 varredura depois, espere e veja qual letra ficou. Só então corrija, na mesma ordem. Se a leitura já registra todas as mudanças, o defeito pode nem existir.

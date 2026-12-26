@@ -11,13 +11,14 @@ import { combineV1, ehCombineV1 } from './v1.js';
 import { nome, LISTAS } from './telav1.js';
 
 export const FN = { momentary: 0xf000, oneshot: 0xf010, toggle: 0xf020 };
-export const TEM = { semMac: 64, toggle: 128, luz4: 256 }; // funções do firmware modificado a partir da v2 (o que ele responde no índice 0x40)
+export const TEM = { semMac: 64, toggle: 128, luz4: 256, pares: 1024 }; // funções do firmware modificado a partir da v2 (o que ele responde no índice 0x40)
 export const tem = (t, bit) => ligadaV1(t) && !!(t.paws?.funcoes & bit);
 export function fnDaTecla(c) { const n = c & 15, modo = Object.keys(FN).find((m) => c - n === FN[m]); return modo && n > 0 && n < 4 ? { modo, n } : null; }
 export const nomeFn = (d, k) => (d.mt?.[k] ? rotuloDe(d.mt[k].teclas[1]) : nome(d.camadas[0][k]));
 export const AJ = { sticky: 1, caps: 2, luz: 3, ritmo: 4, mascara: [5, 6, 7, 8], mouse: 17, grupoA: [0x89, 0x8a, 0x8b, 0x8c], grupoB: [0x8d, 0x8e, 0x8f, 0x90], cores: [3, 0x91, 0x92, 0x93], efeito: 0x94, subida: 0x95 };
-export const AJUSTES = [1, 2, 3, 4, 5, 6, 7, 8, 17, ...Array.from({ length: 13 }, (_, i) => 0x89 + i)];
-export const ajustesDe = (t) => AJUSTES.filter((i) => i < 0x80 || t.paws?.funcoes & TEM.luz4);
+const FUNDO = [0x96, 0x97, 0x98, 0x99]; // v5: teclas de SOCD em que as duas valem no fundo (bit por posição, nas duas do par). Fica fora dos dados do SOCD porque o firmware oficial deixaria o par mudo
+export const AJUSTES = [1, 2, 3, 4, 5, 6, 7, 8, 17, ...Array.from({ length: 13 }, (_, i) => 0x89 + i), ...FUNDO];
+export const ajustesDe = (t) => AJUSTES.filter((i) => i < 0x80 || t.paws?.funcoes & (i < 0x96 ? TEM.luz4 : TEM.pares));
 
 let naHora = false; // quando o navegador não deixa guardar
 const id = (t) => `madcat-${t.dev.vendorId}-${t.dev.productId}`;
@@ -86,6 +87,14 @@ export function painelMouseV1({ t, d, mudar, redesenhar }) {
 // ---- luz do perfil (as teclas escolhidas acendem ao entrar no perfil) e cor do Caps ----
 const posDe = (d, tecla) => { const p = d.posicoes.find((x) => x.tecla === tecla); return p.linha * 21 + p.coluna; };
 const bitDe = (d, grupo, i) => d.paws[grupo[i >> 5]]?.[i >> 3 & 3] >> (i & 7) & 1;
+export const noFundo = (d, tecla) => !!(d.paws?.[FUNDO[0]] && bitDe(d, FUNDO, posDe(d, tecla)));
+// tira a opção de todas as teclas mexidas e a põe nas do par, gravando só o que mudou
+export async function gravarFundo(t, d, mexidas, par = []) {
+  if (!d.paws?.[FUNDO[0]]) return;
+  const novo = FUNDO.map((i) => [...d.paws[i]]);
+  for (const k of [...mexidas, ...par]) { const i = posDe(d, k), m = 1 << (i & 7), b = novo[i >> 5], n = i >> 3 & 3; b[n] = par.includes(k) ? b[n] | m : b[n] & ~m; }
+  for (const [n, b] of novo.entries()) if (b.some((x, i) => x !== d.paws[FUNDO[n]][i])) await grava(t, d, FUNDO[n], b);
+}
 export const naLuz = (d, tecla) => !!bitDe(d, AJ.mascara, posDe(d, tecla));
 const qualCor = (d, tecla) => { const i = posDe(d, tecla); return bitDe(d, AJ.grupoA, i) | bitDe(d, AJ.grupoB, i) << 1; };
 const corN = (d, n) => { const c = d.paws[AJ.cores[n]] ?? [0, 0, 0]; return rgbToHex({ B: c[0], G: c[1], R: c[2] }); };

@@ -2,7 +2,7 @@
 import { h, log, stepper, toggle } from './ui.js';
 import { pickKey } from './keypicker.js';
 import { AV } from './v1.js';
-import { ligadaV1, escolherV1, rotuloDe, painelStickyV1 } from './v1paws.js';
+import { TEM, tem, ligadaV1, escolherV1, gravarFundo, noFundo, rotuloDe, painelStickyV1 } from './v1paws.js';
 import { nome } from './telav1.js';
 
 const TIPOS = [
@@ -42,13 +42,14 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
       MPT: { teclas: [k(a), 0, 0], pontos: [0.5, 1.5, 2.5] }, MT: { teclas: [0, k(a)], tempo: 200 }, TGL: { teclas: [k(a)], tempo: 200 }, END: { teclas: [0], atraso: 0 } }[tipo];
   };
   const usadas = d.posicoes.map((p) => p.tecla).filter((k) => tipoDe(d, k) === tipo);
-  box.append(h('p', { class: 'muted center' }, tipos.find(([n]) => n === tipo)[1]));
+  const novos = tem(t, TEM.pares); // SOCD e RS do firmware modificado: a mesma tela do MK60
+  box.append(h('p', { class: 'muted center' }, tipo === 'RS' && novos ? 'Entre duas teclas, vale a que estiver mais funda. Com as duas no fundo, as duas valem.' : tipos.find(([n]) => n === tipo)[1]));
   if (tipo === 'Sticky') { box.append(painelStickyV1({ t, d, mudar, redesenhar })); return box; }
   if (DUPLAS.includes(tipo) ? teclas.length < 2 : !teclas.length) box.append(h('div', { class: 'add-adv' }, DUPLAS.includes(tipo) ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar'));
   else if (!form && teclas.some((k) => tipoDe(d, k) === tipo)) { // já existe: mostra o que está no teclado
     const de = dono;
     box.append(h('p', { class: 'muted center' }, 'Lendo teclas avançadas…'));
-    t.lerAvancada(teclas.find((k) => tipoDe(d, k) === tipo), tipo).then((f) => { if (dono !== de) return; form = f.par && f.par.some((k) => !teclas.includes(k)) ? nova() : f; redesenhar(); }, (e) => { log(`✗ v1 ${tipo}: ${e?.message || e}`); if (dono === de) { form = nova(); redesenhar(); } });
+    t.lerAvancada(teclas.find((k) => tipoDe(d, k) === tipo), tipo).then((f) => { if (dono !== de) return; form = f.par && f.par.some((k) => !teclas.includes(k)) ? nova() : f; if (tipo === 'SOCD' && novos) form.fundo = noFundo(d, form.par[0]); redesenhar(); }, (e) => { log(`✗ v1 ${tipo}: ${e?.message || e}`); if (dono === de) { form = nova(); redesenhar(); } });
   } else { form ??= nova(); box.append(editor()); }
   if (usadas.length) box.append(h('div', { class: 'adv-list' }, usadas.map((k) => h('div', { class: 'adv-item' }, h('b', {}, nome(d.camadas[0][k])),
     h('button', { class: 'ghost small-btn', onClick: async () => { let l = [k]; if (DUPLAS.includes(tipo)) l = (await t.lerAvancada(k, tipo).catch(() => null))?.par ?? l; escolher(l); } }, 'Editar'),
@@ -65,7 +66,9 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
     const f = h('div', { class: 'adv-form' }), outra = teclas.map((k) => tipoDe(d, k)).find((x) => x && x !== tipo), comAtraso = t.versao >= 10007;
     if (outra) f.append(h('p', { class: 'warn' }, `Esta tecla já usa ${outra}. Salvar substitui a função atual.`));
     if (tipo === 'SOCD') f.append(h('div', { class: 'slots' }, vaga('Primeira tecla', 0), vaga('Segunda tecla', 1)),
-      h('div', { class: 'grid-btns' }, MODOS_SOCD.map((n, i) => h('div', { class: 'mode-opt' + (form.modo === i ? ' on' : ''), onClick: () => { form.modo = i; redesenhar(); } }, n))), ...(comAtraso ? [ms('Atraso', 'atraso', 0, 1000)] : []));
+      h('div', { class: 'grid-btns' }, MODOS_SOCD.map((n, i) => h('div', { class: 'mode-opt' + (form.modo === i ? ' on' : ''), onClick: () => { form.modo = i; redesenhar(); } }, n))),
+      ...(novos ? [toggle({ label: 'As duas valem quando chegam ao fundo', value: !!form.fundo, onChange: (v) => { form.fundo = v; } }), h('p', { class: 'muted small' }, 'Alguns jogos proíbem SOCD, como o Counter-Strike 2. Confira a regra antes de jogar.')] : []),
+      ...(comAtraso && !novos ? [ms('Atraso', 'atraso', 0, 1000)] : [])); // o nosso firmware troca na hora
     if (tipo === 'RS') f.append(h('p', { class: 'center' }, form.par.map((k) => nome(d.camadas[0][k])).join(' ↔ ')));
     // no MT desta família o primeiro campo é o de segurar e o segundo é o do toque (visto rodando a varredura do firmware 1.1.1)
     if (tipo === 'MT') f.append(h('div', { class: 'slots' }, vaga('Ao tocar', 1), vaga('Ao segurar', 0)), ms('Tempo para contar como segurar', 'tempo', 10, 2000),
@@ -83,15 +86,16 @@ export function painelAvancadas({ t, d, sel, mudar, limpar, escolher, redesenhar
     return f;
   }
   function salvar() {
-    const f = copia(form), n = tipo, falta = n === 'MT' && t.paws ? !f.teclas[1] : n === 'MT' || n === 'SOCD' ? f.teclas.some((c) => !c) : f.teclas && !f.teclas.some(Boolean);
+    const { fundo, ...resto } = form, f = copia(resto), n = tipo, falta = n === 'MT' && t.paws ? !f.teclas[1] : n === 'MT' || n === 'SOCD' ? f.teclas.some((c) => !c) : f.teclas && !f.teclas.some(Boolean);
     if (falta) return alert('Escolha todas as teclas antes de salvar.');
     if (n === 'DKS' && f.pontos[1] <= f.pontos[0]) return alert('O fim do curso precisa ser mais fundo que o início.');
-    mudar(`${n} em ${teclas.join(' ')} ${JSON.stringify(f)}`, async () => {
+    mudar(`${n} em ${teclas.join(' ')} ${JSON.stringify(form)}`, async () => {
       const mexidas = new Set(teclas);
       for (const k of teclas) { const x = tipoDe(d, k); if (x) (await t.tirarAvancada(k, x)).forEach((y) => mexidas.add(y)); } // um par antigo não pode ficar pela metade
       await t.gravarAvancada(teclas[0], n, f);
+      await gravarFundo(t, d, mexidas, n === 'SOCD' && fundo ? f.par : []);
       await relerModos(t, d, [...mexidas]); form = null; limpar(); redesenhar();
     });
   }
-  function excluir(k, n) { mudar(`excluir ${n} de ${k}`, async () => { await relerModos(t, d, await t.tirarAvancada(k, n)); form = null; redesenhar(); }); }
+  function excluir(k, n) { mudar(`excluir ${n} de ${k}`, async () => { const l = await t.tirarAvancada(k, n); await gravarFundo(t, d, l); await relerModos(t, d, l); form = null; redesenhar(); }); }
 }

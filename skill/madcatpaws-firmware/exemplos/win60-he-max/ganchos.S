@@ -47,7 +47,12 @@ g_cmd: li t1,60
   addi a0,sp,0xc0
   call comando
   tail of_ac34
-1: tail of_ce50
+1: li t1,61
+  bne a1,t1,2f
+  addi a0,sp,0xc0
+  call aovivo
+  tail of_ac34
+2: tail of_ce50
 /* 0x8e48, no lugar de "andi a4,a5,0x20" */
 .section .text.g_mouse,"ax",@progbits
 g_mouse: call mouse

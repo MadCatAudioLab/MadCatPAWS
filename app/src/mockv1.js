@@ -1,5 +1,5 @@
 // Teclado simulado da família antiga (?demo&v1). Mapa de fábrica lido no firmware 1.1.1 do WIN 60 HE MAX; os outros valores são inventados.
-// ?v1=dupla (também oferece FFB0) · mudo (FFA0 que não responde) · soma (resposta corrompida) · nova (FFA0 muda + FFB0 da v2) · recusa (recusa as leituras em lote) · surdo (aceita gravar, mas não muda) · paws (firmware modificado v2; a chave MadCat já vem ligada)
+// ?v1=dupla (também oferece FFB0) · mudo (FFA0 que não responde) · soma (resposta corrompida) · nova (FFA0 muda + FFB0 da v2) · recusa (recusa as leituras em lote) · surdo (aceita gravar, mas não muda) · paws (firmware modificado v5; a chave MadCat já vem ligada)
 import { criarHidSimulado } from './mockgravacao.js';
 import { soma } from './v1.js';
 import { gravacaoV1 } from './mockv1gravacao.js';
@@ -39,7 +39,7 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       }
       if (cmd === 32) { const o = q[1] | (q[2] << 8); if (q[0] === 1) macros.set(o, [...q.slice(4)]); d = [0, q[1], q[2], q[3], ...(macros.get(o) ?? [])]; }
       if (cmd === 33) { const k = `${perfil}-${q[1]}`; if (q[0] === 1 && jeito !== 'surdo') macros.set(k, [...q.slice(1)]); d = [0, ...(macros.get(k) ?? [q[1], 0, 0, 0, 0, 0, 0, 0, 0, 0])]; }
-      if (cmd === 60 && jeito === 'paws') { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [2, 0xff, 1, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
+      if (cmd === 60 && jeito === 'paws') { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [5, 0xff, 7, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
       if (cmd === 42) { d = [0]; for (let i = 1; i + 3 < q.length; i += 4) { if (q[0] === 1 && jeito !== 'surdo') cores.set(q[i], q.slice(i + 1, i + 4)); d.push(q[i], ...(cores.get(q[i]) ?? [0, 0, 0])); } }
       if (cmd === 18) { const b = new Uint8Array(132); b.set([0x5c, 128, r, soma(128, r, 0), 0, q[1]]); hid.aoVivo?.(q[0], q[1], b); for (let o = 0; o < 192; o += 64) { const x = new Uint8Array(64); x.set(b.slice(o, o + 64)); queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(x.buffer); this.dispatchEvent(e); }); } return; }
       if (!d || (grava?.est.boot && !g && cmd !== 1)) { d = [1, cmd]; r = 255; }

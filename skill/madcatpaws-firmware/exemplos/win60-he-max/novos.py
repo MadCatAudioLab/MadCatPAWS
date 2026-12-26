@@ -6,7 +6,7 @@ pf=lambda k:k.r(k.gp-0x6d8,1)[0]
 T=lambda c,t,d=20:[(t,c,1),(t+d,c,0)]
 def u(*l):return [x for y in l for x in y]
 if __name__=='__main__':
-    ok('versao e funcoes',novo().le(60,[0,0x40,0,0,0,0])[1],[0,0x40,2,0xff,1,0,0x4d])
+    ok('versao e funcoes',novo().le(60,[0,0x40,0,0,0,0])[1],[0,0x40,5,0xff,7,0,0x4d])
     for n in(1,63):ok(f'palavra {n} do perfil',[novo().le(60,[1,0x80+n,9,8,7,6])[1],],[[1,0x80+n,9,8,7,6,0x4d]])
     ok('indices errados',[novo().le(60,[1,i,1,1,1,1])[1][-1] for i in(0,16,0x20,0x3f,0x42,0x7f,0x80,0xc0,0xff)],[0]*9)
     # perfil na hora
