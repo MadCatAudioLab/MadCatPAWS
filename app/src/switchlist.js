@@ -277,8 +277,8 @@ const MK60 = {
 // VGN com Sparklink v2: a lista de cada modelo no programa oficial (hub.vgnlab.com, 26/12/2026). 8337 é o switch de fábrica do Flash Extreme.
 const VGN = {
   "VGN HUB": [
-    [8337, "Sun God", 3400, 17536, "#ff8000"],
-    [4113, "Gateron Magnetic Jade", 3300, 20736, "#dbfdcd"],
+    [8337, "Sun God (VGN)", 3400, 17536, "#ff8000"],
+    [4113, "Gateron Magnetic Jade (VGN)", 3300, 20736, "#dbfdcd"],
     [4128, "磁玉Pro", 3390, 20000, "#adfb8c"],
     [4144, "磁玉Gaming", 3400, 19000, "#69ff51"],
     [8208, "万磁王", 3420, 20500, "#fb4848"],
@@ -313,3 +313,11 @@ export function builtinSwitches(vid, pid) {
   return [...Object.entries(extra), ...Object.entries(LISTS[`${vid}-${pid}`] ?? MK60).map(([marca, l]) => [marca, l.filter(([id]) => !ja.has(id))])].filter(([, l]) => l.length)
     .map(([brand, items]) => ({ brand, items: items.map(([axisV2Id, name, axisRangeMax, axisCoefficient, color]) => ({ axisV2Id, name, axisRangeMax, axisCoefficient, color })) }));
 }
+// O grupo VGN HUB inteiro, separado, em qualquer Sparklink v2 e também na lista colada (pedido do Victor). A lista de baixo não perde nada:
+// o que está nas duas aparece nas duas, com o mesmo nome. `outroCurso`: mesmo número, curso diferente do da lista de baixo (os Flux).
+export function comVgn(lista) {
+  if (lista.some((b) => b.brand === 'VGN HUB')) return lista;
+  const ja = new Map(lista.flatMap((b) => b.items.map((x) => [x.axisV2Id, x])));
+  return [{ brand: 'VGN HUB', items: VGN['VGN HUB'].map(([axisV2Id, name, axisRangeMax, axisCoefficient, color]) => ({ name, color, ...ja.get(axisV2Id), axisV2Id, axisRangeMax, axisCoefficient, outroCurso: ja.has(axisV2Id) && ja.get(axisV2Id).axisRangeMax !== axisRangeMax })) }, ...lista];
+}
+export const temListaVgn = (vid, pid) => !!EXTRAS[`${vid}-${pid}`];

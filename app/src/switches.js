@@ -2,11 +2,18 @@
 // O servidor exige credencial do site oficial (401), por isso o app não consulta a API.
 import { h } from './ui.js';
 import { store } from './store.js';
-import { builtinSwitches, temListaPropria } from './switchlist.js';
+import { builtinSwitches, comVgn, temListaPropria, temListaVgn } from './switchlist.js';
 import { NAMES } from './switchnames.js';
 
 // nome comercial em destaque; o original (chinês) fica em `zh`
-const withNames = (list) => list?.map((b) => ({ ...b, items: b.items.map((x) => (NAMES[x.axisV2Id] ? { ...x, zh: x.zh ?? x.name, name: NAMES[x.axisV2Id] } : x)) })) ?? null;
+const comNomes = (list) => list?.map((b) => ({ ...b, items: b.items.map((x) => (NAMES[x.axisV2Id] ? { ...x, zh: x.zh ?? x.name, name: NAMES[x.axisV2Id] } : x)) })) ?? null;
+
+// marcas em ordem alfabética, "Outras marcas" no fim; dentro do grupo VGN HUB, os switches também (pedido do Victor)
+const withNames = (list) => {
+  const l = comNomes(list), az = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' });
+  l?.find((b) => b.brand === 'VGN HUB')?.items.sort((a, b) => az(a.name, b.name));
+  return l?.sort((a, b) => (a.brand === 'Outras marcas') - (b.brand === 'Outras marcas') || az(a.brand, b.brand)) ?? null;
+};
 
 const cacheKey = () => `switches-${store.dev.vendorId}-${store.dev.productId}`;
 
@@ -35,15 +42,16 @@ export function parseSwitches(json) {
   return out;
 }
 
-const remember = (list) => { try { localStorage.setItem(cacheKey(), JSON.stringify(list)); } catch {} return withNames(list); };
+const remember = (list) => { try { localStorage.setItem(cacheKey(), JSON.stringify(list)); } catch {} return withNames(comVgn(list)); };
 // lista colada pelo usuário; sem ela, a que vem com o app
 export function savedSwitches() {
   let list = null;
   try { list = JSON.parse(localStorage.getItem(cacheKey())); } catch {}
-  return withNames(list ?? builtinSwitches(store.dev.vendorId, store.dev.productId));
+  return withNames(comVgn(list ?? builtinSwitches(store.dev.vendorId, store.dev.productId)));
 }
 
 
+export const ehVgn = () => temListaVgn(store.dev.vendorId, store.dev.productId);
 // true: o que aparece é a lista do MK60 num outro modelo
 export function listaEmprestada() { try { if (localStorage.getItem(cacheKey())) return false; } catch {} return !temListaPropria(store.dev.vendorId, store.dev.productId); }
 
