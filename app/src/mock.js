@@ -6,6 +6,16 @@ const ROWS60 = [
   [[225,2.25],[29,1],[27,1],[6,1],[25,1],[5,1],[17,1],[16,1],[54,1],[55,1],[56,1],[229,2.75]],
   [[224,1.25],[227,1.25],[226,1.25],[44,6.25],[230,1.25],[61697,1.25],[101,1.25],[228,1.25]],
 ];
+// ?demo&vgn: VGN Flash Extreme, como no relato de 26/12/2026 (21 efeitos, um LED por tecla, nomes de perfil em chinês). [código, largura, vão antes]
+const VGN = new URLSearchParams(location.search).has('vgn');
+const ROWS_VGN = [
+  [[41,1],[58,1,.25],[59,1],[60,1],[61,1],[62,1,.25],[63,1],[64,1],[65,1],[66,1,.25],[67,1],[68,1],[69,1],[70,1,.25],[76,1]],
+  [[53,1],...ROWS60[0].slice(1),[73,1]],
+  [...ROWS60[1],[75,1]],
+  [...ROWS60[2],[78,1]],
+  [...ROWS60[3].slice(0,-1),[229,1.75],[82,1]],
+  [[224,1.25],[227,1.25],[226,1.25],[44,6.25],[230,1.25],[61697,1.25],[80,1,.5],[81,1],[79,1]],
+];
 const KNOB = +(new URLSearchParams(location.search).get('knob') ?? 0); // ?demo&knob=1 (até 3): knob, como o teclado o informa; quantos lugares ele usa é suposição
 const W2R = { 1: 1, 1.25: 2, 1.5: 3, 1.75: 4, 2: 5, 2.25: 6, 2.5: 7, 2.75: 8, 6.25: 9 };
 // ?lat=N: responde em N ms (padrão 5). Abaixo de 5 ms o setTimeout do navegador é impreciso: espera pelo relógio.
@@ -20,11 +30,12 @@ const wait = (v) => new Promise((r) => {
 export function createMock(hid) {
   const styles = [], codes = [];
   for (let r = 0; r < 6; r++) {
-    const row = ROWS60[r] || [];
+    const row = (VGN ? ROWS_VGN : ROWS60)[r] || [];
     let x = 0;
     styles.push(Array.from({ length: 21 }, (_, c) => {
       const k = row[c];
       if (!k) return { row: 0, col: 0, ratio: 0, type: 'key' };
+      x += k[2] ?? 0;
       const s = { row: r, col: x, ratio: W2R[k[1]], type: 'key' };
       x += k[1];
       return s;
@@ -68,12 +79,12 @@ export function createMock(hid) {
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
   const palette = { staticColors: ['#ffffff', '#ff6600', '#ff0000', '#00ff00', '#ffff00', '#0000ff', '#ff00ff', '#ffffff'].map((h) => ({ R: parseInt(h.slice(1, 3), 16), G: parseInt(h.slice(3, 5), 16), B: parseInt(h.slice(5, 7), 16) })) };
   return {
-    getDevices: async () => [{ id: 'demo', productName: ae64 ? 'AE64 Pro' : outro ? 'Outro modelo' : 'Teclado demo (60%)', vendorId: 0x1ca6, productId: ae64 ? 0x300a : outro ? 0x0a24 : 0x1504 }],
+    getDevices: async () => [{ id: 'demo', productName: VGN ? 'VGN Flash Keyboard' : ae64 ? 'AE64 Pro' : outro ? 'Outro modelo' : 'Teclado demo (60%)', vendorId: 0x1ca6, productId: VGN ? 0x0103 : ae64 ? 0x300a : outro ? 0x0a24 : 0x1504 }],
     init: async () => ({}),
     closeDevice: async () => {},
-    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: ae64 ? 0x0030000a : outro ? 0x00990001 : 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
+    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: VGN ? 0x10003 : ae64 ? 0x0030000a : outro ? 0x00990001 : 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
     getConfigList: () => wait({ total: 4, list: ['Config1', 'Config2', 'Config3', 'Config4'] }),
-    getConfigName: (i) => wait(['ColemakDH', 'Valorant', 'Qwerty', 'Empty'][i]),
+    getConfigName: (i) => wait((VGN ? ['配置一', '配置二', '配置三', '配置四'] : ['ColemakDH', 'Valorant', 'Qwerty', 'Empty'])[i]),
     getConfig: () => wait({ key: 'Config1', value: 0 }),
     setConfig: (k) => { perfil = k; return wait({ key: k }); },
     setConfigName: () => wait({}),
@@ -85,8 +96,8 @@ export function createMock(hid) {
     getRtPrecision: () => wait({ min: 0.01 }),
     getPerformance: ({ row, col }) => wait((perf[`${row}-${col}`] ||= { mode: row === 2 ? 1 : 0, normalPress: 1.8, normalRelease: 1.8, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.1, releaseDeadStroke: 0.1, axis: 0, calibrate: 0, axisV2Id: 12336, axisRangeMax: 3500, axisCoefficient: 22000 })),
     setPerformance: (p) => { perf[`${p.row}-${p.col}`] = p; return wait(p); },
-    getLightingArea: () => wait({ total: 1 + deco.length, areas: [{ index: 0, count: 20, rows: 6, cols: 21 }, ...deco.map((d, i) => ({ index: i + 1, count: d.count, rows: d.rows, cols: d.cols }))] }),
-    getDoubleLighting: () => wait({ doubleLighting: new URLSearchParams(location.search).has('simples') ? 0 : 1 }),
+    getLightingArea: () => wait({ total: 1 + deco.length, areas: [{ index: 0, count: VGN ? 21 : 20, rows: 6, cols: 21 }, ...deco.map((d, i) => ({ index: i + 1, count: d.count, rows: d.rows, cols: d.cols }))] }),
+    getDoubleLighting: () => wait({ doubleLighting: new URLSearchParams(location.search).has('simples') || VGN ? 0 : 1 }),
     getLightingBase: (p) => wait(baseDe(p.area)), setLightingBase: (p) => { (window.__luz ||= []).push(p); return wait(Object.assign(baseDe(p.area), p.data)); },
     // apagada, responde "nada pintado", como o MK60
     getDecorate1Custom: ({ area }) => { const d = deco[area.slice(8) - 1]; return wait(d.base.open === 'Close' ? d.leds.map((r) => r.map(() => ({ R: 0, G: 0, B: 0, isCustom: false }))) : d.leds); },

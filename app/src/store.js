@@ -88,7 +88,9 @@ export async function loadConfigs() {
     for (let i = 0; i < list.length; i++) {
       let name = list[i];
       try { name = (await run('getConfigName', () => kb.getConfigName(i))) || name; } catch {}
-      configs.push({ key: list[i], name: String(name).replace(/\0/g, '').trim() || list[i] });
+      name = String(name).replace(/\0/g, '').trim() || list[i];
+      const zh = /^配置([一二三四五六七八])$/.exec(name); // nome de fábrica em chinês (VGN): só o que o app mostra, o teclado não muda
+      configs.push({ key: list[i], name: zh ? `Perfil ${'一二三四五六七八'.indexOf(zh[1]) + 1}` : name });
     }
     store.configs = configs;
     store.currentConfig = (await run('getConfig', () => kb.getConfig())).key;

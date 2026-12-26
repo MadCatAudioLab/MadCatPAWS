@@ -687,3 +687,6 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .captura { display: grid; gap: 6px; margin-top: 8px; } .captura[hidden] { display: none; } .captura button[hidden] { display: none; } .captura p { margin: 0; } .captura p:empty { display: none; }
 .capturar { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .luz-externa { margin: 0; max-width: 260px; }
+/* efeitos com nome (nomesluz.js) */
+.modes.com-nome { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.com-nome .mode { flex-direction: column; gap: 0; padding: 3px 3px; line-height: 1.15; } .com-nome .mode small { font-size: 11px; font-weight: 400; opacity: .8; white-space: normal; text-align: center; max-width: 100%; }

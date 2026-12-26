@@ -12,6 +12,7 @@ import { criarFaixa } from '../faixa.js';
 import { gravarEfeito, paraGrade } from '../gravaefeito.js';
 import { acharCiclo, montarPadrao, estadoPadrao, ligarPadrao, apagarPadrao, salvarPadrao, lerPadrao, paraJson, deJson } from '../padraoluz.js';
 import { icon } from '../icons.js';
+import { nomesLuz } from '../nomesluz.js';
 
 const NOTA_EXTERNO = 'Outro programa está mandando as cores. Para pintar as teclas aqui, feche ele primeiro.';
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -236,6 +237,7 @@ export default {
     const swDown = toggle({ label: 'Luz inferior', onChange: () => setDouble() });
     const sLum = slider({ label: 'Brilho', onChange: (v) => setBase({ luminance: v }) });
     const sSpeed = slider({ label: 'Velocidade', onChange: (v) => setBase({ speed: v }) });
+    const swSentido = toggle({ label: 'Inverter o sentido do efeito', onChange: (v) => setBase({ direction: v ? 'Backward' : 'Forward' }) });
     const presets = h('div', { class: 'presets' });
     const sats = ['R', 'G', 'B'].map((ch) => slider({ label: ch, onChange: (v) => setSat(ch, v) }));
     const tabs = h('div', { class: 'area-tabs' },
@@ -412,7 +414,7 @@ export default {
           h('div', { class: 'card' },
             h('h3', {}, 'Ajustes'),
             chaves,
-            sLum, sSpeed, notaNivel,
+            sLum, sSpeed, notaNivel, swSentido,
             presets,
             h('details', {}, h('summary', {}, 'Saturação'), sats),
           ),
@@ -481,12 +483,15 @@ export default {
       board.recolor();
       if (!b) return;
       const count = areas[state.areaIdx]?.count || 20;
+      const nomes = nomesLuz(store.dev, state.areaIdx, count);
+      modeGrid.classList.toggle('com-nome', !!nomes);
       modeGrid.replaceChildren(...Array.from({ length: count }, (_, m) =>
-        h('button', { class: 'mode' + (b.mode === m ? ' on' : ''), onClick: () => escolherL(m) }, `L${m + 1}`)));
+        h('button', { class: 'mode' + (b.mode === m ? ' on' : ''), onClick: () => escolherL(m) }, `L${m + 1}`, nomes && h('small', {}, nomes[m]))));
       if (temPadrao) { capturaBox.hidden = decorativa(); if (!decorativa()) pintarCaptura(); }
       pintarChaves();
       sLum.set(b.luminance);
       sSpeed.set(b.speed);
+      swSentido.set(b.direction === 'Backward');
       presets.replaceChildren(...state.palette.map((hex, i) => {
         const p = h('input', { type: 'color', value: hex, onChange: (e) => setPaletteColor(i, e.target.value) });
         return h('div', { class: 'preset' + (b.selectStaticColor === i ? ' on' : ''), onClick: (e) => { if (e.target !== p) setBase({ selectStaticColor: i }); } },

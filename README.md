@@ -23,7 +23,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Macros and profiles | Macro recording, profile export and import (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
-This table is about the Sparklink keyboards. The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2; **of these, only the MK60 and the AE64 Pro have been used for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
+This table is about the Sparklink keyboards. The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2; **of these, only the MK60, the AE64 Pro and the VGN Flash Extreme have been used for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
 
 Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) have the same areas as the site: keys (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, profiles, calibration and other settings. On the Fn layer, the app also lets you change the functions the site keeps fixed. **Under test: apart from the G84 HE, not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
 
@@ -31,7 +31,7 @@ MADLIONS keyboards (hub.fgg.com.cn: MAD60, MAD63, MAD68, FIRE68, NANO68, MAG68, 
 
 AULA magnetic keyboards speak six different protocols, and the app picks the right one by itself. They have keys, actuation, rapid trigger, dead zone, Travel Test, lighting, export and import; most also have SOCD, MT, TGL, DKS, macros, per-key color and calibration. **Under test: not proven with this app on a real AULA yet.** The full list is below. Mechanical models, mice, headsets, wireless receivers and AULA firmware updates are not covered.
 
-VGN magnetic keyboards (hub.vgnlab.com) speak four protocols the app already knew: Sparklink v1 and v2, the qmk.top one and the NANO68 one. The FLASH68 also has the keyboard's four profiles, side light, per-key dead zone and switch model, and 16 macros per profile. **Under test: not proven with this app on a real VGN yet.** Mechanical models (V98 Pro, V87, V108, S99, S87, N75, N87, VXE75 and FLASH68+), mice, headsets, wireless receivers and FLASH68 firmware updates are not covered.
+VGN magnetic keyboards (hub.vgnlab.com) speak four protocols the app already knew: Sparklink v1 and v2, the qmk.top one and the NANO68 one. The FLASH68 also has the keyboard's four profiles, side light, per-key dead zone and switch model, and 16 macros per profile. **Under test: apart from the Flash Extreme, not proven with this app on a real VGN yet.** Mechanical models (V98 Pro, V87, V108, S99, S87, N75, N87, VXE75 and FLASH68+), mice, headsets, wireless receivers and FLASH68 firmware updates are not covered.
 
 ## Tested keyboards
 | Keyboard | VID:PID | Protocol | Firmware | Status |
@@ -39,6 +39,7 @@ VGN magnetic keyboards (hub.vgnlab.com) speak four protocols the app already kne
 | MorkBlade MK60 | 0x1CA6:0x1504 | 1.2.1.0 | 2.0.5.0 and 2.0.9.0 | Tested ✔ with the official and the modified firmware |
 | AE64 Pro | 0x1CA6:0x300A | Sparklink v2 | official | Connects and works ✔ (Dec 23, 2026). The modified firmware has not been flashed on it yet |
 | Epomaker G84 HE (qmk.top, model 2959) | 0x3151:0x5030 | gen2 | 405 | Tested ✔ (Dec 24, 2026): keys, the Fn key moved to another place, the Fn layer, profiles and lighting. Not proven yet: actuation, advanced keys, macros, calibration, export and import |
+| VGN Flash Extreme | 0x1CA6:0x0103 | Sparklink v2 | 1.1.3.2 (official) | Connects and works ✔ (Dec 26, 2026): layout, actuation read the same as in VGN HUB, and light effects. Not proven yet: macros and advanced keys, which the tester does not use, plus key remapping, calibration, export and import. The modified firmware has not been flashed on it yet |
 
 ## Send a report
 The **Send report** button is on the connect screen and above the version, on every keyboard. Use it for errors, test results, suggestions and keyboards the app did not recognize. No account is needed. You see everything before sending, nothing is sent by itself, and the serial number is removed. The report goes to the project's Google account.
@@ -48,7 +49,7 @@ These models are in the app, and the protocol was checked only on simulated keyb
 
 | Brand or family | Models | Protocol | Status |
 |---|---|---|---|
-| Sparklink v2 | The other 586 models of hub.sparklinkplayjoy.com and v2-dev | Sparklink v2 | Not tested |
+| Sparklink v2 | The other 585 models of hub.sparklinkplayjoy.com and v2-dev | Sparklink v2 | Not tested |
 | Sparklink v1 | 230 models of the older family | Sparklink v1 | Not tested |
 | qmk.top (RongYuan) | Akko, Epomaker, MonsGeek, Attack Shark and others | yc500, gen2 | Not tested, except the G84 HE |
 | MADLIONS / FGG | MAD60, MAD63, MAD68, MAG68, Z60, Z68, MAD Smart, FGG MIX68 (64 models) | FGG | Not tested |
@@ -61,7 +62,7 @@ These models are in the app, and the protocol was checked only on simulated keyb
 | AULA on Sparklink v1 | HERO 68 HE PRO, HERO 68 HE ULTRA, WIN 60 HE PRO/MAX, WIN 68 HE PRO/MAX | Sparklink v1 | Not tested |
 | VGN FLASH68 | FLASH68 (0x391D:0x2007 and 0x2011) | NANO68, with 4 profiles | Not tested |
 | VGN on qmk.top | Neon68 Extreme, Neon68 Turbo, Neon75, Neon75 HE, Neon75 Extreme (Tri-mode), Neon75 Air, Neon75 Turbo | gen2 | Not tested |
-| VGN on Sparklink | Flash75 (v1); wired Flash Extreme, Neon75 and Neon75 Extreme, Neon68 Extreme+ (v2) | Sparklink v1 and v2 | Not tested |
+| VGN on Sparklink | Flash75 (v1); wired Neon75 and Neon75 Extreme, Neon68 Extreme+ (v2) | Sparklink v1 and v2 | Not tested |
 
 The AULA WIN60 V2 and WIN60 V2 SE are recognized but not supported yet: the app only reads their number, which helps us if you send a report with the Log.
 

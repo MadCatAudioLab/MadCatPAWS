@@ -341,3 +341,11 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **`?resposta` na URL** (`src/resposta.js`): teste no teclado de verdade, fora do menu, pedido do Victor, que sentiu o teclado "um pouco pesado" na v15 com as luzes desligadas ("não sei se placebo"). Mede ida e volta de 5000 leituras e o tempo do ponto de acionamento até a letra, e guarda os resultados por firmware. No simulador, luz desligada: varredura +0,23% sobre o original e relatórios no mesmo ms, também com a tecla parando no meio do curso. **Medido no MK60 dele (26/12, 11:38): sem diferença.** Toque até a letra: v16 0,45 a 0,50 ms (3 rodadas), oficial 0,40 a 0,62 ms (4 rodadas); ida e volta 0,54 a 0,55 contra 0,52 a 0,55 ms. Só a barra de espaço.
 
 0.9.3 (26/12/2026, 11:42): **a v16 é a oficial do MK60**, gravada e aprovada pelo Victor ("aprovada"). Vale sobre "em teste", "falta gravar" e "etapa 3" da 0.9.0 à 0.9.2. A skill gera a v16 na etapa 2 (`--fn`), no lugar da v14; a etapa 3 e o `--luz` saíram. Nenhuma tela do app mudou.
+
+0.9.4 (26/12/2026): **primeiro VGN de verdade: Flash Extreme (1CA6:0103, firmware 1.1.3.2)**, relato e prints do VGN HUB enviados por um amigo do Victor. Conectou, desenho certo, acionamento igual ao do hub (1,00 no WASD, 2,00 no resto), 20 gravações de luz confirmadas pelo teclado. **Macros e teclas avançadas não foram testadas** (ele não usa).
+- **Regra do Victor: nas abas, sempre acrescentar o que falta, nunca tirar.** Vale para a família desse teclado (Sparklink v2).
+- Em todos os v2, também no firmware oficial: chave "Inverter o sentido do efeito" em Iluminação; Números e Letras em Performance; o Log diz o switch em uso ("Switches em uso").
+- Só VGN: nome embaixo de cada L (`src/nomesluz.js`), só com 21 efeitos; "Restaurar curso" (`FABRICA` em `performance.js`, placa 0x10003): 2,00 mm, RT desligado, 0,5/0,3/0,3, zonas mortas 0,2, lidos no firmware 2.0.0.2 pelo simulador. Nome de perfil de fábrica em chinês aparece como Perfil 1 a 4; o teclado não muda.
+- No firmware 2.0.0.2 (simulador), o sentido é gravado e lido nos 21 efeitos e muda o desenho em L1 a L6, L8, L10 a L12 e L15. L17 a L20 só acendem ao digitar e não foram testados com teclas.
+- Switch de fábrica: número 8337, curso 3400, coeficiente 17536; o hub o chama de "Magnetic Jade Axis" (ligação deduzida). Não está na nossa lista.
+- Teste: `?demo&vgn`.

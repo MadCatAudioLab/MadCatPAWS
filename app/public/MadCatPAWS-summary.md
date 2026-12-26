@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 26, 2026, app 0.9.3 and firmware v16 (MK60).
+*Purrs After Wicked Sessions*. Updated Dec 26, 2026, app 0.9.4 and firmware v16 (MK60).
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -20,7 +20,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Macros and profiles | Macro recording, profile export and import, with decorative lights (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
-The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Only the MK60 has been tested for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
+The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Of these, only the MK60, the AE64 Pro and the VGN Flash Extreme have been used for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
 
 Keyboards from qmk.top (GearHub, made by RongYuan: Akko, Epomaker, MonsGeek, Attack Shark and others) are supported with the same groups as the site: key settings (combos, macros, DKS, MT, TGL, Snap), rapid trigger, lighting, local profile, calibration and other settings. **Under test: not proven on a real keyboard yet.** Firmware updates, screen images and wireless-only models are not covered.
 

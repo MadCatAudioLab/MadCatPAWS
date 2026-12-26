@@ -12,6 +12,8 @@ import { regua } from '../regua.js';
 import { savedSwitches, pasteSwitches, savedNames, saveName } from '../switches.js';
 
 const WASD = [26, 4, 22, 7];
+// valores de fábrica do VGN Flash Extreme (placa 0x10003), lidos no firmware oficial 2.0.0.2 pelo simulador
+const FABRICA = { 0x10003: { mode: 0, normalPress: 2, normalRelease: 2, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.2, releaseDeadStroke: 0.2 } };
 const SUBTABS = [
   ['trigger', 'Trigger'],
   ['deadzone', 'Dead Zone'],
@@ -80,11 +82,15 @@ export default {
     const rows = [...new Set(board.keys.map((k) => k.row))];
     const active = board.keys.filter((k) => layer0?.[k.row]?.[k.col]);
 
+    const entre = (k, de, ate) => { const c = layer0?.[k.row]?.[k.col]; return c >= de && c <= ate; };
     const actions = [
       ['WASD', 'Keyboard', () => board.select((k) => WASD.includes(layer0?.[k.row]?.[k.col]))],
+      ['Números', 'Hash', () => board.select((k) => entre(k, 30, 39))],
+      ['Letras', 'Type', () => board.select((k) => entre(k, 4, 29))],
       ['Selecionar tudo', 'Check', () => board.select(() => true)],
       ['Inverter', 'RotateCcw', () => { const s = new Set(board.selected().map(id)); board.select((k) => !s.has(id(k))); }],
       ['Cancelar', 'RotateCcw', () => board.select(() => false)],
+      ...(FABRICA[store.info?.boardId] ? [['Restaurar curso', 'RotateCcw', restaurarCurso]] : []),
     ];
 
     const tabBtns = SUBTABS.map(([key, label]) =>
@@ -108,10 +114,24 @@ export default {
       if (!layer0?.[k.row]?.[k.col]) continue;
       try { perf.set(id(k), await run('getPerformance', () => kb.getPerformance({ row: k.row, col: k.col }))); } catch {}
     }
+    // um resumo no Log: o relato diz qual switch o teclado usa
+    const tipos = new Map();
+    for (const p of perf.values()) { const t = `${p.axisV2Id ?? '?'} (curso ${p.axisRangeMax ?? '?'}, coeficiente ${p.axisCoefficient ?? '?'})`; tipos.set(t, (tipos.get(t) ?? 0) + 1); }
+    log('Switches em uso: ' + [...tipos].map(([t, n]) => `${t} em ${n} teclas`).join(' | '));
     board.refresh();
     renderSub();
     if (!board.el.isConnected) return stopLive();
     return () => stopLive();
+
+    // curso, Rapid Trigger e zonas mortas das teclas escolhidas (ou de todas) voltam ao de fábrica; o switch e a calibração ficam
+    async function restaurarCurso() {
+      const todas = !sel.length;
+      if (!confirm(todas ? 'Voltar o acionamento, o Rapid Trigger e as zonas mortas de TODAS as teclas ao padrão de fábrica?' : `Voltar o acionamento, o Rapid Trigger e as zonas mortas de ${sel.length} tecla(s) ao padrão de fábrica?`)) return;
+      if (todas) sel = active;
+      await apply(FABRICA[store.info.boardId]);
+      if (todas) sel = [];
+      renderSub();
+    }
 
     async function apply(patch) {
       if (!sel.length) return log('Selecione uma ou mais teclas.');
