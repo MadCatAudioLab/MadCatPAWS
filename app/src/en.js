@@ -695,6 +695,7 @@ export const EN = {
   'Outro programa está mandando as cores. Para pintar as teclas aqui, feche ele primeiro.': 'Another program is sending the colors. To paint keys here, close it first.',
   'Atalho de ligar a luz': 'Light on/off shortcut', 'As duas': 'Both', 'Só a superior (norte)': 'Upper only (north)', 'Só a inferior (sul)': 'Lower only (south)', 'Deixe pelo menos uma ligada.': 'Keep at least one on.',
   'O que a tecla OnOff acende a cada toque, antes de desligar. Vale em todos os perfis.': 'What the OnOff key lights up with each press, before turning off. Applies to all profiles.',
+  'SOCD e RS corrigidos': 'SOCD and RS fixed', 'a tecla certa vale sempre, mesmo muito rápido, e dá para escolher que as duas valham no fundo (MK60, firmware v17)': 'the right key always counts, even when very fast, and you can let both count when fully pressed (MK60, firmware v17)',
   'escolha o que a tecla OnOff acende a cada toque: as duas luzes, só uma delas ou todas as opções (MK60, firmware v16)': 'choose what the OnOff key lights up with each press: both lights, just one of them, or every option (MK60, firmware v16)',
   'Tema claro': 'Light theme', 'Tema escuro': 'Dark theme', 'Cinza': 'Gray',
   // 0.9.4

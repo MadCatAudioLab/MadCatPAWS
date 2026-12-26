@@ -361,4 +361,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 
 0.9.8 (26/12/2026), pedidos do Victor: **(1) MK60 com o nosso patch é outro teclado para o app**: reconhecido sozinho (`reconhecido()` em `chave.js`), nome com " MadCat", tudo habilitado e uma tag no lugar da chave. O MK60 de fábrica continua igual, e a chave segue nos outros modelos com patch. Vale sobre "começa desligada também com o patch" para o MK60.
 - **(2) SOCD do firmware v17** (`src/pares.js`, função 512 `PARES`, bit 1 do byte R do índice 30): opção "As duas valem quando chegam ao fundo", aviso do CS2, texto do RS e nota de que o firmware não usa o Atraso. Sem a v17, a tela de SOCD fica como antes. Dados do SOCD: décimo byte = 0xA6. O SDK não conhece esse byte: grava pelo SDK, depois pelo pacote `06 02`, e confere relendo. Vai no JSON (`fundo`).
-- **Firmware v17 (CRC 39a552b2) EM TESTE:** só no simulador até o Victor aprovar no MK60. A v16 continua sendo a oficial e a skill continua gerando a v16. Teste: `?demo&paws` (v17), `?demo&paws&fw=16`, `?demo`.
+- Firmware v17 (CRC 39a552b2): aprovado, ver 0.9.9. Teste: `?demo&paws` (v17), `?demo&paws&fw=16`, `?demo`.
+
+0.9.9 (26/12/2026, 15:17): **a v17 é a oficial do MK60**, gravada e aprovada pelo Victor ("tudo certo"), testando SOCD e RS no teclado. A skill gera a v17 na etapa 2 (`--fn`), no lugar da v16; volta: a v16.
+- Causa, correção, custo e como procurar em outro teclado: `skill/madcatpaws-firmware/references/socd-rs.md`. Montar: `pares.py` sobre a v16. Testes: `testar_pares.py` (tem de falhar na v16), `testar_arm.py` (269) e `testar_luz.py` (84).
+- Livres: 1986 bytes (544 + 574 + 428 dentro do arquivo e 440 no fim). RAM: nenhum byte novo.
+- No app, só textos: guia do patch e resumos.

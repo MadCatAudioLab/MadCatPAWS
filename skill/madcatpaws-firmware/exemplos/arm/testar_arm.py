@@ -2,7 +2,7 @@
 import sys,random,zlib,os,json,struct,subprocess
 sys.dont_write_bytecode=True; sys.path[:0]=[os.path.dirname(os.path.abspath(__file__))]
 from simulador import *
-O,N,MAPAJ=sys.argv[1:4]; X=json.load(open(MAPAJ)); E=X['E']; FUNC=X['func']; RAM=E['RAM_NOVA']; RAM_TAM=E.get('RAM_TAM',1400); FL=E.get('FILAS'); KQ,MQ,CQ=(FL['teclado'],FL['mouse'],FL['midia']) if FL else (E['PENDENTE']+0x10,E['PENDENTE']+0x30,E['PENDENTE']+0x20)
+O,N,MAPAJ=sys.argv[1:4]; X=json.load(open(MAPAJ)); E=X['E']; FUNC=X['func']; RAM=E['RAM_NOVA']; PARES=X.get('func2',0)&2; RAM_TAM=E.get('RAM_TAM',1400); FL=E.get('FILAS'); KQ,MQ,CQ=(FL['teclado'],FL['mouse'],FL['midia']) if FL else (E['PENDENTE']+0x10,E['PENDENTE']+0x30,E['PENDENTE']+0x20)
 # firmware com o Combine errado de fabrica: a referencia das comparacoes e o oficial com SO essa correcao (scripts/combine.py), provada em separado na parte "combine"
 REF=O
 if FL:
@@ -45,7 +45,7 @@ def seguro(f):
 def base():
     b=open(N,'rb').read(); ok('cabecalho',(struct.unpack_from('<2I',b,12)==(len(b)-4096,zlib.crc32(b[4096:])),b[:8]==open(O,'rb').read()[:8],len(b)<=0x28000),(True,)*3)
     t=T0(N,BASE); ok('versao e funcoes',t.cmd(5,6,0,0,0,0,30,1)[2:8],[X.get('versao',10),FUNC,X.get('func2',0),0,30,0x4d]); ok('partida zera a RAM do patch',Fw(N,E).m(RAM,RAM_TAM)==bytes(RAM_TAM))
-    r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i,m in((46+(FUNC>>5&1)+(FUNC>>7&1)+X.get('func2',0),0),(46+(FUNC>>5&1)+(FUNC>>7&1)+X.get('func2',0),1),(200,0),(30,0))]; ok('indices invalidos recusados',r,[0]*4); [t.cmd(5,6,9,9,9,9,i,0) for i in(8,44,45)]
+    r=[t.cmd(5,6,9,9,9,9,i,m)[7] for i,m in((46+(FUNC>>5&1)+(FUNC>>7&1)+(X.get('func2',0)&1),0),(46+(FUNC>>5&1)+(FUNC>>7&1)+(X.get('func2',0)&1),1),(200,0),(30,0))]; ok('indices invalidos recusados',r,[0]*4); [t.cmd(5,6,9,9,9,9,i,0) for i in(8,44,45)]
     ok('valores invalidos nao gravam',[t.cmd(5,6,0,0,0,0,i,1)[2:6] for i in(8,44,45)],[[1,0,0,0],[32,3,15,0],[32,3,0,0]])
     for f in(O,N):
         t=T0(f,BASE); ok('06 02 sem a marca, '+('oficial' if f==O else 'novo'),[adv(t,A_,m,x) for m,x in(('MT',H(4,0xe1,200)),('MT',H(PA,0xe1,200)),('DKS',H(PA,0,0,0)),('END',H(PA,4,0)),('TGL',H(PA,9)))],[True,False,False,False,False])
@@ -105,11 +105,13 @@ def igual(lote=range(10)):
     def corre(f,s):
         random.seed(s); t=T0(f,BASE); ks=[A_,B_,G_,LS,RS,LC,CB]
         for k in ks:
-            m=random.choice([None,*D]); o=random.choice([4,5,0xe1,6]); o2=random.choice([6,7,0xe1]); par=random.choice(ks)
+            m=random.choice([None,*(x for x in D if not(PARES and x in('SOCD','RS')))]); # na v17 esses dois mudam de proposito: testar_pares.py
+            o=random.choice([4,5,0xe1,6]); o2=random.choice([6,7,0xe1]); par=random.choice(ks)
             if m: t.w(t.M(k)+0x11,[D[m]]); t.w(t.M(k)+0x1e,{'DKS':H(o,o2,0,0)+bytes([0x1f,1,0,0]),'MPT':H(o,o2,0),'MT':H(o,o2,150),'TGL':H(o,0),'END':H(o,o2,random.choice([0,50])),'SOCD':bytes(par)+H(o,o2)+bytes([0,0,random.randrange(4)]),'RS':bytes(par)+H(o,o2)}[m].ljust(16,b'\0'))
         for l in(0,4): t.poe(CAPS,l,0xf101)
         t.poe(B_,1,0x30e9); t.poe(G_,1,0xf205); t.poe(A_,1,0x1106); ks.append(CAPS); on=set()
         for _ in range(60): k=random.choice(ks); (t.so if k in on else t.ap)(k); on^={k}; t.ms(random.choice([1,5,40,170]))
+        if PARES: return t.cru,t.m(E['CAMADAS'],6),t.m(E['PERFIL'],2),t.m(E['MAPA'],0x3c6*6) # a v17 le os sensores de outro jeito: a memoria deles difere
         return t.cru,t.m(E['CAMADAS'],6),t.m(E['PERFIL'],2),t.m(E['ESTADO'],E['LINHA_ESTADO']*6),t.m(E['PENDENTE'],16),t.m(E['REL'],0x70 if FL else 36),t.m(E['MAPA'],0x3c6*6)
     tot=dif=0
     for s in lote:
@@ -305,7 +307,9 @@ def combine():
         def f(): t=tec(m,stk=(0xff,800)); t.toca(k); t.toca(CB); t.toca(A_); t.toca(CB); return le_(t)
         ok(f'sticky {nome} + Combine, depois letra e Combine',seguro(f),[(1|mod,6),(0,4),(1,6)])
     def f(a): t=tec(m,arq=a); t.ap(LC); t.ap(A_); t.ms(30); t.so(LC,A_); t.ms(30); return t.cru
-    ok('Ctrl de verdade e letra no mesmo instante: igual ao oficial',f(O)==f(N))
+    if PARES: # v17: a leitura registra as duas na mesma varredura, e a letra ja sai com o Ctrl
+        t=tec(m); t.ap(LC); t.ap(A_); t.ms(30); t.so(LC,A_); t.ms(30); ok('Ctrl de verdade e letra no mesmo instante: a letra sai com ele',le_(t),[(1,4)])
+    else: ok('Ctrl de verdade e letra no mesmo instante: igual ao oficial',f(O)==f(N))
     random.seed(41); ev=ruins=total=0; COMB={C_:(1,6),V_:(1,0x19),SZ:(3,0x1d),0x1807:(8,7)}
     for rod in range(16):
         m={(FN,0):0xf101,(FN,1):0xf101,(LS,0):0xe1,(LC,0):0xe0,(A_,0):C_,(B_,0):0x1807,(G_,0):SZ,(CB,0):0x2c,(A_,1):V_,(B_,1):SZ,(G_,1):C_,(CB,1):0x1807}

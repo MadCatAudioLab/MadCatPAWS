@@ -6,6 +6,7 @@ O app (https://madcataudiolab.github.io/MadCatPAWS/) fala por WebHID, página de
 Resposta: `05 06 V F 0 0 1E 4D`
 - `V` = versão do patch. O tap/hold avançado exige 10 ou mais.
 - `F` = funções presentes: 1 tap/hold, 2 sticky keys, 4 teclas de mouse, 8 luz do perfil e do Caps/Fn, 16 modos da Fn. Some os valores. **0 quer dizer "todas"** e é só do MK60. Num porte, declare apenas o que existe: o app esconde o resto (desde a 0.3.51).
+- O byte seguinte a `F` traz mais funções: 1 atalho de ligar a luz, 2 SOCD e RS novos (só MK60).
 - `4D` no byte 7 é a assinatura. O oficial não a envia.
 
 ## Cuidado com o `05 06`
@@ -22,6 +23,9 @@ Dados: toque(2), segurar(2), tempo em ms(2), toque duplo(2), espera do duplo em 
 - **Sem o A5, roda o MT de fábrica**, sem nenhuma diferença.
 - O `06 02` oficial recusa códigos a partir de 0x1000: o porte aceita só quando há o A5.
 - Depois de gravar, o app lê com `06 01` e compara tudo. Recusa = FF no byte 4.
+
+## SOCD: `06 02 linha coluna 06 dados`
+Dados: linha e coluna do par, código próprio(2), código do par(2), atraso(2), modo(1), **opção do fundo**(1). Com o bit 2 acima, `A6` na opção = as duas valem quando chegam ao fundo. O app grava as duas teclas e confere com `06 01`.
 
 ## Outros índices do `05 06`
 Valor inválido: não grave e responda com o valor atual e o `4D`. O app compara e avisa que não foi aceito.

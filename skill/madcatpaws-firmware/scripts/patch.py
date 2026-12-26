@@ -2,7 +2,7 @@
 """Identifica um .bin e aplica o patch MadCatPAWS so se for uma versao conhecida.
   python3 patch.py identificar arquivo.bin
   python3 patch.py aplicar oficial.bin saida.bin           etapa 1: o patch de sempre. No fim diz o espaco livre e se cabe a etapa 2
-  python3 patch.py aplicar oficial.bin saida.bin --fn      etapa 2: o mesmo, mais os modos da Fn; no MK60 2.0.9.0, tambem as funcoes de luz (so depois do sim da pessoa)"""
+  python3 patch.py aplicar oficial.bin saida.bin --fn      etapa 2: o mesmo, mais os modos da Fn; no MK60 2.0.9.0, tambem a correcao do SOCD e do RS e as funcoes de luz (so depois do sim da pessoa)"""
 import sys,json,base64,glob,os
 sys.dont_write_bytecode=True
 from fw import *
@@ -42,6 +42,6 @@ if __name__=='__main__':
         if fn: r=r2; print('ESTADO:',r.get('estado','aprovado num teclado de verdade'))
         if not r: raise SystemExit('RECUSADO: nada foi gravado')
         o=aplica(b,r); open(sys.argv[3],'wb').write(o); print('OK: gravado',sys.argv[3],len(o),'bytes, SHA-256',sha(o))
-        m=limite(o,r); livre=m-len(o); print('ESPACO LIVRE:',livre,'bytes de',m,*(['| mais',r['livre_dentro'],'dentro do arquivo, em dois trechos: references/patch-em-c.md'] if 'livre_dentro' in r else []))
+        m=limite(o,r); livre=m-len(o); print('ESPACO LIVRE:',livre,'bytes de',m,*(['| mais',r['livre_dentro'],'dentro do arquivo, em tres trechos: references/patch-em-c.md'] if 'livre_dentro' in r else []))
         if r.get('modos_fn') and r.get('etapa',1)==1: print('ETAPA 2: nao ha; os modos da Fn ja estao neste arquivo')
         elif not fn: print('ETAPA 2 (modos da Fn):',('CABE, receita pronta: diga o espaco e pergunte se prossegue' if r2 else 'pode caber, sem receita pronta: diga o espaco e pergunte se prossegue') if livre>=MODOS else 'NAO CABE: nao ofereca')

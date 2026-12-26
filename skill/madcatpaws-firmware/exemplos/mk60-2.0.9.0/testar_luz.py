@@ -1,4 +1,4 @@
-"""python3 -B testar_luz.py v16.bin [v14.bin]   Padrao capturado, indicacao de perfil e atalho OnOff da v16 no simulador. Qualquer FALHA = nao gravar."""
+"""python3 -B testar_luz.py v17.bin [v14.bin]   Padrao capturado, indicacao de perfil e atalho OnOff da v17 no simulador. Qualquer FALHA = nao gravar."""
 import sys,os
 V=sys.argv[1]; S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 sys.dont_write_bytecode=True; sys.path[:0]=[S+'/arm',S+'/mk60-2.0.9.0']
@@ -36,7 +36,7 @@ def B(t,cor=0xff0000,teclas=(16,17),ef=1,dur=20,vel=80,fade=0,sobe=255,cap=0,jei
     g(t,9,cor&255,cor>>8&255,cor>>16,255); g(t,13,*jeito,sobe); [g(t,17+i,*struct.pack('<I',v)) for i,v in enumerate(m)]; g(t,31,ef,dur,vel,cap<<2)
 def entra(t): t.or_(EV,8)
 hx=lambda q,*k:[hex(q[i]) for i in k]
-t=Luz(); ok('versao e funcoes',le(t,30),[16,255,1,0,30,0x4d]); ok('indice 47 de fabrica: junto',le(t,47)[:4],[0,0,0,0]); ok('indice 8 so os LEDs',le(t,8)[:4],[1,0,0,0])
+t=Luz(); ok('versao e funcoes',le(t,30),[17,255,3,0,30,0x4d]); ok('indice 47 de fabrica: junto',le(t,47)[:4],[0,0,0,0]); ok('indice 8 so os LEDs',le(t,8)[:4],[1,0,0,0])
 g(t,47,1,120,0,0); g(t,8,3,0,0,0); ok('8 nao estraga o 47',(le(t,47)[:2],le(t,8)[:4]),([1,120],[3,0,0,0])); r=t.cmd(5,6,2,0,0,0,47,0); ok('47 recusa valor errado',r[7],0); g(t,47,0,0,0,0)
 VM,AZ=0xff0000,0x0000ff
 rgb(t); grava(t,pef([VM,AZ],1000)); liga(t); t.quadro(); q=[t.quadro()[20] for _ in range(420)]; ok('A capturada a 100 e 50: igual ao capturado',(q[0]>>16>240,abs((q[49]>>16)-127)<8,q.count(max(q))>0,abs((q[98]&255)-255)<8,q[5]==q[205]),(True,)*5)

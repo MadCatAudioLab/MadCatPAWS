@@ -74,6 +74,7 @@ Recursos que exigem protocolo 1.3.1.0 ou mais novo, como a iluminação de duas 
 | Cores do Caps Lock e da camada Fn | Aprovada no MK60 |
 | Indicação de perfil: teclas à escolha, até 4 cores, piscar ou efeitos, junto da iluminação ou antes dela | Em uso no MK60 |
 | Capturar e Salvar: o padrão do EchoRGB guardado no teclado, como iluminação ou como indicação de perfil (só MK60) | Em uso no MK60 |
+| SOCD e RS corrigidos: a tecla certa vale sempre, o RS solta no ponto normal, e no SOCD dá para escolher que as duas valham no fundo (só MK60) | Aprovado no MK60 |
 | Atalho de ligar a luz: escolher o que a tecla OnOff acende antes de desligar (as duas, só a superior, só a inferior), no teclado todo (só MK60) | Em uso no MK60 |
 | Teclas de mouse com velocidade constante e DPI ajustável | Aprovada no MK60 |
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
@@ -85,7 +86,7 @@ Nenhuma função vem ativada. O que já existia continua funcionando: se duas fu
 
 ## Como conseguir o firmware modificado
 Não distribuímos arquivos de firmware. No app, em Configurações, há uma skill para o Claude: você envia o .bin oficial do seu teclado e recebe o arquivo modificado.
-- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60. Depois ela informa o espaço livre e, se você quiser, acrescenta os modos da Fn e as funções de luz (firmware v16, também aprovado no MK60).
+- **MK60 com a 2.0.9.0:** a skill gera o arquivo com todas as funções e a correção do Combine. Aprovado no MK60. Depois ela informa o espaço livre e, se você quiser, acrescenta a correção do SOCD e do RS, os modos da Fn e as funções de luz (firmware v17, também aprovado no MK60).
 - **AE64 Pro com a V0.0.5.0:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **VGN Flash Extreme com a 2.0.0.2 ou a 1.1.3.2:** a skill gera o arquivo com todas as funções. Passou no simulador e ainda não foi gravado num teclado de verdade.
 - **AULA WIN 60 HE MAX com a 1.1.1:** a skill gera o arquivo com todas as funções e os modos da Fn. Nele, Windows ou Mac passa a ser um botão no app, e a tecla de perfil troca na hora. Passou no simulador e ainda não foi gravado num teclado de verdade; o app ainda não grava firmware nesse modelo.

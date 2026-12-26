@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 26, 2026, app 0.9.8 and firmware v16 (MK60).
+*Purrs After Wicked Sessions*. Updated Dec 26, 2026, app 0.9.9 and firmware v17 (MK60).
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -34,6 +34,7 @@ MADLIONS keyboards (hub.fgg.com.cn, 96 models): keys, actuation, rapid trigger, 
 | Caps Lock and Fn layer colors | Approved on the MK60 |
 | Profile indicator: keys of your choice, up to 4 colors, blinking or effects, along with the lighting or before it | In use on the MK60 |
 | Capture and Save: the EchoRGB pattern stored in the keyboard, as lighting or as the profile indicator (MK60 only) | In use on the MK60 |
+| SOCD and RS fixed: the right key always counts, RS releases at the normal point, and SOCD can let both keys count when fully pressed (MK60 only) | Approved on the MK60 |
 | Light on/off shortcut: choose what the OnOff key lights up before turning off (both, upper only, lower only), for the whole keyboard (MK60 only) | In use on the MK60 |
 | Mouse keys with constant speed and adjustable DPI | Approved on the MK60 |
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
@@ -48,7 +49,7 @@ No function is active on the keyboard by default. What already existed keeps wor
 ## How to get the modified firmware
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your keyboard and get the modified file back.
 - **The official .bin:** the MadCat switch guide shows how to save it from the Sparklink hub.
-- **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. Approved on the MK60. It then tells you the free space and, if you want, adds the Fn modes and the lighting functions (firmware v16, also approved on the MK60).
+- **MK60 with 2.0.9.0:** the skill builds the file with every function plus the Combine fix. Approved on the MK60. It then tells you the free space and, if you want, adds the SOCD and RS fix, the Fn modes and the lighting functions (firmware v17, also approved on the MK60).
 - **AE64 Pro with V0.0.5.0:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **VGN Flash Extreme with 2.0.0.2 or 1.1.3.2:** the skill builds the file with every function. It passed in the simulator and has not been flashed on a real keyboard yet.
 - **AULA WIN 60 HE MAX with 1.1.1:** the skill builds the file with every function plus the Fn modes. On it, Windows or Mac becomes a button in the app, and the profile key switches instantly. It passed in the simulator and has not been flashed on a real keyboard yet; the app does not flash firmware on that model yet.

@@ -1,6 +1,6 @@
 ---
 name: madcatpaws-firmware
-description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
+description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, corrige o SOCD e o RS do MK60, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
 ---
 
 # Patch de firmware MadCatPAWS
@@ -17,7 +17,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 
 - **CONHECIDO**: passo 2.
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
-- **JA TEM O PATCH**: se for a v16, não há o que fazer. Se for uma anterior e a pessoa quiser os modos da Fn ou o Capturar e Salvar, peça o .bin **oficial** e vá à etapa 2.
+- **JA TEM O PATCH**: se for a v17, não há o que fazer. Se for uma anterior e a pessoa quiser a correção do SOCD e do RS, os modos da Fn ou o Capturar e Salvar, peça o .bin **oficial** e vá à etapa 2.
 - **VERSAO ANTIGA**: MK60 na 2.0.5.0. O patch agora é feito só sobre a 2.0.9.0, com as mesmas funções. Peça o oficial 2.0.9.0, que está no histórico de versões do hub.
 - **PROGRAMA .EXE**: a AULA publica o firmware do WIN 60 HE MAX assim. Extraia o .bin como em `references/win60-he-max.md` e volte ao passo 1.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
@@ -49,7 +49,7 @@ Teste no simulador, se houver tempo (`pip install unicorn capstone --break-syste
 
 ### Etapa 2, só se couber: modos da Fn
 Depois de entregar o arquivo da etapa 1, leia as duas últimas linhas do `patch.py` (no porte automático ou em C, faça a conta: limite menos o tamanho do arquivo) e diga à pessoa quanto espaço sobrou.
-- **Cabe**: diga "cabe o restante: os modos da Fn (one-shot e toggle on/off). Prossigo?" (no MK60 2.0.9.0, some à frase "e as funções de luz: padrão do EchoRGB guardado no teclado, indicação de perfil antes da iluminação e atalho de ligar a luz") e **espere a resposta**. Com o sim, e só então, leia `references/modos-fn.md`.
+- **Cabe**: diga "cabe o restante: os modos da Fn (one-shot e toggle on/off). Prossigo?" (no MK60 2.0.9.0, some à frase "a correção do SOCD e do RS e as funções de luz: padrão do EchoRGB guardado no teclado, indicação de perfil antes da iluminação e atalho de ligar a luz") e **espere a resposta**. Com o sim, e só então, leia `references/modos-fn.md`.
 - **Não cabe**: diga em uma frase que os modos da Fn não couberam e pare. O patch da etapa 1 está completo.
 
 A etapa 2 nunca atrasa nem muda a entrega da etapa 1.
@@ -82,6 +82,8 @@ Se uma função não puder ser provada, deixe-a de fora, tire o bit dela em `FUN
 
 Guarde o andamento em `andamento.md` a cada etapa: SHA-256 do arquivo, endereços achados e como foram provados, o que falta. Se a conversa ou a cota estiver acabando, entregue o `andamento.md` com a pasta do porte compactada, sem o .bin, e diga: "abra outra conversa, envie este pacote e o mesmo .bin e peça para continuar". Ao receber um `andamento.md`, confira o SHA-256 e siga de onde parou.
 
+**SOCD e RS:** o defeito do MK60 pode existir em outros teclados Sparklink. Se a pessoa pedir ou reclamar, siga `references/socd-rs.md`; sem prova, não prometa a correção.
+
 Material de apoio: `references/mapear.md` (mapa das amostras e estruturas), `references/portar.md` (ganchos do MK60 e armadilhas), `references/app-espera.md` (o que o app precisa receber), `references/combine.md` (erro do Combine). O `localizar.py` serve para ARM e RISC-V; o `desmontar.py`, só para ARM. Todo o código do patch é em C; os ganchos são poucas linhas por processador.
 
 Não importa se a conta é gratuita ou qual é o modelo: o que decide é haver tempo para mapear **e** testar. Se a conversa estiver acabando, salve o mapa e entregue o relatório, em vez de pular os testes.
@@ -104,7 +106,7 @@ Nesses casos entregue um relatório (.md) com o que foi achado, o que falta e o 
 
 No app (Chrome ou Edge no computador), em **Configurações > Gravar firmware**, escolha o .bin. Leva cerca de 10 segundos. O app confere o arquivo e só grava se o código do modelo for o do teclado ligado. Em modelos diferentes do MK60 ele pede confirmação e, depois de gravar um porte, a pessoa liga ali mesmo "Este teclado usa um firmware MadCatPAWS" para liberar as telas.
 
-O que cada função faz e onde fica: `references/funcoes.md`.
+O que cada função faz e onde fica: `references/funcoes.md`. O defeito do SOCD e do RS, a correção e como procurá-lo em outro teclado: `references/socd-rs.md`.
 
 ## Cuidados que valem para todo teclado
 - Nunca grave num teclado o .bin de outro modelo, mesmo com a mesma marca.

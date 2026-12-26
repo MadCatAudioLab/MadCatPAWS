@@ -1,12 +1,12 @@
-# Etapa 2: modos da Fn e, no MK60, funções de luz (v16)
+# Etapa 2: modos da Fn e, no MK60, SOCD, RS e funções de luz (v17)
 
 Leia só depois que a pessoa respondeu sim. Acrescenta one-shot e toggle à tecla que é só Fn, e faz a camada esperar o macro acabar ao soltar a Fn (sem isso, um Alt+0186 sai cortado). O resto é o patch da etapa 1, sem mudança.
 
 ## MK60 2.0.9.0: receita pronta
 
-    python3 patch.py aplicar oficial.bin mk60_2.0.9.0_madcatpaws_v16.bin --fn
+    python3 patch.py aplicar oficial.bin mk60_2.0.9.0_madcatpaws_v17.bin --fn
 
-Entregue o arquivo com o estado que o script imprimir. Sobram 440 bytes no fim e 1742 dentro do arquivo (`patch-em-c.md`, "Faltou espaço?"). Aprovada num MK60 de verdade em 26/12/2026. Traz também as funções de luz: Capturar e Salvar (o padrão do EchoRGB guardado no teclado, como iluminação ou indicação de perfil), indicação junto ou antes da iluminação e a escolha do atalho de ligar a luz; veja `padrao-de-luz.md`. No simulador passou em 269 testes, 157 deles só dos modos, mais 84 da luz, e o Rapid Trigger saiu igual ao do oficial em cada milissegundo.
+Entregue o arquivo com o estado que o script imprimir. Sobram 440 bytes no fim e 1546 dentro do arquivo (`patch-em-c.md`, "Faltou espaço?"). Aprovada num MK60 de verdade em 26/12/2026. Traz também a correção do SOCD e do RS, com a leitura das teclas registrando todas as mudanças de uma vez (`socd-rs.md`), e as funções de luz: Capturar e Salvar (o padrão do EchoRGB guardado no teclado, como iluminação ou indicação de perfil), indicação junto ou antes da iluminação e a escolha do atalho de ligar a luz; veja `padrao-de-luz.md`. No simulador passou em 269 testes, 157 deles só dos modos, mais 84 da luz e os do `testar_pares.py`. Com uma tecla por vez, os relatórios saem iguais aos da versão anterior, no mesmo milissegundo.
 
 ## Outros firmwares: em C, e só com prova
 Não há receita pronta. Se o firmware veio do `portar_arm.py`, ele usa código já compilado, sem os modos: é preciso a pasta em C (`patch-em-c.md`; em RISC-V, `exemplos/ae64-pro/`). Avise que é trabalho longo e que o arquivo da etapa 1 continua valendo se não der.
