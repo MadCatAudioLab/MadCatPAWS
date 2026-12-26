@@ -331,3 +331,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - A e B capturadas do mesmo perfil dividem os 8 KB (`trocar` em `padraoluz.js` lê os dois, apaga e regrava); sem espaço, `compactar` refaz um. **Não usar a flash depois de 0x08030000:** é a cópia de reserva da gravação.
 - Código em `exemplos/mk60-2.0.9.0/efeito.c` e `indica.c`; testes em `testar_luz.py`. Skill: etapa 3 (`--luz`), só a pedido, em teste. **Aprovada no teclado: tirar o `estado` da receita e os "em teste".**
 - Demo: `?demo&paws` já é a v15; `&fw=14`, `13` e `12` para as antigas.
+
+0.9.1 (2026-12-26): Capturar e Salvar: "Capturar outro", "Apagar" e baixar só aparecem com um padrão salvo, na A e na B (o CSS dos botões vencia o `hidden`). **v15 gravada no MK60 do Victor** (10:58, telas novas à vista); falta ele testar.
