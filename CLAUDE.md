@@ -393,3 +393,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Base: o Victor gravou a v7 pelo hub oficial (v0.29.7b) num teclado simulado e os pacotes foram capturados: 435 blocos, apagar, reiniciar, conferir, voltar e assinaturas iguais aos de `v1gravador.js`. O hub aceita o .bin modificado.
 - **Nunca gravado num teclado de verdade.** O bootloader real não foi visto. Ele vai receber um WIN 60: gravar primeiro o oficial 1.1.1, depois a v7. Recuperação: o .exe oficial.
 - Aprovado no teclado: trocar o aviso de `v1firmware.js`, tirar `teste: true` da v7 em `CONHECIDOS` e os textos dos README, resumos e skill.
+
+0.9.14 (26/12/2026, pedido do Victor, com print): v1, Teclas > Básico e Combine: o teclado de baixo tem o mesmo tamanho automático do v2 (`fullKeyboard` sem tamanho; antes, fixo em 42 px). Igual ao v2 a partir de 1920 px de largura; em janela baixa fica um pouco menor, porque o aviso e o Combine ocupam altura. Só visual. MADLIONS, VGN e AULA (`telafgg.js`) continuam com o tamanho fixo.
