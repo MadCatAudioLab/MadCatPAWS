@@ -23,6 +23,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define VARRE_ESTADOS ((u32(*)(void))0x146de)
 #define PIXEL ((void(*)(u32,u32,u32))0xf4e8)
 #define QUADRO 0x200020e8u
+#define ENVIO 0x20002470u                 /* o que vai para os 61 LEDs: 24 bytes por LED */
+#define LEDS 61
 #define BRILHO ((u32(*)(void))0x12ca0)
 #define MOSTRA ((void(*)(u32))0xf50a)    /* manda o quadro atual aos LEDs, sem andar o efeito */
 #define APAGA256 ((void(*)(u32))0x11e76)
@@ -37,6 +39,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define TABELA 0x1baf4u
 #define PASSO ((u32(*)(u32,u32,u32,u32))0xf5ea) /* efeito, velocidade, sentido, brilho */
 #define LUZ_LIGADA (B8(0x20002e88u)&1)
+#define OCUP 446
+#define CURVA_X ((volatile u16*)0x20007304u) /* 252 bytes que so o SOCD e o RS de fabrica usavam */
 typedef struct {
   u8 est[TECLAS];   /* bits 0-2 fase (1 a 5 do MT, 6 = ja usada, espera soltar), 3-5 camada da tecla + 1, 6 esperou um toque sair */
   u8 aux[TECLAS];   /* bit 0: ja avisou o aperto (codigos F), bit 1: ja soltou */
@@ -45,7 +49,8 @@ typedef struct {
   u8 armados,virt,fase,ultp; u32 sth,stv;
   i8 dir[3],d[3]; u8 mbot,mb,sai[4]; u16 resto[3]; u8 pend,luzon; u32 mt,luzt,luzq;
   u8 ultef,cb[42]; u32 ef[18];
-  u32 pct; u8 pcv,pcn;
+  u32 pct; u8 pcv,pcn,ocup,crv;
 } Estado;
 #define P ((volatile Estado*)RAM)
 _Static_assert(sizeof(Estado)<=448,"RAM");
+_Static_assert(__builtin_offsetof(Estado,ocup)==OCUP,"ocup: lido em ganchos.S");

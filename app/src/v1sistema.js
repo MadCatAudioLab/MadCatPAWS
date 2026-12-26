@@ -1,4 +1,4 @@
-// WIN 60 HE MAX com o firmware modificado (v2): Windows ou Mac pelo app, predefinições e modo da Fn. Só aparece com a chave MadCat ligada.
+// WIN 60 HE MAX com o firmware modificado (v2): Windows ou Mac pelo app, predefinições e modo da Fn. Só aparece com o nosso firmware.
 // O firmware modificado tem um conjunto de teclas por perfil (o oficial guardava dois, um por sistema). Aqui, escolher o sistema troca as teclas do perfil em uso (pedido do Victor, 25/12/2026).
 import { h, log } from './ui.js';
 import { icon } from './icons.js';

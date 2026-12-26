@@ -3,10 +3,10 @@
 import { h } from './ui.js';
 import { store } from './store.js';
 import { builtinSwitches, comVgn, temListaPropria, temListaVgn } from './switchlist.js';
-import { NAMES } from './switchnames.js';
+import { NAMES, NAMES_ZH } from './switchnames.js';
 
 // nome comercial em destaque; o original (chinês) fica em `zh`
-const comNomes = (list) => list?.map((b) => ({ ...b, items: b.items.map((x) => (NAMES[x.axisV2Id] ? { ...x, zh: x.zh ?? x.name, name: NAMES[x.axisV2Id] } : x)) })) ?? null;
+const comNomes = (list) => list?.map((b) => ({ ...b, items: b.items.map((x) => (NAMES_ZH[x.zh ?? x.name] ?? NAMES[x.axisV2Id] ? { ...x, zh: x.zh ?? x.name, name: NAMES_ZH[x.zh ?? x.name] ?? NAMES[x.axisV2Id] } : x)) })) ?? null;
 
 // marcas em ordem alfabética, "Outras marcas" no fim; dentro do grupo VGN HUB, os switches também (pedido do Victor)
 const withNames = (list) => {
@@ -86,3 +86,6 @@ export function pasteSwitches() {
     dlg.showModal();
   });
 }
+
+// a mesma lista, para a família v1 (firmware modificado)
+export const listaV2 = () => withNames(comVgn(builtinSwitches(0, 0)));

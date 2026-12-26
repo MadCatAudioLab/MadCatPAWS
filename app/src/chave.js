@@ -1,7 +1,7 @@
 // Chave MadCat (a da patinha, no topo): liga e desliga as telas das funções que só existem no firmware modificado.
 // Teclado sem o patch: a chave não liga e abre o guia (aviso, passo a passo, skill e resumo). Começa sempre desligada, também com o patch (Victor, 23/12/2026); depois de ligada, o navegador lembra.
 // MK60 (Victor, 26/12/2026): com o nosso patch, o app reconhece o teclado sozinho, chama de "MadCat" e habilita tudo, sem chave. São dois teclados: o MK60 de fábrica continua como era, e nele a chave só abre o guia.
-// Nos outros modelos com patch, a chave continua. Desligar só esconde as telas: o que já está salvo no teclado continua valendo.
+// O WIN 60 HE MAX com patch (família v1) segue a mesma regra, em v1paws.js. Nos outros modelos com patch, a chave continua. Desligar só esconde as telas: o que já está salvo no teclado continua valendo.
 import { h, log, toggle } from './ui.js';
 import { icon } from './icons.js';
 import { store } from './store.js';
@@ -56,7 +56,7 @@ const PASSOS = [
   'Consiga o .bin oficial do seu teclado.', // COMO_BIN entra embaixo deste
   'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
   'Grave o arquivo que ele devolver em Configurações > Gravar firmware. Guarde o oficial para voltar.',
-  'Reconecte o teclado. O MK60 com o patch é reconhecido sozinho; nos outros modelos, ligue a chave MadCat, no topo.',
+  'Reconecte o teclado. O MK60 e o WIN 60 HE MAX com o patch são reconhecidos sozinhos; nos outros modelos, ligue a chave MadCat, no topo.',
 ];
 
 // o hub lista as versões do teclado, mas não entrega os .bin: o script baixa todas num .zip. Aprovado pelo Victor no hub (23/12/2026)

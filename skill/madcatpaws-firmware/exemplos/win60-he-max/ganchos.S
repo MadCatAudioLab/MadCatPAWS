@@ -1,4 +1,4 @@
-.globl g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa
+.globl g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa
 /* 0x14892, no lugar de "lui s8,0x20005" */
 .section .text.g_antes,"ax",@progbits
 g_antes: addi sp,sp,-16
@@ -47,8 +47,9 @@ g_cmd: li t1,60
   addi a0,sp,0xc0
   call comando
   tail of_ac34
-1: li t1,61
-  bne a1,t1,2f
+1: addi t1,a1,-61 /* 61 e 62 */
+  sltiu t1,t1,2
+  beqz t1,2f
   addi a0,sp,0xc0
   call aovivo
   tail of_ac34
@@ -95,3 +96,158 @@ g_acesa: addi sp,sp,-16
   lw ra,12(sp)
   addi sp,sp,16
   ret
+/* 0x1490c, no lugar de "lw a5,0x18(sp); lw a4,0x18(sp)": comeco de cada fileira da varredura. Fileira sem nada em uso e sem nada pendente no firmware: pula as 21 teclas */
+.section .text.g_linha,"ax",@progbits
+g_linha: lw a5,0x18(sp)
+  li a3,0x20007640+446
+  lbu a3,0(a3)
+  srl a3,a3,a5
+  andi a3,a3,1
+  bnez a3,1f
+  lbu a3,-0x6aa(gp)
+  slli a4,a5,2
+  li a2,0x20005160
+  add a4,a4,a2
+  lw a2,0(a4)
+  or a3,a3,a2
+  lw a2,0x174(a4)
+  or a3,a3,a2
+  bnez a3,1f
+  li a3,1
+  sb a3,-0x6ab(gp)
+  tail of_15650
+1: mv a4,a5
+  tail of_14910
+/* ==== sensor ====
+   De fabrica: duas medias de 1/8 em serie e um salto quando a leitura foge 30 contagens. Atrasa e anda aos degraus.
+   Aqui: a leitura filtrada fica a no maximo uma faixa da crua. A faixa e o ruido daquela tecla (4,5 vezes o desvio medio, medido com ela em repouso), com o salto de fabrica como teto; dentro dela, media de 1/8.
+   0x137aa: a1 = leitura crua, a5 = 0x200037a6 + 2k (repouso), -0x7e2(a5) = filtrada x8, t4 + a5 = o ruido, na posicao que era da primeira media. Volta em 0x13802 com a3 = filtrada x8 */
+.section .text.g_fil,"ax",@progbits
+g_fil: lhu a3,-0x7e2(a5)
+  add t5,a5,t4
+  slli t6,a1,3
+  lhu a4,0(t5)
+  sub t6,t6,a3
+  srai s1,t6,31
+  xor t6,t6,s1
+  lhu a6,0(a5)
+  sub t6,t6,s1        /* quanto fugiu, x8 */
+  addi a6,a6,-24
+  bltu a1,a6,1f       /* fora do repouso: nao mede ruido */
+  sltiu a6,t6,257
+  beqz a6,1f
+  srli a6,a4,6
+  sub a4,a4,a6
+  add a4,a4,t6
+  sh a4,0(t5)
+1: srli a6,a4,4
+  srli a4,a4,7
+  add a4,a4,a6
+  addi a4,a4,4
+  li a6,240
+  bltu a4,a6,2f
+  mv a4,a6
+2: bgeu a4,t6,3f
+  sub a6,t6,a4        /* fugiu da faixa: anda ate a borda e mais 1/8 */
+  addi a4,a4,4
+  srli a4,a4,3
+  add t6,a4,a6
+  xor t6,t6,s1
+  sub t6,t6,s1
+  add a3,a3,t6
+4: tail of_13802
+3: addi t6,t6,4
+  srli t6,t6,3
+  xor t6,t6,s1
+  sub t6,t6,s1
+  add a3,a3,t6
+  /* tecla em repouso, que ja estava solta, e nada pendente (calibracao, ajuste do repouso): o resto da conta daria o mesmo */
+  lhu a6,0(a5)
+  srli t6,a3,3
+  sub a6,a6,t6
+  sltiu a6,a6,4
+  beqz a6,4b
+  lhu t6,0x4f4(a5)    /* curso */
+  lw a6,0x38(sp)
+  add a6,a6,s4
+  lbu a6,0(a6)        /* estado */
+  or t6,t6,a6
+  lbu a6,0x5e8(t2)
+  andi a6,a6,0x40     /* no meio de um Rapid Trigger */
+  or t6,t6,a6
+  lbu a6,-0x748(gp)
+  or t6,t6,a6
+  lw a6,-0x6cc(gp)
+  or t6,t6,a6
+  bnez t6,4b
+  sh a3,-0x7e2(a5)
+  tail of_13720
+/* 0x13864: a3 = repouso, a1 = fundo, a4 = filtrada (menor que o repouso). A posicao na curva do switch ganha 3 bits, com reta entre os pontos. Volta em 0x135aa com a3 = curso em micrometros, a1 = curva, t6 = tabela */
+.section .text.g_int,"ax",@progbits
+g_int: bgeu a1,a4,9f
+  sub s1,a3,a4
+  sltiu s1,s1,7       /* a3 e o repouso mais 3. A menos de 4 contagens do repouso, esta solta de vez: de fabrica so acima dele, e o Rapid Trigger seguia valendo no toque seguinte */
+  bnez s1,8f
+  slli t6,a3,3
+  lhu s1,-0x7e2(a5)
+  sub s1,t6,s1
+  slli s1,s1,10
+  sub a3,a3,a1
+  divu s1,s1,a3
+  lui a4,1
+  add a4,a4,a5
+  lhu a1,-0x702(a4)
+  li a4,3
+  bne a1,a4,2f
+  li t6,0x20007304    /* curva escolhida: 65 pontos */
+  lhu a4,128(t6)
+  beqz a4,2f
+  srli a4,s1,7
+  slli a4,a4,1
+  add a4,a4,t6
+  lhu a3,0(a4)
+  lhu a4,2(a4)
+  andi s1,s1,127
+  sub a4,a4,a3
+  mul a4,a4,s1
+  addi a4,a4,64
+  srli a4,a4,7
+  add a3,a3,a4
+  addi t6,t6,128-0x7fe
+  j 1f
+2:
+  lw a4,0x2c(sp)
+  slli t6,a1,11
+  add t6,t6,a4
+  srli a4,s1,3
+  slli a4,a4,1
+  add a4,a4,t6
+  lhu a3,0(a4)
+  lhu a4,2(a4)
+  andi s1,s1,7
+  sub a4,a4,a3
+  bltz a4,1f          /* ultimo ponto: o seguinte ja e de outra tabela */
+  mul a4,a4,s1
+  srli a4,a4,3
+  add a3,a3,a4
+  lhu a4,0x7fe(t6)
+  bgeu a4,a3,1f
+  mv a3,a4
+1: li a4,100
+  tail of_135aa
+8: tail of_1357a
+9: tail of_1387a
+/* 0x135a2, no lugar de "add a3,t6; lhu a3,(a3)": tecla solta (a3 = 0) ou no fundo (a3 = 1023 x 2), que nao passam por g_int */
+.section .text.g_cur,"ax",@progbits
+g_cur: li a4,3
+  bne a1,a4,1f
+  li a4,0x20007304
+  lhu a4,128(a4)
+  beqz a4,1f
+  li t6,0x20007304+128-0x7fe
+  beqz a3,2f
+  mv a3,a4
+  j 2f
+1: add a3,a3,t6
+  lhu a3,0(a3)
+2: tail of_135a6

@@ -375,3 +375,12 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **Recuperação:** um WIN 60 parado no modo de gravação já foi recuperado com o `WIN60_HE_MAX_V1.1.1.exe` (Victor). Falta saber o que acontece se o arquivo entrar inteiro e travar ao ligar.
 - Testes: na pasta da skill, `testar`, `novos`, `luz`, `pares`, `aovivo` e `pesado`; a tela, por `?demo&v1=paws`.
 - Também na 0.9.10 (pedido do Victor): saiu o **Atraso** de SOCD e RS no MK60, com qualquer firmware (nem o de fábrica o usa), e no WIN 60 com o patch. O valor guardado no teclado não muda. Nos outros modelos o ajuste continua, porque lá não foi conferido; o Atraso do END também continua.
+
+0.9.11 (26/12/2026, pedidos do Victor): **WIN 60 HE MAX 1.1.1 com o patch v6** e switches na família v1. SHA-256 f3405cdc…, 105352 bytes, sobram 1144. **Só no simulador, nunca gravado num teclado.** Substitui a v5 na skill.
+- O WIN 60 com o patch é **reconhecido sozinho**, como o MK60: tag MadCat no lugar da chave e " MadCat" no nome. O de fábrica continua com a chave. O relato leva o nome sem o acréscimo.
+- **Mostrar efeito nas teclas** na v1 com patch: comando 62 (`leds` em `v1.js`, `verLeds` em `telav1.js`), fora do Log. LEDs em zigue-zague.
+- **Performance > Switches** (`src/v1switches.js`), em todo v1 que responde à ordem 118: a lista é do teclado (byte alto primeiro, até 8) e o campo 25 guarda a posição, por tecla e para todos os perfis. Posição fora da lista faz o firmware ler no lugar errado: só vai de 0 a n-1. Vai no arquivo exportado e só entra em teclado com a mesma lista.
+- Com o patch (`TEM.curva`), qualquer switch da lista da v2, **um por vez**, no lugar da última posição (índice 18). Escolher outro pergunta antes, se houver mais teclas nela.
+- Firmware: volta mais rápida (só varre fileira em uso), filtro pelo ruído, reta entre os pontos da curva, Rapid Trigger que ficava ligado corrigido. Números em `references/win60-he-max.md`; provas em `sensor2.py`.
+- **Wing Chun (咏春轴) na aba Aula da lista v2:** o hub da Aula o põe junto do Greywood e do Xingyi, sem números à vista, então usa o número e a curva do Greywood. **É dedução.** No teclado, os dois são o mesmo switch: em uso, aparece Greywood.
+- Restaurar padrão de fábrica apaga a calibração na v1 (também no firmware original): o app avisa.

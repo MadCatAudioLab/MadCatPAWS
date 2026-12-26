@@ -38,7 +38,7 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
-| AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v5.bin` | Todas, mais os modos da Fn e o SOCD e o RS corrigidos; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado, e o app ainda não grava firmware nele |
+| AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v6.bin` | Todas, mais os modos da Fn, SOCD e RS corrigidos, leitura das teclas mais rápida e precisa e escolha de switch; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado, e o app ainda não grava firmware nele |
 
 A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige.
 

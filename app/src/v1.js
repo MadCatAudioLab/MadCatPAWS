@@ -3,7 +3,7 @@
 // O teclado salva sozinho, cerca de 0,5 s depois da última mudança.
 // `podeEnviar` é a lista fechada do que o app manda. As gravações só passam depois da identificação (`liberado`), e cada uma é conferida lendo de volta.
 // Nada de firmware aqui: os comandos de gravação de firmware (8 a 14) e de tela (48, 49) nunca passam.
-const ORDEM = 0, IDENTIDADE = 1, VIVO = 18, LUZ = 24, MACRO = 32, MACRO_MODO = 33, TECLA = 35, CURSO = 41, COR = 42, POSICOES = 43, PAWS = 60; // PAWS só existe no firmware modificado; o original responde com recusa
+const ORDEM = 0, IDENTIDADE = 1, VIVO = 18, LUZ = 24, MACRO = 32, MACRO_MODO = 33, TECLA = 35, CURSO = 41, COR = 42, POSICOES = 43, PAWS = 60, LEDS = 62; // PAWS só existe no firmware modificado; o original responde com recusa
 // funções avançadas: número do modo (4 bits de baixo do campo 8) e comando. O próprio comando liga o modo
 export const AV = { DKS: 1, MPT: 2, MT: 3, TGL: 4, END: 5, MACRO: 6, SOCD: 8, RS: 9 };
 const CMD_AV = { DKS: 38, MPT: 39, MT: 36, TGL: 37, END: 40, SOCD: 44, RS: 45 };
@@ -13,7 +13,7 @@ export const MACRO_ACOES = 84; // por tecla
 export const combineV1 = (mods, tecla) => 0x6000 | (mods << 8) | tecla;
 export const ehCombineV1 = (c) => c >> 12 === 6;
 const LER = 0, GRAVAR = 1; // primeiro byte dos dados
-const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112, travaWin: 32 }; // ordens que só consultam
+const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112, travaWin: 32, switches: 118 }; // ordens que só consultam
 const TROCAS = { iniciarCalibracao: 12, encerrarCalibracao: 13, padraoFabrica: 17, usarWindows: 48, usarMac: 49 };
 export const MODO = { geral: 0, tecla: 1, rt: 2 };
 export const CAMPO = { modo: 8, curso: 4, pressionar: 20, soltar: 21, mortaPressionar: 22, mortaSoltar: 23 }; // e 0 a 3 = camadas
@@ -30,7 +30,7 @@ export function podeGravar(p) {
   if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.travaWin && p[5] === 1) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && [1, 255].includes(p[5]));
   if (cmd === PAWS) return d === 1 || d === 3;
   if (d !== GRAVAR) return false;
-  if (cmd === TECLA) return p[1] === 5 && p[5] > 0 && [0, 1, 2, 3, 7, ...Object.values(CAMPO)].includes(p[6]); // uma tecla e um campo por vez
+  if (cmd === TECLA) return p[1] === 5 && p[5] > 0 && ([0, 1, 2, 3, 7, ...Object.values(CAMPO)].includes(p[6]) || (p[6] === 25 && p[7] < 16 && !p[8])); // uma tecla e um campo por vez
   return (cmd === LUZ && (p[1] === 43 || p[1] === 44)) || [MACRO, MACRO_MODO, CURSO, COR, ...Object.values(CMD_AV)].includes(cmd);
 }
 export function podeEnviar(p) {
@@ -38,6 +38,7 @@ export function podeEnviar(p) {
   if (cmd === IDENTIDADE) return true;
   if (cmd === ORDEM) return Object.values(PERGUNTAS).includes(d) && p[5] === 255; // com outro argumento, 80 e 112 trocariam o ajuste
   if (cmd === PAWS) return d === 0 || d === 2;
+  if (cmd === LEDS) return d < 61; // só lê
   return (cmd === VIVO && [2, 3, 6].includes(d)) || ([LUZ, TECLA, CURSO, POSICOES, MACRO, MACRO_MODO, COR, ...Object.values(CMD_AV)].includes(cmd) && d === LER);
 }
 // confere cabeçalho, tamanho, comando e soma; devolve só os dados
@@ -73,7 +74,7 @@ export class TecladoV1 {
   async fechar() { try { await this.dev.close(); } catch {} }
 
   // um comando por vez; espera só a resposta deste comando, os outros avisos passam
-  pedir(cmd, dados, ms = 1000, { longa = false } = {}) {
+  pedir(cmd, dados, ms = 1000, { longa = false, quieta = longa } = {}) { // quieta: leitura contínua, fora da cópia do tráfego
     const p = montar(cmd, dados);
     if (!podeEnviar(p) && !(this.liberado && podeGravar(p))) return Promise.reject(new Error('comando bloqueado'));
     if (!podeEnviar(p)) this.mudou = Date.now();
@@ -89,7 +90,7 @@ export class TecladoV1 {
       const t = setTimeout(() => fim(falha, new Error('sem resposta')), ms);
       this.dev.addEventListener('inputreport', ouvir);
       this.dev.sendReport(0, p).catch((e) => fim(falha, e));
-    })).then((b) => { if (!longa) { this.trafego.push([p, b]); if (this.trafego.length > 400) this.trafego.shift(); } return abrirResposta(b, cmd, longa ? 252 : 60); });
+    })).then((b) => { if (!quieta) { this.trafego.push([p, b]); if (this.trafego.length > 400) this.trafego.shift(); } return abrirResposta(b, cmd, longa ? 252 : 60); });
     this.fila = r.catch(() => {});
     return r;
   }
@@ -115,6 +116,10 @@ export class TecladoV1 {
   async polling() { return ['8 kHz', '4 kHz', '2 kHz', '1 kHz', '500 Hz', '250 Hz', '125 Hz'][(await this.ordem('polling'))[2]] ?? null; }
   async sistema() { return ['Mac', 'Windows'][(await this.ordem('windows'))[2]] ?? null; }
   async precisao() { const d = await this.ordem('precisao'); return { passo: d[2] / 1000, min: u16(d, 3) / 1000, max: u16(d, 5) / 1000 }; }
+
+  // números dos switches que o teclado aceita, na ordem em que ele os guarda
+  async switchesAceitos() { const d = await this.ordem('switches'), l = []; for (let i = 2; i + 1 < d.length && l.length < 8; i += 2) { const n = (d[i] << 8) | d[i + 1]; if (!n || n === 65535) break; l.push(n); } return l; } // aqui o byte alto vem primeiro
+  async gravarSwitch(tecla, i, quantos) { if (!(i >= 0 && i < quantos)) throw new Error('switch fora da lista do teclado'); const v = await this.gravar(tecla, 25, i); if (v !== i) throw new Error('o teclado não confirmou'); return v; }
 
   // [{ tecla, linha, coluna }]: a tecla é endereçada pelo código de fábrica dela, não por linha e coluna
   async posicoes() {
@@ -156,10 +161,11 @@ export class TecladoV1 {
     try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); if (d[6] === 0x4d) this.paws = { versao: d[2], funcoes: d[3] | (d[4] << 8) }; } catch {}
     return this.paws;
   }
-  // só para o relato: pergunta a versão, sem ligar nada (vale também com a chave MadCat desligada). null = sem resposta
+  // reconhece o nosso firmware e serve ao relato: pergunta a versão, sem ligar nada (no firmware de fábrica é o único comando nosso). null = sem resposta
   async versaoPatch() {
     if (this.info.placa !== 167909634 || !this.info.versao.includes('1.1.1')) return null;
-    try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); return d[6] === 0x4d ? d[2] : 0; } catch { return null; }
+    for (let vez = 0; vez < 2; vez++) try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); return d[6] === 0x4d ? d[2] : 0; } catch (e) { if (!/sem resposta/.test(e?.message)) return null; } // uma resposta perdida não pode esconder as funções
+    return null;
   }
   async pawsPedir(op, i, b = [0, 0, 0, 0]) { const d = await this.pedir(PAWS, [op, i, ...b]); if (d[0] !== op || d[1] !== i || d[6] !== 0x4d) throw new Error('o teclado recusou o comando'); return [...d.slice(2, 6)]; }
   ajuste(i) { return this.pawsPedir(0, i); }
@@ -241,6 +247,15 @@ export class TecladoV1 {
     const lido = await this.cores(teclas);
     if (teclas.some((t) => ['R', 'G', 'B'].some((c) => lido.get(t)?.[c] !== de(t)[c]))) throw new Error('o teclado não confirmou');
     return lido;
+  }
+
+  // ---- o que os LEDs estão mostrando agora (firmware modificado, a partir da v6) ----
+  // 61 LEDs em zigue-zague: fileiras 1, 3 e 5 da direita para a esquerda. O valor vem já com o brilho (63 no máximo): aqui ele é desfeito, para a cor não escurecer na tela
+  async leds() {
+    const cru = []; let brilho = 4;
+    for (let i = 0; i < 61; i += 18) { const d = await this.pedir(LEDS, [i, 0], 1000, { quieta: true }); if (d.length !== 58 || d[0] !== i) throw new Error('resposta incompleta'); brilho = Math.min(4, d[2]); cru.push(...d.slice(3, 57)); }
+    const x = (v) => (brilho ? Math.min(255, Math.round((v * 255 * 4) / (63 * brilho))) : 0);
+    return Array.from({ length: 61 }, (_, i) => ({ R: x(cru[i * 3]), G: x(cru[i * 3 + 1]), B: x(cru[i * 3 + 2]) }));
   }
 
   // ---- curso ao vivo e calibração. Tabelas de 6 fileiras por 21 colunas ----

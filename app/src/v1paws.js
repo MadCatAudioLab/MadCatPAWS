@@ -1,4 +1,4 @@
-// Família antiga (v1): chave MadCat e as telas do que acrescentamos. Nada aqui aparece com a chave desligada (regra do Victor), e ela começa desligada.
+// Família antiga (v1): as telas do que acrescentamos. Com o nosso firmware, o teclado é reconhecido sozinho e tudo aparece (tag MadCat); no original, só o que a chave MadCat libera, e ela começa desligada.
 // Com a chave desligada, o app não manda nenhum comando nosso: é o app de fábrica, também num teclado com o firmware modificado (Victor, 25/12/2026).
 // Com o firmware original, a chave só libera caracteres, atalhos e mídia no MT. O resto precisa do firmware modificado (comando 60, `t.paws`), hoje só para o WIN 60 HE MAX 1.1.1.
 import { h, log, slider, stepper, toggle, rgbToHex, hexToRgb } from './ui.js';
@@ -11,7 +11,7 @@ import { combineV1, ehCombineV1 } from './v1.js';
 import { nome, LISTAS } from './telav1.js';
 
 export const FN = { momentary: 0xf000, oneshot: 0xf010, toggle: 0xf020 };
-export const TEM = { semMac: 64, toggle: 128, luz4: 256, pares: 1024 }; // funções do firmware modificado a partir da v2 (o que ele responde no índice 0x40)
+export const TEM = { semMac: 64, toggle: 128, luz4: 256, pares: 1024, leds: 2048, curva: 4096 }; // funções do firmware modificado a partir da v2 (o que ele responde no índice 0x40)
 export const tem = (t, bit) => ligadaV1(t) && !!(t.paws?.funcoes & bit);
 export function fnDaTecla(c) { const n = c & 15, modo = Object.keys(FN).find((m) => c - n === FN[m]); return modo && n > 0 && n < 4 ? { modo, n } : null; }
 export const nomeFn = (d, k) => (d.mt?.[k] ? rotuloDe(d.mt[k].teclas[1]) : nome(d.camadas[0][k]));
@@ -22,8 +22,10 @@ export const ajustesDe = (t) => AJUSTES.filter((i) => i < 0x80 || t.paws?.funcoe
 
 let naHora = false; // quando o navegador não deixa guardar
 const id = (t) => `madcat-${t.dev.vendorId}-${t.dev.productId}`;
-export const ligadaV1 = (t) => { try { return localStorage.getItem(id(t)) === '1'; } catch { return naHora; } };
+// com o nosso firmware, o teclado é reconhecido sozinho e tudo fica habilitado, sem chave (Victor, 26/12/2026: igual ao MK60). A chave é só do firmware original
+export const ligadaV1 = (t) => { if (t.paws) return true; try { return localStorage.getItem(id(t)) === '1'; } catch { return naHora; } };
 export function botaoChaveV1(t, refazer) {
+  if (t.paws) return h('span', { class: 'selo-madcat', title: `Firmware MadCatPAWS v${t.paws.versao}. As funções MadCat estão habilitadas.` }, icon('PawPrint', 16), h('span', {}, 'MadCat'));
   const on = ligadaV1(t);
   return h('button', { class: 'chave-madcat' + (on ? ' on' : ''), role: 'switch', 'aria-checked': String(on), 'aria-label': 'Funções MadCat',
     title: on ? 'Funções MadCat ligadas. Desligar esconde as telas; o que está salvo no teclado continua valendo.' : 'Liga as funções que o MadCatPAWS acrescentou',

@@ -3,6 +3,7 @@
 const MK60 = {
   "Aula": [
     [14528, "灰木轴", 3430, 18176, "#a7a2a2"],
+    [14528, "咏春轴", 3430, 18176, "#a7a2a2"], // Wing Chun: no hub da Aula, a mesma opção do Greywood ("灰木轴/形意轴/咏春轴"), por isso o mesmo número e a mesma curva (pedido do Victor)
     [15104, "星耀磁轴", 3400, 18176, "#a7a4f9"],
     [15120, "冰玄磁轴", 3300, 18176, "#a9a0a0"],
     [15136, "冰音磁轴", 3400, 17920, "#c9d3d1"],

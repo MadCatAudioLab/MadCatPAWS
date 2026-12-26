@@ -16,6 +16,7 @@ import { escala, ajustaJanela, mudarAjuste } from './escala.js';
 import { fullKeyboard } from './keypicker.js';
 import { store, COLS, ROWS, physicalKeys } from './store.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
+import { lerSwitches, painelSwitches } from './v1switches.js';
 import { TEM, ajustesDe, botaoChaveV1, corDaLuz, fnDaTecla, ligadaV1, naLuz, notaChaveV1, painelLuzV1, painelMouseV1, pintarLuz, rotuloDe, tem } from './v1paws.js';
 import { botoesSistema, painelPresetsV1, quadroModoFnV1 } from './v1sistema.js';
 import { mostraFirmwareV1, painelFirmwareV1 } from './v1firmware.js';
@@ -58,11 +59,13 @@ export async function lerTudo(t, passo = () => {}) {
   passo('Lendo o acionamento…');
   for (const [k, n] of Object.entries(CAMPO)) d[k] = (await campo(k, n)) ?? {};
   d.cores = (await le('cores', async () => Object.fromEntries(await t.cores(teclas)))) ?? {};
-  t.paws = null; // chave desligada: nenhum comando nosso vai ao teclado
-  if (ligadaV1(t) && await le('firmware modificado', () => t.verPaws())) { d.paws = {}; await lerMts(t, d, teclas); for (const i of ajustesDe(t)) d.paws[i] = (await le(`ajuste ${i}`, () => t.ajuste(i))) ?? [0, 0, 0, 0]; }
-  // o relato sempre diz se o firmware é o de fábrica (pedido do Victor): é uma leitura só, e nada das funções MadCat aparece por causa dela
-  const patch = t.paws ? t.paws.versao : await t.versaoPatch();
+  // de que firmware é: uma leitura só, que também serve ao relato (pedido do Victor). No de fábrica, nenhum outro comando nosso vai ao teclado
+  t.paws = null;
+  const patch = await t.versaoPatch();
+  if (patch) log(`WIN 60 HE MAX MadCat reconhecido: firmware MadCatPAWS v${patch}, funções habilitadas.`);
+  if (patch && await le('firmware modificado', () => t.verPaws())) { d.paws = {}; await lerMts(t, d, teclas); for (const i of ajustesDe(t)) d.paws[i] = (await le(`ajuste ${i}`, () => t.ajuste(i))) ?? [0, 0, 0, 0]; }
   completarRelato({ patch, origem: patch ? 'modificado' : patch === 0 ? 'oficial' : null });
+  d.switches = await le('switches', () => lerSwitches(t, teclas));
   log('v1 pacotes:', t.trafego.map((par) => par.map((b) => [...b.slice(0, 4 + b[1])].map((n) => n.toString(16).padStart(2, '0')).join('')).join('>')).join(' '));
   return d;
 }
@@ -74,7 +77,7 @@ const LETRAS = Array.from({ length: 26 }, (_, i) => i + 4), NUMEROS = Array.from
 const REPOUSOS = [1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60, 120, 0]; // minutos; 0 = nunca
 const PAGINAS = [
   { id: 'luz', nome: 'Iluminação', icone: 'Sparkles', abas: [] },
-  { id: 'performance', nome: 'Performance', icone: 'Gauge', abas: [['curso', 'Curso'], ['rt', 'Rapid Trigger'], ['avancado', 'Zona morta e polling'], ['calibracao', 'Calibração']] },
+  { id: 'performance', nome: 'Performance', icone: 'Gauge', abas: [['curso', 'Curso'], ['rt', 'Rapid Trigger'], ['avancado', 'Zona morta e polling'], ['switch', 'Switches'], ['calibracao', 'Calibração']] },
   { id: 'teclas', nome: 'Teclas', icone: 'Keyboard', abas: [] },
   { id: 'avancadas', nome: 'Teclas avançadas', icone: 'LayoutGrid', abas: [] },
   { id: 'macros', nome: 'Macros', icone: 'SquareCode', abas: [] },
@@ -150,9 +153,26 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     // tecla que é só Fn: o modo na etiqueta e, no toggle, on na principal e off na camada que ela desliga
     const modoNa = (c) => { const f = modos && !avancada(c) && fnDaTecla(d.camadas[0][c]); return f && (!naCamada() || (f.modo === 'toggle' && f.n === camada)) ? f.modo : null; };
     const emPerf = (...l) => pagina === 'performance' && l.includes(aba);
-    const conteudo = h('div', { class: 'content' }), titulo = d.nome || nomeUsb;
-    completarRelato({ modelo: titulo });
+    const conteudo = h('div', { class: 'content' }), modelo = d.nome || nomeUsb, titulo = d.paws ? `${modelo} MadCat` : modelo;
+    completarRelato({ modelo });
     const opcoes = (itens, atual, f) => itens.map((n, i) => h('button', { class: 'ghost' + (i === atual ? ' on' : ''), onClick: () => i !== atual && f(i) }, n));
+    // as cores que os LEDs mostram, lidas do teclado enquanto a tela de luz está aberta (firmware modificado v6)
+    let quadro = null, efeitoVivo = true; const leLeds = tem(t, TEM.leds), ordemLed = new Map();
+    try { efeitoVivo = localStorage.getItem('luz-ao-vivo') !== '0'; } catch {}
+    if (leLeds) for (const l of [1, 2, 3, 4, 5]) d.posicoes.filter((p) => p.linha === l).sort((a, b) => (l & 1 ? b.coluna - a.coluna : a.coluna - b.coluna)).forEach((p) => ordemLed.set(`${p.linha}-${p.coluna}`, ordemLed.size));
+    const chaveVivo = leLeds && toggle({ label: 'Mostrar efeito nas teclas', value: efeitoVivo, onChange: (v) => { efeitoVivo = v; try { localStorage.setItem('luz-ao-vivo', v ? '1' : '0'); } catch {} if (!v) { quadro = null; kb.recolor(); } } });
+    async function verLeds() {
+      let falhas = 0, antes = '';
+      while (kb.el.isConnected && t.dev?.opened && falhas < 3) {
+        const ver = efeitoVivo && pagina === 'luz' && !luzTecla && !ocupado && !document.hidden;
+        if (ver) try {
+          const q = await t.leds(), s = JSON.stringify(q); falhas = 0;
+          if (efeitoVivo && pagina === 'luz' && !luzTecla && (s !== antes || !quadro)) { quadro = q; antes = s; kb.recolor(); }
+        } catch { falhas++; }
+        await new Promise((ok) => setTimeout(ok, ver ? 30 : 200));
+      }
+      if (falhas === 3) { log('v1: o teclado parou de informar as cores; o efeito nas teclas foi pausado.'); quadro = null; kb.recolor(); }
+    }
     let kb = null; const fundo = new Map(), agora = new Map(); // calibração: o ponto mais fundo de cada tecla; Travel Test: [mm, apertada]
     if (d.posicoes.length) {
       store.styles = formato(d.posicoes);
@@ -173,7 +193,10 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           const c = tecla(k), a = agora.get(c);
           if (medindo) return a?.[0] > 0.05 ? corCurso(a[1]) : null;
           if (naLuzTecla()) return naLuz(d, c) ? corDaLuz(d, c) : null;
-          return pagina === 'luz' && d.luz?.modo === POR_TECLA && d.cores[c] ? rgbToHex(d.cores[c]) : null;
+          if (pagina !== 'luz') return null;
+          if (d.luz?.modo === POR_TECLA && d.cores[c] && !(quadro && !d.luz.ligada)) return rgbToHex(d.cores[c]);
+          const x = quadro?.[ordemLed.get(`${k.row}-${k.col}`)];
+          return x && (x.R || x.G || x.B) ? rgbToHex(x) : null;
         },
         info: (k) => (calibrando() ? { topo: fundo.get(tecla(k)) ? 'Apertada' : '', pe: fundo.get(tecla(k))?.toFixed(2) ?? '', classe: fundo.get(tecla(k)) ? 'cal-sim' : 'cal-nao' } : null),
         onSelect: (l) => {
@@ -191,7 +214,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     }
 
     const copiarLog = () => navigator.clipboard?.writeText(document.getElementById('log').textContent);
-    const restaurar = h('button', { class: 'ghost', onClick: () => confirm('Restaurar TUDO para o padrão de fábrica (layout, luz, performance, macros)?') && mudar('padrão de fábrica', async () => { await t.padraoFabrica(); await t.voltar(hid); }, { reler: true }) }, 'Restaurar padrão de fábrica');
+    const restaurar = h('button', { class: 'ghost', onClick: () => confirm('Restaurar TUDO para o padrão de fábrica (layout, luz, performance, macros)? A calibração também se perde: calibre as teclas depois.') && mudar('padrão de fábrica', async () => { await t.padraoFabrica(); await t.voltar(hid); }, { reler: true }) }, 'Restaurar padrão de fábrica');
     const desconectar = async () => { await pararVivo(); sair(); };
     // sem teclas para mostrar, ou no meio de uma gravação de firmware: a tela simples
     if (!kb || t.info.gravando) return app.replaceChildren(h('div', { class: 'connect v1' }, topo(), h('h2', { class: 'v1-nome' }, h('span', { title: dicaSerie(t.info.serie) }, titulo)),
@@ -219,17 +242,17 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       itens.forEach((b) => b.classList.toggle('on', b.dataset.pagina === pagina));
       const p = PAGINAS.find((x) => x.id === pagina);
       abas.hidden = !p.abas.length;
-      abas.replaceChildren(...p.abas.map(([id, n]) => h('button', { class: id === aba ? 'on' : '', 'data-id': id, onClick: () => ir(pagina, id) }, n)));
+      abas.replaceChildren(...p.abas.filter(([id]) => id !== 'switch' || d.switches).map(([id, n]) => h('button', { class: id === aba ? 'on' : '', 'data-id': id, onClick: () => ir(pagina, id) }, n)));
       topoKb.hidden = ['config', 'perfis'].includes(pagina); // telas sem nada para fazer no teclado
       const l = pagina === 'teclas' ? [...(semMac ? [['Predefinições', lista < 0, () => { lista = -1; menu(); painel(); }]] : []), ...LISTAS.map(([n], i) => [n, i === lista, () => { lista = i; menu(); painel(); }])]
         : pagina === 'avancadas' ? tiposDe(t).map((n) => [n, n === tipoAtual(t), () => { mudarTipo(n); kb.select(() => false); menu(); painel(); }])
           : pagina === 'luz' && paws ? ['Luz do teclado', 'Luz do perfil e Caps'].map((n, i) => [n, i === +luzTecla, () => { luzTecla = !!i; kb.select(() => false); menu(); kb.refresh(); painel(); }]) : [];
       lateral.hidden = !l.length; embaixo.classList.toggle('so-conteudo', !l.length);
       lateral.replaceChildren(...l.map(([n, on, f]) => h('button', { class: 'ghost' + (on ? ' on' : ''), 'data-lista': n, onClick: () => !on && f() }, n)));
-      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : pagina === 'teclas' && camada && modos ? [quadroModoFnV1({ t, d, n: camada, mudar, redesenhar })] : []));
+      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado', 'switch') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : pagina === 'teclas' && camada && modos ? [quadroModoFnV1({ t, d, n: camada, mudar, redesenhar })] : pagina === 'luz' && chaveVivo && !luzTecla ? [chaveVivo] : []));
       esquerda.replaceChildren(...(semMac ? [botoesSistema({ t, d, mudar, redesenhar })] : [])); esquerda.classList.toggle('com-sistema', semMac); topoKb.classList.toggle('modos-fn', modos && pagina === 'teclas');
       camadas.hidden = pagina !== 'teclas';
-      camadas.replaceChildren(...(d.sistema && !semMac ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true, texto: 'O teclado não trocou de sistema. Se ele tem o firmware modificado, ligue a chave MadCat e use os botões Windows e Mac.' })))] : []),
+      camadas.replaceChildren(...(d.sistema && !semMac ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true, texto: 'O teclado não trocou de sistema. Se ele tem o firmware modificado, desconecte, conecte de novo e use os botões Windows e Mac.' })))] : []),
         h('span', { class: 'v1-grupo' }, opcoes(['Principal', 'Fn1', 'Fn2', 'Fn3'], camada, (i) => { camada = i; menu(); kb.refresh(); })));
     }
 
@@ -308,7 +331,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       conteudo.replaceChildren();
       if (naLuzTecla()) return conteudo.append(painelLuzV1({ t, d, sel, mudar, limpar: () => kb.select(() => false), redesenhar }));
       if (pagina === 'luz') return painelLuz();
-      if (pagina === 'performance') return aba === 'calibracao' ? painelCalibracao() : painelPerformance();
+      if (pagina === 'performance') return aba === 'calibracao' ? painelCalibracao() : aba === 'switch' ? conteudo.append(painelSwitches({ t, d, sel, mudar, redesenhar })) : painelPerformance();
       if (pagina === 'perfis') return painelPerfis();
       if (pagina === 'config') return painelConfig();
       if (pagina === 'avancadas') return conteudo.append(...[notaChaveV1(t), painelAvancadas({ t, d, sel, mudar, limpar: () => kb.select(() => false), escolher: (l) => kb.select((k) => l.includes(tecla(k))), redesenhar })].filter(Boolean));
@@ -430,6 +453,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       h('div', { class: 'body' }, casca.lateral(h('div', { class: 'config-wrap', onMouseenter: () => clearTimeout(fechar), onMouseleave: () => { fechar = setTimeout(() => { perfis.hidden = true; }, 700); } }, btPerfil, perfis), h('nav', { class: 'menu' }, itens)),
         h('main', { class: 'page' }, d.incompleto && h('p', { class: 'warn small' }, 'O teclado não respondeu a uma parte das perguntas, então alguns valores podem faltar, também no arquivo exportado. Copie o log e envie para vermos.'), topoKb, h('div', { class: 'v3-embaixo' }, abas, embaixo)))));
     menu(); painel();
+    if (leLeds) verLeds();
   }
   await carregar();
 }

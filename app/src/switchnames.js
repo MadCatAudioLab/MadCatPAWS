@@ -251,3 +251,6 @@ export const NAMES = {
   16000: "Hejin Blue Jade*",
   16016: "Jici v2*",
 };
+
+// switches que dividem o número com outro: o nome vem do original
+export const NAMES_ZH = { '咏春轴': 'Aula Wing Chun' };

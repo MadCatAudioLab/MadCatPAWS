@@ -3,6 +3,7 @@ import { h, log } from './ui.js';
 import { AV, CAMPO } from './v1.js';
 import { MACROS, copiaMacro, listaMacros, macroValido } from './v1macros.js';
 import { AJUSTES } from './v1paws.js';
+import { aplicarSwitches, cabeNoTeclado, switchesNoArquivo } from './v1switches.js';
 
 const TIPO = 'madcatpaws-v1', PERF = ['curso', 'pressionar', 'soltar', 'mortaPressionar', 'mortaSoltar'];
 const nomeTipo = (m) => Object.keys(AV).find((n) => AV[n] === (m & 15));
@@ -23,11 +24,10 @@ export async function exportarV1(t, d) {
   try {
     const adv = await avancadas(t, d), sem = adv.filter((x) => !x.dados).length, l = await t.luz();
     const j = { formato: TIPO, versao: 1, placa: t.info.placa, nome: d.nome, firmware: t.info.versao, cursoGeral: d.cursoGeral?.curso ?? null, camadas: d.camadas, modo: d.modo,
-      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, cores: l.cores }, cores: d.cores, macros: listaMacros(t, d), ...(d.paws ? { paws: d.paws } : {}) };
+      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, cores: l.cores }, cores: d.cores, macros: listaMacros(t, d), ...switchesNoArquivo(d), ...(d.paws ? { paws: d.paws } : {}) };
     const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: 'application/json' })), download: `${(d.nome || 'teclado').replace(/[^\w -]/g, '')} perfil ${(d.perfil ?? 0) + 1}.json` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     log('Perfil exportado.');
-    if (!d.paws && (() => { try { return localStorage.getItem(`madcat-${t.dev.vendorId}-${t.dev.productId}`) === '0'; } catch { return false; } })()) alert('A chave MadCat está desligada: o arquivo não leva as funções do firmware modificado. Para levar tudo, ligue a chave e exporte de novo.');
     if (sem) alert('O perfil foi exportado sem os macros gravados fora deste navegador, porque o teclado não devolve o conteúdo deles.');
   } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Copie o log e envie para vermos.'); }
 }
@@ -43,6 +43,10 @@ function conferir(j, t, d) {
     && Array.isArray(j.avancadas) && j.avancadas.every((x) => teclas.has(x.tecla) && AV[x.tipo] && x.dados && (!x.dados.par || x.dados.par.every((k) => teclas.has(k))))
     && j.luz?.cores?.length === 7 && j.luz.cores.every(cor) && [j.luz.brilho, j.luz.modo, j.luz.velocidade, j.luz.fixa].every((v) => n(v, 255)) && Object.entries(j.cores ?? {}).every(([k, c]) => teclas.has(+k) && cor(c));
   if (ok && j.paws && !Object.entries(j.paws).every(([i, b]) => AJUSTES.includes(+i) && Array.isArray(b) && b.length === 4 && b.every((v) => n(v, 255)))) return 'O arquivo está incompleto ou foi alterado.';
+  if (ok && j.switches) {
+    const { ids, de, livre } = j.switches;
+    if (!Array.isArray(ids) || !ids.length || ids.length > 8 || !mapa(de, ids.length - 1) || (livre && !(n(livre.axisRangeMax, 5000) && livre.axisRangeMax >= 1000 && n(livre.axisCoefficient, 65535) && livre.axisCoefficient >= 1000))) return 'O arquivo está incompleto ou foi alterado.';
+  }
   if (ok && j.macros && !(Array.isArray(j.macros) && j.macros.every((m) => m === null || macroValido(m)))) return 'O arquivo está incompleto ou foi alterado.';
   return ok ? null : 'O arquivo está incompleto ou foi alterado.';
 }
@@ -53,7 +57,7 @@ export async function importarV1(t, d) {
   let j; try { j = JSON.parse(await arq.text()); } catch { alert('Este arquivo não é um JSON válido.'); return null; }
   const erro = conferir(j, t, d);
   if (erro) { alert(erro); return null; }
-  if (!confirm(`Substituir tudo do perfil ${(d.perfil ?? 0) + 1} pelo arquivo "${arq.name}"? O curso geral e a luz também mudam.`)) return null;
+  if (!confirm(`Substituir tudo do perfil ${(d.perfil ?? 0) + 1} pelo arquivo "${arq.name}"? ${cabeNoTeclado(j, d) ? 'O curso geral, a luz e os switches também mudam.' : 'O curso geral e a luz também mudam.'}`)) return null;
   return { aplicar: (passo) => aplicar(t, d, j, passo) };
 }
 
@@ -62,6 +66,7 @@ async function aplicar(t, d, j, passo) {
   passo('teclas avançadas antigas');
   for (const { tecla } of d.posicoes) if ((d.modo[tecla] ?? 0) & 15) await t.gravar(tecla, CAMPO.modo, d.modo[tecla] & 0xf0);
   passo('teclas'); for (let c = 0; c < 4; c++) await muda(d.camadas[c], j.camadas[c], c);
+  passo('switches'); await aplicarSwitches(t, d, j);
   passo('acionamento');
   if (j.cursoGeral && j.cursoGeral !== d.cursoGeral?.curso) await t.mudarCursoGeral(j.cursoGeral);
   for (const c of PERF) await muda(await t.campo(Object.keys(j[c]).map(Number), CAMPO[c]).then(Object.fromEntries), j[c], CAMPO[c]);

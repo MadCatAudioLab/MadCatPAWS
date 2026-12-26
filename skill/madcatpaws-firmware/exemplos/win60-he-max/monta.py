@@ -56,6 +56,10 @@ s=sy.__getitem__
 troca(0x1949c,orig[0x1949c-B:0x194a8-B].hex(),bytes.fromhex('b7020080b3c55500')+jal(0x194a4,0x18ada,0)) # a - b = a + (-b)
 troca(0x1a2de,orig[0x1a2de-B:0x1a2e0-B].hex(),b'\x82\x80') # ret
 troca(0x14892,'375c0020',jal(0x14892,s('g_antes')))
+troca(0x137aa,'83d6e781',jal(0x137aa,s('g_fil'),0))
+troca(0x135a2,'fe969622',jal(0x135a2,s('g_cur'),0))
+troca(0x13864,'63fbe500',jal(0x13864,s('g_int'),0))
+troca(0x1490c,'e2476247',jal(0x1490c,s('g_linha'),0))
 troca(0x14962,'e3870438',jal(0x14962,s('g_tecla'),0))
 troca(0x156a4,'0347f106',jal(0x156a4,s('g_fim')))
 troca(0x8b28,'efb0703b',jal(0x8b28,s('estados')))
