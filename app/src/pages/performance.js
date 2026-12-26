@@ -9,7 +9,7 @@ import { icon } from '../icons.js';
 import { switchArt } from '../switchart.js';
 import { graficoCurso } from '../graficocurso.js';
 import { regua } from '../regua.js';
-import { savedSwitches, pasteSwitches, savedNames, saveName } from '../switches.js';
+import { listaEmprestada, savedSwitches, pasteSwitches, savedNames, saveName } from '../switches.js';
 
 const WASD = [26, 4, 22, 7];
 // valores de fábrica do VGN Flash Extreme (placa 0x10003), lidos no firmware oficial 2.0.0.2 pelo simulador
@@ -40,7 +40,7 @@ export default {
     let switches = savedSwitches(), names = savedNames(), swQuery = ''; // lista colada e nomes dados pelo usuário
     let live = null; // leitura contínua em andamento (Calibration / Travel Test)
     const depth = new Map(), calib = new Map(), adc = new Map(), down = new Set();
-    const grafico = graficoCurso(), vivo = regua();
+    const grafico = graficoCurso(innerHeight < 800 ? {} : { L: 1120, A: 290 }), vivo = regua();
     let atual = null; // tecla mostrada no Travel Test
 
     const board = createKeyboard({
@@ -206,6 +206,7 @@ export default {
         h('div', { class: 'picker-head' }, h('h3', {}, 'Em uso neste teclado'), h('div', { class: 'row tight' }, first ? h('button', { class: 'ghost small-btn', onClick: () => rename(first) }, 'Dar nome ao switch') : '', h('button', { class: 'ghost small-btn', onClick: async () => { const l = await pasteSwitches(); if (l) { switches = l; log(`Lista de switches: ${l.reduce((n, b) => n + b.items.length, 0)} modelos.`); board.refresh(); renderSub(); } } }, switches ? 'Atualizar lista' : 'Colar lista'))),
         h('div', { class: 'sw-grid' }, [...inUse.values()].map((p) => card({ axisV2Id: p.axisV2Id, axisRangeMax: p.axisRangeMax, axisCoefficient: p.axisCoefficient, color: switchOf(p.axisV2Id)?.color }))),
         !groupsAll().length ? h('p', { class: 'muted' }, 'O teclado só informa o número do switch. Para ver nomes e outros modelos, cole a lista do site oficial ou dê um nome ao switch da tecla selecionada.') : '',
+        listaEmprestada() ? h('p', { class: 'muted small' }, switches?.[0]?.brand === 'VGN HUB' ? 'O grupo VGN HUB é a lista deste teclado. O resto vem do MorkBlade MK60, que usa a mesma numeração. Escolha só o switch que está no teclado e calibre as teclas depois.' : 'A lista vem do MorkBlade MK60, que usa a mesma numeração. Escolha só o switch que está no teclado e calibre as teclas depois.') : '',
         switches?.some((b) => b.items.some((x) => x.zh)) ? h('p', { class: 'muted small' }, '* Nome traduzido do chinês: não encontramos o switch à venda com esse nome.') : '',
         groupsAll().length ? h('div', { class: 'picker-head sw-head' }, h('h3', {}, 'Todos os switches'), search) : '',
         list);

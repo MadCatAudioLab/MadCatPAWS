@@ -2,7 +2,7 @@
 // O servidor exige credencial do site oficial (401), por isso o app não consulta a API.
 import { h } from './ui.js';
 import { store } from './store.js';
-import { builtinSwitches } from './switchlist.js';
+import { builtinSwitches, temListaPropria } from './switchlist.js';
 import { NAMES } from './switchnames.js';
 
 // nome comercial em destaque; o original (chinês) fica em `zh`
@@ -43,6 +43,9 @@ export function savedSwitches() {
   return withNames(list ?? builtinSwitches(store.dev.vendorId, store.dev.productId));
 }
 
+
+// true: o que aparece é a lista do MK60 num outro modelo
+export function listaEmprestada() { try { if (localStorage.getItem(cacheKey())) return false; } catch {} return !temListaPropria(store.dev.vendorId, store.dev.productId); }
 
 // nomes dados pelo usuário aos switches lidos do teclado: { axisV2Id: { name, axisV2Id, axisRangeMax, axisCoefficient } }
 const namesKey = () => `switch-names-${store.dev.vendorId}-${store.dev.productId}`;

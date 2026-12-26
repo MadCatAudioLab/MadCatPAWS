@@ -347,7 +347,11 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Em todos os v2, também no firmware oficial: chave "Inverter o sentido do efeito" em Iluminação; Números e Letras em Performance; o Log diz o switch em uso ("Switches em uso").
 - Só VGN: nome embaixo de cada L (`src/nomesluz.js`), só com 21 efeitos; "Restaurar curso" (`FABRICA` em `performance.js`, placa 0x10003): 2,00 mm, RT desligado, 0,5/0,3/0,3, zonas mortas 0,2, lidos no firmware 2.0.0.2 pelo simulador. Nome de perfil de fábrica em chinês aparece como Perfil 1 a 4; o teclado não muda.
 - No firmware 2.0.0.2 (simulador), o sentido é gravado e lido nos 21 efeitos e muda o desenho em L1 a L6, L8, L10 a L12 e L15. L17 a L20 só acendem ao digitar e não foram testados com teclas.
-- Switch de fábrica: número 8337, curso 3400, coeficiente 17536; o hub o chama de "Magnetic Jade Axis" (ligação deduzida). Não está na nossa lista.
+- Switch de fábrica: número 8337, curso 3400, coeficiente 17536; no hub é o "Sun God Axis" (太阳神轴), conferido na 0.9.6. O "Magnetic Jade Axis" do print é o 4113, o primeiro da lista dele, com nenhuma tecla escolhida.
 - Teste: `?demo&vgn`.
 
 0.9.5 (26/12/2026), pedido do Victor: em Performance, clicar de novo em WASD, Números, Letras ou Selecionar tudo tira a seleção (`grupo` em `performance.js`). Só quando a seleção é exatamente aquele grupo; com outra seleção, o botão troca para o grupo, como antes. **0.9.4 aberta no MK60 dele:** botões novos à vista.
+
+0.9.6 (26/12/2026), pedidos do Victor: **(1) lista de switches em todos os Sparklink v2** ("usar o da sparklink v2 que temos no morkblade não funciona aqui?"). Os números são os mesmos entre modelos: dos 14 switches que o VGN HUB e a lista do MK60 têm em comum, 11 são idênticos em curso e coeficiente e 3 (Flux) só mudam o curso. `builtinSwitches` usa a do MK60 onde não há lista própria; nos VGN, a do hub vem antes e vale sobre ela (`EXTRAS`: 12 no Flash Extreme e Neon75, 8 no Neon68 Extreme+). Colar lista e dar nome continuam.
+- No firmware 2.0.0.2 do Flash Extreme (simulador), 252 de 253 switches gravados e relidos iguais; só o 14 (Kunlun, do Neon68) é recusado, e o app avisa. Isso prova que o teclado guarda, não que a leitura do curso fica boa com cada switch. **Falta conferir em teclado de verdade fora do MK60.**
+- **(2) Gráfico da calibração maior** no v2: 1120 x 290 (era 620 x 220); em janela com menos de 800 px de altura fica o de antes. v1 e qmk.top não mudaram.

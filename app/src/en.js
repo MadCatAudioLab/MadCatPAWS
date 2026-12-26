@@ -715,6 +715,8 @@ export const EN = {
   "Sempre acesa": "Always On",
   "Switches em uso: {}": "Switches in use: {}",
   "Restaurar curso": "Reset travel",
+  "O grupo VGN HUB é a lista deste teclado. O resto vem do MorkBlade MK60, que usa a mesma numeração. Escolha só o switch que está no teclado e calibre as teclas depois.": "The VGN HUB group is this keyboard's own list. The rest comes from the MorkBlade MK60, which uses the same numbering. Pick only the switch installed on the keyboard and calibrate the keys afterwards.",
+  "A lista vem do MorkBlade MK60, que usa a mesma numeração. Escolha só o switch que está no teclado e calibre as teclas depois.": "The list comes from the MorkBlade MK60, which uses the same numbering. Pick only the switch installed on the keyboard and calibrate the keys afterwards.",
   "Voltar o acionamento, o Rapid Trigger e as zonas mortas de TODAS as teclas ao padrão de fábrica?": "Reset actuation, Rapid Trigger and dead zones of ALL keys to factory defaults?",
   "Voltar o acionamento, o Rapid Trigger e as zonas mortas de {} tecla(s) ao padrão de fábrica?": "Reset actuation, Rapid Trigger and dead zones of {} key(s) to factory defaults?",
 };

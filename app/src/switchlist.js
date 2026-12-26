@@ -274,8 +274,42 @@ const MK60 = {
     [16016, "极磁轴v2", 3550, 18928, null]
   ]
 };
+// VGN com Sparklink v2: a lista de cada modelo no programa oficial (hub.vgnlab.com, 26/12/2026). 8337 é o switch de fábrica do Flash Extreme.
+const VGN = {
+  "VGN HUB": [
+    [8337, "Sun God", 3400, 17536, "#ff8000"],
+    [4113, "Gateron Magnetic Jade", 3300, 20736, "#dbfdcd"],
+    [4128, "磁玉Pro", 3390, 20000, "#adfb8c"],
+    [4144, "磁玉Gaming", 3400, 19000, "#69ff51"],
+    [8208, "万磁王", 3420, 20500, "#fb4848"],
+    [8224, "万磁王RGB", 3390, 20100, "#ff2121"],
+    [13456, "Thanos", 3500, 18560, "#e3a3fb"],
+    [13504, "Mount Tai GT", 3450, 20480, "#e7e2e2"],
+    [13936, "Ice Cream", 3400, 18432, "#ffeed0"],
+    [12352, "Flux L", 3600, 20200, "#ece8e8"],
+    [12336, "Flux Alpha", 3600, 22000, "#f2f2f2"],
+    [13440, "Flux Drum", 3600, 22016, "#f5e2e2"]
+  ]
+};
+const NEON68 = {
+  "VGN HUB": [
+    [4128, "磁玉Pro", 3390, 20000, "#adfb8c"],
+    [14016, "Barbie", 3560, 17664, "#e17070"],
+    [8208, "万磁王", 3420, 20500, "#fb4848"],
+    [8464, "Elf King", 3470, 19500, "#6cfff6"],
+    [13760, "Sky Tyrant", 3500, 17664, "#f591cd"],
+    [13456, "Thanos", 3500, 18560, "#e3a3fb"],
+    [14, "Kunlun", 3480, 17664, "#ffffff"],
+    [14032, "Apocalypse", 3560, 17664, "#ee7373"]
+  ]
+};
 const LISTS = { '7334-5380': MK60 }; // VID-PID
+const EXTRAS = { '7334-259': VGN, '7334-260': VGN, '7334-261': VGN, '14621-8194': NEON68 };
+export const temListaPropria = (vid, pid) => !!LISTS[`${vid}-${pid}`];
+// Os números dos switches são os mesmos nos Sparklink v2: dos 14 que estão também no VGN HUB, 11 têm curso e coeficiente iguais aos do MK60 e 3 só o curso muda.
+// Por isso a lista do MK60 serve aos outros modelos; o que o programa do próprio teclado diz vem antes e vale sobre ela.
 export function builtinSwitches(vid, pid) {
-  const l = LISTS[`${vid}-${pid}`];
-  return l ? Object.entries(l).map(([brand, items]) => ({ brand, items: items.map(([axisV2Id, name, axisRangeMax, axisCoefficient, color]) => ({ axisV2Id, name, axisRangeMax, axisCoefficient, color })) })) : null;
+  const extra = EXTRAS[`${vid}-${pid}`] ?? {}, ja = new Set(Object.values(extra).flat().map(([id]) => id));
+  return [...Object.entries(extra), ...Object.entries(LISTS[`${vid}-${pid}`] ?? MK60).map(([marca, l]) => [marca, l.filter(([id]) => !ja.has(id))])].filter(([, l]) => l.length)
+    .map(([brand, items]) => ({ brand, items: items.map(([axisV2Id, name, axisRangeMax, axisCoefficient, color]) => ({ axisV2Id, name, axisRangeMax, axisCoefficient, color })) }));
 }

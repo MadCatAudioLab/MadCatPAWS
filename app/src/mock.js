@@ -94,7 +94,7 @@ export function createMock(hid) {
     getSystemType: () => wait({ key: 'WIN' }), setSystemType: (k) => wait({ key: k }),
     GFSRestore: () => wait({}),
     getRtPrecision: () => wait({ min: 0.01 }),
-    getPerformance: ({ row, col }) => wait((perf[`${row}-${col}`] ||= { mode: row === 2 ? 1 : 0, normalPress: 1.8, normalRelease: 1.8, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.1, releaseDeadStroke: 0.1, axis: 0, calibrate: 0, axisV2Id: 12336, axisRangeMax: 3500, axisCoefficient: 22000 })),
+    getPerformance: ({ row, col }) => wait((perf[`${row}-${col}`] ||= VGN ? { mode: 0, normalPress: 2, normalRelease: 2, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.2, releaseDeadStroke: 0.2, axis: 0, calibrate: 0, axisV2Id: 8337, axisRangeMax: 3400, axisCoefficient: 17536 } : { mode: row === 2 ? 1 : 0, normalPress: 1.8, normalRelease: 1.8, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.1, releaseDeadStroke: 0.1, axis: 0, calibrate: 0, axisV2Id: 12336, axisRangeMax: 3500, axisCoefficient: 22000 })),
     setPerformance: (p) => { perf[`${p.row}-${p.col}`] = p; return wait(p); },
     getLightingArea: () => wait({ total: 1 + deco.length, areas: [{ index: 0, count: VGN ? 21 : 20, rows: 6, cols: 21 }, ...deco.map((d, i) => ({ index: i + 1, count: d.count, rows: d.rows, cols: d.cols }))] }),
     getDoubleLighting: () => wait({ doubleLighting: new URLSearchParams(location.search).has('simples') || VGN ? 0 : 1 }),

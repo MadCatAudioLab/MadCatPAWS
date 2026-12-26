@@ -2,10 +2,12 @@
 import { h } from './ui.js';
 import { cor } from './tema.js';
 
-const L = 620, A = 220, X0 = 58, Y0 = 10, MM = 4, JANELA = 9000; // px, px, margens, mm, ms
-export function graficoCurso() {
+const X0 = 58, Y0 = 10, MM = 4, JANELA = 9000; // margens, mm, ms
+// L e A: largura e altura em px
+export function graficoCurso({ L = 620, A = 220 } = {}) {
   const cv = h('canvas', { class: 'grafico-curso', role: 'img', 'aria-label': 'Curso da tecla apertada, em milímetros' });
   const e = Math.min(3, window.devicePixelRatio || 1), g = cv.getContext('2d');
+  cv.style.width = `${L}px`; cv.style.aspectRatio = `${L} / ${A}`;
   cv.width = L * e; cv.height = A * e; g.scale(e, e);
   const y = (mm) => Y0 + (A - 2 * Y0) * (1 - Math.min(MM, mm) / MM);
   let pts = [], ini = 0, grade = null;
