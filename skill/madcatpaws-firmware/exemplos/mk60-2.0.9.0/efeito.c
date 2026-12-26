@@ -1,4 +1,4 @@
-/* EM TESTE: passou no simulador, ainda nao aprovado num teclado. v16 do MK60 2.0.9.0. Padrao capturado do computador (ex.: EchoRGB) e salvo no teclado, dois por perfil:
+/* Aprovado num MK60 de verdade em 26/12/2026. v16 do MK60 2.0.9.0. Padrao capturado do computador (ex.: EchoRGB) e salvo no teclado, dois por perfil:
    A = a luz que fica rodando; obedece ao brilho (100 = como foi capturado) e a velocidade (50 = como foi capturado) do RGB.
    B = a luz de indicacao, ao entrar no perfil; toca uma volta so. E a B, capturada ou nao, pode tocar junto da A (misturar) ou antes dela.
    Moram em 8 KB por perfil que o firmware apaga junto com o mapa de teclas e nunca usa (a segunda metade do bloco dele; o patch muda o apagar do mapa para 8 KB).

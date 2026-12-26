@@ -1,4 +1,4 @@
-"""EM TESTE, ainda nao aprovado num teclado: nao entregue sem a pessoa pedir. python3 -B efeito.py mk60_2.0.9.0_madcatpaws_v12.bin saida.bin   v12 (ou v14) -> v16 do MK60 2.0.9.0: toca padroes salvos no teclado, escolhe a ordem da luz de indicacao e o que o atalho OnOff faz (efeito.c e indica.c).
+"""python3 -B efeito.py mk60_2.0.9.0_madcatpaws_v12.bin saida.bin   v12 (ou v14) -> v16 do MK60 2.0.9.0: toca padroes salvos no teclado, escolhe a ordem da luz de indicacao e o que o atalho OnOff faz (efeito.c e indica.c).
 O resto fica igual a v12, byte a byte. Precisa de clang, ld.lld, llvm-objcopy, llvm-nm e keystone-engine."""
 import sys,os,struct,zlib,hashlib,subprocess,tempfile
 from keystone import *
