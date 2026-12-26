@@ -62,6 +62,7 @@ export function createMock(hid) {
   const calFundo = (r, c) => { const t = calTempo(), f = t % 1; return calDesde && calTeclas[Math.floor(t)] === `${r}-${c}` ? Math.round(3400 * Math.min(1, Math.max(0, f < 0.3 ? 0 : f < 0.4 ? (f - 0.3) * 10 : f < 0.8 ? 1 : (0.9 - f) * 10))) : 0; };
   const demoFundo = (r, c) => { const t = Date.now() / 2000, f = t % 1; return calTeclas[(Math.floor(t) * 7) % calTeclas.length] === `${r}-${c}` ? Math.round(3400 * (r === 2 ? Math.max(0, Math.min(1, f * 4, (0.95 - f) * 4)) * (0.7 + 0.3 * Math.sin(f * 25)) : Math.max(0, Math.sin(f * Math.PI * 1.2)))) : 0; };
   const demoSobe = (r) => r === 2 && Math.cos(((Date.now() / 2000) % 1) * 25) > 0;
+  const FW = Number(new URLSearchParams(location.search).get('fw') ?? 15), pawsOrdem = {};
   const pawsSticky = {}; // por perfil: 800 ms, nada selecionado
   const pawsZona = {}; let perfil = 'Config1'; // a zona é salva por perfil, padrão 1 (sul)
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
@@ -105,17 +106,18 @@ export function createMock(hid) {
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
-      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 14)); r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : Number(new URLSearchParams(location.search).get('fw') ?? 14) >= 14 ? 127 : Number(new URLSearchParams(location.search).get('fw')) === 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
+      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 15)); r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : FW >= 15 ? 255 : FW >= 14 ? 127 : Number(new URLSearchParams(location.search).get('fw')) === 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
       if (paws && p[6] >= 9 && p[6] <= 29) { if (!p[7]) pawsAviso[p[6]] = [...p.slice(2, 6)]; r.set(pawsAviso[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] >= 31 && p[6] <= 43) { const e = (pawsAviso[perfil] ||= {}); if (!p[7]) e[p[6]] = [...p.slice(2, 6)]; r.set(e[p[6]] ?? [0, 0, 0, 0], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 44) { if (!p[7]) pawsMouse = [...p.slice(2, 6)]; r.set(pawsMouse, 2); r[6] = 44; r[7] = 0x4d; }
       if (paws && p[6] === 46) { // padrão capturado, como a v13
         const m = (window.__padrao ||= {})[perfil] ||= { b: new Uint8Array(8192).fill(255), on: false, modo: -1 }, tem = m.b[0] === 0x50, o = p[4] | (p[5] << 8), n = p[3]; let ok = true; r[6] = 46;
-        if (p[7]) { const v14 = Number(new URLSearchParams(location.search).get('fw') ?? 14) >= 14, sim = tem && m.on && m.modo === base.mode; r[2] = tem | (m.on << 1) | ((sim && (!v14 || base.open !== 'Close')) << 2) | ((sim && v14) << 3); }
-        else if (p[2] === 0) { m.b.fill(255); m.on = false; } else if (p[2] === 3) m.on = false; else if (p[2] === 2) { ok = tem; if (tem) { m.on = true; m.modo = base.mode; } }
+        if (p[7]) { const v14 = FW >= 14, sim = tem && m.on && m.modo === base.mode; r[2] = tem | (m.on << 1) | ((sim && (!v14 || base.open !== 'Close')) << 2) | ((sim && v14) << 3) | (FW >= 15 ? ((String.fromCharCode(...m.b.slice(8184, 8188)) === 'PEF2') << 4) | (!!m.segue << 5) : 0); }
+        else if (p[2] === 0) { m.b.fill(255); m.on = false; } else if (p[2] === 3) m.on = false; else if (p[2] === 2) { ok = tem; if (tem) { m.on = true; m.segue = p[3] & 1; m.modo = base.mode; } }
         else if (!n || n > 56 || n & 7 || o & 7 || o + n > 8192 || (p[2] === 1 && m.on)) ok = false; else { if (p[2] === 1) for (let i = 0; i < n; i++) m.b[o + i] &= p[8 + i]; r.set(m.b.slice(o, o + n), 8); }
         if (ok) r[7] = 0x4d; else r[2] = 0xff;
       }
+      if (paws && FW >= 15 && p[6] === 47) { if (!p[7]) pawsOrdem[perfil] = [p[2], p[3], p[4], 0]; r.set(pawsOrdem[perfil] ?? [0, 0, 0, 0], 2); r[6] = 47; r[7] = 0x4d; }
       if (paws && p[6] === 45) { if (!p[7]) pawsSticky[perfil] = [...p.slice(2, 6)]; r.set(pawsSticky[perfil] ?? [32, 3, 0, 0], 2); r[6] = 45; r[7] = 0x4d; }
       return wait(r);
     } },

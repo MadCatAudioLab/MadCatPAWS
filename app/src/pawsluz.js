@@ -66,9 +66,10 @@ export async function garantirAmbos() {
 // Índices globais, do perfil p: 9+p = cor principal (A = 0 desliga); 13+p = [piscadas | 0x80 se fica aceso, aceso, apagado, suavidade]
 // (x10 ms; 127 piscadas = sem parar; suavidade 0 = 150 ms, 255 = nenhuma); 17+3p.. = teclas, bit linha*15+coluna, bits 90 a 94 = fade ao apagar
 // (x100 ms; 0 = 400 ms, 31 = nenhum), bit 95 = também a tecla do perfil.
-// 31 (do perfil em uso) = [efeito 1 a 20 nas teclas escolhidas, ou 0 = piscadas; duração x100 ms, 0 = manter; velocidade; bit0 arco-íris, bit1 sentido contrário].
+// 31 (do perfil em uso) = [efeito 1 a 20 nas teclas escolhidas, ou 0 = piscadas; duração x100 ms, 0 = manter; velocidade; bit0 arco-íris, bit1 sentido contrário, bit2 (v15) toca o padrão capturado da indicação; o resto continua guardando a configurada à mão].
+// 47 (v15, do perfil em uso) = [1 a indicação toca antes da iluminação, 0 junto; x100 ms até a iluminação entrar quando a indicação fica acesa; velocidade do padrão capturado da indicação / 2; 0].
 // Índices do perfil em uso: 32, 36, 40 = mais três cores, cada uma seguida das suas teclas. 29 = testar; 30 = versão (a v5 não responde).
-export const SEM_PARAR = 127, MAX_CORES = 4;
+export const SEM_PARAR = 127, MAX_CORES = 4, ORDEM = 47;
 let gravado = [];
 const bytes = ({ R, G, B }, A) => [B, G, R, A];
 function mascara(teclas, bit95, fade = 0) {
@@ -87,6 +88,7 @@ export async function lerAviso(p) {
   const versao = (await lerPalavra(30))?.B ?? 5;
   if (versao < 7) return { versao };
   for (let i = 31; i < 44; i++) await ler(i);
+  if (temFuncao(INDICA)) await ler(ORDEM);
   gravado = w;
   const hex = (b) => rgbToHex({ B: b[0], G: b[1], R: b[2] }), junta = (i) => [...w[i], ...w[i + 1], ...w[i + 2]];
   const [m, on, off, f] = w[13 + p], b = junta(17 + 3 * p), cores = [{ cor: hex(w[9 + p]), teclas: teclasDe(b) }];
@@ -96,19 +98,21 @@ export async function lerAviso(p) {
     versao, ligado: w[9 + p][3] > 0, cores, tambem: !!(b[11] & 128), on, off, suave: f === 0 ? 15 : f === 255 ? 0 : f, fade: [4, ...Array.from({ length: 30 }, (_, i) => i + 1), 0][(b[11] >> 2) & 31],
     efeito: parado ? 1 : efeito, manter: parado || (efeito ? !dur : n === SEM_PARAR), n: n && n !== SEM_PARAR ? n : 1, fica: fica && n > 0,
     dur: dur || 20, vel: efeito ? vel : 80, arco: !!(op & 1), contra: !!(op & 2),
+    cap: temFuncao(INDICA) && !!(op & 4), antes: !!w[ORDEM]?.[0], espera: w[ORDEM]?.[1] || 20, velCap: (w[ORDEM]?.[2] || 25) * 2,
   };
 }
 export async function gravarAviso(p, a) {
   // a cor principal sem teclas quer dizer "a tecla do perfil": por isso a primeira cor com teclas ocupa o lugar dela
   const com = a.cores.filter((c) => c.teclas.size), [pri, ...mais] = com.length ? com : [a.cores[0]];
-  const pisca = !a.efeito, n = pisca && a.manter ? SEM_PARAR : a.n;
+  const cap = temFuncao(INDICA) && !!a.cap, pisca = !a.efeito, n = pisca && a.manter ? SEM_PARAR : a.n;
   const manda = [[9 + p, bytes(hexToRgb(pri.cor), a.ligado ? 255 : 0)], [13 + p, [n | (pisca && a.fica && !a.manter ? 128 : 0), a.on, a.off, a.suave || 255]],
     ...mascara(pri.teclas, a.tambem && pri.teclas.size, a.fade || 31).map((b, i) => [17 + 3 * p + i, b]),
-    [31, pisca ? [0, 0, 0, 0] : [a.efeito, a.manter ? 0 : a.dur, a.vel, (a.arco ? 1 : 0) | (a.contra ? 2 : 0)]]];
+    [31, pisca ? [0, 0, 0, cap ? 4 : 0] : [a.efeito, a.manter ? 0 : a.dur, a.vel, (a.arco ? 1 : 0) | (a.contra ? 2 : 0) | (cap ? 4 : 0)]]];
   for (let k = 0; k < 3; k++) {
     const c = mais[k], i = 32 + 4 * k;
     manda.push([i, c ? bytes(hexToRgb(c.cor), 255) : [0, 0, 0, 0]], ...mascara(c?.teclas ?? []).map((b, j) => [i + 1 + j, b]));
   }
+  if (temFuncao(INDICA)) manda.push([ORDEM, [a.antes ? 1 : 0, a.espera || 20, Math.round((a.velCap || 50) / 2), 0]]);
   for (const [i, b] of manda) {
     if (gravado[i]?.every((v, k) => v === b[k])) continue;
     await gravarPalavra(i, b);
@@ -137,7 +141,7 @@ export const gravarMouse = ({ dpi, roda }) => gravarPalavra(MOUSE, [dpi & 255, d
 const STICKY = 45;
 // versão do firmware modificado (0 = oficial)
 // O byte G do índice 30 diz quais funções o firmware tem (bit 0 tap/hold, 1 sticky keys, 2 mouse, 3 luz). G = 0: MK60, que tem todas as da sua versão.
-export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16, PADRAO = 32, PADRAO_RGB = 64; // MODOSFN: v11, só onde coube no firmware. PADRAO_RGB: v14, o RGB desligado apaga também o padrão capturado
+export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16, PADRAO = 32, PADRAO_RGB = 64, INDICA = 128; // MODOSFN: v11, só onde coube no firmware. PADRAO_RGB: v14, o RGB desligado apaga também o padrão capturado. INDICA: v15, brilho e velocidade no padrão capturado, ordem da luz de indicação e o padrão capturado dela
 let funcoes = 0;
 export const temFuncao = (f) => (funcoes & f) === f;
 let respondeu = false; // o teclado respondeu à pergunta da versão? Sem resposta não dá para dizer que o firmware é o oficial

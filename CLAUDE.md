@@ -320,3 +320,14 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 0.8.4 (2026-12-25): app pronto para o firmware **v14** do MK60 (CRC 54cdaa73, função 64, `PADRAO_RGB`): o RGB desligado, pelo app ou pelo atalho do teclado, apaga também o padrão capturado. Na v13 o "desligado" do atalho acendia os dois lados.
 - Com a v14 as chaves de luz são do firmware; `pausado` só vale para a v13. Ligar, capturar ou carregar com o RGB desligado acende o RGB antes. Testar as duas: `?demo&paws` e `&fw=13`.
 - **Brilho e Velocidade não mexem no padrão, por decisão do Victor:** ele toca igual ao capturado.
+
+0.8.5 (2026-12-26): **a v14 é a oficial do MK60** (gravada e aprovada pelo Victor: "ficou impecável"). A skill gera a v14 no lugar da v12; as telas do app não mudaram. Saiu junto com a 0.9.0.
+
+0.9.0 e firmware **v15** do MK60 (26/12/2026; CRC f8b123e7, função 128 `INDICA`), pedidos do Victor. **Passou no simulador; falta gravar no teclado.** v14 aprovada por ele ("ficou impecável").
+- Nomes dele: **A** = a luz que fica rodando (aba Básico); **B** = a luz de indicação, ao trocar de perfil. A aba "Luz do perfil" virou **Indicação de perfil**.
+- **A capturada obedece a Brilho e Velocidade** (muda a decisão da 0.8.4): 100 e 50 = igual ao capturado. Captura nova já começa assim. Padrão ligado na v14 não tem a marca (bit 17 da palavra 8) e toca como antes até o app abrir a tela.
+- **Misturar** (como sempre foi, de fábrica) ou **Primeiro a indicação**: o resto fica apagado e a A só entra quando a B acaba (B de 12 s = A depois de 12 s). Com "Manter nestas teclas", o tempo até a A entrar é escolhido à parte. Duração vai a 25 s. Índice 47.
+- **B capturada**: toca uma volta, no teclado todo. Mesmos botões da A. **Não substitui a B configurada à mão** (pedido dele): teclas, cores, L, duração e velocidade ficam guardados no teclado, e escolher um L volta a ela.
+- A e B capturadas do mesmo perfil dividem os 8 KB (`trocar` em `padraoluz.js` lê os dois, apaga e regrava); sem espaço, `compactar` refaz um. **Não usar a flash depois de 0x08030000:** é a cópia de reserva da gravação.
+- Código em `exemplos/mk60-2.0.9.0/efeito.c` e `indica.c`; testes em `testar_luz.py`. Skill: etapa 3 (`--luz`), só a pedido, em teste. **Aprovada no teclado: tirar o `estado` da receita e os "em teste".**
+- Demo: `?demo&paws` já é a v15; `&fw=14`, `13` e `12` para as antigas.

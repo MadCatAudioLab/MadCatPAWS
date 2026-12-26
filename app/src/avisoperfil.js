@@ -4,7 +4,10 @@ import { rotulo } from './rotulo.js';
 import { h, log, toggle, stepper, rgbToHex, hexToRgb } from './ui.js';
 import { store, loadLayer } from './store.js';
 import { keyName } from './keyboard.js';
-import { lerAviso, gravarAviso, MAX_CORES } from './pawsluz.js';
+import { lerAviso, gravarAviso, MAX_CORES, INDICA } from './pawsluz.js';
+import { madcat } from './chave.js';
+import { icon } from './icons.js';
+import { montarPadrao, estadoPadrao, ligarPadrao, lerIndicacao, salvarIndicacao, apagarIndicacao, quadroEm, duracaoPadrao, paraJson, deJson } from './padraoluz.js';
 import { brilhoEfeito } from './previas.js';
 import { arrastavel } from './arrastar.js';
 
@@ -31,8 +34,10 @@ const EFEITOS = Array.from({ length: 16 }, (_, i) => [i + 1, `L${i + 1}`]); // L
 const SEM_ARCO = [5, 6, 7]; // o firmware usa a cor escolhida nestes
 
 // leds(k): posições (linha*15+coluna) que uma tecla ocupa; redesenhar(): pinta o teclado de cima
-export function criarAviso({ board, leds, redesenhar }) {
+// captura: gravar as cores do EchoRGB, da tela de Iluminação
+export function criarAviso({ board, leds, redesenhar, captura }) {
   const p = Math.max(0, store.configs.findIndex((c) => c.key === store.currentConfig)), perfil = store.currentConfig;
+  const novo = madcat(INDICA);
   let v = null, sel = 0, carregou = false, inicio = performance.now(), espera = null;
 
   // ---- gravação: espera parar de mexer e manda só o que mudou ----
@@ -61,19 +66,21 @@ export function criarAviso({ board, leds, redesenhar }) {
   const btLimpar = h('button', { class: 'ghost', onClick: () => { v.cores = [{ cor: v.cores[0].cor, teclas: new Set() }]; sel = 0; mudou({ tambem: false }); } }, 'Voltar para a tecla do perfil');
   const pintar = (hex) => { v.cores[sel].cor = hex; mudou(sel ? {} : { arco: false }); };
 
-  const btEfeitos = EFEITOS.map(([n, nome]) => h('button', { class: 'mode', 'data-efeito': n, onClick: () => mudou({ efeito: n === 1 ? modoL1 : n }) }, nome));
+  const btEfeitos = EFEITOS.map(([n, nome]) => h('button', { class: 'mode', 'data-efeito': n, onClick: () => !captura.emUso() && mudou({ efeito: n === 1 ? modoL1 : n, cap: false }) }, nome));
   let modoL1 = 0; // último jeito usado no L1
   const btL1 = [[1, 'Estático'], [0, 'Piscar']].map(([n, t]) => h('button', { class: 'mode', 'data-l1': n, onClick: () => mudou({ efeito: n }) }, t));
   const jeitoL1 = h('div', { class: 'jeito-l1', role: 'group', 'aria-label': 'Jeito do L1' }, btL1);
   const efeitos = h('div', { class: 'modes' }, btEfeitos);
-  const btQuando = [[false, 'Só ao entrar no perfil', 'Depois tudo volta ao RGB normal'], [true, 'Manter nestas teclas', 'Enquanto você estiver neste perfil']].map(([m, t, d]) =>
+  const btQuando = [[false, 'Só ao entrar no perfil', 'Depois volta a iluminação'], [true, 'Manter nestas teclas', 'Enquanto você estiver neste perfil']].map(([m, t, d]) =>
     h('button', { class: 'ghost tipo', 'data-manter': String(m), onClick: () => mudou({ manter: m }) }, h('b', {}, t), h('small', {}, d)));
   const quando = h('div', { class: 'tipos' }, btQuando);
-  const sDur = stepper({ label: 'Duração', min: 0.3, max: 10, step: 0.1, dec: 2, value: 2, unit: 's', onChange: (x) => mudou({ dur: Math.round(x * 10) }) });
+  const sDur = stepper({ label: 'Duração', min: 0.3, max: novo ? 25 : 10, step: 0.1, dec: 2, value: 2, unit: 's', onChange: (x) => mudou({ dur: Math.round(x * 10) }) });
   const sVel = stepper({ label: 'Velocidade', min: 1, max: 100, step: 1, value: 80, onChange: (x) => mudou({ vel: x }) });
+  const sVelCap = stepper({ label: 'Velocidade', min: 2, max: 100, step: 2, value: 50, onChange: (x) => mudou({ velCap: Math.max(2, Math.round(x / 2) * 2) }) }); // a do padrão capturado, separada da dos Ls
   const swContra = toggle({ label: 'Sentido contrário', onChange: (on) => mudou({ contra: on }) });
   const swArco = toggle({ label: 'Arco-íris nesta cor', onChange: (on) => mudou({ arco: on }) });
   const swFica = toggle({ label: 'Depois de piscar, ficar aceso', onChange: (on) => mudou({ fica: on }) });
+  const notaCap = h('p', { class: 'muted small' });
   const seg = (campo, minimo = 0) => (x) => mudou({ [campo]: Math.max(minimo, Math.round(x * 100)) });
   const TEMPO = { min: 0, max: 2.5, step: 0.05, dec: 2, unit: 's' }; // mesma régua em todos: 1,00 s fica no mesmo ponto
   const sN = stepper({ label: 'Quantas piscadas', min: 1, max: 20, step: 1, value: 1, unit: 'x', onChange: (x) => mudou({ n: x }) });
@@ -82,6 +89,62 @@ export function criarAviso({ board, leds, redesenhar }) {
   const sSuave = stepper({ ...TEMPO, label: 'Acendendo aos poucos', value: 0.15, onChange: seg('suave') });
   const sFade = stepper({ ...TEMPO, step: 0.1, label: 'Fade: apagando aos poucos', value: 0.4, onChange: (x) => mudou({ fade: Math.round(x * 10) }) });
 
+  // v15: a indicação junto da iluminação (como sempre foi) ou antes dela
+  const btOrdem = [[false, 'Misturar', 'Toca junto com a iluminação'], [true, 'Primeiro a indicação', 'A iluminação só entra quando ela terminar']].map(([a, t, d]) =>
+    h('button', { class: 'ghost tipo', 'data-antes': String(a), onClick: () => mudou({ antes: a }) }, h('b', {}, t), h('small', {}, d)));
+  const ordem = h('div', { class: 'tipos ordem' }, btOrdem);
+  const sEspera = stepper({ label: 'Tempo até a iluminação entrar', min: 0.3, max: 25, step: 0.1, dec: 2, value: 2, unit: 's', onChange: (x) => mudou({ espera: Math.round(x * 10) }) });
+
+  // v15: o padrão do EchoRGB como indicação. Toca uma volta só
+  const DICA_CAP = 'Captura o padrão que está ativo no EchoRGB. Ele toca uma vez, no teclado todo, ao entrar neste perfil.';
+  let padrao = null, parar = false; // padrao: bytes do que está salvo no teclado
+  const btCap = h('button', { class: 'mode capturar', title: DICA_CAP, onClick: () => (captura.emUso() ? (parar = true) : padrao ? mudou({ cap: !v.cap }) : capturar()) });
+  const mini = (rotulo, fn) => h('button', { class: 'ghost small-btn', onClick: fn }, rotulo), txCap = h('p', { class: 'muted small', role: 'status' });
+  const btOutro = mini('Capturar outro', () => capturar()), btApagar = mini('Apagar', () => trabalhar(async () => { await apagarIndicacao(); padrao = null; if (v.cap) mudou({ cap: false }); dizer('Padrão apagado.'); }));
+  const btBaixar = h('button', { class: 'ghost small-btn', title: 'Baixar o padrão salvo num arquivo, para guardar ou modificar', 'aria-label': 'Baixar padrão', onClick: () => baixar() }, icon('Download', 16));
+  const btCarregar = h('button', { class: 'ghost small-btn', title: 'Carregar um arquivo de padrão e salvar no teclado', 'aria-label': 'Carregar padrão', onClick: () => carregar() }, icon('Upload', 16));
+  const capBox = h('div', { class: 'captura', style: { display: novo ? '' : 'none' } }, btCap, h('p', { class: 'muted small' }, DICA_CAP), txCap, h('div', { class: 'row tight' }, btOutro, btApagar, btBaixar, btCarregar));
+  const dizer = (x) => { txCap.textContent = x; };
+  const salvando = (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`), contar = (r) => (r.compactou ? ' O padrão da iluminação perdeu um pouco de detalhe para os dois caberem.' : '');
+  // nada mais mexe na luz enquanto isso; as mudanças que esperavam saem antes
+  async function trabalhar(fn) {
+    if (captura.emUso()) return;
+    captura.emUso(true); desenhar();
+    try { if (espera) await gravar(); await fn(); }
+    catch (e) { log('✗ Indicação capturada: ' + (e?.message || e)); dizer('Não deu para salvar. O motivo está no Log.'); }
+    finally { captura.emUso(false); if (v) desenhar(); }
+  }
+  async function usar(bytes, frase) {
+    const r = await salvarIndicacao(bytes, salvando); padrao = await lerIndicacao(); if (!padrao) throw new Error('o teclado não devolveu o padrão inteiro');
+    mudou({ cap: true, ligado: true, velCap: 50 }); dizer(frase() + contar(r));
+  }
+  function capturar() {
+    parar = false;
+    return trabalhar(async () => {
+      const e = await estadoPadrao(); let g, ciclo;
+      if (e.ligado) { await ligarPadrao(false); await new Promise((r) => setTimeout(r, 300)); } // para não capturar o do próprio teclado
+      try { ({ g, ciclo } = await captura.gravarCores(dizer, () => parar || !el.isConnected)); } finally { if (e.ligado) await ligarPadrao(true, e.segue); }
+      if (parar || !el.isConnected) { dizer('Captura cancelada. Nada foi salvo.'); return; }
+      if (g.quadros.length < 2) { dizer('As cores não mudaram. Deixe o padrão tocando no EchoRGB e tente de novo.'); return; }
+      dizer('Preparando o padrão…'); await new Promise((r) => setTimeout(r, 30));
+      if (!montarPadrao(g, ciclo, captura.leds())) { dizer('Todas as teclas estavam apagadas. Nada foi salvo.'); return; }
+      await usar((tam) => montarPadrao(g, ciclo, captura.leds(), tam).bytes, () => `Salvo: uma volta dura ${(duracaoPadrao(padrao) / 1000).toFixed(1).replace('.', ',')} s. Feche o EchoRGB e troque de perfil para ver.`);
+    });
+  }
+  function baixar() {
+    const nome = store.configs?.find((c) => c.key === perfil)?.name?.replace(/[^\p{L}\p{N} ._-]/gu, '') || 'perfil', a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(paraJson(padrao), null, 1)], { type: 'application/json' })), download: `indicacao-${nome}.json` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); dizer('Padrão baixado. O arquivo está em Downloads.');
+  }
+  function carregar() {
+    const input = h('input', { type: 'file', accept: '.json,application/json' });
+    input.addEventListener('change', async () => {
+      if (!input.files[0]) return; let b;
+      try { let j; try { j = JSON.parse(await input.files[0].text()); } catch { j = null; } b = deJson(j); } catch (e) { dizer(e.message); return; }
+      trabalhar(() => usar(b, () => 'Padrão carregado e salvo no teclado.'));
+    });
+    input.click();
+  }
+
   // arrastar uma cor até a tecla. As cores vêm logo no começo do cartão, para caberem na tela junto com o teclado
   const DICA = 'Arraste a cor até a tecla, ou clique nas teclas para usar a cor marcada abaixo.';
   const outra = h('label', { class: 'cor outra', title: 'Outra cor' }, livre), dica = h('p', { class: 'muted small', role: 'status' }, DICA);
@@ -89,7 +152,7 @@ export function criarAviso({ board, leds, redesenhar }) {
   arrastavel(paleta, {
     seletor: '.cor, .grupo[data-hex]', alvo: '.kb .key',
     // "Outra cor" só tem o que arrastar depois de escolhida
-    dado: (b) => { const cor = b === outra ? outra.classList.contains('on') && livre.value : b.dataset.hex; return v?.ligado && cor ? { texto: '', cor } : null; },
+    dado: (b) => { const cor = b === outra ? outra.classList.contains('on') && livre.value : b.dataset.hex; return v?.ligado && !v.cap && cor ? { texto: '', cor } : null; },
     soltar: (d, alvo) => { const k = board.keys.find((x) => `${x.row}-${x.col}` === alvo.dataset.rc); if (k) soltarCor(d.cor, k); },
   });
   function soltarCor(hex, k) {
@@ -110,8 +173,8 @@ export function criarAviso({ board, leds, redesenhar }) {
   // mesma organização da aba Básico: cores | modo de luz | ajustes. A chave fica fora dos cartões, que apagam com ela
   const cartoes = [
     h('div', { class: 'card' }, h('h3', {}, 'Cores'), paleta, onde, swArco, swTambem, btLimpar),
-    h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), efeitos, jeitoL1),
-    h('div', { class: 'card aviso-ajustes' }, h('h3', {}, 'Ajustes'), quando, sDur, sN, sOn, sFade, sOff, swFica, sVel, sSuave, swContra),
+    h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), efeitos, jeitoL1, capBox),
+    h('div', { class: 'card aviso-ajustes' }, h('h3', {}, 'Ajustes'), quando, ordem, notaCap, sEspera, sDur, sN, sOn, sFade, sOff, swFica, sVel, sVelCap, sSuave, swContra),
   ];
   const corpo = h('div', { class: 'cards light-cards aviso-grade' }, cartoes[0], h('div', { class: 'aviso-meio' }, cartoes[1], swLigado, estado), cartoes[2]);
   const semFw = h('p', { class: 'warn', hidden: true });
@@ -149,7 +212,7 @@ export function criarAviso({ board, leds, redesenhar }) {
     cartoes.forEach((c) => { c.classList.toggle('desligado', !v.ligado); c.inert = !v.ligado; });
     swLigado.set(v.ligado); swTambem.set(v.tambem);
     // cores em uso
-    const g = v.cores[sel], d = dona(), pisca = !v.efeito, arcoPode = !pisca && v.efeito > 1 && !SEM_ARCO.includes(v.efeito) && !sel, arcoVale = arcoPode && v.arco;
+    const g = v.cores[sel], d = dona(), cap = novo && v.cap, pisca = !cap && !v.efeito, arcoPode = !cap && !pisca && v.efeito > 1 && !SEM_ARCO.includes(v.efeito) && !sel, arcoVale = arcoPode && v.arco;
     grupos.replaceChildren(...v.cores.map((c, i) => { const n = teclasDe(c).length; return h('button', { class: 'ghost grupo' + (i === sel ? ' on' : ''), 'data-hex': c.cor, onClick: () => { sel = i; desenhar(); } },
       h('i', { class: 'ponto', style: { background: c.cor } }), n ? `${n} ${n === 1 ? 'tecla' : 'teclas'}` : i || !nenhuma() ? 'Escolha teclas' : 'Tecla do perfil'); }),
       v.cores.length < MAX_CORES && g.teclas.size ? h('button', { class: 'ghost grupo', onClick: () => { novaCor(); desenhar(); } }, '+ Outra cor') : '');
@@ -166,15 +229,23 @@ export function criarAviso({ board, leds, redesenhar }) {
     livre.parentElement.style.background = pronta ? '' : g.cor;
     // efeito e quando
     const ver = (x, on) => { x.style.display = on ? '' : 'none'; };
-    btEfeitos.forEach((b) => b.classList.toggle('on', +b.dataset.efeito === (v.efeito || 1)));
-    ver(jeitoL1, v.efeito < 2); if (v.efeito < 2) modoL1 = v.efeito;
+    btEfeitos.forEach((b) => b.classList.toggle('on', !cap && +b.dataset.efeito === (v.efeito || 1)));
+    ver(jeitoL1, !cap && v.efeito < 2); if (v.efeito < 2) modoL1 = v.efeito;
     btL1.forEach((b) => b.classList.toggle('on', +b.dataset.l1 === v.efeito));
     btQuando.forEach((b) => b.classList.toggle('on', b.dataset.manter === String(v.manter)));
     ver(sN, pisca && !v.manter); ver(sOn, pisca); ver(sOff, pisca && (v.manter || v.n > 1)); ver(swFica, pisca && !v.manter);
-    ver(sDur, !pisca && !v.manter); ver(sVel, v.efeito > 1); ver(swContra, v.efeito > 1);
+    ver(sDur, !cap && !pisca && !v.manter); ver(sVel, !cap && v.efeito > 1); ver(sVelCap, cap); sVelCap.set(v.velCap); ver(swContra, !cap && v.efeito > 1);
     sN.set(v.n); sOn.set(v.on / 100); sOff.set(v.off / 100); sSuave.set(v.suave / 100); sFade.set(v.fade / 10);
-    ver(sFade, pisca ? v.manter || v.n > 1 || !v.fica : !v.manter); sDur.set(v.dur / 10); sVel.set(v.vel);
+    ver(sFade, cap || (pisca ? v.manter || v.n > 1 || !v.fica : !v.manter)); sDur.set(v.dur / 10); sVel.set(v.vel);
     swContra.set(v.contra); swFica.set(v.fica);
+    // v15
+    ver(quando, !cap); ver(ordem, novo); ver(notaCap, cap); ver(sEspera, novo && !cap && v.antes && v.manter); sEspera.set(v.espera / 10);
+    btOrdem.forEach((b) => b.classList.toggle('on', b.dataset.antes === String(v.antes)));
+    cartoes[0].classList.toggle('desligado', !v.ligado || cap); cartoes[0].inert = !v.ligado || cap; // o padrão capturado traz as próprias cores e teclas
+    if (cap && padrao) notaCap.textContent = `Toca uma vez: ${(duracaoPadrao(padrao) * 50 / Math.max(5, v.velCap) / 1000).toFixed(1).replace('.', ',')} s. Velocidade 50 = igual ao capturado.`;
+    const uso = captura.emUso();
+    btCap.replaceChildren(icon('CircleDot', 20), h('span', {}, uso ? 'Parar' : 'Capturar e Salvar')); btCap.classList.toggle('on', cap && !uso); btCap.setAttribute('aria-pressed', String(cap));
+    btOutro.hidden = btApagar.hidden = btBaixar.hidden = !padrao || uso; btCarregar.hidden = uso;
     redesenhar();
   }
 
@@ -203,12 +274,18 @@ export function criarAviso({ board, leds, redesenhar }) {
     el,
     cor(k) {
       if (!v || v.versao < 7) return null;
+      if (novo && v.cap) {
+        if (!padrao || !v.ligado) return null;
+        if (!quadro) { const total = duracaoPadrao(padrao) * 50 / Math.max(5, v.velCap), t = (performance.now() - inicio) % (total + 800); quadro = quieto.matches ? quadroEm(padrao, 0) : t < total ? quadroEm(padrao, t * Math.max(5, v.velCap) / 50) : []; queueMicrotask(() => { quadro = null; }); }
+        const c = leds(k).map((x) => quadro[x]).find((x) => x && (x[0] || x[1] || x[2]));
+        return c ? rgbToHex({ R: c[0], G: c[1], B: c[2] }) : null;
+      }
       if (!quadro) { quadro = mapaCores(); queueMicrotask(() => { quadro = null; }); } // um mapa por desenho
       const c = quadro.get(k);
       return c ? mistura(c, v.ligado ? (quieto.matches ? 1 : luzAgora(leds(k)[0] ?? 0)) : 0) : null;
     },
     tecla(k, arrasto) {
-      if (!v?.ligado) return;
+      if (!v?.ligado || v.cap || captura.emUso()) return;
       const g = v.cores[sel].teclas, ls = leds(k);
       if (!arrasto) marcar = !ls.some((x) => g.has(x));
       v.cores.forEach((c, i) => { if (i !== sel && marcar) ls.forEach((x) => c.teclas.delete(x)); }); // uma cor por tecla
@@ -219,6 +296,7 @@ export function criarAviso({ board, leds, redesenhar }) {
       visivel = true;
       if (!v) {
         try { v = await lerAviso(p); v.fade = Math.min(v.fade, 25); } catch { v = null; }
+        if (v && novo) { try { padrao = await lerIndicacao(); } catch (e) { log('✗ Indicação capturada: ' + (e?.message || e)); } if (!padrao) v.cap = false; }
         desenhar();
         if (v?.versao >= 7) {
           for (let l = 0; l < 4; l++) if (!store.layers[l]) { try { await loadLayer(l); } catch {} }

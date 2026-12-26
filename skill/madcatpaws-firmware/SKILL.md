@@ -17,7 +17,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 
 - **CONHECIDO**: passo 2.
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
-- **JA TEM O PATCH**: se for a v12, não há o que fazer. Se for a v10 e a pessoa quiser os modos da Fn, peça o .bin **oficial** e vá à etapa 2.
+- **JA TEM O PATCH**: se for a v14 ou a v15, não há o que fazer. Se for uma anterior e a pessoa quiser os modos da Fn ou o Capturar e Salvar, peça o .bin **oficial** e vá à etapa 2.
 - **VERSAO ANTIGA**: MK60 na 2.0.5.0. O patch agora é feito só sobre a 2.0.9.0, com as mesmas funções. Peça o oficial 2.0.9.0, que está no histórico de versões do hub.
 - **PROGRAMA .EXE**: a AULA publica o firmware do WIN 60 HE MAX assim. Extraia o .bin como em `references/win60-he-max.md` e volte ao passo 1.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
@@ -53,6 +53,9 @@ Depois de entregar o arquivo da etapa 1, leia as duas últimas linhas do `patch.
 - **Não cabe**: diga em uma frase que os modos da Fn não couberam e pare. O patch da etapa 1 está completo.
 
 A etapa 2 nunca atrasa nem muda a entrega da etapa 1.
+
+### Etapa 3, só no MK60 2.0.9.0: novidades da luz (v15)
+Depois da etapa 2, diga em uma frase que existe a v15, **ainda em teste**: brilho e velocidade no padrão do EchoRGB, esse padrão também como indicação de perfil, e a indicação antes da iluminação. Só se a pessoa pedir, leia `references/padrao-de-luz.md` e gere. Ela já inclui as etapas 1 e 2.
 
 ## Passo 3: outra versão ou outro teclado
 ### 3a. ARM: porte automático, sempre a primeira tentativa

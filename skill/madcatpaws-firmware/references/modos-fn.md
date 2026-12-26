@@ -1,12 +1,12 @@
-# Etapa 2: modos da Fn (v12)
+# Etapa 2: modos da Fn e Capturar e Salvar (v14)
 
 Leia só depois que a pessoa respondeu sim. Acrescenta one-shot e toggle à tecla que é só Fn, e faz a camada esperar o macro acabar ao soltar a Fn (sem isso, um Alt+0186 sai cortado). O resto é o patch da etapa 1, sem mudança.
 
 ## MK60 2.0.9.0: receita pronta
 
-    python3 patch.py aplicar oficial.bin mk60_2.0.9.0_madcatpaws_v12.bin --fn
+    python3 patch.py aplicar oficial.bin mk60_2.0.9.0_madcatpaws_v14.bin --fn
 
-Entregue o arquivo com o estado que o script imprimir. Sobram 440 bytes no fim e 5624 dentro do arquivo (`patch-em-c.md`, "Faltou espaço?"). Aprovada num MK60 de verdade em 25/12/2026. No simulador passou em 269 testes, 157 deles só dos modos, e o Rapid Trigger saiu igual ao do oficial em cada milissegundo.
+Entregue o arquivo com o estado que o script imprimir. Sobram 440 bytes no fim e 4606 dentro do arquivo (`patch-em-c.md`, "Faltou espaço?"). Aprovada num MK60 de verdade em 26/12/2026. Traz também o **Capturar e Salvar**: o app grava o padrão que o EchoRGB mostra e o teclado o toca sozinho, um por perfil. No simulador passou em 269 testes, 157 deles só dos modos, e o Rapid Trigger saiu igual ao do oficial em cada milissegundo.
 
 ## Outros firmwares: em C, e só com prova
 Não há receita pronta. Se o firmware veio do `portar_arm.py`, ele usa código já compilado, sem os modos: é preciso a pasta em C (`patch-em-c.md`; em RISC-V, `exemplos/ae64-pro/`). Avise que é trabalho longo e que o arquivo da etapa 1 continua valendo se não der.

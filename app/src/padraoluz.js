@@ -3,8 +3,11 @@
 import { store } from './store.js';
 import { run } from './ui.js';
 import { LINHAS, COLUNAS } from './gravaefeito.js';
+import { temFuncao, INDICA } from './pawsluz.js';
 
 const N = LINHAS * COLUNAS, TAM = 8192, CAB = 32, INDICE = 46;
+// v15: dois padrões por perfil nos mesmos 8 KB. O da iluminação começa em 0; o da indicação, onde a etiqueta dos 8 últimos bytes disser ("PEF2", posição, FFFF)
+const ETIQUETA = TAM - 8, METADE = 4088;
 export const LIMITE_MS = 30000; // o ciclo mais longo que procuramos
 
 // ---- onde o padrão recomeça ----
@@ -55,7 +58,7 @@ function maisPerto(p, c) { let m = 0, d = Infinity; for (let i = 0; i < p.length
 
 // ---- montar o que vai para o teclado ----
 // ciclo = null: não achou a repetição; junta o fim com o começo aos poucos. leds: posições (linha * 15 + coluna) que têm luz
-export function montarPadrao(g, ciclo, leds) {
+export function montarPadrao(g, ciclo, leds, tam = TAM) {
   const fim = g.duracao, cruza = 600, ms = ciclo ? ciclo.ms : Math.min(12000, fim - cruza), ini = Math.max(0, ciclo ? fim - ms - Math.min(200, fim - ms) : fim - ms), pos = leds.filter((i) => g.quadros.some((q) => q[i * 3] || q[i * 3 + 1] || q[i * 3 + 2])).sort((a, b) => a - b);
   if (!pos.length) return null;
   const trecho = (passo, n) => {
@@ -65,7 +68,7 @@ export function montarPadrao(g, ciclo, leds) {
   };
   const nf = Math.max(1, Math.round(ms / 40)), certo = trecho(ms / nf, nf); let melhor = null;
   for (const [bits, k] of [[4, 16], [8, 64], [8, 128], [8, 256]]) {
-    const linha = bits === 8 ? pos.length : Math.ceil(pos.length / 2), cabe = Math.floor((TAM - CAB - k * 4) / linha), n = Math.max(1, Math.min(cabe, 65535, Math.floor(ms / 33))), passo = Math.max(1, Math.round(ms / n)); if (cabe < 1) continue;
+    const linha = bits === 8 ? pos.length : Math.ceil(pos.length / 2), cabe = Math.floor((tam - CAB - k * 4) / linha), n = Math.max(1, Math.min(cabe, 65535, Math.floor(ms / 33))), passo = Math.max(1, Math.round(ms / n)); if (cabe < 1) continue;
     const s = trecho(ms / n, n), pal = paleta(s.flat(), k), idx = s.map((q) => q.map((c) => maisPerto(pal, c)));
     let erro = 0; // como o teclado vai mostrar, comparado com o original
     for (let i = 0; i < nf; i++) { const x = i * n / nf, a = Math.floor(x), f = x - a, b = (a + 1) % n; certo[i].forEach((c, j) => { const p = pal[idx[a][j]], q = pal[idx[b][j]]; for (let w = 0; w < 3; w++) erro += (p[w] + (q[w] - p[w]) * f - c[w]) ** 2; }); }
@@ -86,6 +89,24 @@ export function padraoValido(b) {
   return leds > 0 && leds === m && (bits === 4 || bits === 8) && n > 0 && v.getUint16(8, true) > 0 && cores > 0 && cores <= (bits === 4 ? 16 : 256) && CAB + cores * 4 + n * (bits === 8 ? leds : Math.ceil(leds / 2)) <= b.length;
 }
 
+// as cores de um padrão no instante ms: 90 posições, [r, g, b] ou null
+export function quadroEm(b, ms) {
+  const v = new DataView(b.buffer, b.byteOffset), n = v.getUint16(4, true), nl = b[6], oito = b[7] === 8, passo = v.getUint16(8, true), pal = CAB, dados = CAB + v.getUint16(10, true) * 4, linha = oito ? nl : Math.ceil(nl / 2), x = (ms % (n * passo)) / passo, i = Math.floor(x), f = x - i, q = (i + 1) % n, out = Array(N).fill(null);
+  const cor = (l, j) => { const o = dados + l * linha, c = pal + 4 * (oito ? b[o + j] : b[o + (j >> 1)] >> (j & 1) * 4 & 15); return [b[c + 2], b[c + 1], b[c]]; };
+  for (let k = 0, j = 0; k < N; k++) if (b[12 + (k >> 3)] >> (k & 7) & 1) { const a = cor(i, j), c = cor(q, j++); out[k] = a.map((w, z) => Math.round(w + (c[z] - w) * f)); }
+  return out;
+}
+export const duracaoPadrao = (b) => { const v = new DataView(b.buffer, b.byteOffset); return v.getUint16(4, true) * v.getUint16(8, true); };
+// refaz um padrão pronto em menos bytes
+export function compactar(b, tam) {
+  if (b.length <= tam) return b;
+  const ms = duracaoPadrao(b), g = { t: [], quadros: [], duracao: ms }, leds = [], passo = Math.max(20, ms / 1500);
+  for (let i = 0; i < N; i++) if (b[12 + (i >> 3)] >> (i & 7) & 1) leds.push(i);
+  for (let i = 0; i * passo <= ms + 1e-6; i++) { const q = new Uint8Array(N * 3); quadroEm(b, i * passo).forEach((c, k) => { if (c) q.set([c[2], c[1], c[0]], k * 3); }); g.t.push(i * passo); g.quadros.push(q); }
+  const p = montarPadrao(g, { ms }, leds, tam); if (!p || p.bytes.length > tam) throw new Error('o padrão não coube na memória do teclado');
+  return p.bytes;
+}
+
 // ---- teclado ----
 async function pede(op, n = 0, onde = 0, dados = null, modo = 0) {
   const p = new Uint8Array(64); p.set([5, 6, op, n, onde & 255, onde >> 8, INDICE, modo]); if (dados) p.set(dados, 8);
@@ -93,25 +114,56 @@ async function pede(op, n = 0, onde = 0, dados = null, modo = 0) {
   return r && r[0] === 5 && r[1] === 6 && r[6] === INDICE && r[7] === 0x4d ? r : null;
 }
 const exige = (r, o) => { if (!r) throw new Error(`o teclado não confirmou: ${o}`); return r; };
-// bits: 1 há padrão, 2 ligado, 4 tocando, 8 (v14) escolhido, mesmo com o RGB desligado
-export const estadoPadrao = () => run('padrão de luz: estado', async () => { const e = exige(await pede(0, 0, 0, null, 1), 'estado')[2]; return { tem: !!(e & 1), ligado: !!(e & 2), tocando: !!(e & 12) }; });
-export const ligarPadrao = (sim) => run(`padrão de luz: ${sim ? 'ligar' : 'desligar'}`, async () => { exige(await pede(sim ? 2 : 3), sim ? 'ligar' : 'desligar'); });
-export const apagarPadrao = () => run('padrão de luz: apagar', async () => { exige(await pede(0), 'apagar'); });
+// bits: 1 há padrão, 2 ligado, 4 tocando, 8 (v14) escolhido, mesmo com o RGB desligado; v15: 16 há padrão da indicação, 32 obedece a Brilho e Velocidade
+let segue = true; // o que foi ligado na v14 não tem a marca e toca como foi capturado até alguém ligar de novo
+export const estadoPadrao = () => run('padrão de luz: estado', async () => { const e = exige(await pede(0, 0, 0, null, 1), 'estado')[2]; if (e & 2) segue = !!(e & 32) || !temFuncao(INDICA); return { tem: !!(e & 1), ligado: !!(e & 2), tocando: !!(e & 12), temB: !!(e & 16), segue: !!(e & 32) }; });
+export const ligarPadrao = (sim, obedece = segue) => run(`padrão de luz: ${sim ? 'ligar' : 'desligar'}`, async () => { exige(await pede(sim ? 2 : 3, sim && obedece ? 1 : 0), sim ? 'ligar' : 'desligar'); if (sim) segue = obedece; });
+const apagarTudo = () => run('padrão de luz: apagar', async () => { exige(await pede(0), 'apagar'); });
 // o começo do arquivo vai por último: se o cabo sair no meio, o teclado não vê padrão nenhum
-export const salvarPadrao = (b, aviso = () => {}) => run('padrão de luz: salvar', async () => {
-  exige(await pede(0), 'apagar'); const partes = []; for (let o = 56; o < b.length; o += 56) partes.push(o); partes.push(0);
-  for (const [i, o] of partes.entries()) {
-    const d = b.slice(o, o + 56), r = exige(await pede(1, d.length, o, d), 'gravar');
+const gravarBloco = (a, b, aviso) => run('padrão de luz: salvar', async () => {
+  exige(await pede(0), 'apagar'); const partes = [], poe = (x, base) => { for (let o = 56; o < x.length; o += 56) partes.push([base + o, x.slice(o, o + 56)]); partes.push([base, x.slice(0, 56)]); };
+  if (a) poe(a, 0);
+  if (b) { const base = ETIQUETA - b.length; poe(b, base); partes.push([ETIQUETA, new Uint8Array([0x50, 0x45, 0x46, 0x32, base & 255, base >> 8, 255, 255])]); }
+  for (const [i, [o, d]] of partes.entries()) {
+    const r = exige(await pede(1, d.length, o, d), 'gravar');
     if (d.some((x, k) => r[8 + k] !== x)) throw new Error('a memória do teclado não guardou o padrão');
     aviso((i + 1) / partes.length);
   }
 });
-export const lerPadrao = () => run('padrão de luz: ler', async () => {
-  const r = exige(await pede(4, CAB, 0), 'ler').slice(8, 8 + CAB); if (String.fromCharCode(...r.slice(0, 4)) !== 'PEF1') return null;
-  const v = new DataView(r.buffer, r.byteOffset), t = Math.min(TAM, Math.ceil((CAB + v.getUint16(10, true) * 4 + v.getUint16(4, true) * (r[7] === 8 ? r[6] : Math.ceil(r[6] / 2))) / 8) * 8), b = new Uint8Array(t);
-  for (let o = 0; o < t; o += 56) { const n = Math.min(56, t - o); b.set(exige(await pede(4, n, o), 'ler').slice(8, 8 + n), o); }
+const lerEm = (base) => run('padrão de luz: ler', async () => {
+  const r = exige(await pede(4, CAB, base), 'ler').slice(8, 8 + CAB); if (String.fromCharCode(...r.slice(0, 4)) !== 'PEF1') return null;
+  const v = new DataView(r.buffer, r.byteOffset), t = Math.min(TAM - base, Math.ceil((CAB + v.getUint16(10, true) * 4 + v.getUint16(4, true) * (r[7] === 8 ? r[6] : Math.ceil(r[6] / 2))) / 8) * 8), b = new Uint8Array(t);
+  for (let o = 0; o < t; o += 56) { const n = Math.min(56, t - o); b.set(exige(await pede(4, n, base + o), 'ler').slice(8, 8 + n), o); }
   return padraoValido(b) ? b : null;
 });
+export const lerPadrao = () => lerEm(0);
+export async function lerIndicacao() {
+  if (!temFuncao(INDICA)) return null;
+  const e = await run('padrão de luz: ler', async () => exige(await pede(4, 8, ETIQUETA), 'ler').slice(8, 16)), base = e[4] | (e[5] << 8);
+  return String.fromCharCode(...e.slice(0, 4)) === 'PEF2' && !(base & 7) && base <= TAM - 48 ? lerEm(base) : null;
+}
+// Os dois padrões do perfil moram no mesmo bloco, que só se apaga inteiro: gravar ou apagar um regrava o outro.
+// faz(tam) devolve os bytes do padrão novo em até tam bytes; null = apagar. Volta { compactou }: o outro perdeu detalhe para os dois caberem
+let ocupado = Promise.resolve();
+function trocar(indicacao, faz, aviso = () => {}) {
+  const vez = ocupado.then(async () => {
+    const dois = temFuncao(INDICA), outro = dois ? await (indicacao ? lerPadrao() : lerIndicacao()) : null, e = await estadoPadrao();
+    const novo = faz ? await faz(outro ? Math.max(METADE, ETIQUETA - outro.length) : indicacao ? ETIQUETA : TAM) : null;
+    const resto = outro && novo ? compactar(outro, ETIQUETA - novo.length) : outro, [a, b] = indicacao ? [resto, novo] : [novo, resto];
+    const volta = segue; if (e.ligado) await ligarPadrao(false);
+    try { if (a || b) await gravarBloco(a, b, aviso); else await apagarTudo(); }
+    catch (x) { if (resto) await gravarBloco(indicacao ? resto : null, indicacao ? null : resto, () => {}).catch(() => {}); throw x; } // o que já existia não pode se perder por causa do novo
+    finally { if (e.ligado && indicacao && a) await ligarPadrao(true, volta).catch(() => {}); }
+    return { compactou: resto !== outro };
+  });
+  ocupado = vez.catch(() => {});
+  return vez;
+}
+const pronto = (b) => (tam) => compactar(b, tam);
+export const salvarPadrao = (b, aviso) => trocar(false, typeof b === 'function' ? b : pronto(b), aviso);
+export const salvarIndicacao = (b, aviso) => trocar(true, typeof b === 'function' ? b : pronto(b), aviso);
+export const apagarPadrao = () => trocar(false, null);
+export const apagarIndicacao = () => trocar(true, null);
 // arquivo para guardar e modificar: cores em "paleta" (trocar uma troca em todos os quadros); cada quadro tem 2 dígitos hexadecimais por LED, o número da cor,
 // na ordem de "leds" (linha * 15 + coluna); "ms" = tempo de cada quadro
 export function paraJson(b) {

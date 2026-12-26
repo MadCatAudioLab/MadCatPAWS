@@ -277,6 +277,7 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
   .aviso-grade .aviso-ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; align-items: start; align-content: start; }
   .aviso-ajustes > h3, .aviso-ajustes > :nth-child(2) { grid-column: 1 / -1; }
   .aviso-ajustes > :nth-child(2) { grid-template-columns: 1fr 1fr; }
+  .aviso-ajustes > .ordem, .aviso-ajustes > p { grid-column: 1 / -1; } .aviso-ajustes > .ordem { grid-template-columns: 1fr 1fr; }
 }
 .aviso-onde { color: var(--text); }
 .cores { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: 10px; }
