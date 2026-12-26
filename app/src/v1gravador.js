@@ -1,11 +1,12 @@
-// Família antiga (v1): gravação de firmware pelo app. ESCONDIDA até alguém capturar uma gravação oficial e ela bater com isto: ver GRAVADOR_V1.
+// Família antiga (v1): gravação de firmware pelo app. Ligada na 0.9.13: o que o hub oficial envia é igual a isto, byte a byte (captura de 26/12/2026, com teclado simulado). FALTA PROVAR num teclado de verdade.
 // Sequência, formatos e a conta da assinatura vêm do SDK público @sparklinkplayjoy/sdk-keyboard 1.0.25 (licença MIT, Copyright (c) @sparklinkplayjoy).
 //   1 identificar · 8 pedir a senha da vez e 8 assinar · 9 apagar · 10 reiniciar no modo de gravação · 9 apagar o espaço · 12 blocos de 244 bytes · 14 soma do que ficou · 11 voltar ao programa
 // ATENÇÃO, lido no firmware 1.1.1: o primeiro 9, ainda com o teclado normal, já marca o programa como inválido. Dali em diante o teclado só volta a digitar com uma gravação completa.
 // O .bin desta família não diz de que placa é: por isso só entram arquivos conhecidos, pela SHA-256, e só na placa deles.
 import { soma } from './v1.js';
 
-export const GRAVADOR_V1 = false; // true só depois da captura e de uma gravação de verdade com o firmware oficial
+export const GRAVADOR_V1 = true; // false esconde a tela em todos os teclados
+export const PLACA_WIN60 = 167909634; // a única com firmware conhecido
 const CONHECIDOS = {
   '2b4b63e80b2a434505afe231af8788e40faa4f1474a50e24da532ae46ed6e426': { placa: 167909634, tamanho: 101208, nome: 'Oficial 1.1.1 do WIN 60 HE MAX' },
   '5395b0cebc50a3ef6700c1afaffb79db6179a405ff2e3e575c52e5579bbc67c9': { placa: 167909634, tamanho: 106332, nome: 'MadCatPAWS v1 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },

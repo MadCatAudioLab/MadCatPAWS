@@ -388,3 +388,8 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 0.9.12 (26/12/2026, pedido do Victor): **WIN 60 HE MAX com o patch v7**, SHA-256 41504d5c…, 105536 bytes, sobram 960. **Só no simulador.** Substitui a v6, que **não deve ser gravada**: o filtro dela deixava um pico isolado do sensor virar toque, pior que o original com o teclado muito sensível.
 - Um salto só vale confirmado pela leitura seguinte (`g_fil` em `ganchos.S`); andando, não há espera. Números em `references/win60-he-max.md`; prova: `fantasma.py`. **Mexeu no filtro: rodar `fantasma.py`, `sensor.py` e `sensor2.py`.** Ruído comum não basta como teste, foi assim que a v6 passou.
 - O app só mudou o nome em `CONHECIDOS`; a v6 saiu de lá.
+
+0.9.13 (26/12/2026, ok do Victor): **gravador da v1 LIGADO** (`GRAVADOR_V1 = true`), só no WIN 60 HE MAX (placa 167909634), com a chave MadCat ou o nosso firmware, e em teclado parado no modo de gravação. Vale sobre a 0.3.77 e sobre "o app não grava firmware na v1".
+- Base: o Victor gravou a v7 pelo hub oficial (v0.29.7b) num teclado simulado e os pacotes foram capturados: 435 blocos, apagar, reiniciar, conferir, voltar e assinaturas iguais aos de `v1gravador.js`. O hub aceita o .bin modificado.
+- **Nunca gravado num teclado de verdade.** O bootloader real não foi visto. Ele vai receber um WIN 60: gravar primeiro o oficial 1.1.1, depois a v7. Recuperação: o .exe oficial.
+- Aprovado no teclado: trocar o aviso de `v1firmware.js`, tirar `teste: true` da v7 em `CONHECIDOS` e os textos dos README, resumos e skill.

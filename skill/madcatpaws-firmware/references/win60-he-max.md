@@ -25,7 +25,7 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
 - **Sai o conjunto de teclas Mac do firmware**, para dar espaço. Windows ou Mac passa a ser um botão no app, que troca as teclas do perfil em uso. Quem usava o lado Mac reconfigura. No hub oficial, o botão MAC deixa de fazer efeito, sem travar nada.
 
 ## Situação: EM TESTE
-Os números acima são do simulador, com ruído simulado. Passou no simulador, comparado com o oficial; **nunca foi gravado num teclado**. O MadCatPAWS ainda não grava firmware nesta família: diga isso ao entregar e não invente um caminho. O primeiro passo da gravação já apaga o começo do programa: dali em diante o teclado fica no modo de gravação até receber um arquivo completo.
+Os números acima são do simulador, com ruído simulado. Passou no simulador, comparado com o oficial; **nunca foi gravado num teclado**. O MadCatPAWS grava este modelo desde a 0.9.13 (Configurações > Gravar firmware, chave MadCat ligada). Os pacotes são iguais aos do hub oficial, conferidos com um teclado simulado; **num teclado de verdade, ninguém gravou ainda**: diga isso ao entregar, e que é melhor gravar antes o oficial 1.1.1. Um teclado parado no modo de gravação já foi recuperado com o `WIN60_HE_MAX_V1.1.1.exe`. O primeiro passo da gravação já apaga o começo do programa: dali em diante o teclado fica no modo de gravação até receber um arquivo completo.
 
 Recuperação: um WIN 60 parado no modo de gravação já foi recuperado com o programa oficial, `WIN60_HE_MAX_V1.1.1.exe`. O que não se sabe é se o teclado volta ao modo de gravação sozinho quando o arquivo entra inteiro mas trava ao ligar. Diga as duas coisas.
 
