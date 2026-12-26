@@ -369,6 +369,7 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 /* chave MadCat (a da patinha) e o guia do patch */
 .top-actions { align-items: center; }
 .chave-madcat { background: transparent; color: var(--muted); padding: 4px 10px; gap: 10px; font-weight: 700; font-size: 14px; }
+.selo-madcat { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-weight: 700; font-size: 14px; color: var(--text); }
 .chave-madcat.on { color: var(--text); }
 .chave-madcat .trilho { width: 52px; height: 28px; border-radius: 99px; background: var(--key); border: 1px solid var(--key-line); position: relative; flex: none; transition: background .15s, border-color .15s; }
 .chave-madcat .pata { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--trilho); color: var(--text); display: grid; place-items: center; transition: transform .15s, background .15s, color .15s; }

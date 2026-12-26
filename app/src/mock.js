@@ -73,7 +73,7 @@ export function createMock(hid) {
   const calFundo = (r, c) => { const t = calTempo(), f = t % 1; return calDesde && calTeclas[Math.floor(t)] === `${r}-${c}` ? Math.round(3400 * Math.min(1, Math.max(0, f < 0.3 ? 0 : f < 0.4 ? (f - 0.3) * 10 : f < 0.8 ? 1 : (0.9 - f) * 10))) : 0; };
   const demoFundo = (r, c) => { const t = Date.now() / 2000, f = t % 1; return calTeclas[(Math.floor(t) * 7) % calTeclas.length] === `${r}-${c}` ? Math.round(3400 * (r === 2 ? Math.max(0, Math.min(1, f * 4, (0.95 - f) * 4)) * (0.7 + 0.3 * Math.sin(f * 25)) : Math.max(0, Math.sin(f * Math.PI * 1.2)))) : 0; };
   const demoSobe = (r) => r === 2 && Math.cos(((Date.now() / 2000) % 1) * 25) > 0;
-  const FW = Number(new URLSearchParams(location.search).get('fw') ?? 16), pawsOrdem = {}; let pawsCiclo = 7;
+  const FW = Number(new URLSearchParams(location.search).get('fw') ?? 17), pawsOrdem = {}; let pawsCiclo = 7;
   const pawsSticky = {}; // por perfil: 800 ms, nada selecionado
   const pawsZona = {}; let perfil = 'Config1'; // a zona é salva por perfil, padrão 1 (sul)
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
@@ -107,6 +107,9 @@ export function createMock(hid) {
     deviceBase: { sendData: (p) => {
       if (p[0] === 6) { // tap/hold da v10: guarda os 16 bytes como o teclado
         const id = `${p[2]}-${p[3]}`, r = new Uint8Array(64); r.set(p.slice(0, 4));
+        const y = adv[id];
+        if (p[1] === 2 && p[4] === 6 && y?.mode === 6) { y.data.fundo = p[14] === 0xa6; r.set(p.slice(4, 21), 4); return wait(r); } // SOCD da v17
+        if (p[1] === 1 && y?.mode === 6) { const d = y.data; r.set([6, d.row2, d.col2, ...d.kcs.flatMap((c) => [c & 255, c >> 8]), d.delay & 255, d.delay >> 8, d.socdMode, paws && d.fundo ? 0xa6 : 0], 4); return wait(r); }
         if (p[1] === 2) {
           if (!paws || p[16] !== 0xa5) { r[4] = 0xff; return wait(r); }
           adv[id] = { row: p[2], col: p[3], mode: 3, cru: [...p.slice(5, 21)], data: { kcs: [p[5] | (p[6] << 8), p[7] | (p[8] << 8)], time: p[9] | (p[10] << 8) } };
@@ -117,7 +120,7 @@ export function createMock(hid) {
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
-      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 16)); if (!ae64 && FW >= 16) r[4] = 1; r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : FW >= 15 ? 255 : FW >= 14 ? 127 : Number(new URLSearchParams(location.search).get('fw')) === 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
+      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 17)); if (!ae64 && FW >= 16) r[4] = FW >= 17 ? 3 : 1; r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : FW >= 15 ? 255 : FW >= 14 ? 127 : Number(new URLSearchParams(location.search).get('fw')) === 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
       if (paws && p[6] >= 9 && p[6] <= 29) { if (!p[7]) pawsAviso[p[6]] = [...p.slice(2, 6)]; r.set(pawsAviso[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] >= 31 && p[6] <= 43) { const e = (pawsAviso[perfil] ||= {}); if (!p[7]) e[p[6]] = [...p.slice(2, 6)]; r.set(e[p[6]] ?? [0, 0, 0, 0], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 44) { if (!p[7]) pawsMouse = [...p.slice(2, 6)]; r.set(pawsMouse, 2); r[6] = 44; r[7] = 0x4d; }
@@ -148,7 +151,7 @@ export function createMock(hid) {
     setMacroMode: ({ macroId, ...head }) => { const usadas = Object.entries(macros).reduce((t, [i, m]) => t + (+i === macroId ? 0 : m.head.actNum), 0), cabe = head.valid && usadas + head.actNum <= 960; macros[macroId] = cabe ? { head: { ...head, valid: true }, data: Array.from({ length: head.actNum }, (_, i) => macros[macroId]?.data[i] ?? { status: 0, delay: 0, keyCode: 0 }) } : { head: { valid: false, actNum: 0, mode: 0, repNum: 0 }, data: [] }; return wait({}); },
     getAxisList: () => wait({ total: 0, list: [] }),
     getDefaultKeyLayout: ({ system, fn, row }) => wait(new URLSearchParams(location.search).has('semfabrica') ? { system, fn, row, keyCodes: Array(21).fill(0) } : { system, fn, row, keyCodes: [...fabrica[fn][row]] }),
-    getHigherKey: ({ row, col }) => { const { cru, ...x } = adv[`${row}-${col}`] ?? { row, col, mode: 0 }; return wait(x); },
+    getHigherKey: ({ row, col }) => { const { cru, ...z } = adv[`${row}-${col}`] ?? { row, col, mode: 0 }, x = structuredClone(z); if (x.mode === 6) delete x.data.fundo; return wait(x); },
     ...Object.fromEntries(MODES.map((n, i) => [`setHigherKey${n}`, setAdv(i)])),
     setHigherKeySOCD: ({ row, col, row2, col2, kcs, delay, socdMode }) => {
       adv[`${row}-${col}`] = { row, col, mode: 6, data: { row2, col2, kcs, delay, socdMode } };

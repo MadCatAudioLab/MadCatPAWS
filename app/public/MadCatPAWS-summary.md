@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 26, 2026, app 0.9.7 and firmware v16 (MK60).
+*Purrs After Wicked Sessions*. Updated Dec 26, 2026, app 0.9.8 and firmware v16 (MK60).
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -41,7 +41,7 @@ MADLIONS keyboards (hub.fgg.com.cn, 96 models): keys, actuation, rapid trigger, 
 | Fn modes: momentary, one-shot or toggle on/off (only where they fit in the firmware) | Approved on the MK60 |
 | Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60 and the WIN 60 HE MAX | Tested on the simulated keyboard |
 
-These screens show up with the **MadCat switch** (the one with the paw, at the top of the app), which is off by default. With the official firmware the switch does not turn on and shows how to get the patch. Turning it off only hides the screens: what is saved in the keyboard keeps working.
+These screens show up with the **MadCat switch** (the one with the paw, at the top of the app), which is off by default. **A patched MK60 has no switch:** the app recognizes the keyboard, enables everything and shows the MadCat tag instead. With the official firmware the switch does not turn on and shows how to get the patch. Turning it off only hides the screens: what is saved in the keyboard keeps working.
 
 No function is active on the keyboard by default. What already existed keeps working: if two functions conflict, the app tells you and you choose one.
 

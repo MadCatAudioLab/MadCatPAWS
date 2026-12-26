@@ -4,6 +4,7 @@
 import { store } from './store.js';
 import { run } from './ui.js';
 import { versaoPaws } from './pawsluz.js';
+import { lerFundo } from './pares.js';
 
 const LER = [6, 1], GRAVAR = [6, 2]; // 06 01 linha coluna | 06 02 linha coluna modo dados; a resposta repete tudo
 const MARCA = 0xa5, OUTRA = 1, u16 = (v) => [v & 255, (v >> 8) & 255];
@@ -19,6 +20,7 @@ const abre = (r) => (r?.[4] === 3 && r[16] === MARCA ? {
 // no lugar do getHigherKey: o SDK só devolve toque, segurar e tempo
 export async function lerAvancada({ row, col }) {
   const r = await run('getHigherKey', () => store.kb.getHigherKey({ row, col }));
+  if (r?.mode === 6 && r.data && (await lerFundo({ row, col }))) return { ...r, data: { ...r.data, fundo: true } };
   if (r?.mode !== 3 || !(await versaoPaws())) return r;
   const d = abre(await run('tap/hold: ler', () => store.kb.deviceBase.sendData(pacote([...LER, row, col]))));
   return d ? { ...r, data: d } : r;

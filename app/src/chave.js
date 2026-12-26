@@ -1,12 +1,13 @@
 // Chave MadCat (a da patinha, no topo): liga e desliga as telas das funções que só existem no firmware modificado.
 // Teclado sem o patch: a chave não liga e abre o guia (aviso, passo a passo, skill e resumo). Começa sempre desligada, também com o patch (Victor, 23/12/2026); depois de ligada, o navegador lembra.
-// Desligar só esconde as telas: o que já está salvo no teclado continua valendo.
+// MK60 (Victor, 26/12/2026): com o nosso patch, o app reconhece o teclado sozinho, chama de "MadCat" e habilita tudo, sem chave. São dois teclados: o MK60 de fábrica continua como era, e nele a chave só abre o guia.
+// Nos outros modelos com patch, a chave continua. Desligar só esconde as telas: o que já está salvo no teclado continua valendo.
 import { h, log, toggle } from './ui.js';
 import { icon } from './icons.js';
 import { store } from './store.js';
 import CAPTURA from './captura-bin.js?raw'; // só o texto: roda no Console do hub, nunca aqui
 import { idiomaApp } from './i18n.js';
-import { versaoPaws, temFuncao, outroModelo, marcadoPaws } from './pawsluz.js';
+import { versaoPaws, temFuncao, outroModelo, marcadoPaws, ehModelo } from './pawsluz.js';
 
 let versao = 0, refazer = () => {};
 export const aoMudarChave = (f) => { refazer = f; };
@@ -17,10 +18,11 @@ let ligada = false; // só quando o navegador não deixa guardar
 
 export async function verPatch() {
   versao = await versaoPaws();
-  log(versao ? `Firmware MadCatPAWS v${versao}: chave MadCat disponível.` : 'Firmware oficial: a chave MadCat precisa do patch.');
+  log(reconhecido() ? `MK60 MadCat reconhecido: firmware MadCatPAWS v${versao}, funções habilitadas.` : versao ? `Firmware MadCatPAWS v${versao}: chave MadCat disponível.` : 'Firmware oficial: a chave MadCat precisa do patch.');
   return versao;
 }
-export const madcat = (funcao = 0) => versao > 0 && (ligada || lembrada() === '1') && temFuncao(funcao); // funcao: TAPHOLD, STICKYKEYS, MOUSEKEYS ou LUZ (pawsluz.js)
+export const reconhecido = () => versao > 0 && ehModelo(); // MK60 com o nosso patch
+export const madcat = (funcao = 0) => versao > 0 && (reconhecido() || ligada || lembrada() === '1') && temFuncao(funcao); // funcao: TAPHOLD, STICKYKEYS, MOUSEKEYS ou LUZ (pawsluz.js)
 
 // liga; sem o patch, mostra o guia. Lê a versão de novo: uma resposta perdida ao conectar não pode travar a chave
 export async function ligarChave() {
@@ -29,6 +31,7 @@ export async function ligarChave() {
   return true;
 }
 export function botaoChave() {
+  if (reconhecido()) return h('span', { class: 'selo-madcat', title: `Firmware MadCatPAWS v${versao}. As funções MadCat estão habilitadas.` }, icon('PawPrint', 16), h('span', {}, 'MadCat'));
   const on = madcat();
   return h('button', {
     class: 'chave-madcat' + (on ? ' on' : ''), role: 'switch', 'aria-checked': String(on), 'aria-label': 'Funções MadCat',
@@ -52,7 +55,7 @@ const PASSOS = [
   'Consiga o .bin oficial do seu teclado.', // COMO_BIN entra embaixo deste
   'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
   'Grave o arquivo que ele devolver em Configurações > Gravar firmware. Guarde o oficial para voltar.',
-  'Reconecte o teclado e ligue a chave MadCat, no topo.',
+  'Reconecte o teclado. O MK60 com o patch é reconhecido sozinho; nos outros modelos, ligue a chave MadCat, no topo.',
 ];
 
 // o hub lista as versões do teclado, mas não entrega os .bin: o script baixa todas num .zip. Aprovado pelo Victor no hub (23/12/2026)

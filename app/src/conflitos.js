@@ -7,6 +7,7 @@ import { store, loadAdvanced } from './store.js';
 import { keyName } from './keyboard.js';
 import { lerSticky } from './pawsluz.js';
 import { lerAvancada, gravarMT } from './taphold.js';
+import { gravarSOCD } from './pares.js';
 import { toFile, fromFile } from './configfile.js';
 
 const NOMES = ['', 'DKS', 'MPT', 'MT', 'TGL', 'END', 'SOCD', 'RS'], END = 5;
@@ -68,6 +69,7 @@ export async function reativar(mods) {
     const [nome, dados] = fromFile(toFile(x), { row: x.row, col: x.col });
     try {
       if (nome === 'MT') await gravarMT(dados);
+      else if (nome === 'SOCD') await gravarSOCD(dados);
       else await run(`setHigherKey${nome}`, () => store.kb[`setHigherKey${nome}`](dados));
       const r = await reler(x);
       if (par(x)) await reler(par(x));

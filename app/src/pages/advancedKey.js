@@ -9,7 +9,8 @@ import { lerAvancada, gravarMT, SEGURAR, ESPERA } from '../taphold.js';
 import { rotulo, dicaTecla, resumoMT } from '../rotulo.js';
 import { nomeSaida } from '../caracteres.js';
 import { madcat, ligarChave } from '../chave.js';
-import { versaoPaws, TAPHOLD, STICKYKEYS, MODOSFN } from '../pawsluz.js';
+import { gravarSOCD } from '../pares.js';
+import { versaoPaws, TAPHOLD, STICKYKEYS, MODOSFN, PARES } from '../pawsluz.js';
 import { fnNoToque } from '../modofn.js';
 import { codeToHid } from '../hidcodes.js';
 
@@ -29,6 +30,7 @@ const STICKY = ['STICKY', '']; // vale para o modificador, não para uma tecla d
 let abrirSticky = false; // a chave remonta a tela: abre de novo nesta aba
 const PAIR = ['SOCD', 'RS'];
 const SOCD_MODES = ['A última pressionada vence', 'A primeira tecla tem prioridade', 'A segunda tecla tem prioridade', 'Nenhuma das duas é enviada'];
+const RS_PARES = 'Entre duas teclas, vale a que estiver mais funda. Com as duas no fundo, as duas valem.';
 const id = (k) => `${k.row}-${k.col}`;
 
 export default {
@@ -140,7 +142,7 @@ export default {
         return true;
       });
       content.replaceChildren(
-        h('p', { class: 'muted' }, type() === 'MT' && !madcat(TAPHOLD) ? 'Um toque envia uma função e segurar envia outra.' : TABS[sub][1]),
+        h('p', { class: 'muted' }, type() === 'MT' && !madcat(TAPHOLD) ? 'Um toque envia uma função e segurar envia outra.' : type() === 'RS' && madcat(PARES) ? RS_PARES : TABS[sub][1]),
         emConflito.length ? faixa(`O sticky keys está ativo e conflita com: ${emConflito.map(descreve).join(', ')}.`, h('button', { class: 'small-btn', onClick: desativar }, 'Deixar inativo'), irAoSticky()) : '',
         paradas.length ? faixa(`Inativo por causa do sticky keys: ${paradas.map(descreve).join(', ')}. Para habilitar, desative o sticky keys.`, irAoSticky()) : '',
         trava ? faixa(trava, irAoSticky()) : !form ? h('div', { class: 'add-adv' }, PAIR.includes(type()) ? 'Clique em duas teclas no teclado acima para criar o par' : 'Clique em uma tecla no teclado acima para configurar') : editor(),
@@ -170,7 +172,10 @@ export default {
       if (PAIR.includes(t)) {
         box.append(h('div', { class: 'slots' }, kc(0, 'Primeira tecla'), kc(1, 'Segunda tecla')));
         if (t === 'SOCD') box.append(h('div', { class: 'grid-btns' }, SOCD_MODES.map((n, i) => h('div', { class: 'mode-opt' + (form.socdMode === i ? ' on' : ''), onClick: () => { form.socdMode = i; render(); } }, n))));
+        if (t === 'SOCD' && madcat(PARES)) box.append(toggle({ label: 'As duas valem quando chegam ao fundo', value: !!form.fundo, onChange: (v) => (form.fundo = v) }),
+          h('p', { class: 'muted small' }, 'Alguns jogos proíbem SOCD, como o Counter-Strike 2. Confira a regra antes de jogar.'));
         box.append(ms('Atraso', 'delay'));
+        if (madcat(PARES)) box.append(h('p', { class: 'muted small' }, 'O firmware do MK60 guarda este atraso, mas não o usa.'));
       }
       if (t === 'MT') box.append(...tapHold().filter(Boolean));
       if (t === 'TGL') box.append(h('div', { class: 'slots' }, slot('Tecla', () => form.kcs, (c) => (form.kcs = c))), ms('Tempo', 'time'));
@@ -232,8 +237,7 @@ export default {
         for (const p of picks) { const o = partner(adv.get(id(p))); if (o && !picks.some((q) => id(q) === id(o))) await clear(o); }
         const pos = { row: a.row, col: a.col };
         if (t === 'SOCD') {
-          const r = await run('setHigherKeySOCD', () => kb.setHigherKeySOCD({ ...pos, row2: b.row, col2: b.col, kcs: form.kcs, delay: form.delay, socdMode: form.socdMode }));
-          if (r instanceof Error) throw r;
+          await gravarSOCD({ ...pos, row2: b.row, col2: b.col, kcs: form.kcs, delay: form.delay, socdMode: form.socdMode, fundo: !!form.fundo });
         } else if (t === 'MT') await gravarMT({ ...pos, data: form });
         else {
           const data = t === 'RS' ? { ...form, row2: b.row, col2: b.col } : form;

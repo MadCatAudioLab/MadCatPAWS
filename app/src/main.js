@@ -18,7 +18,7 @@ import macro from './pages/macro.js';
 import settings from './pages/settings.js';
 import { createMock } from './mock.js';
 import { garantirAmbos, firmwareConferido } from './pawsluz.js';
-import { verPatch, botaoChave, aoMudarChave } from './chave.js';
+import { verPatch, botaoChave, aoMudarChave, reconhecido } from './chave.js';
 import { painelFirmware } from './firmware.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
@@ -33,7 +33,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.7';
+const VERSION = '0.9.8';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -267,7 +267,7 @@ function renderShell() {
     h('header', { class: 'top' },
       marca(),
       h('div', { class: 'devinfo' },
-        h('span', { title: dicaSerie(info.sn) }, dev.productName),
+        h('span', { title: dicaSerie(info.sn) }, reconhecido() ? `${dev.productName} MadCat` : dev.productName),
       ),
       h('div', { class: 'top-actions' }, botaoChave(), botoesTema(), botaoIdioma(),
         h('button', { class: 'icon-btn', title: 'Tela cheia', onClick: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen() }, icon('Maximize')),

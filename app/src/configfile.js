@@ -5,6 +5,7 @@ import { lerPaws, gravarPaws } from './arquivopaws.js';
 import { temFuncao, PADRAO } from './pawsluz.js';
 import { estadoPadrao, ligarPadrao } from './padraoluz.js';
 import { usaV10, gravarMT } from './taphold.js';
+import { gravarSOCD } from './pares.js';
 import { store, ROWS, COLS, loadAdvanced, loadLayout, physicalKeys } from './store.js';
 
 const SYSTEMS = ['WIN', 'MAC'];
@@ -74,7 +75,7 @@ export const fromFile = (a, pos) => {
     case 3: return ['MT', { ...pos, mode: 'MT', data: { kcs: a.mt.mt.dksAll, time: a.mt.mt.delay, ...a.mt.mt.paws } }];
     case 4: return ['TGL', { ...pos, mode: 'TGL', data: { kcs: one(a.tgl.tgl.kc), time: a.tgl.tgl.delay } }];
     case 5: return ['END', { ...pos, mode: 'END', data: { kcs: a.end.end.dks, delay: a.end.end.delay } }];
-    case 6: { const d = a.socd.socd; return ['SOCD', { ...pos, row2: d.row2, col2: d.col2, kcs: d.kcs, delay: d.delay, socdMode: a.socd.socdMode ?? d.socdMode ?? 0 }, d]; }
+    case 6: { const d = a.socd.socd; return ['SOCD', { ...pos, row2: d.row2, col2: d.col2, kcs: d.kcs, delay: d.delay, socdMode: a.socd.socdMode ?? d.socdMode ?? 0, ...(d.fundo ? { fundo: true } : {}) }, d]; }
     case 7: { const d = a.rs.rs; return ['RS', { ...pos, mode: 'RS', data: { row2: d.row2, col2: d.col2, kcs: d.kcs, delay: d.delay } }, d]; }
     default: return null;
   }
@@ -217,6 +218,7 @@ async function write(j, done) {
     if (!x) continue;
     if (x[2]) skip.add(`${x[2].row2}-${x[2].col2}`); // o par é gravado de uma vez
     if (x[0] === 'MT') { try { await gravarMT(x[1]); } catch (e) { log(`✗ Tap/hold da tecla ${row}-${col} não foi importado: ${e?.message || e}`); } continue; }
+    if (x[0] === 'SOCD') { try { await gravarSOCD(x[1]); } catch (e) { log(`✗ SOCD da tecla ${row}-${col} não foi importado: ${e?.message || e}`); } continue; }
     await run(`setHigherKey${x[0]}`, () => kb[`setHigherKey${x[0]}`](x[1]));
   }
 }

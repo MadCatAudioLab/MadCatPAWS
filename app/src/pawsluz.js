@@ -39,7 +39,7 @@ export async function gravarCor(i, { R, G, B, A }) {
 // (existe no firmware desde a v5, mas ficou fora da tela: o RGB normal é assunto para depois). Aqui fica sempre 0.
 // O Caps e a Fn acendem sempre nos dois LEDs (decisão do Victor, 22/12/2026). O firmware começa em 1, por perfil: lê e só grava se precisar.
 const ZONA = 8, AMBOS = 3;
-const ehModelo = () => store.dev?.vendorId === 0x1ca6 && store.dev?.productId === 0x1504;
+export const ehModelo = () => store.dev?.vendorId === 0x1ca6 && store.dev?.productId === 0x1504;
 // Em outros modelos, o 05 06 pode mudar a cor do Caps no firmware oficial: só usa se a pessoa disser que gravou um firmware modificado
 const chavePaws = () => `paws-${store.dev?.vendorId}-${store.dev?.productId}`;
 export const outroModelo = () => !!store.dev && !ehModelo();
@@ -147,7 +147,7 @@ export const gravarAtalho = (v) => gravarPalavra(CICLO, [v, 0, 0, 0]);
 const STICKY = 45;
 // versão do firmware modificado (0 = oficial)
 // O byte G do índice 30 diz quais funções o firmware tem (bit 0 tap/hold, 1 sticky keys, 2 mouse, 3 luz). G = 0: MK60, que tem todas as da sua versão.
-export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16, PADRAO = 32, PADRAO_RGB = 64, INDICA = 128, ATALHO = 256; // ATALHO: v16, o que o atalho OnOff faz (vem no byte R do índice 30).  MODOSFN: v11, só onde coube no firmware. PADRAO_RGB: v14, o RGB desligado apaga também o padrão capturado. INDICA: v15, brilho e velocidade no padrão capturado, ordem da luz de indicação e o padrão capturado dela
+export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16, PADRAO = 32, PADRAO_RGB = 64, INDICA = 128, ATALHO = 256, PARES = 512; // PARES: v17, SOCD e RS novos, com a opção do fundo (byte R do índice 30, bit 1). // ATALHO: v16, o que o atalho OnOff faz (vem no byte R do índice 30).  MODOSFN: v11, só onde coube no firmware. PADRAO_RGB: v14, o RGB desligado apaga também o padrão capturado. INDICA: v15, brilho e velocidade no padrão capturado, ordem da luz de indicação e o padrão capturado dela
 let funcoes = 0;
 export const temFuncao = (f) => (funcoes & f) === f;
 let respondeu = false; // o teclado respondeu à pergunta da versão? Sem resposta não dá para dizer que o firmware é o oficial
