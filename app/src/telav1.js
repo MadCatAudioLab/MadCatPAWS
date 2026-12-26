@@ -18,7 +18,7 @@ import { store, COLS, ROWS, physicalKeys } from './store.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
 import { lerSwitches, painelSwitches } from './v1switches.js';
 import { TEM, ajustesDe, botaoChaveV1, corDaLuz, fnDaTecla, ligadaV1, naLuz, notaChaveV1, painelLuzV1, painelMouseV1, pintarLuz, rotuloDe, tem } from './v1paws.js';
-import { botoesSistema, painelPresetsV1, quadroModoFnV1 } from './v1sistema.js';
+import { botoesSistema, painelPresetsV1, quadroModoFnV1, restaurarTeclasV1, temFabrica } from './v1sistema.js';
 import { mostraFirmwareV1, painelFirmwareV1 } from './v1firmware.js';
 import { CAMPO, MODO, AV, POR_TECLA, combineV1, ehCombineV1 } from './v1.js';
 
@@ -249,12 +249,16 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           : pagina === 'luz' && paws ? ['Luz do teclado', 'Luz do perfil e Caps'].map((n, i) => [n, i === +luzTecla, () => { luzTecla = !!i; kb.select(() => false); menu(); kb.refresh(); painel(); }]) : [];
       lateral.hidden = !l.length; embaixo.classList.toggle('so-conteudo', !l.length);
       lateral.replaceChildren(...l.map(([n, on, f]) => h('button', { class: 'ghost' + (on ? ' on' : ''), 'data-lista': n, onClick: () => !on && f() }, n)));
-      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado', 'switch') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : pagina === 'teclas' && camada && modos ? [quadroModoFnV1({ t, d, n: camada, mudar, redesenhar })] : pagina === 'luz' && chaveVivo && !luzTecla ? [chaveVivo] : []));
+      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado', 'switch') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : pagina === 'teclas' ? [camada && modos && quadroModoFnV1({ t, d, n: camada, mudar, redesenhar }), temFabrica(t, d) && btRestaurar()].filter(Boolean) : pagina === 'luz' && chaveVivo && !luzTecla ? [chaveVivo] : []));
       esquerda.replaceChildren(...(semMac ? [botoesSistema({ t, d, mudar, redesenhar })] : [])); esquerda.classList.toggle('com-sistema', semMac); topoKb.classList.toggle('modos-fn', modos && pagina === 'teclas');
       camadas.hidden = pagina !== 'teclas';
       camadas.replaceChildren(...(d.sistema && !semMac ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true, texto: 'O teclado não trocou de sistema. Se ele tem o firmware modificado, desconecte, conecte de novo e use os botões Windows e Mac.' })))] : []),
         h('span', { class: 'v1-grupo' }, opcoes(['Principal', 'Fn1', 'Fn2', 'Fn3'], camada, (i) => { camada = i; menu(); kb.refresh(); })));
     }
+
+    // só as teclas, como no v2; o "Restaurar padrão de fábrica" de Configurações apaga tudo
+    const btRestaurar = () => h('button', { class: 'ghost small-btn', 'data-restaurar': '', onClick: () => confirm('Restaurar as teclas de fábrica nas 4 camadas deste perfil?\n\nOs macros e caracteres postos nas teclas saem delas. A luz, o curso e as outras teclas avançadas não mudam. Exporte seu perfil antes se quiser poder voltar.')
+      && mudar('teclas de fábrica', async () => { await restaurarTeclasV1(t, d, { semMac, relerModos: (l) => relerModos(t, d, l) }); redesenhar(); }) }, icon('RotateCcw', 14), 'Restaurar');
 
     // ---- mapear ----
     const chamarAviso = () => conteudo.querySelector('.v3-aviso')?.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 250, iterations: 2 });

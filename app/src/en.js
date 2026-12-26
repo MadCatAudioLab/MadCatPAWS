@@ -360,6 +360,7 @@ export const EN = {
   "Botão 4": "Button 4",
   "Botão 5": "Button 5",
   "Restaurar teclas de fábrica": "Restore factory keys",
+  "Restaurar as teclas de fábrica nas 4 camadas deste perfil?\n\nOs macros e caracteres postos nas teclas saem delas. A luz, o curso e as outras teclas avançadas não mudam. Exporte seu perfil antes se quiser poder voltar.": "Restore the factory keys on all 4 layers of this profile?\n\nMacros and characters placed on keys are removed from them. Lighting, travel and the other advanced keys do not change. Export your profile first if you want to be able to go back.",
   "Esta é a única tecla Fn deste mapa. Sem ela, a camada Fn não abre pelo teclado; pelo app dá para voltar. Continuar?": "This is the only Fn key in this map. Without it, the Fn layer cannot be opened from the keyboard; you can undo it in the app. Continue?",
   "Esta é a própria tecla Fn. Com outra função aqui, a camada pode ficar presa. Continuar?": "This is the Fn key itself. With another function here, the layer may get stuck. Continue?",
   "Esta tecla já usa {}. A nova função substitui a atual. Continuar?": "This key already uses {}. The new function replaces the current one. Continue?",

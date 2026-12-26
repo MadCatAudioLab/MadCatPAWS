@@ -395,3 +395,7 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Aprovado no teclado: trocar o aviso de `v1firmware.js`, tirar `teste: true` da v7 em `CONHECIDOS` e os textos dos README, resumos e skill.
 
 0.9.14 (26/12/2026, pedido do Victor, com print): v1, Teclas > Básico e Combine: o teclado de baixo tem o mesmo tamanho automático do v2 (`fullKeyboard` sem tamanho; antes, fixo em 42 px). Igual ao v2 a partir de 1920 px de largura; em janela baixa fica um pouco menor, porque o aviso e o Combine ocupam altura. Só visual. MADLIONS, VGN e AULA (`telafgg.js`) continuam com o tamanho fixo.
+
+0.9.15 (26/12/2026, pedidos do Victor): **(1) Restaurar em Teclas no WIN 60 HE MAX** (v1), à direita do teclado como no v2, com firmware de fábrica ou com o patch: as 4 camadas do perfil em uso, no sistema em uso. `restaurarTeclasV1` em `v1sistema.js`. O protocolo da v1 não informa o mapa de fábrica: `FABRICA` foi lida no .bin oficial 1.1.1 dele (0x5DA = Mac, 0x9CA = Windows; 4 camadas x 6 x 21, 16 bits). Só aparece na placa conhecida; outro v1 precisa do firmware dele.
+- Tira das teclas os macros e caracteres (na v1 são função da tecla) e o MT do Caps das predefinições; outras avançadas, luz e curso ficam. Testado só no simulado. Fn+G de fábrica é 0xF324, que ainda não sabemos o que faz.
+- (2) MADLIONS, VGN FLASH68 e AULA de `telafgg.js`: teclado de baixo no tamanho automático, como na 0.9.14 (vale sobre a última frase dela). Conferido em 11 simulados.

@@ -692,3 +692,7 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 /* efeitos com nome (nomesluz.js) */
 .modes.com-nome { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .com-nome .mode { flex-direction: column; gap: 0; padding: 3px 3px; line-height: 1.15; } .com-nome .mode small { font-size: 11px; font-weight: 400; opacity: .8; white-space: normal; text-align: center; max-width: 100%; }
+/* Restaurar em Teclas (v1): canto de baixo, à direita do teclado, como no v2 */
+.v1-topo > .right:has([data-restaurar]) { align-self: stretch; justify-content: flex-end; }
+.v1-topo > .right:has(.modo-fn) { justify-content: space-between; }
+.v1-topo [data-restaurar] { align-self: flex-start; }
