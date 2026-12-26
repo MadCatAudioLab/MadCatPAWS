@@ -1,4 +1,4 @@
-"""python3 -B testar_luz.py v15.bin [v14.bin]   Padrao capturado e indicacao de perfil da v15 no simulador. Qualquer FALHA = nao gravar."""
+"""python3 -B testar_luz.py v16.bin [v14.bin]   Padrao capturado, indicacao de perfil e atalho OnOff da v16 no simulador. Qualquer FALHA = nao gravar."""
 import sys,os
 V=sys.argv[1]; S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 sys.dont_write_bytecode=True; sys.path[:0]=[S+'/arm',S+'/mk60-2.0.9.0']
@@ -36,7 +36,7 @@ def B(t,cor=0xff0000,teclas=(16,17),ef=1,dur=20,vel=80,fade=0,sobe=255,cap=0,jei
     g(t,9,cor&255,cor>>8&255,cor>>16,255); g(t,13,*jeito,sobe); [g(t,17+i,*struct.pack('<I',v)) for i,v in enumerate(m)]; g(t,31,ef,dur,vel,cap<<2)
 def entra(t): t.or_(EV,8)
 hx=lambda q,*k:[hex(q[i]) for i in k]
-t=Luz(); ok('versao e funcoes',le(t,30),[15,255,0,0,30,0x4d]); ok('indice 47 de fabrica: junto',le(t,47)[:4],[0,0,0,0]); ok('indice 8 so os LEDs',le(t,8)[:4],[1,0,0,0])
+t=Luz(); ok('versao e funcoes',le(t,30),[16,255,1,0,30,0x4d]); ok('indice 47 de fabrica: junto',le(t,47)[:4],[0,0,0,0]); ok('indice 8 so os LEDs',le(t,8)[:4],[1,0,0,0])
 g(t,47,1,120,0,0); g(t,8,3,0,0,0); ok('8 nao estraga o 47',(le(t,47)[:2],le(t,8)[:4]),([1,120],[3,0,0,0])); r=t.cmd(5,6,2,0,0,0,47,0); ok('47 recusa valor errado',r[7],0); g(t,47,0,0,0,0)
 VM,AZ=0xff0000,0x0000ff
 rgb(t); grava(t,pef([VM,AZ],1000)); liga(t); t.quadro(); q=[t.quadro()[20] for _ in range(420)]; ok('A capturada a 100 e 50: igual ao capturado',(q[0]>>16>240,abs((q[49]>>16)-127)<8,q.count(max(q))>0,abs((q[98]&255)-255)<8,q[5]==q[205]),(True,)*5)
@@ -95,5 +95,21 @@ def conta(arq,ordem,cap=0):
     if ordem: g(t,47,1,0,0,0)
     if cap: grava(t,pef([VM,AZ],1000),pef([VM,AZ],2000)); liga(t); g(t,31,0,0,50,4)
     entra(t); t.quadro(); n=[0]; h=t.u.hook_add(UC_HOOK_CODE,lambda *_:n.__setitem__(0,n[0]+1)); [t.quadro() for _ in range(10)]; t.u.hook_del(h); return n[0]//10
-c=[conta(sys.argv[2],0) if len(sys.argv)>2 else '-',conta(V,0),conta(V,1),conta(V,1,1)]; print('instrucoes por quadro de luz: v14',c[0],'| v15 misturar',c[1],'| B antes',c[2],'| B capturada antes',c[3])
+c=[conta(sys.argv[2],0) if len(sys.argv)>2 else '-',conta(V,0),conta(V,1),conta(V,1,1)]; print('instrucoes por quadro de luz: v14',c[0],'| v16 misturar',c[1],'| B antes',c[2],'| B capturada antes',c[3])
+# atalho OnOff (F307) apertado de verdade, na camada principal
+K1=(2,3)
+def ciclo(t,n=8,ini=0):
+    t.w(AJ,[ini]); r=[]
+    for _ in range(n): t.toca(K1); r.append(t.m(AJ,1)[0])
+    return r
+def T(arq=V,flash=None): t=Luz(arq=arq,flash=flash); [t.poe(K1,c,0xf307) for c in(0,4)]; t.ms(50); return t
+t=T(); ok('atalho de fabrica: sul, norte, ambos, desligado',ciclo(t),[1,2,3,0]*2); ok('   indice 48 le os tres',le(t,48),[7,0,0,0,48,0x4d]); ok('   aceso em ambos: desliga',ciclo(t,1,3),[0])
+for q in range(1,8):
+    g(t,48,q,0,0,0); vale=[x for x in(1,2,3) if q>>(x-1)&1]; ok(f'atalho com {vale}',ciclo(t,8),((vale+[0])*8)[:8])
+    ok(f'   partindo de cada estado',[ciclo(t,1,o)[0] for o in range(4)],[next((x for x in vale if x>o),0) for o in range(4)])
+for x in(0,8,255): t.w(E['TX'],bytes(8)); r=t.cmd(5,6,x,0,0,0,48,0); ok(f'48 recusa {x}',(r[2],r[7]!=0x4d),(255,True))
+g(t,48,4,0,0,0); g(t,44,0x40,6,20,0); ok('teclas de mouse e atalho dividem a palavra sem se estragar',(le(t,44)[:4],le(t,48)[0]),([0x40,6,20,0],4)); g(t,48,5,0,0,0); ok('   e na outra ordem',(le(t,44)[:4],le(t,48)[0]),([0x40,6,20,0],5))
+g(t,48,4,0,0,0); [(setattr(t,'t',t.t+600),t.call(E['tarefa_salva'])) for _ in range(20)]; f=t.flash(); u_=T(flash=f); ok('desligar e ligar o teclado: guardado',(le(u_,48)[0],le(u_,44)[:4],ciclo(u_,4)),(4,[0x40,6,20,0],[3,0,3,0]))
+for p in range(4): u_.w(E['PERFIL'],[p]); ok(f'   vale no perfil {p+1}',ciclo(u_,4),[3,0,3,0])
+u_.w(E['PERFIL'],[0]); rgb(u_); grava(u_,pef([VM,VM],1000)); liga(u_); u_.quadro(); a=u_.quadro()[20]; u_.toca(K1); b=[u_.quadro() for _ in range(3)][-1]; u_.toca(K1); c=[u_.quadro() for _ in range(3)][-1][20]; ok('padrao capturado: o atalho apaga e acende',(a,set(b),c),(VM,{0},VM))
 print('FALHAS',ruim); sys.exit(1 if ruim else 0)

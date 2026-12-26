@@ -2,7 +2,7 @@
 // Regra do Victor (23/12/2026): o JSON exportado leva tudo. O hub não conhece o bloco. Tela nova que grave no teclado: incluir aqui.
 import { store } from './store.js';
 import { log } from './ui.js';
-import { versaoPaws, temFuncao, lerCores, gravarCor, lerAviso, gravarAviso, lerSticky, gravarSticky, lerMouse, gravarMouse, PADRAO, INDICA, LUZ, STICKYKEYS, MOUSEKEYS } from './pawsluz.js';
+import { versaoPaws, temFuncao, lerCores, gravarCor, lerAviso, gravarAviso, lerSticky, gravarSticky, lerMouse, gravarMouse, lerAtalho, gravarAtalho, ATALHO, PADRAO, INDICA, LUZ, STICKYKEYS, MOUSEKEYS } from './pawsluz.js';
 import { estadoPadrao, lerPadrao, salvarPadrao, lerIndicacao, salvarIndicacao, ligarPadrao, padraoValido, paraTexto, deTexto } from './padraoluz.js';
 import { inativas, guardarInativas } from './conflitos.js';
 
@@ -23,6 +23,7 @@ export async function lerPaws() {
   });
   await pega('sticky', temFuncao(STICKYKEYS) && versao >= 9, lerSticky);
   await pega('mouse', temFuncao(MOUSEKEYS) && versao >= 8, async () => { const m = await lerMouse(); return m && { dpi: m.dpi, roda: m.roda }; });
+  await pega('atalho', temFuncao(ATALHO), lerAtalho); // global, como o mouse
   if (temFuncao(PADRAO)) try { const e = await estadoPadrao(), b = e.tem && await lerPadrao(); if (b) bloco.padrao = { ligado: e.ligado, segue: e.segue, dados: paraTexto(b) }; const i = e.temB && await lerIndicacao(); if (i) bloco.indicacao = { dados: paraTexto(i) }; } catch { faltou.push('padrao'); } // sem padrão salvo não é falha
   if (inativas().length) bloco.inativas = inativas(); // funções paradas por causa do sticky: voltam quando ele for desligado
   return { bloco, faltou };
@@ -58,6 +59,7 @@ export async function gravarPaws(b) {
     await gravarAviso(p, { ...a, cores });
   });
   await poe('Teclas de mouse', 'mouse', versao >= 8 && temFuncao(MOUSEKEYS), (m) => gravarMouse({ dpi: inteiro(m.dpi, 10, 10000), roda: inteiro(m.roda, 1, 100) }));
+  await poe('Atalho da luz', 'atalho', temFuncao(ATALHO), (v) => gravarAtalho(inteiro(v, 1, 7)));
   await poe('Sticky keys', 'sticky', versao >= 9 && temFuncao(STICKYKEYS), (s) => gravarSticky({ ms: inteiro(s.ms, 100, 5000), mods: inteiro(s.mods, 0, 255) }));
   await poe('Padrão capturado', 'padrao', temFuncao(PADRAO), async (x) => { const d = deTexto(x.dados); if (!padraoValido(d)) throw new Error('padrão inválido no arquivo'); await salvarPadrao(d); if (x.ligado) await ligarPadrao(true, !!x.segue); });
   await poe('Indicação capturada', 'indicacao', temFuncao(INDICA), async (x) => { const d = deTexto(x.dados); if (!padraoValido(d)) throw new Error('padrão inválido no arquivo'); await salvarIndicacao(d); });

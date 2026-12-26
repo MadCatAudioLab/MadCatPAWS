@@ -43,6 +43,7 @@ const FUNCOES = [
   ['Teclas de mouse', 'velocidade constante, com DPI ajustável'],
   ['Indicação de perfil', 'as teclas que você escolher acendem, piscam ou fazem um efeito ao trocar de perfil, junto da iluminação ou antes dela'],
   ['Capturar e Salvar', 'grava o padrão que está tocando no EchoRGB e o teclado passa a tocar sozinho, como iluminação ou como indicação de perfil (MK60, firmware v15)'],
+  ['Atalho de ligar a luz', 'escolha o que a tecla OnOff acende a cada toque: as duas luzes, só uma delas ou todas as opções (MK60, firmware v16)'],
   ['Modos da Fn', 'momentary, one-shot ou toggle on/off, uma escolha por camada (se couber no firmware)'],
   ['Caps Lock e camada Fn', 'cor do Caps à sua escolha, e a luz da Fn pode ser desligada'],
 ];

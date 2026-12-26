@@ -1,4 +1,4 @@
-"""EM TESTE, ainda nao aprovado num teclado: nao entregue sem a pessoa pedir. python3 -B efeito.py mk60_2.0.9.0_madcatpaws_v12.bin saida.bin   v12 (ou v14) -> v15 do MK60 2.0.9.0: toca padroes salvos no teclado e escolhe a ordem da luz de indicacao (efeito.c e indica.c).
+"""EM TESTE, ainda nao aprovado num teclado: nao entregue sem a pessoa pedir. python3 -B efeito.py mk60_2.0.9.0_madcatpaws_v12.bin saida.bin   v12 (ou v14) -> v16 do MK60 2.0.9.0: toca padroes salvos no teclado, escolhe a ordem da luz de indicacao e o que o atalho OnOff faz (efeito.c e indica.c).
 O resto fica igual a v12, byte a byte. Precisa de clang, ld.lld, llvm-objcopy, llvm-nm e keystone-engine."""
 import sys,os,struct,zlib,hashlib,subprocess,tempfile
 from keystone import *
@@ -17,6 +17,7 @@ ks=Ks(KS_ARCH_ARM,KS_MODE_THUMB); asm=lambda t,a:bytes(ks.asm(t,a)[0]); s=bytear
 def poe(a,novo,velho): p=a-B; assert len(novo)==len(velho) and b[p:p+len(velho)]==velho,(hex(a),b[p:p+len(velho)].hex(),velho.hex()); s[p:p+len(novo)]=novo; mudou.append((p,p+len(novo)))
 poe(ALVO,n,b'\xde'*len(n))
 for a,op,velho,novo in((0x802730a,'bl',0x80140a4,'efeito_roda'),(0x8018480,'b.w',0x802f56c,'efeito_cmd'),(0x8014302,'bl',0x802f248,'indica')): poe(a,asm(f'{op} #{sy[novo]:#x}',a),asm(f'{op} #{velho:#x}',a))
+poe(0x8013f00,asm(f'b.w #{sy["atalho_luz"]:#x}',0x8013f00),asm('movw r0,#0x9acc',0)) # atalho OnOff do teclado
 poe(0x800eecc,asm('mov.w r1,#0x2000',0),asm('mov.w r1,#0x4000',0))
 struct.pack_into('<I',s,16,zlib.crc32(bytes(s[4096:]))); mudou.append((16,20))
 for i in range(len(b)): assert s[i]==b[i] or any(x<=i<y for x,y in mudou),hex(i)

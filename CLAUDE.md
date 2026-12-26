@@ -330,6 +330,12 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **B capturada**: toca uma volta, no teclado todo. Mesmos botões da A. **Não substitui a B configurada à mão** (pedido dele): teclas, cores, L, duração e velocidade ficam guardados no teclado, e escolher um L volta a ela.
 - A e B capturadas do mesmo perfil dividem os 8 KB (`trocar` em `padraoluz.js` lê os dois, apaga e regrava); sem espaço, `compactar` refaz um. **Não usar a flash depois de 0x08030000:** é a cópia de reserva da gravação.
 - Código em `exemplos/mk60-2.0.9.0/efeito.c` e `indica.c`; testes em `testar_luz.py`. Skill: etapa 3 (`--luz`), só a pedido, em teste. **Aprovada no teclado: tirar o `estado` da receita e os "em teste".**
-- Demo: `?demo&paws` já é a v15; `&fw=14`, `13` e `12` para as antigas.
+- Demo: `&fw=15`, `14`, `13` e `12` para as antigas.
 
 0.9.1 (2026-12-26): Capturar e Salvar: "Capturar outro", "Apagar" e baixar só aparecem com um padrão salvo, na A e na B (o CSS dos botões vencia o `hidden`). **v15 gravada no MK60 do Victor** (10:58, telas novas à vista); falta ele testar.
+
+0.9.2 e firmware **v16** do MK60 (26/12/2026; CRC c91837b4, função 256 `ATALHO`, no byte R do índice 30), pedido do Victor: **escolher o que o atalho OnOff (F307) acende**: As duas, Só a superior, Só a inferior; desligar entra sempre. De fábrica, o ciclo de antes (sul, norte, ambos, desligado).
+- Vale no teclado todo, não por perfil. `05 06` índice 48; mora nos bits 24 a 26 da palavra 44 (mouse), sem RAM nova. Na tela: Iluminação, ao lado do teclado. Vai no JSON (`paws.atalho`). A v16 substitui a v15 na skill (`--luz`), em teste.
+- `lerPalavra`/`gravarPalavra` já entram na fila do `run`: chamar dentro de outro `run` trava o app.
+- **Endereço no .bin do MK60: arquivo + 0x08008000** (há 4 KB de cabeçalho). Desmontar com 0x08009000 desloca tudo.
+- **`?resposta` na URL** (`src/resposta.js`): teste no teclado de verdade, fora do menu, pedido do Victor, que sentiu o teclado "um pouco pesado" na v15 com as luzes desligadas ("não sei se placebo"). Mede ida e volta de 5000 leituras e o tempo do ponto de acionamento até a letra, e guarda os resultados por firmware. No simulador, luz desligada: varredura +0,23% sobre o original e relatórios no mesmo ms, também com a tecla parando no meio do curso. **Falta o resultado no MK60.**

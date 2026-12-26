@@ -33,7 +33,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.1';
+const VERSION = '0.9.2';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -233,6 +233,7 @@ async function connect(escolhido) {
     await loadLayout();
     await garantirAmbos();
     renderShell();
+    if (new URLSearchParams(location.search).has('resposta')) return document.getElementById('page').replaceChildren((await import('./resposta.js')).telaResposta(patch)); // comparar a resposta de dois firmwares
     route();
   } catch (e) {
     log('Erro ao conectar:', String(e?.message || e));

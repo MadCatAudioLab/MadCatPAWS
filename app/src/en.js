@@ -689,5 +689,8 @@ export const EN = {
   'Salvo: o padrão se repete a cada {} s. Feche o EchoRGB para ver o teclado tocando sozinho. O padrão da indicação perdeu um pouco de detalhe para os dois caberem.': 'Saved: the pattern repeats every {} s. Close EchoRGB to see the keyboard playing on its own. The indicator pattern lost a little detail so both fit.',
   'Salvo, mas o app não achou a repetição: juntou o fim com o começo de um trecho de {} s. Feche o EchoRGB para ver. O padrão da indicação perdeu um pouco de detalhe para os dois caberem.': 'Saved, but the app did not find the repeat: it joined the end and start of a {} s section. Close EchoRGB to see it. The indicator pattern lost a little detail so both fit.',
   'Outro programa está mandando as cores. Para pintar as teclas aqui, feche ele primeiro.': 'Another program is sending the colors. To paint keys here, close it first.',
+  'Atalho de ligar a luz': 'Light on/off shortcut', 'As duas': 'Both', 'Só a superior (norte)': 'Upper only (north)', 'Só a inferior (sul)': 'Lower only (south)', 'Deixe pelo menos uma ligada.': 'Keep at least one on.',
+  'O que a tecla OnOff acende a cada toque, antes de desligar. Vale em todos os perfis.': 'What the OnOff key lights up with each press, before turning off. Applies to all profiles.',
+  'escolha o que a tecla OnOff acende a cada toque: as duas luzes, só uma delas ou todas as opções (MK60, firmware v16)': 'choose what the OnOff key lights up with each press: both lights, just one of them, or every option (MK60, firmware v16)',
   'Tema claro': 'Light theme', 'Tema escuro': 'Dark theme', 'Cinza': 'Gray',
 };

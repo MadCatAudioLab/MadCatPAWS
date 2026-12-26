@@ -314,6 +314,9 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .caps-parte { width: 100%; max-width: 360px; margin: 0 auto; }
 .fn-lado { max-width: 320px; }
 .fn-lado p { margin: 4px 0 0; }
+.ciclo-luz { margin-top: 10px; }
+.ciclo-luz b { display: block; margin-bottom: 4px; font-size: 14px; }
+.ciclo-luz .toggle { display: flex; }
 /* Teclas > Mouse */
 .mouse-painel { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
 .mouse-cartoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 14px; align-items: start; }

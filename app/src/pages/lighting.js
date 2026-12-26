@@ -4,7 +4,7 @@
 import { rotulo } from '../rotulo.js';
 import { h, run, log, slider, toggle, debounce, rgbToHex, hexToRgb } from '../ui.js';
 import { colorWheel } from '../colorwheel.js';
-import { CAPS, FN, LUZ, PADRAO, PADRAO_RGB, INDICA, lerCores, gravarCor } from '../pawsluz.js';
+import { CAPS, FN, LUZ, PADRAO, PADRAO_RGB, INDICA, ATALHO, lerCores, gravarCor, lerAtalho, gravarAtalho } from '../pawsluz.js';
 import { madcat } from '../chave.js';
 import { criarAviso, telaPedida as pedido, irParaPerfil } from '../avisoperfil.js';
 import { createKeyboard, keyName } from '../keyboard.js';
@@ -338,6 +338,20 @@ export default {
     const fnFalha = h('p', { class: 'small', hidden: true }, 'O teclado não confirmou a mudança. Veja o Log (clique na versão, embaixo do menu).');
     // ao lado do teclado, em todas as telas de luz, igual a "Mostrar efeito nas teclas"; só com a chave MadCat
     const fnCard = h('div', { class: 'fn-lado', title: 'Desligado, a sua iluminação continua igual enquanto você segura a Fn.', style: { display: madcat(LUZ) ? '' : 'none' } }, swFn, fnFalha);
+    // o que a tecla OnOff faz a cada toque: vale para o teclado todo (firmware v16)
+    let ciclo = 7;
+    const ciclos = [['As duas', 4], ['Só a superior (norte)', 2], ['Só a inferior (sul)', 1]].map(([label, bit]) => [toggle({ label, value: true, onChange: async (on) => {
+      const novo = on ? ciclo | bit : ciclo & ~bit;
+      cicloNota.hidden = !!novo;
+      if (!novo) { cicloNota.textContent = 'Deixe pelo menos uma ligada.'; return mostrarCiclo(); }
+      try { await gravarAtalho(novo); ciclo = novo; log(`Atalho da luz: ${[[1, 'sul'], [2, 'norte'], [4, 'as duas']].filter(([b]) => novo & b).map((x) => x[1]).join(', ')} e desligar (salvo no teclado)`); }
+      catch (e) { log('✗ Atalho da luz: ' + (e?.message || e)); cicloNota.textContent = 'O teclado não confirmou a mudança. Veja o Log (clique na versão, embaixo do menu).'; cicloNota.hidden = false; }
+      mostrarCiclo();
+    } }), bit]);
+    const cicloNota = h('p', { class: 'small', hidden: true });
+    const mostrarCiclo = () => ciclos.forEach(([t, bit]) => t.set(!!(ciclo & bit)));
+    const cicloCard = h('div', { class: 'fn-lado ciclo-luz', title: 'O que a tecla OnOff acende a cada toque, antes de desligar. Vale em todos os perfis.', style: { display: 'none' } }, h('b', {}, 'Atalho de ligar a luz'), ...ciclos.map(([t]) => t), cicloNota);
+    if (madcat(ATALHO)) lerAtalho().then((v) => { if (v) { ciclo = v; mostrarCiclo(); cicloCard.style.display = ''; } }).catch((e) => log('✗ Atalho da luz: ' + (e?.message || e)));
     const capsCard = h('div', { class: 'card' },
       h('h3', {}, 'Caps Lock'),
       swCaps,
@@ -375,7 +389,7 @@ export default {
       board.recolor();
     }
 
-    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive, fnCard, notaExterno));
+    const topPanel = h('div', { class: 'panel top-panel luz-topo' }, h('div', { class: 'left' }, perfis), board.el, h('div', { class: 'right' }, swLive, fnCard, cicloCard, notaExterno));
     function mostrarTopo(deco) {
       const sai = deco ? board.el : faixa.el, entra = deco ? faixa.el : board.el;
       if (sai.isConnected) sai.replaceWith(entra);

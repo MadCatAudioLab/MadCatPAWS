@@ -136,12 +136,18 @@ export async function lerMouse() {
 }
 export const gravarMouse = ({ dpi, roda }) => gravarPalavra(MOUSE, [dpi & 255, dpi >> 8, roda, 0]);
 
+// ---- atalho OnOff (F307): só no firmware modificado v16 ----
+// Índice 48, global: byte B = o que entra no ciclo do atalho: 1 só a inferior (sul), 2 só a superior (norte), 4 as duas. Desligar entra sempre; pelo menos um dos três também.
+const CICLO = 48;
+export const lerAtalho = () => lerPalavra(CICLO).then((c) => (c && c.B >= 1 && c.B <= 7 ? c.B : null));
+export const gravarAtalho = (v) => gravarPalavra(CICLO, [v, 0, 0, 0]);
+
 // ---- sticky keys: só no firmware modificado v9 ----
 // Índice 45, do perfil em uso: [tempo em ms (2 bytes, 100 a 5000), contado do aperto; bit de cada modificador, na ordem HID (LCtrl, LShift, LAlt, LWin, RCtrl…); 0].
 const STICKY = 45;
 // versão do firmware modificado (0 = oficial)
 // O byte G do índice 30 diz quais funções o firmware tem (bit 0 tap/hold, 1 sticky keys, 2 mouse, 3 luz). G = 0: MK60, que tem todas as da sua versão.
-export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16, PADRAO = 32, PADRAO_RGB = 64, INDICA = 128; // MODOSFN: v11, só onde coube no firmware. PADRAO_RGB: v14, o RGB desligado apaga também o padrão capturado. INDICA: v15, brilho e velocidade no padrão capturado, ordem da luz de indicação e o padrão capturado dela
+export const TAPHOLD = 1, STICKYKEYS = 2, MOUSEKEYS = 4, LUZ = 8, MODOSFN = 16, PADRAO = 32, PADRAO_RGB = 64, INDICA = 128, ATALHO = 256; // ATALHO: v16, o que o atalho OnOff faz (vem no byte R do índice 30).  MODOSFN: v11, só onde coube no firmware. PADRAO_RGB: v14, o RGB desligado apaga também o padrão capturado. INDICA: v15, brilho e velocidade no padrão capturado, ordem da luz de indicação e o padrão capturado dela
 let funcoes = 0;
 export const temFuncao = (f) => (funcoes & f) === f;
 let respondeu = false; // o teclado respondeu à pergunta da versão? Sem resposta não dá para dizer que o firmware é o oficial
@@ -149,7 +155,7 @@ export const firmwareConferido = () => respondeu;
 export async function versaoPaws() {
   respondeu = false;
   const c = ehMk60() ? await lerPalavra(30).then((r) => { respondeu = true; return r; }, () => null) : null;
-  funcoes = c?.B ? c.G || 15 : 0;
+  funcoes = c?.B ? (c.G || 15) | (c.R << 8) : 0;
   return c?.B || 0;
 }
 export const STICKY_MS = 800; // padrão do EPKL
