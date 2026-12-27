@@ -23,6 +23,9 @@ const SUBTABS = [
   ['travel', 'Travel Test'],
 ];
 
+// modo do teclado: 0 = sem Rapid Trigger, 1 = contínuo, 2 = normal (medido no firmware 2.0.9.0, no simulador)
+const temRt = (p) => p?.mode === 1 || p?.mode === 2;
+
 export default {
   id: 'performance',
   title: 'Performance',
@@ -58,16 +61,16 @@ export default {
       cantos: (k) => {
         const p = perf.get(id(k));
         if (!p || !['trigger', 'deadzone'].includes(sub)) return null;
-        return p.mode === 1 ? [p.rtFirstTouch, p.rtPress, p.rtRelease].map(fmt) : [fmt(p.normalPress)];
+        return temRt(p) ? [p.rtFirstTouch, p.rtPress, p.rtRelease].map(fmt) : [fmt(p.normalPress)];
       },
       dica: (k) => {
         const p = perf.get(id(k));
         if (!p || !['trigger', 'deadzone'].includes(sub)) return null;
-        const curso = p.mode === 1
+        const curso = temRt(p)
           ? [['Primeiro acionamento', p.rtFirstTouch], ['Sensibilidade ao pressionar', p.rtPress], ['Sensibilidade ao soltar', p.rtRelease]]
           : [['Curso de acionamento', p.normalPress]];
         return {
-          titulo: rotulo(k).trim() + (p.mode === 1 ? ' · RT' : ''),
+          titulo: rotulo(k).trim() + (!temRt(p) ? '' : p.mode === 1 ? ' · RT contínuo' : ' · RT'),
           linhas: [...curso, ['Zona morta ao pressionar', p.pressDeadStroke], ['Zona morta ao soltar', p.releaseDeadStroke]].map(([n, v]) => [n, `${fmt(v ?? 0)} mm`]),
         };
       },
@@ -156,18 +159,20 @@ export default {
       if (!sel.length) content.append(h('p', { class: 'muted center' }, 'Selecione teclas no teclado acima (clique ou arraste).'));
       const MAX = maxDe(sel);
       if (sub === 'trigger') {
-        const rt = first?.mode === 1;
+        const rt = temRt(first), modo = rt ? first.mode : 0;
         const box = h('div', { class: 'trigger cor-cantos' },
-          h('div', { class: 'rt-head' }, toggle({ label: 'Rapid Trigger (RT)', value: rt, onChange: async (v) => { await apply({ mode: v ? 1 : 0 }); renderSub(); } })),
+          h('div', { class: 'rt-head' }, toggle({ label: 'Rapid Trigger (RT)', value: rt, onChange: async (v) => { await apply({ mode: v ? 1 : 0 }); renderSub(); } }),
+            rt && h('div', { title: 'Ligado: a tecla volta a acionar em qualquer altura, até ser solta por completo. Desligado: acima do primeiro acionamento, ela só volta a acionar ao passar por ele de novo.' },
+              toggle({ label: 'Rapid Trigger contínuo', value: modo === 1, onChange: async (v) => { await apply({ mode: v ? 1 : 2 }); renderSub(); } }))),
         );
         if (!rt) {
           box.append(h('div', { class: 'row-center' },
             stepper({ label: 'Curso de acionamento', min: passo, max: MAX, step: passo, value: first?.normalPress ?? 1.8, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 0, normalPress: v }) })));
         } else {
           box.append(h('div', { class: 'row-center' },
-            stepper({ label: 'Primeiro acionamento', min: passo, max: MAX, step: passo, value: first?.rtFirstTouch ?? 0.5, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtFirstTouch: v }) }),
-            stepper({ label: 'Sensibilidade ao pressionar', min: passo, max: MAX, step: passo, value: first?.rtPress ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtPress: v }) }),
-            stepper({ label: 'Sensibilidade ao soltar', min: passo, max: MAX, step: passo, value: first?.rtRelease ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtRelease: v }) }),
+            stepper({ label: 'Primeiro acionamento', min: passo, max: MAX, step: passo, value: first?.rtFirstTouch ?? 0.5, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: modo, rtFirstTouch: v }) }),
+            stepper({ label: 'Sensibilidade ao pressionar', min: passo, max: MAX, step: passo, value: first?.rtPress ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: modo, rtPress: v }) }),
+            stepper({ label: 'Sensibilidade ao soltar', min: passo, max: MAX, step: passo, value: first?.rtRelease ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: modo, rtRelease: v }) }),
           ));
         }
         content.append(box);

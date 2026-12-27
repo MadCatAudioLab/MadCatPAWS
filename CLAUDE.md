@@ -474,3 +474,8 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Corrigido junto: com o padrão capturado tocando, clicar numa tecla podia gravar as cores dele como pintura. Agora não pinta, e a nota diz por quê.
 - Em `main.js`, `performance` é a página Performance: usar `window.performance`.
 - Demo: `?demo&paws`, `__teclaPerfil('Config2')` no Console = trocar de perfil pela tecla.
+
+0.9.28 (27/12/2026, pedido do Victor, com print do hub): **Rapid Trigger contínuo** em Performance > Trigger, em todos os Sparklink v2. O modo do `04 02` é 0 = sem RT, **1 = contínuo, 2 = normal**; o app só conhecia o 1, e uma tecla no 2 (gravada pelo hub) aparecia como RT desligado.
+- Medido nos firmwares 2.0.9.0 oficial e v17, no simulador, com primeiro acionamento de 1,5 e 0,3 mm: subindo até 0,5 mm, o modo 1 reaciona em 0,83 e o 2 em 1,50. Solta por completo, os dois voltam a 1,50. Outros modelos não foram conferidos.
+- Ligar o RT continua entrando no contínuo, como sempre foi no app; mexer nos cursos mantém o modo da tecla.
+- **v1: não tem.** O acionamento da tecla (campo 8, metade alta) só conhece 0 geral, 1 próprio e 2 RT; no SDK público também. Se o RT dela é contínuo ou normal não foi medido (falta o .bin oficial 1.1.1 à mão); oferecer os dois exigiria firmware.

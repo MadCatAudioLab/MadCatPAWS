@@ -32,7 +32,7 @@ export function telaResposta(patch) {
     let row = -1, col = -1;
     store.layers[0].forEach((l, r) => l.forEach((c, k) => { if (c === 44 && row < 0) { row = r; col = k; } })); // barra de espaço
     if (row < 0) return {};
-    const p = await store.kb.getPerformance({ row, col }), ponto = (p.mode === 1 ? p.rtFirstTouch : p.normalPress) * 1000;
+    const p = await store.kb.getPerformance({ row, col }), ponto = (p.mode ? p.rtFirstTouch : p.normalPress) * 1000;
     const dif = []; let tecla = 0, antes = null, passou = 0, livre = true;
     const ouvir = (e) => { if (e.code !== 'Space') return; e.preventDefault(); if (!e.repeat) tecla = e.timeStamp; };
     addEventListener('keydown', ouvir, true);
