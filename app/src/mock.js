@@ -74,6 +74,8 @@ export function createMock(hid) {
   const demoFundo = (r, c) => { const t = Date.now() / 2000, f = t % 1; return calTeclas[(Math.floor(t) * 7) % calTeclas.length] === `${r}-${c}` ? Math.round(3400 * (r === 2 ? Math.max(0, Math.min(1, f * 4, (0.95 - f) * 4)) * (0.7 + 0.3 * Math.sin(f * 25)) : Math.max(0, Math.sin(f * Math.PI * 1.2)))) : 0; };
   const demoSobe = (r) => r === 2 && Math.cos(((Date.now() / 2000) % 1) * 25) > 0;
   const FW = Number(new URLSearchParams(location.search).get('fw') ?? 17), pawsOrdem = {}; let pawsCiclo = 7;
+  const ouvintes = {}; let trocou = -1e9;
+  window.__teclaPerfil = (k) => { perfil = k; trocou = performance.now(); (ouvintes.switchConfig || []).forEach((f) => f({ key: k })); }; // trocar de perfil pela tecla do teclado
   const pawsSticky = {}; // por perfil: 800 ms, nada selecionado
   const pawsZona = {}; let perfil = 'Config1'; // a zona é salva por perfil, padrão 1 (sul)
   const custom = codes.map((r) => r.map(() => ({ R: 255, G: 255, B: 255, isCustom: false })));
@@ -86,7 +88,7 @@ export function createMock(hid) {
     getConfigList: () => wait({ total: 4, list: ['Config1', 'Config2', 'Config3', 'Config4'] }),
     getConfigName: (i) => wait((VGN ? ['配置一', '配置二', '配置三', '配置四'] : ['ColemakDH', 'Valorant', 'Qwerty', 'Empty'])[i]),
     getConfig: () => wait({ key: 'Config1', value: 0 }),
-    setConfig: (k) => { perfil = k; return wait({ key: k }); },
+    setConfig: (k) => { perfil = k; trocou = -1e9; return wait({ key: k }); },
     setConfigName: () => wait({}),
     getKeyLayoutStyle: ({ row }) => wait({ keyLayoutStyle: styles[row] }),
     getKeyLayout: ({ layer, row }) => wait({ layer, row, keyboardLayout: layers[layer][row] }),
@@ -136,7 +138,12 @@ export function createMock(hid) {
       if (paws && p[6] === 45) { if (!p[7]) pawsSticky[perfil] = [...p.slice(2, 6)]; r.set(pawsSticky[perfil] ?? [32, 3, 0, 0], 2); r[6] = 45; r[7] = 0x4d; }
       return wait(r);
     } },
+    on: (ev, f) => { (ouvintes[ev] ||= []).push(f); },
     getLightingCustom: () => wait(custom.map((r, l) => r.map((c, i) => {
+      if (window.__padrao?.[perfil]?.on) { // como a v17: o padrão salvo vem marcado como pintura e, com a indicação primeiro, fica no quadro zero até ela acabar
+        const o = pawsOrdem[perfil], e = pawsAviso[perfil]?.[31], fim = o?.[0] ? (e?.[1] || o[1] || 20) * 100 : 0, t = Math.max(0, performance.now() - trocou - fim);
+        return { R: 255, G: Math.round(110 + 100 * Math.sin(t / 300 + i * 0.6 + l)), B: 0, isCustom: true };
+      }
       if (window.__externo ?? new URLSearchParams(location.search).has('externo')) { const v = Math.sin(Date.now() / 300 + i * 0.6 + l); return { R: 255, G: Math.round(110 + 100 * v), B: 0, isCustom: true }; } // programa no computador (05 05): vem marcado como pintura, também com o RGB desligado
       if (base.open === 'Close') return { R: 0, G: 0, B: 0, isCustom: false }; // igual ao MK60
       if (c.isCustom) return { ...c };

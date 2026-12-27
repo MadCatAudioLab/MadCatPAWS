@@ -22,6 +22,7 @@ export const store = {
   macros: null, // o que há em cada macro (macrosv2.js); null = ainda não lido
   configs: [], // [{ key: 'Config1', name }]
   currentConfig: null,
+  entrou: 0, // performance.now() da última troca de perfil feita no teclado; 0 = nenhuma, ou feita pelo app
   passo: 0, // menor passo do curso, em mm (passoCurso); 0 = ainda não perguntado
   listeners: new Set(),
   emit(ev) { for (const f of this.listeners) f(ev); },

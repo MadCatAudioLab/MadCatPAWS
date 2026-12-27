@@ -9,6 +9,7 @@ import { madcat } from './chave.js';
 import { icon } from './icons.js';
 import { montarPadrao, estadoPadrao, ligarPadrao, lerIndicacao, salvarIndicacao, apagarIndicacao, quadroEm, duracaoPadrao, paraJson, deJson } from './padraoluz.js';
 import { brilhoEfeito } from './previas.js';
+import { comIndicacao } from './indicacao.js';
 import { arrastavel } from './arrastar.js';
 
 const CORES = [['Vermelho', '#ff0000'], ['Laranja', '#ff6000'], ['Amarelo', '#ffff00'], ['Verde', '#00ff00'], ['Ciano', '#00ffff'], ['Azul', '#0000ff'], ['Roxo', '#8000ff'], ['Rosa', '#ff00ff'], ['Branco', '#ffffff']];
@@ -270,8 +271,24 @@ export function criarAviso({ board, leds, redesenhar, captura }) {
   let tempo = null, visivel = false, marcar = true, quadro = null;
   function animar() { if (!quieto.matches) redesenhar(); }
 
+  // lê do teclado uma vez só; a tela desta aba e o desenho da aba Básico usam o mesmo ajuste
+  let lendo = null, leu = false;
+  const ler = () => (lendo ??= (async () => {
+    try { v = await lerAviso(p); if (v) v.fade = Math.min(v.fade, 25); } catch { v = null; }
+    if (v && novo) { try { padrao = await lerIndicacao(); } catch (e) { log('✗ Indicação capturada: ' + (e?.message || e)); } if (!padrao) v.cap = false; }
+    if (v?.versao >= 7) {
+      if (visivel) desenhar();
+      for (let l = 0; l < 4; l++) if (!store.layers[l]) { try { await loadLayer(l); } catch {} }
+      carregou = true;
+    }
+    leu = true;
+    if (!v) lendo = null; // falhou: tenta de novo ao abrir
+  })());
+
   return {
-    el,
+    el, ler,
+    // a grade de cores com a indicação por cima, t ms depois de entrar no perfil; undefined = ainda não leu o ajuste
+    compor: (frame, t, apagada) => (!leu ? undefined : v ? comIndicacao(frame, v, padrao, t, (dona()?.ks ?? []).flatMap(leds), apagada) : null),
     cor(k) {
       if (!v || v.versao < 7) return null;
       if (novo && v.cap) {
@@ -295,15 +312,9 @@ export function criarAviso({ board, leds, redesenhar, captura }) {
     async abrir() {
       visivel = true;
       if (!v) {
-        try { v = await lerAviso(p); v.fade = Math.min(v.fade, 25); } catch { v = null; }
-        if (v && novo) { try { padrao = await lerIndicacao(); } catch (e) { log('✗ Indicação capturada: ' + (e?.message || e)); } if (!padrao) v.cap = false; }
-        desenhar();
-        if (v?.versao >= 7) {
-          for (let l = 0; l < 4; l++) if (!store.layers[l]) { try { await loadLayer(l); } catch {} }
-          carregou = true;
-          desenhar();
-        }
+        await ler();
       }
+      desenhar();
       clearInterval(tempo);
       if (visivel) tempo = setInterval(() => (el.isConnected ? v && animar() : clearInterval(tempo)), 33);
     },

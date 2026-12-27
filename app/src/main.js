@@ -34,7 +34,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.26';
+const VERSION = '0.9.27';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -87,6 +87,7 @@ async function onDeviceConfigSwitch(data) {
   // durante a conexão a resposta do getConfig também chega como aviso: só registra, sem recarregar
   if (store.currentConfig == null) { store.currentConfig = data.key; return; }
   store.currentConfig = data.key;
+  store.entrou = window.performance.now(); // a indicação de perfil começa agora no teclado
   log('Perfil trocado no teclado:', data.key);
   await loadLayout();
   await garantirAmbos();
@@ -221,7 +222,7 @@ async function connect(escolhido) {
     if (!store.dev) return renderConnect(NAO_RECONHECIDO);
     await kb.init(store.dev.id);
     log('Conectado:', store.dev.productName);
-    store.passo = 0;
+    store.passo = store.entrou = 0;
     try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }
     completarRelato({ familia: 'Sparklink v2', firmware: store.info?.appVersion, series: [store.info?.sn] });
     if (!store.info?.appVersion) { try { await kb.closeDevice(); } catch {} store.dev = null; return renderConnect(NAO_RECONHECIDO); }
@@ -328,6 +329,7 @@ function configButton() {
 export async function switchConfig(key) {
   if (key === store.currentConfig) return;
   const antes = store.currentConfig;
+  store.entrou = 0;
   store.currentConfig = key; // antes de mandar: a resposta também chega como aviso e recarregaria tudo em dobro
   try { await run('setConfig', () => store.kb.setConfig(key)); } catch (e) { store.currentConfig = antes; throw e; }
   log('Perfil:', key);

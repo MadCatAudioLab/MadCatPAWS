@@ -58,21 +58,31 @@ export default {
     // Programa no computador mandando cores (05 05, ex.: EchoRGB): elas chegam com a mesma marca das teclas pintadas. Pintura parada = da pessoa;
     // mudando sem ninguém ter pintado aqui = de fora. Enquanto dura, mostra o quadro e não deixa pintar: gravaria as cores do programa no teclado
     let externo = 0, mexeu = 0, gravando = false;
+    let padrao = { tem: false, ligado: false, tocando: false }; // o padrão capturado (Capturar e Salvar) deste perfil
     const notaExterno = h('p', { class: 'muted small luz-externa', role: 'status', hidden: true }, NOTA_EXTERNO);
     function verExterno(f) {
       const agora = Date.now(); if (agora - mexeu < 1500) return;
       const muda = f.some((l, r) => l.some((c, i) => { const s = state.custom?.[r]?.[i]; return s && c && (c.isCustom !== s.isCustom || (c.isCustom && (c.R !== s.R || c.G !== s.G || c.B !== s.B))); }));
       if (muda) { state.custom = f.map((l) => l.map((c) => c && { ...c })); if (f.some((l) => l.some((c) => c?.isCustom))) externo = agora; }
       if (externo && (agora - externo > 4000 || !f.some((l) => l.some((c) => c?.isCustom)))) externo = 0;
-      notaExterno.hidden = !externo;
+      notaExterno.hidden = !externo && !padrao.tocando;
     }
+    // indicação de perfil por cima das cores lidas. store.entrou = hora em que a tecla do teclado trocou o perfil (pelo app o firmware não a toca)
+    const comB = madcat(LUZ), desde = () => (store.entrou ? performance.now() - store.entrou : Infinity);
+    let quadroB = null; // grade já com a indicação; null = nada a acrescentar
+    const comporB = () => {
+      if (!comB || !frame || gravando || decorativa()) return null;
+      const t = desde(), r = aviso.compor(frame, t, state.base?.open === 'Close' && !externo && !padrao.tocando);
+      return r === undefined ? (t < 5000 ? [] : null) : r; // ainda lendo o ajuste, logo depois da troca: nada, em vez do quadro parado
+    };
     let modo = 'pintar'; // o que o teclado de cima faz: 'pintar', 'aviso' (escolhe teclas) ou 'nada'
     function keyColor(k) {
       if (modo === 'aviso') return aviso.cor(k);
-      const c = cell(k);
-      if (c?.isCustom && !(externo && liveOn && frame)) return rgbToHex(c);
-      if (!liveOn || !frame || (state.base?.open === 'Close' && !externo && !gravando)) return null;
-      const lit = ledCols(k).map((col) => frame[k.row]?.[col]).filter((x) => x && (x.R || x.G || x.B)).map(rgbToHex);
+      const c = cell(k), B = liveOn && quadroB;
+      if (comB && liveOn && !frame && desde() < 5000) return null; // acabou de trocar: espera a primeira leitura
+      if (c?.isCustom && !B && !((externo || padrao.tocando) && liveOn && frame)) return rgbToHex(c); // o padrão salvo também chega marcado como pintura
+      if (!liveOn || !frame || (!B && state.base?.open === 'Close' && !externo && !gravando && !padrao.tocando)) return null;
+      const lit = ledCols(k).map((col) => (B || frame)[k.row]?.[col]).filter((x) => x && (x.R || x.G || x.B)).map(rgbToHex);
       return lit.length > 1 ? lit : lit[0] ?? null;
     }
     const board = createKeyboard({
@@ -86,7 +96,7 @@ export default {
     const saveCustom = debounce(() => run('setLightingCustom', () => kb.setLightingCustom({ area: 'Keyboard', protocol: 'Custom', data: state.custom })), 150);
     function paint(k, on) {
       const c = cell(k);
-      if (!c || externo || gravando) return;
+      if (!c || externo || gravando || padrao.tocando) return; // com o padrão salvo tocando, gravaria as cores dele como pintura
       mexeu = Date.now();
       Object.assign(c, on ? { ...hexToRgb(state.brush), isCustom: true } : { isCustom: false });
       board.refresh();
@@ -140,12 +150,12 @@ export default {
     const swLive = toggle({ label: 'Mostrar efeito nas teclas', value: liveOn, onChange: (v) => {
       liveOn = v;
       try { localStorage.setItem('luz-ao-vivo', v ? '1' : '0'); } catch {}
-      if (!v) frame = null;
+      if (!v) frame = quadroB = null;
       board.recolor();
     } });
     // ---- Capturar e Salvar: junto dos Ls, só com a chave MadCat e a v13 ----
     const temPadrao = madcat(PADRAO), segueRgb = madcat(PADRAO_RGB), segueAjustes = madcat(INDICA), DICA = 'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.';
-    let padrao = { tem: false, ligado: false, tocando: false }, pausado = false; // pausado: as chaves de luz apagaram o padrão; acender de novo volta para ele, como num L
+    let pausado = false; // pausado: as chaves de luz apagaram o padrão; acender de novo volta para ele, como num L
     const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : padrao.tocando ? pararPadrao() : padrao.tem ? tocarPadrao() : capturar()) });
     const txCapturar = h('p', { class: 'muted small', role: 'status' }), btOutro = h('button', { class: 'ghost small-btn', onClick: () => capturar() }, 'Capturar outro'), btApagar = h('button', { class: 'ghost small-btn', onClick: () => tirarPadrao() }, 'Apagar');
     const btBaixar = h('button', { class: 'ghost small-btn', title: 'Baixar o padrão salvo num arquivo, para guardar ou modificar', 'aria-label': 'Baixar padrão', onClick: () => baixarPadrao() }, icon('Download', 16)), btCarregar = h('button', { class: 'ghost small-btn', title: 'Carregar um arquivo de padrão e salvar no teclado', 'aria-label': 'Carregar padrão', onClick: () => carregarPadrao() }, icon('Upload', 16));
@@ -195,7 +205,7 @@ export default {
       let pintou = 0, ciclo = null; const olhar = [5, 8, 12, 17, 24, 32, 39]; // segundos em que procura a repetição
       const g = await gravarEfeito(40, (q, s) => {
         const agora = performance.now(); if (agora - pintou < 50) return;
-        pintou = agora; frame = paraGrade(q); dizer(`Capturando: ${Math.floor(s)} s. Procurando onde o padrão se repete.`);
+        pintou = agora; frame = paraGrade(q); quadroB = null; dizer(`Capturando: ${Math.floor(s)} s. Procurando onde o padrão se repete.`);
         if (liveOn) { const e = externo; externo = 1; board.recolor(); externo = e; }
       }, (g) => { if (parou() || !topPanel.isConnected) return true; if (!olhar.length || g.duracao < olhar[0] * 1000) return false; olhar.shift(); ciclo = acharCiclo(g); return !!ciclo; });
       return { g, ciclo };
@@ -221,7 +231,7 @@ export default {
     }
     const clearAll = () => {
       if (decorativa()) return pintarLeds(leds.flat(), false);
-      if (externo || gravando) return;
+      if (externo || gravando || padrao.tocando) return;
       mexeu = Date.now();
       state.custom.forEach((row) => row.forEach((c) => (c.isCustom = false)));
       board.refresh();
@@ -522,6 +532,7 @@ export default {
 
     // lê o que os LEDs estão mostrando, quadro a quadro; entre um e outro os demais comandos passam na fila
     let alive = true;
+    if (comB) aviso.ler();
     (async () => {
       let fails = 0;
       while (alive && topPanel.isConnected && store.dev && fails < 3) {
@@ -531,12 +542,12 @@ export default {
             if (!Array.isArray(f)) throw f;
             fails = 0;
             verExterno(f);
-            if (alive && liveOn) { frame = f; if (modo !== 'aviso') board.recolor(); }
+            if (alive && liveOn) { frame = f; quadroB = comporB(); if (modo !== 'aviso') board.recolor(); }
           } catch { fails++; }
         }
         await new Promise((r) => setTimeout(r, liveOn && !document.hidden ? 40 : 300));
       }
-      if (fails) { log('O teclado parou de informar as cores; o efeito nas teclas foi pausado.'); frame = null; board.recolor(); }
+      if (fails) { log('O teclado parou de informar as cores; o efeito nas teclas foi pausado.'); frame = quadroB = null; board.recolor(); }
     })();
     return () => { alive = false; gravarJa(); aviso.fechar(); store.listeners.delete(onEvent); };
   },
