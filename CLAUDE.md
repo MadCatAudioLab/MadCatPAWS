@@ -432,3 +432,12 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Teste: o app no Chrome contra os .bin no emulador: 62 conferências antigas e 53 novas, com a gravação inteira passando pelo bootloader de verdade (oficial > v3, v3 > oficial, recuperação). Falta um teclado.
 
 0.9.20 (27/12/2026, dúvida do Victor com print): FUN60 com o patch, quadro "Modo da Fn" sem nenhuma Fn1/Fn2 na camada principal: o aviso diz que a Fn de fábrica continua funcionando e que a Fn1 ou a Fn2 tem de ir numa tecla da **Camada principal**, com um botão que leva até lá. Ele tinha posto a Fn1 dentro da própria camada Fn1. Só texto e botão.
+
+0.9.21 (27/12/2026, pedido do Victor): **FUN60 Pro e Ultra com o firmware MadCatPAWS v4: Fn1, Fn2 e Fn3, exclusivas de cada perfil.** **Só no simulador, nunca num teclado.** Vale sobre "Fn de fábrica", "Fn comum" e "Fn própria deste perfil" das versões 0.9.17 a 0.9.20: nada disso existe mais.
+- **Códigos novos:** `0a 01 L M`, L = 0 Fn1 (o código da tecla Fn que já vem no teclado: não precisa remapear), 1 Fn2, 2 Fn3. A Fn1 nasce com o mapa de fábrica sem Fn + R-Alt; a Fn2 e a Fn3, vazias. Camadas em `sfDe` (`v3.js`): 0 e 1 Windows, 2 e 3 Mac, 4 e 5 Fn3.
+- O app só aceita o patch da v4 em diante (`VERSAO_PATCH`); com um anterior, o teclado abre como o oficial e o Log avisa. Arquivo de perfil da 0.9.17 a 0.9.20 é convertido (`converter` em `v3arquivo.js`).
+- Aba Teclas com as categorias do MK60 (`abasPatch` e `listaPatch` em `v3funcoes.js`), busca geral, camadas só ao lado do teclado (sem o item Camadas Fn no menu), etiquetas Momentary, One-shot e Toggle com on e off no canto. Em Especial, só a tecla vazia, Fn1, Fn2 e Fn3: one-shot e toggle ficam no quadro e no tap/hold.
+- Iluminação > Caps Lock: cor por perfil, salva ao escolher (`D7 12` e `13`). O fabricante acende o LED 28 de branco; o patch troca a cor na hora de mandar.
+- Restaurar vale para as 4 camadas do perfil aberto, Windows e Mac, e não mexe nos outros.
+- Gravador: só o oficial e a v4. O Ultra segue de fora por decisão do Victor. Demos: `fun60propaws` e `fun60paws` são a v4; as `paws1` e `paws2` saíram.
+- Teste: o app no Chrome contra os dois .bin no emulador, 39 conferências em cada, 0 falhas.

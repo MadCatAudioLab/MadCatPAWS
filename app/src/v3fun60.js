@@ -10,4 +10,6 @@ export const FABRICA_FN = [FUN_FN, FUN_FN, FUN_MAC, FUN_MAC].map(cheio); // Wind
 // FUN60 Pro (2304 v309, só com cabo): a fileira de baixo muda de lugar e a Fn não traz as teclas de conexão. O resto é igual ao Ultra
 const PRO = FABRICA.map((x) => [...x]); Object.assign(PRO, { 59: [0, 0, 0, 0], 65: [0, 0, 230, 0], 71: [10, 1, 0, 0], 77: [0, 0, 101, 0], 83: [0, 0, 228, 0] });
 const PRO_FN = FABRICA_FN.map((f) => { const m = f.map((x) => [...x]); for (const k of [20, 26, 32, 38, 41, 44, 59]) m[k] = [0, 0, 0, 0]; m[56] = [10, 5, 3, 0]; m[65] = [10, 11, 0, 0]; return m; });
+// firmware MadCatPAWS: a Fn1 é a de fábrica sem "trocar Fn1/Fn2" (Fn + R-Alt); a Fn2 e a Fn3 vêm vazias. Ordem de sfDe (v3.js)
+export const camadasPatch = (id) => { const f = FABRICAS[id][1], fn1 = (m) => m.map((v) => (v[0] === 10 && v[1] === 11 ? [0, 0, 0, 0] : [...v])), nada = () => cheio({}); return [fn1(f[0]), nada(), fn1(f[2]), nada(), nada(), nada()]; };
 export const FABRICAS = { 2307: [FABRICA, FABRICA_FN], 2304: [PRO, PRO_FN] };

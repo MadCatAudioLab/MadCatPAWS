@@ -4,7 +4,7 @@
 //   normal, 3151:5030: C5 3A, e 7F 55 AA 55 AA: apaga os ajustes (não a calibração) e reinicia no modo de gravação
 //   gravação, 3151:502A, página FF01: ao entrar, o bootloader já apaga o firmware. BA C0 pacotes tamanho · blocos crus de 64 bytes, de 0x5000 em diante · BA C2 pacotes soma · resposta AB .. 55 = certo, AA = falhou
 // Falhou ou caiu no meio: o teclado continua no modo de gravação, mas é preciso tirar e pôr o cabo antes de recomeçar (sem isso, o bootloader conta o começo novo como dados do antigo). Nesse modo ele NÃO diz que modelo é: por isso só entram arquivos conhecidos, pela SHA-256.
-// O firmware MadCatPAWS v3 liga a primeira vez em teste: enquanto não prova que funciona, ligar de novo volta para o modo de gravação.
+// O firmware MadCatPAWS liga a primeira vez em teste: enquanto não prova que funciona, ligar de novo volta para o modo de gravação.
 import { montarV3 } from './v3.js';
 
 export const GRAVADOR_V3 = true; // false esconde a tela
@@ -12,8 +12,8 @@ export const MODELO_PRO = 2304;
 const VID = 0x3151, NORMAL = 0x5030, BOOT = 0x502a, INICIO = 0x5000, LIMITE = 0x28000, BLOCO = 64;
 const CONHECIDOS = {
   '237bbe74f2f718a08bf2b8bb9caf6ca026b86817b6baae6130e0a7794d72a6ac': { nome: 'Oficial 3.09 do FUN60 Pro' },
-  // a v2 (c95f8b12…) não entra: em Cor por tecla ela faz o firmware de fábrica escrever fora do quadro da luz
-  '17926670bb30e96fb16219d0b632595fb1860ea79b67c9d50ecfec9a7d71f42a': { nome: 'MadCatPAWS v3 do FUN60 Pro (sobre a 3.09)', teste: true, partida: true },
+  // as v1 a v3 não entram: a v2 escreve fora do quadro da luz, e as camadas da v3 têm outros números
+  'c7214abbf8793d03ce6b0b5d84fb65cfe0816ec4162e6bded731581e6dae1225': { nome: 'MadCatPAWS v4 do FUN60 Pro (sobre a 3.09)', teste: true, partida: true },
 };
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const u16 = (v) => [v & 255, (v >> 8) & 255], u24 = (v) => [...u16(v), (v >> 16) & 255];
@@ -88,7 +88,7 @@ export async function gravarFw({ hid, dev, arquivo, passo = () => {}, escolher =
     if (!c) throw erro(certo ? 'O firmware foi gravado e conferido, mas o teclado não voltou.' : 'O teclado não confirmou a gravação.');
     etapa = 'depois';
     if (partida) { // o firmware só se dá por provado depois de 1 s ligado e de um comando nosso
-      let ok = false; for (let i = 0; i < 40 && !ok; i++) { const p = await perguntar(c, 0xd7, [0]); ok = !!p && p[2] === 77 && p[3] === 80 && p[4] >= 3 && !p[17]; if (!ok) await espera(250); }
+      let ok = false; for (let i = 0; i < 40 && !ok; i++) { const p = await perguntar(c, 0xd7, [0]); ok = !!p && p[2] === 77 && p[3] === 80 && p[4] >= 4 && !p[17]; if (!ok) await espera(250); }
       if (!ok) throw erro('O teclado voltou, mas o firmware não terminou o teste da primeira partida.');
     }
     passo('pronto', 1);

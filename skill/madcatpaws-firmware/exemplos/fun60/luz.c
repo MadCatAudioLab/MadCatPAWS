@@ -1,9 +1,11 @@
 /* Luz propria por perfil, indicacao ao trocar de perfil ou de conexao, cores ao vivo e primeira partida em teste (v3).
-   Setor da luz: 5 blocos de 176 bytes (0 = a luz comum, 1 a 4 = a do perfil), em 896 a mascara dos perfis com luz propria, em 1024 nove indicacoes de 32 bytes.
+   Setor da luz: 5 blocos de 176 bytes (0 = a luz comum, 1 a 4 = a do perfil), em 896 a mascara dos perfis com luz propria, em 1024 nove indicacoes de 32 bytes, em 1344 a cor do Caps de cada perfil.
    Indicacao: [0] 0 nada, 1 piscar, 2 aceso; [1-3] RGB; [4] vezes; [5] aceso e [6] apagado em 10 ms; [7] duracao do aceso em 100 ms; [8] sumir aos poucos em 10 ms; [9] bit 0 apaga o resto; [16-31] teclas. Ordem: perfil 1 a 4, BT 1 a 3, 2.4 GHz, cabo. */
 #define BLOCO 176
 #define MASC 896
 #define INDICA 1024
+#define CORCAPS 1344
+#define LED_CAPS 28
 static const u8 LUGAR[61]={LUGAR_LED};
 static const u8* luz_f(void){ return S->carr&&S->p==LUZ?(const u8*)S->buf:tem_setor(LUZ)?(const u8*)setor(LUZ):0; }
 /* o que e luz nos ajustes do fabricante: +8, +0x0a e +0x22 a +0xcf. op 0 = copia para d, 1 = compara, 2 = traz de d */
@@ -30,6 +32,8 @@ static void acende(u8*d,const u8*cor,u32 br){ for(u32 c=0;c<3;c++){ u32 v=cor[c=
 void quadro(u8*d,u8*o,u32 n){
   const u8*f;
   F(f_copia,void(*)(u8*,u8*,u32))(d,o,n);
+  /* Caps ligado: o fabricante pinta a tecla de branco; aqui so troca a cor, com a mesma forca (2/3), e so se ele a acendeu */
+  if(B(CAPS)&2&&(f=luz_f())&&*(f+=CORCAPS+(B(PERFIL)&3)*4)){ u8*l=d+LED_CAPS*24; for(u32 i=0;i<24;i++) if(l[i]==0xf0){ acende(l,f+1,133); break; } }
   if(S->iq&&(f=luz_f())){
     const u8*r=f+INDICA+(S->iq-1)*32; u32 on=r[0]==2?r[7]*10:r[5],fade=r[8],ci=on+fade+(r[0]==2?0:r[6]),t=S->it++,u,br;
     if(!r[0]||!ci||t>=ci*(r[0]==2?1:r[4])) S->iq=0;

@@ -696,11 +696,13 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .v1-topo > .right:has([data-restaurar]) { align-self: stretch; justify-content: flex-end; }
 .v1-topo > .right:has(.modo-fn) { justify-content: space-between; }
 .v1-topo [data-restaurar] { align-self: flex-start; }
-/* FUN60 Ultra com o firmware MadCatPAWS: camadas à esquerda; modo da Fn, Fn própria e Restaurar à direita */
+/* FUN60 Ultra com o firmware MadCatPAWS: camadas à esquerda; modo da Fn e Restaurar à direita */
 .v3-topo.modos-fn > .right:has([data-restaurar]) { align-self: stretch; justify-content: flex-start; width: 214px; }
 .v3-topo [data-restaurar] { align-self: flex-start; margin-top: auto; }
 .v3-topo .fn-sistema { margin-top: 10px; }
-.fn-propria p { margin: 4px 2px 0; }
 .v3-topo.modos-fn .modo-fn { padding: 8px 14px; }
 .v3-topo.modos-fn .modo-fn label { padding: 5px 0; }
-.v3-busca { width: 260px; align-self: center; }
+.v3-lista > .picker-head { gap: 14px; align-self: stretch; } .v3-lista > .picker-head h3 { margin: 0; white-space: nowrap; } .v3-lista > .picker-head .v3-aviso { flex: 1; margin: 0; }
+/* FUN60 com o firmware MadCatPAWS: dez categorias, como no MK60, também em janela baixa */
+.v3-casca .subtabs:has(> [data-id="combine"]) { gap: 5px; overflow-y: auto; } .v3-casca .subtabs:has(> [data-id="combine"]) button { padding: 7px 14px; flex: none; }
+@media (max-height: 800px) { .v3-casca .subtabs:has(> [data-id="combine"]) { gap: 3px; } .v3-casca .subtabs:has(> [data-id="combine"]) button { padding: 3px 12px; font-size: 12px; line-height: 1.3; } }

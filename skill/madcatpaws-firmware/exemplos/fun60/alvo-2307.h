@@ -37,4 +37,6 @@
 #define f_copia    0x08005580
 #define f_palavra  0x08014574
 #define QUADRO 0x200084e0u
+#define CAPS   0x2000fb1au           /* luzes que o computador mandou, por cabo ou pelo radio: bit 1 = Caps */
+#define FABRICA 0x080186b8u          /* mapa Fn de fabrica no programa: Windows, +0x400 Mac */
 #define LUGAR_LED 1,7,13,19,25,31,37,43,49,55,61,67,73,79,80,74,68,62,56,50,44,38,32,26,20,14,8,2,3,9,15,21,27,33,39,45,51,57,63,69,81,76,70,64,58,52,46,40,34,28,22,16,4,5,17,23,41,59,65,71,77

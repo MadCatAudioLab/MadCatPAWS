@@ -1,4 +1,4 @@
-# sorteio longo com tudo ligado: camadas, pares, tap/hold, sticky, Fn de fabrica, perfil e conexao trocando. No fim, nada pode sobrar
+# sorteio longo com tudo ligado: camadas, pares, tap/hold, sticky, perfil e conexao trocando. No fim, nada pode sobrar
 from lab import *
 import collections,sys
 Lab.semradio=True
@@ -10,7 +10,7 @@ def roda(no,sem,ev=500):
         if pf:p.man(4,pf,v=60)
         for k in ks:
             for l in range(3):p.put(k,r.choice(C),l)
-            for f in(0,1):
+            for f in(0,1,2):
                 if r.random()<.5:p.fnm(f,k,r.choice(C))
             m=r.choice([0,0,0,3,3,3,2]);p.modo(k,m|(0x80 if r.random()<.4 else 0),20)
             for off in(0x276,0x372):p.w(p.A.TECLAS+off+k*2,struct.pack('<H',25))
@@ -39,5 +39,5 @@ def roda(no,sem,ev=500):
     rel=p.m_(p.A.FN+4,1)[0] # teclas na lista do relatorio
     ok=not pres and n[11]==0 and not p.b(p.A.FN)&2 and E[0]==0 and E[5-1]==0 and E[6]==0 and E[7]==0 and f==bytes(8) and rel==0
     return ok,pres,n[8:13].hex(),E.hex(),f.hex(),rel,len(hist)
-for no in quais('pro_v3','ultra_v3'):
+for no in quais('pro_v4','ultra_v4'):
     R=[roda(no,s) for s in range(int(sys.argv[1]) if len(sys.argv)>1 else 40)];print(no,'sorteios',len(R),'sem nada preso',sum(x[0] for x in R),'funcoes disparadas',sum(x[-1] for x in R));[print('  ',i,x) for i,x in enumerate(R) if not x[0]][:6]

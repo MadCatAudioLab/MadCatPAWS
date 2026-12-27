@@ -40,10 +40,10 @@ def espia(l,n):  # quadros gravados a cada copia
     q=[];h=l.u.hook_add(UC_HOOK_CODE,lambda *a:q.append(leds2(l)),begin=l.A.f_copia if hasattr(l.A,'f_copia') else 0,end=(l.A.f_copia if hasattr(l.A,'f_copia') else 0)+1)
     l.f.voltas(n);l.u.hook_del(h);return q
 def leds2(l,q=1):return [(x[1],x[0],x[2]) for x in leds(l,q)]
-for of,no in(('2304_v309','pro_v3'),('2307_v306','ultra_v3')):
+for of,no in(('2304_v309','pro_v4'),('2307_v306','ultra_v4')):
     if not quais(no):continue
     l=Lab(no);m=l.m;L=LED[m];q=l.man(0xd7,0)
-    ok('versao',(q[4],q[5],q[15],q[16],q[17],q[18]),(3,0xff,15,0,1,0))
+    ok('versao',(q[4],q[5],q[15],q[16],q[17],q[18]),(4,0xff,31,0,1,0))
     ok('caixa armada',l.m_(0x08004800,4).hex(),'aa55aa55');ok('sem lacre',l.m_(0x0803f800,4).hex(),'ffffffff')
     ok("com 0,7 s ainda nao confirma",l.m_(0x08004800,4).hex(),'aa55aa55')
     l.f.voltas(60);ok('confirmou',(l.man(0xd7,0)[17],l.m_(0x08004800,4).hex(),l.m_(0x0803f800,4)!=b'\xff'*4),(0,'ffffffff',True))
@@ -67,6 +67,23 @@ for of,no in(('2304_v309','pro_v3'),('2307_v306','ultra_v3')):
         if r.random()<.4:luz(l,r.randrange(1,20),r.randrange(5),r.randrange(5),7,*r.randbytes(3),n=60);cor[p==1]=bl(l)
     perfil(l,1);ok('desliga propria',l.man(0xd7,8,1,0,v=80)[1]!=0xee,True);ok('voltou a comum',bl(l),cor[0]);l.man(0xd7,8,1,1,v=80);perfil(l,0);l.man(0xd7,8,3,1,v=80);ok('mascara',l.man(0xd7,0)[16],0b1010)
     # brilho pela Fn grava no perfil certo: tecla de luz do fabricante
+    # ---- cor do Caps, por perfil
+    lk=Lab(no);lo=Lab(of);cp=lk.A.CAPS;BR=(170,170,170)
+    def quadros(x,n=60):
+        q=[];fim=x.A.f_passo;h=x.u.hook_add(UC_HOOK_CODE,lambda *a:q.append(leds2(x)),begin=fim,end=fim+1);x.f.voltas(n);x.u.hook_del(h);return q
+    def caps(x,on,n=300):x.w(cp,2 if on else 0);x.f.voltas(n);return leds2(x)
+    for x in(lo,lk):luz(x,1,2,4,7,200,10,20,n=60)
+    a,b=caps(lo,0),caps(lk,0);ok('sem Caps igual ao oficial',b,a);base_=a;a,b=caps(lo,1),caps(lk,1);ok('Caps sem cor escolhida = branco do fabricante',(b,b[28]),(a,BR));ok('LED 28 e o Caps',L[28],3)
+    ok('sem cor lida',lk.man(0xd7,12,0)[8:12],bytes(4));lk.man(0xd7,13,0,d=bytes([1,200,40,0]),v=80);lk.f.voltas(200);ok('cor lida',lk.man(0xd7,12,0)[8:12].hex(),'01c82800')
+    b=leds2(lk);ok('Caps com a cor',b[28],(133,26,0));ok('so ele',b[:28]+b[29:],a[:28]+a[29:]);ok('desligou: volta a luz',caps(lk,0),base_)
+    lk.w(cp,1);lk.f.voltas(200);ok('Num Lock nao acende',leds2(lk),base_);lk.w(cp,7);lk.f.voltas(200);ok('os tres ligados',leds2(lk)[28],(133,26,0));caps(lk,1)
+    ok('sem piscar branco no meio',{x[28] for x in quadros(lk,300)},{(133,26,0)})
+    lk.man(0xd7,13,1,d=bytes([1,0,0,255]),v=80);perfil(lk,1);lk.f.voltas(300);ok('perfil 2 com a dele',leds2(lk)[28],(0,0,169));perfil(lk,2);lk.f.voltas(300);ok('perfil 3 sem escolher: branco',leds2(lk)[28],BR);perfil(lk,0);lk.f.voltas(300);ok('perfil 1',leds2(lk)[28],(133,26,0))
+    for x in(lo,lk):luz(x,0,2,4,7,200,10,20,n=60)
+    a,b=caps(lo,1),caps(lk,1);ok('com a luz apagada: acende so o Caps',(b[28],a[28],b[:28]+b[29:]==a[:28]+a[29:]),((133,26,0),BR,True))
+    lk.man(0xd7,8,0,1,v=80);lk.f.voltas(300);ok('com luz propria',leds2(lk)[28],(133,26,0));ok('perfil 4 recusa',lk.man(0xd7,13,4)[1],0xee)
+    lk.f.voltas(200);lr=Lab(no,flash=lk.m_(0x08028000,0x18000));lr.f.voltas(60);lr.w(cp,2);lr.f.voltas(300);ok('religou',leds2(lr)[28],(133,26,0))
+    lk.man(0xd7,13,0,d=bytes(4),v=80);lk.f.voltas(200);ok('desligar a cor',leds2(lk)[28],BR)
     # ---- cores ao vivo
     luz(l,1,2,4,7,200,10,20,n=60);l.f.voltas(400);D=[(x[1],x[0],x[2]) for x in leds(l,1)];ok('ao vivo = o que vai para os leds',vivo(l),D);ok('pagina 4 recusa',l.man(0xd7,7,4)[1],0xee)
     # ---- indicacao
@@ -120,7 +137,7 @@ for of,no in(('2304_v309','pro_v3'),('2307_v306','ultra_v3')):
     print(no,'v3: certos',C,'errados',E);C=E=0
 
 # o bootloader de verdade ligando com a caixa armada (firmware travou) e sem ela
-for no in quais('pro_v3','ultra_v3'):
+for no in quais('pro_v4','ultra_v4'):
     for cx in(0,1):
         f=Fw(FB+no+'.bin',0);u=f.u;f.quieto=1
         if cx:u.mem_write(0x08004800,struct.pack('<I',0x55aa55aa))

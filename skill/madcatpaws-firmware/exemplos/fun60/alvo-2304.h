@@ -36,4 +36,6 @@
 #define f_copia    0x08005578        /* quadro pronto -> memoria que vai para os LEDs */
 #define f_palavra  0x08013d40
 #define QUADRO 0x200004acu           /* 61 luzes, 24 bytes cada (GRB; f0 = bit 1) */
+#define CAPS   0x20007a0eu           /* luzes que o computador mandou: bit 1 = Caps */
+#define FABRICA 0x0801c560u          /* mapa Fn de fabrica no programa: Windows, +0x400 Mac */
 #define LUGAR_LED 1,7,13,19,25,31,37,43,49,55,61,67,73,79,80,74,68,62,56,50,44,38,32,26,20,14,8,2,3,9,15,21,27,33,39,45,51,57,63,69,81,76,70,64,58,52,46,40,34,28,22,16,4,5,17,23,41,65,71,77,83

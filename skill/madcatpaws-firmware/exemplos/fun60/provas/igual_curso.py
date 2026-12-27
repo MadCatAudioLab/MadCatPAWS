@@ -1,6 +1,6 @@
 # pelo curso das teclas: mesmas funcoes, na mesma leitura, com par, MT, DKS e TGL de fabrica, com e sem RT, sem opcoes nossas
 from lab import *
-PAR={'2307':('2307_v306','ultra_v3'),'2304':('2304_v309','pro_v3')}
+PAR={'2307':('2307_v306','ultra_v4'),'2304':('2304_v309','pro_v4')}
 for m in quais(*PAR):
     of,no=PAR[m]
     d=0;tot=0;rd=set();fim=0x13800 if m=='2307' else 0xb600

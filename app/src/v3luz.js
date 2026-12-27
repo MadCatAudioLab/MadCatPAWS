@@ -5,6 +5,7 @@ import { rodaV3 } from './v3cor.js';
 import { POR_TECLA } from './v3.js';
 
 const LUZ = 1, AVISO = 2, VIVO = 4;
+export const LUGAR_CAPS = 3; // coluna 0, fileira 3
 export const temLuzPropria = (t) => !!(t.paws?.recursos2 & LUZ), temAviso = (t) => !!(t.paws?.recursos2 & AVISO), temVivo = (t) => !!(t.paws?.recursos2 & VIVO);
 export const luzPropria = (t, perfil) => !!(t.paws?.luzes >> perfil & 1);
 // Cor por tecla: a luz comum usa a imagem 0 do teclado e cada perfil com luz própria usa a dele (1 a 4)
@@ -37,6 +38,16 @@ export async function olharLuz({ t, segue, pausa, mostra }) {
 }
 // o teclado manda no máximo metade do valor da cor (brilho cheio): aqui volta à escala da tela
 export const corVista = ([r, g, b]) => (r + g + b ? rgbToHex({ R: Math.min(255, Math.round(r * 2)), G: Math.min(255, Math.round(g * 2)), B: Math.min(255, Math.round(b * 2)) }) : '#141414');
+
+// ---- cor do Caps Lock: d.caps = [ligada, r, g, b], por perfil. A escolha já fica salva no teclado ----
+export const corCaps = (d) => (d.caps?.[0] ? rgbToHex({ R: d.caps[1], G: d.caps[2], B: d.caps[3] }) : null);
+export function painelCapsV3({ t, d, mudar, redesenhar }) {
+  const por = (c) => mudar(`cor do Caps Lock ${c.join(' ')}`, async () => { await t.gravarCaps(d.perfil, c); d.caps = c; redesenhar(); }), [on, ...cor] = d.caps;
+  return h('div', { class: 'v3-luz v3-lado' },
+    h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Caps Lock'), toggle({ label: 'Escolher a cor do Caps Lock ligado', value: !!on, onChange: (v) => por([v ? 1 : 0, ...(cor.some(Boolean) ? cor : [255, 0, 0])]) }),
+      h('p', { class: 'muted small' }, on ? 'Com o Caps Lock ligado, a tecla dele acende nesta cor. Desligado, ela segue a luz do teclado.' : 'Com o Caps Lock ligado, a tecla dele acende em branco, como de fábrica.'), h('p', { class: 'muted small' }, 'Vale só para este perfil.')),
+    on ? h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor'), rodaV3({ valor: corCaps(d), ao: (v) => { const { R, G, B } = hexToRgb(v); por([1, R, G, B]); } })) : null);
+}
 
 // ---- aviso de troca ----
 const CORES = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#00ffff', '#0000ff', '#ff00ff', '#00ff00', '#ffffff'];

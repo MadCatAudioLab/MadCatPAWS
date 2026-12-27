@@ -1,10 +1,14 @@
 from lab import *
-PAR={'2304':('2304_v309','pro_v3'),'2307':('2307_v306','ultra_v3')}
-fora={0x7f,0xac,0x2c,0x30,0xd7,1}
+PAR={'2304':('2304_v309','pro_v4'),'2307':('2307_v306','ultra_v4')}
+fora={0x7f,0xac,0x2c,0x30,0xd7,1,0x10,0x90} # 10 e 90 agora sao do perfil: camadas.py
 for m in quais(*PAR):
     OF,NO=PAR[m]
     o,n=Lab(OF),Lab(NO);r=random.Random(3);dif=[];q=0;A=o.A
-    fl=lambda x:x.m_(0x08028000,0xF800)
+    RA=59 if m=='2307' else 65
+    def fl(x): # sem o R-Alt do mapa Fn de fabrica, que o patch esvazia
+        b=bytearray(x.m_(0x08028000,0xF800))
+        for f in range(4):b[0x2800+f*0x200+RA*4:0x2804+f*0x200+RA*4]=bytes(4)
+        return bytes(b)
     for i in range(2500):
         c=r.choice([3,4,5,6,7,8,9,0xa,0xb,0xc,0x10,0x11,0x12,0x16,0x17,0x1b,0x80,0x83,0x84,0x85,0x87,0x88,0x89,0x8a,0x8b,0x8f,0x90,0x91,0x97,0x9b,0xe5]+list(range(0x80,0x100)))
         if c in fora:continue

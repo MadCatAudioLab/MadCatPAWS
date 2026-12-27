@@ -13,7 +13,7 @@ def alvo(m):
 def elf(m):return {l.split()[2]:int(l.split()[0],16) for l in subprocess.run(['arm-none-eabi-nm',P_+f'fun60-{m}.elf'],capture_output=True,text=True).stdout.splitlines()}
 class T:pass
 MODS={}
-for m,of,no in(('2304','2304_v309','pro_v3'),('2307','2307_v306','ultra_v3')):
+for m,of,no in(('2304','2304_v309','pro_v4'),('2307','2307_v306','ultra_v4')):
     MODS[of]=(m,0);MODS[no]=(m,1)
 MODS['ultra_v1']=('2307',2)
 V1=dict(comando=0,passo=0)
@@ -68,7 +68,15 @@ class P(Lab):
     def par(s,k,o):
         for a,b in((k,o),(o,k)):s.w(s.A.TECLAS+0x152a+a,b%6);s.w(s.A.TECLAS+0x15a8+a,b//6)
     def put(s,k,h,l=0):s.w(s.A.MAPARAM+l*512+k*4,H(h))
-    def fnm(s,f,k,h):s.w(0x0802a800+f*0x200+k*4,H(h))
+    def fnm(s,f,k,h):
+        """uma tecla da Fn1, Fn2 ou Fn3 (f = 0 a 2) do Windows, direto na memoria: no oficial, na Fn dele; no nosso, na do perfil em uso"""
+        if s.no!=1:s.w(0x0802a800+f*0x200+k*4,H(h));return
+        a=0x08038000+(s.b(s.A.PERFIL)&3)*0x800+(0x4800 if f==2 else 0)
+        if s.m_(a+0x7fc,4)!=b'1FPM':
+            s.w(a,bytes(0x7fc)+b'1FPM')
+            if f<2:
+                for x in(0,0x400):s.w(a+x,s.m_(s.A.FABRICA+x,0x200))
+        s.w(a+(0x200 if f==1 else 0)+k*4,H(h))
     def le(s,k,d):
         """uma leitura do sensor: so chama a rotina se o curso mudou, como o firmware"""
         if d<20:d=0
