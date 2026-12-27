@@ -441,3 +441,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Restaurar vale para as 4 camadas do perfil aberto, Windows e Mac, e não mexe nos outros.
 - Gravador: só o oficial e a v4. O Ultra segue de fora por decisão do Victor. Demos: `fun60propaws` e `fun60paws` são a v4; as `paws1` e `paws2` saíram.
 - Teste: o app no Chrome contra os dois .bin no emulador, 39 conferências em cada, 0 falhas.
+
+0.9.22 (27/12/2026, pedidos do Victor): **Predefinições no FUN60 com o patch** (`v3presets.js`), a primeira da lista em Teclas; a tela continua abrindo em Básico e **nada é carregado sozinho**. Em todos os teclados que têm a aba, a ordem é QWERTY à esquerda e Colemak-DH à direita (`ORDEM` em `presets.js`). O firmware não mudou.
+- Os códigos do MK60 são convertidos (`deMk60`); posições pelo que está escrito nas teclas: Fn2 na tecla Fn, App e R-Ctrl no lugar. Fn1 e Fn2 vão no Windows e no Mac (lá, Command no lugar do Ctrl). A Fn3 e as outras teclas avançadas ficam.
+- No Ultra, conexão e bateria vão para a Fn2, nas mesmas teclas: a Fn1 da predefinição toma o lugar da de fábrica, e sem isso não haveria como trocar de conexão pelo teclado.
+- Restaurar tira também o tap/hold do Caps, se ele estiver como a predefinição deixou.
+- `0d 00` ("Liga luz") não faz nada no FUN60: em Iluminação entra a `0a 09`.

@@ -39,7 +39,7 @@ with sync_playwright() as pw:
     Q,W_,E_,CAPS,CTRL,A_,Z=8,14,20,3,5,9,10
     abre()
     ve('selo',p.locator('.selo-madcat').count(),1);ve('menu',[x.inner_text() for x in p.locator('.menu-item').all()],['Teclas','Iluminação RGB','Mais'])
-    ve('categorias',[x.inner_text() for x in p.locator('.subtabs button').all()],['Básico','Especial','Caracteres','Mídia','Iluminação','Controle']+(['Conexão'] if m=='2307' else [])+['Mouse','Macros','Combine'])
+    ve('categorias',[x.inner_text() for x in p.locator('.subtabs button').all()],['Predefinições','Básico','Especial','Caracteres','Mídia','Iluminação','Controle']+(['Conexão'] if m=='2307' else [])+['Mouse','Macros','Combine']);ve('abre em Basico',p.locator('.subtabs button.on').inner_text(),'Básico')
     ve('camadas',[x.inner_text() for x in p.locator('[data-camada]').all()],['Camada principal','Camada Fn1','Camada Fn2','Camada Fn3']);ve('Fn e a Fn1',[x for x in txt(FN) if x],['Fn1','Momentary'])
     bt('[data-id=especial]');ve('Especial',[x.get_attribute('data-v') for x in p.locator('.content [data-v]').all()],['00000000','0a010000','0a010100','0a010200'])
     ve('nao sobrou nada velho',[w for w in('de fábrica','Trocar Fn','comum','própria') if w in p.inner_text('body')],[])
@@ -85,6 +85,20 @@ with sync_playwright() as pw:
     s3=X.m_(S(2),0x800);bt('[data-restaurar]');livre();p.wait_for_timeout(500);livre()
     ve('restaurado',(X.m_(S(0),4).hex(),X.m_(S(0,1),4).hex(),g(X.A.MAPARAM+CAPS*4),g(X.A.MAPARAM+CTRL*4),X.m_(S(2),0x800)==s3),('ffffffff','ffffffff','00003900','0000e000',True));ve('tela depois',[x for x in txt(Q) if x],['Q'])
     ve('MT ficou',g(X.A.MAPARAM+A_*4),'0a010100')
+    # predefinicoes: olhar nao muda nada; carregar muda so este perfil
+    RALT,APP,RC,G_=(65,77,83,33) if m=='2304' else (59,71,77,33);seg=lambda k,l:(X.ev(k,1),[toca(x) for x in l],X.ev(k,0))[1]
+    bt('[data-camada="0"]');fl=X.m_(0x08028000,0x18000);bt('[data-id=presets]');ve('dois cartoes',[x.inner_text() for x in p.locator('.presets-teclas h3').all()],['QWERTY','Colemak-DH']);X.f.voltas(100);ve('so olhar nao grava nada',X.m_(0x08028000,0x18000)==fl,True)
+    X.man(0xd7,2,0,4,Q,1,d=H('0100f000'));X.f.voltas(60);outros=[X.m_(S(q),0x800) for q in(1,2,3)]
+    bt('[data-preset="colemak-dh"]');livre();p.wait_for_timeout(800);livre();X.f.voltas(100)
+    ve('Colemak na fileira de cima',[toca(2+6*c) for c in range(1,11)],['0000%02x00'%x for x in(20,26,9,19,5,13,15,24,28,51)]);ve('fileira de baixo',[toca(4+6*c) for c in range(2,10)],['0000%02x00'%x for x in(27,6,7,25,29,14,11,54)]);ve('teclas de baixo pelo nome',[toca(RALT),toca(APP),toca(RC)],['0000e600','00006500','0000e400'])
+    ve('Caps: tap/hold',[g(X.A.MAPARAM+CAPS*4),g(X.A.MAPARAM+512+CAPS*4)],['0a010000','00003900'])
+    X.at.clear();X.dp.clear();X.pega();X.ap(CAPS,2);X.so(CAPS,40);ve('tocar o Caps',[c for c,s_ in X.pega() if s_],['00003900']);X.ap(CAPS,60);X.pega();r=[toca(2+6*8),toca(3+6*7),toca(3+6*8),toca(3+6*9),toca(4+6*4),toca(4+6*3)];ve('setas, Ctrl+C e Ctrl+X',r,['00005200','00005000','00005100','00004f00','00e00600','00e01b00']);X.so(CAPS,5);X.pega()
+    ve('Fn2 na tecla Fn',seg(FN,[2+6*13,4+6*10,RALT]),['0a090000','0300e900','0300b600'])
+    if m=='2307':ve('Bluetooth e cabo na Fn2',seg(FN,[20,26,32,38,44,41]),['0e000000','0e000100','0e000200','0e000500','0e000600','0a080000'])
+    ve('perfis em 1 a 4',seg(FN,[7]),['08000400']);ve('perfil 2 gravado no 2',g(S(0)+0x200+13*4),'08000401')
+    X.man(4,0,v=60);ve('Mac com Command',g(S(0)+0x400+(4+6*4)*4),'00e30600');ve('Fn3 ficou',g(S(0,1)+Q*4),'0100f000');ve('A com tap/hold ficou',g(X.A.MAPARAM+A_*4),'0a010100');ve('outros perfis iguais',[X.m_(S(q),0x800) for q in(1,2,3)]==outros,True)
+    bt('[data-preset=qwerty]');livre();p.wait_for_timeout(800);livre();ve('QWERTY',[toca(2+6*c) for c in range(1,11)],['0000%02x00'%x for x in(20,26,8,21,23,28,24,12,18,19)])
+    bt('[data-restaurar]');livre();p.wait_for_timeout(500);livre();ve('Restaurar tira tudo',[toca(CAPS),X.b(X.A.TECLAS+CAPS)&7,g(X.A.MAPARAM+FN*4),X.m_(S(0),4).hex()],['00003900',0,'0a010000','ffffffff'])
     log=p.evaluate("document.getElementById('log').textContent");ve('sem falha no log',[l for l in log.split('\n') if '✗' in l],[]);ve('sem erro',er,[])
     b.close()
 print(m,'app contra o .bin: certos',ok,'errados',mau,'| dialogos',len(dl))

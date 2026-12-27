@@ -24,6 +24,7 @@ O script descompacta, confere o SHA-256 e só grava se o resultado for idêntico
 - **Cor do Caps Lock** ligado, por perfil (v4). Sem escolher, continua o branco de fábrica. No Ultra, o firmware recebe o estado do Caps também pelo rádio, mas isso não foi provado com rádio de verdade.
 - **Não tem** cor das camadas Fn, que é do MK60. Não prometa.
 - Tudo vem desligado. Sem usar nada, as funções saem iguais às do oficial, fora Fn + R-Alt.
+- **Predefinições no app** (0.9.22): QWERTY e Colemak-DH, com Caps no toque e Fn1 no segurar, e a Fn2 na tecla Fn. Nada é carregado sozinho: só ao clicar em Carregar, no perfil em uso. No Ultra, Bluetooth, 2.4 GHz, cabo e bateria passam para a Fn2, nas mesmas teclas.
 - **Luz própria por perfil** (v3): cada perfil pode ter efeito, cor, brilho e Cor por tecla só dele; sem ligar, a luz é a comum, como de fábrica.
 - **Aviso de troca** (v3): as teclas escolhidas piscam ou acendem ao trocar de perfil e, no Ultra, também de conexão (Bluetooth 1 a 3, 2.4 GHz e cabo). Cor, vezes, tempos e teclas por item.
 - **O app mostra no desenho** as cores que o teclado está acendendo (v3).
@@ -43,6 +44,7 @@ O script descompacta, confere o SHA-256 e só grava se o resultado for idêntico
 - `exemplos/fun60/`: `fun60.c` junta `camadas.c` (Fn) e `avancadas.c` (SOCD, tap/hold, sticky) e `luz.c` (luz, aviso, primeira partida); os endereços ficam em `alvo-MODELO.h` e os ganchos em `monta.py`. `provas/casa.py` acha num modelo o lugar de um endereço do outro.
 - Opções em 0x08038000 a 0x0803FFFF, que o fabricante não usa: quatro setores com a Fn1 e a Fn2 e quatro de opções, um por perfil, um da luz e do Caps, quatro da Fn3 e, no último, o lacre da primeira partida. O padrão de fábrica apaga.
 - Comando `D7`: `0` identifica ('M' 'P' versão recursos); `1`, `2` e `4` gravam e leem uma camada (0 Fn1 e 1 Fn2 do Windows, 2 e 3 do Mac, 4 e 5 a Fn3 do Windows e do Mac); `3` volta uma ao padrão; `5` e `6` leem e gravam as opções; `7` lê as cores que vão para os LEDs; `8` luz própria; `9`, `10` e `11` leem, gravam e tocam um aviso; `12` e `13` leem e gravam a cor do Caps. Recursos: bit 5 SOCD, 6 tap/hold, 7 sticky; no byte 15, bit 0 luz por perfil, 1 aviso, 2 cores ao vivo, 3 primeira partida em teste, 4 cor do Caps.
+- Liga e desliga a luz: `0a 09`. A `0d 00`, que tem o mesmo nome em outros qmk.top, não faz nada nestes dois.
 - Códigos das teclas: `0a 01 L M`, com L = 0 Fn1, 1 Fn2, 2 Fn3 e M = 0 momentary, 1 one-shot, 2 toggle. Os comandos `10` e `90` do site oficial passam a valer para a Fn1 e a Fn2 do perfil em uso.
 - Perfil sem nada gravado usa o mapa de fábrica direto do programa: `monta.py` só tira dele o Fn + R-Alt.
 - **O oficial lê um byte fora de uma tabela dele** (Pro 0x0801F22F, Ultra 0x0801B38E) e conta com memória vazia: o código do patch começa depois. `monta.py` confere.

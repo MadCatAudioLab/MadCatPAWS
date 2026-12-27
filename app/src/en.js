@@ -820,4 +820,10 @@ export const EN = {
   "Não faz nada neste firmware": "Does nothing on this firmware",
   "Opções de SOCD, tap/hold e sticky keys não importadas: precisam do firmware MadCatPAWS.": "SOCD, tap/hold and sticky keys options not imported: they need the MadCatPAWS firmware.",
   "Há um firmware modificado para este modelo e esta versão: Fn1, Fn2 e Fn3 só de cada perfil, em qualquer tecla, SOCD com todas as regras, tap/hold com toque duplo, sticky keys, luz própria por perfil, cor do Caps Lock e aviso de troca. O app não distribui firmware: com esta skill, o seu Claude prepara o arquivo a partir do oficial que você tem.": "There is modified firmware for this model and version: Fn1, Fn2 and Fn3 of each profile's own, on any key, SOCD with every rule, tap/hold with double tap, sticky keys, own lighting per profile, Caps Lock color and switch alert. The app does not distribute firmware: with this skill, your Claude prepares the file from the official one you have.",
+  "Letras em Colemak-DH.": "Letters in Colemak-DH.",
+  "Letras em QWERTY.": "Letters in QWERTY.",
+  "Fn1, segurando o Caps: setas em IJKL, navegação, mouse e Ctrl+Z/X/C/V. Tocar o Caps continua sendo Caps Lock.": "Fn1, holding Caps: arrows on IJKL, navigation, mouse and Ctrl+Z/X/C/V. Tapping Caps is still Caps Lock.",
+  "Fn2, na tecla Fn: perfis em 1 a 4, liga ou desliga a luz, volume e mídia.": "Fn2, on the Fn key: profiles on 1 to 4, light on or off, volume and media.",
+  "Bluetooth, 2.4 GHz, cabo e bateria ficam nas mesmas teclas, na Fn2.": "Bluetooth, 2.4 GHz, cable and battery stay on the same keys, on Fn2.",
+  "Vale para o perfil em uso. Luz, curso, a Fn3 e as outras teclas avançadas não mudam. Exporte o perfil antes se quiser poder voltar.": "Applies to the current profile. Lighting, travel, Fn3 and the other advanced keys do not change. Export the profile first if you want to be able to go back.",
 };

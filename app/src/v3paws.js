@@ -3,7 +3,8 @@ import { h } from './ui.js';
 import { icon } from './icons.js';
 import { COL, LUGARES } from './v3.js';
 import { fnDe, codigoFn } from './v3funcoes.js';
-import { tipoV3 } from './v3avancadas.js';
+import { tipoV3, tirarV3 } from './v3avancadas.js';
+import { CAPS, ehCapsDaPredefinicao } from './v3presets.js';
 import { FABRICAS } from './v3fun60.js';
 
 export const seloV3 = (t) => t.paws && h('span', { class: 'selo-madcat', title: `Firmware MadCatPAWS v${t.paws.versao}. As funções MadCat estão habilitadas.` }, icon('PawPrint', 16), h('span', {}, 'MadCat'));
@@ -49,6 +50,7 @@ export function botaoRestaurarV3({ t, d, mudar, redesenhar }) {
   return h('button', { class: 'ghost small-btn', 'data-restaurar': '', onClick: () => confirm('Restaurar as teclas de fábrica nas 4 camadas deste perfil?\n\nA Fn1 volta com as funções de fábrica, e a Fn2 e a Fn3 ficam vazias, no Windows e no Mac. Os outros perfis, a luz, o curso, os macros e as teclas avançadas não mudam. Exporte seu perfil antes se quiser poder voltar.')
     && mudar('teclas de fábrica', async () => {
       const [FABRICA] = FABRICAS[t.info.id];
+      if (ehCapsDaPredefinicao(t, d)) await tirarV3(t, d, CAPS); // o tap/hold do Caps faz parte das predefinições; os que a pessoa criou ficam
       for (let k = 0; k < LUGARES; k++) if (livre(d, k) && d.base[k].some((x, i) => x !== FABRICA[k][i])) d.base[k] = await t.gravarTecla(d.perfil, k, [...FABRICA[k]]);
       await t.restaurarFn(d.perfil); d.fns = await lerFns(t, d.perfil); d.fn = d.fns[t.fnTela];
       redesenhar();

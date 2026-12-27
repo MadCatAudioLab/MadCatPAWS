@@ -14,6 +14,7 @@ import { idiomaApp } from './i18n.js';
 import { montarKnobs } from './knob.js';
 import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
 import { seloV3, lerFns, modoNaTecla, ehVoltaV3, quadroModoFnV3, botoesSistemaV3, botaoRestaurarV3 } from './v3paws.js';
+import { painelPresetsV3 } from './v3presets.js';
 import { usarPatch, MODOS_FN, fnDe, nomeV3 as nomeDaV3, explicaV3, cuidado, ehFn, listaFuncoes, listaPatch, abasPatch, CAMADAS, doItem, PASSOU, NADA } from './v3funcoes.js';
 import { caractereDa, semEspaco, sequenciaDe } from './altcode.js';
 import { quadroCaracteres } from './telacaracteres.js';
@@ -29,7 +30,7 @@ import { progress } from './configfile.js';
 const LUZES = { 1: 'Cor fixa', 2: 'Respiração', 3: 'Espectro', 4: 'Onda', 5: 'Ondulação', 6: 'Gotas', 7: 'Cobra', 8: 'Ao apertar', 9: 'Convergir', 10: 'Senoide', 11: 'Caleidoscópio', 12: 'Linha', 13: 'Cor por tecla', 14: 'Laser', 15: 'Onda circular', 16: 'Colorido', 17: 'Chuva', 18: 'Meteoro', 19: 'Apaga ao apertar', 23: 'Trem', 24: 'Fogos' };
 const LADOS = ['Apagada', 'Cor fixa', 'Respiração', 'Espectro', 'Onda', 'Cobra'];
 const SENTIDOS = { 4: ['→', '←', '↓', '↑'], 7: ['Em Z', 'Em círculo'], 11: ['Para fora', 'Para dentro'], 12: ['→', '←'], 15: ['Anti-horário', 'Horário'], 24: ['1', '2'] };
-const MAPEAR = ['combo', 'caracteres', 'macros', 'funcoes', 'desativar', 'especial', 'midia', 'f-luz', 'controle', 'conexao', 'mouse', 'combine'], AVANCADAS = TIPOS.map(([n]) => n);
+const MAPEAR = ['combo', 'caracteres', 'macros', 'funcoes', 'desativar', 'especial', 'midia', 'f-luz', 'controle', 'conexao', 'mouse', 'combine', 'presets'], AVANCADAS = TIPOS.map(([n]) => n);
 const TESTADOS = [2959]; // provados num teclado de verdade: Epomaker G84 HE. Os outros mostram "não testado"
 const SO_ULTIMA = [2307, 2304]; // FUN60 Ultra e Pro: no firmware, oficial ou com o patch v1, o SOCD só tem "a última vence" (simulador, 26/12/2026); o v2 acrescenta o resto
 let switches = {};
@@ -315,7 +316,8 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     ].map((p) => ({ ...p, grupos: p.grupos.filter(([, l]) => l.length) })).filter((p) => p.grupos.length);
     const paginaAtual = () => PAGINAS.find((p) => p.id === pagina), grupoAtual = () => paginaAtual().grupos.find(([, l]) => l.some(([id]) => id === aba));
     if (!paginaAtual()) pagina = 'teclas';
-    if (!grupoAtual()) aba = paginaAtual().grupos[0][1][0][0];
+    const primeira = (l) => (l[0][0] === 'presets' ? 'combo' : l[0][0]); // Predefinições vem no alto da lista, mas a tela abre em Básico
+    if (!grupoAtual()) aba = primeira(paginaAtual().grupos[0][1]);
     camada = pagina === 'fn' ? 'fn' : 'base';
     const ir = async (id, pag = pagina) => {
       if (t.paws && pag === 'fn' && !MAPEAR.includes(id)) pag = 'teclas'; // curso, teclas avançadas e ajustes não são de uma camada
@@ -324,7 +326,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       const seguem = MAPEAR.includes(id) && MAPEAR.includes(aba); // a tecla escolhida continua entre as telas de mapear
       await parar(); vivo.clear(); aba = id; pagina = pag; camada = pagina === 'fn' ? 'fn' : 'base'; if (!seguem) kb?.select(() => false); menu(); avisoAberto = null; kb?.refresh(); painel(); if (aba === 'luz') verLuz();
     };
-    const abrir = (p) => ir(p.grupos[0][1][0][0], p.id);
+    const abrir = (p) => ir(primeira(p.grupos[0][1]), p.id);
     // as camadas ao lado do teclado, como no MK60
     const abrirCamada = (n) => {
       if (!n) return ir(MAPEAR.includes(aba) ? aba : 'combo', 'teclas');
@@ -361,7 +363,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       const p = paginaAtual(), g = grupoAtual();
       itens.forEach((b) => b.classList.toggle('on', b.dataset.pagina === (t.paws && pagina === 'fn' ? 'teclas' : pagina)));
       linhaG.hidden = p.grupos.length < 2;
-      linhaG.replaceChildren(...p.grupos.map((x) => h('button', { class: x === g ? 'on' : '', 'data-grupo': x[0], onClick: () => x !== g && ir(x[1][0][0]) }, x[0])));
+      linhaG.replaceChildren(...p.grupos.map((x) => h('button', { class: x === g ? 'on' : '', 'data-grupo': x[0], onClick: () => x !== g && ir(primeira(x[1])) }, x[0])));
       lista.hidden = g[1].length < 2; embaixo.classList.toggle('so-conteudo', lista.hidden);
       lista.replaceChildren(...g[1].flatMap(([id, n]) => [h('button', { class: 'ghost' + (id === aba ? ' on' : ''), 'data-id': id, onClick: () => ir(id) }, n), ...(id === 'combo' ? knob?.itens ?? [] : [])]));
       topoKb.hidden = ['perfil', 'mais', 'firmware'].includes(aba); // telas sem nada para fazer no teclado
@@ -395,6 +397,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       if (aba === 'macros') return conteudo.append(painelMacroV3({ t, mudar, redesenhar: painel, usar: usarMacro }));
       if (aba === 'sticky') return conteudo.append(painelStickyV3({ t, d, mudar, redesenhar, nome: daBase }));
       if (AVANCADAS.includes(aba)) return conteudo.append(painelAvancadasV3({ t, d, qual: aba, sel, mudar, limpar: () => kb.select(() => false), escolher: (l) => kb.select((k) => l.includes(lugar(k))), redesenhar }));
+      if (aba === 'presets') return conteudo.append(painelPresetsV3({ t, d, mudar, redesenhar }));
       if (MAPEAR.includes(aba)) {
         const preso = sel.length ? presa(sel[0]) : null, fn = camada === 'fn', por = (...els) => (sel.length ? conteudo.append(...els) : aba === 'desativar' ? esperar('Selecione uma tecla no teclado acima.', ...els) : esperarArrastando(...els));
         if (preso) return conteudo.append(preso);

@@ -29,6 +29,7 @@ PRESETS.qwerty = {
   base: PRESETS['colemak-dh'].base.map(([r, c, k]) => [r, c, QWERTY[r]?.[c - 1] ?? k]),
 };
 
+export const ORDEM = ['qwerty', 'colemak-dh']; // como aparecem na aba: QWERTY à esquerda (Victor, 27/12/2026)
 export const descPreset = (id) => [PRESETS[id].desc, madcat(TAPHOLD) && PRESETS[id].descMt].filter(Boolean).join('\n');
 
 // grava a base (camada 0), a Fn1 e a Fn2 no teclado; as duas Fn ficam limpas nas teclas que o preset não usa. A Fn3 não é tocada.

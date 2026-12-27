@@ -703,6 +703,6 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .v3-topo.modos-fn .modo-fn { padding: 8px 14px; }
 .v3-topo.modos-fn .modo-fn label { padding: 5px 0; }
 .v3-lista > .picker-head { gap: 14px; align-self: stretch; } .v3-lista > .picker-head h3 { margin: 0; white-space: nowrap; } .v3-lista > .picker-head .v3-aviso { flex: 1; margin: 0; }
-/* FUN60 com o firmware MadCatPAWS: dez categorias, como no MK60, também em janela baixa */
+/* FUN60 com o firmware MadCatPAWS: as categorias do MK60, também em janela baixa */
 .v3-casca .subtabs:has(> [data-id="combine"]) { gap: 5px; overflow-y: auto; } .v3-casca .subtabs:has(> [data-id="combine"]) button { padding: 7px 14px; flex: none; }
 @media (max-height: 800px) { .v3-casca .subtabs:has(> [data-id="combine"]) { gap: 3px; } .v3-casca .subtabs:has(> [data-id="combine"]) button { padding: 3px 12px; font-size: 12px; line-height: 1.3; } }

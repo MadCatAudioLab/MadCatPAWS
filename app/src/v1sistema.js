@@ -2,7 +2,7 @@
 // O firmware modificado tem um conjunto de teclas por perfil (o oficial guardava dois, um por sistema). Aqui, escolher o sistema troca as teclas do perfil em uso (pedido do Victor, 25/12/2026).
 import { h, log } from './ui.js';
 import { icon } from './icons.js';
-import { PRESETS } from './presets.js';
+import { PRESETS, ORDEM } from './presets.js';
 import { AV, combineV1, ehCombineV1 } from './v1.js';
 import { FN, fnDaTecla, nomeFn } from './v1paws.js';
 
@@ -78,7 +78,7 @@ export async function aplicarPresetV1(t, d, id, relerMt) {
   log(`Predefinição "${p.nome}" aplicada.`);
 }
 export function painelPresetsV1({ t, d, mudar, redesenhar, relerMt }) {
-  return h('div', {}, h('div', { class: 'presets-teclas' }, Object.entries(PRESETS).map(([id, p]) => h('div', { class: 'card' }, h('h3', {}, p.nome), h('p', { class: 'muted small' }, `${p.desc}\n${p.descMt}`),
+  return h('div', {}, h('div', { class: 'presets-teclas' }, ORDEM.map((id) => [id, PRESETS[id]]).map(([id, p]) => h('div', { class: 'card' }, h('h3', {}, p.nome), h('p', { class: 'muted small' }, `${p.desc}\n${p.descMt}`),
     h('div', { class: 'row' }, h('button', { 'data-preset': id, onClick: () => confirm(`Substituir as teclas do perfil ${(d.perfil ?? 0) + 1} (principal, Fn1 e Fn2) pela predefinição ${p.nome}?`) && mudar(`predefinição ${p.nome}`, async () => { await aplicarPresetV1(t, d, id, relerMt); redesenhar(); }) }, icon('Keyboard', 16), 'Carregar'))))),
   h('p', { class: 'muted small' }, 'Vale para o perfil em uso. Luz, curso e a Fn3 não mudam. Para ir e voltar entre os perfis pelo teclado, carregue uma predefinição em cada perfil.'));
 }

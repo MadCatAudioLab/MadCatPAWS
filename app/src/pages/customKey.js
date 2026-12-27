@@ -6,7 +6,7 @@ import { createKeyboard, keyName, combine, isCombine, MODS } from '../keyboard.j
 import { keyMap, keysByType } from '../keymap.js';
 import { fullKeyboard } from '../keypicker.js';
 import { loadLayer, loadAdvanced } from '../store.js';
-import { PRESETS, aplicarPreset, descPreset, restaurarTeclas } from '../presets.js';
+import { PRESETS, ORDEM, aplicarPreset, descPreset, restaurarTeclas } from '../presets.js';
 import { icon } from '../icons.js';
 import { madcat } from '../chave.js';
 import { painelMouse } from '../mouse.js';
@@ -245,7 +245,7 @@ export default {
     function renderPresets() {
       const cartao = (titulo, texto, ...bts) => h('div', { class: 'card' }, h('h3', {}, titulo), h('p', { class: 'muted small' }, texto), h('div', { class: 'row tight' }, bts));
       picker.append(h('h3', {}, 'Predefinições'), h('div', { class: 'presets-teclas' },
-        madcat() && Object.keys(PRESETS).map((id) => cartao(PRESETS[id].nome, descPreset(id), h('button', { onClick: () => applyPreset(id) }, icon('Keyboard'), 'Carregar'))),
+        madcat() && ORDEM.map((id) => cartao(PRESETS[id].nome, descPreset(id), h('button', { onClick: () => applyPreset(id) }, icon('Keyboard'), 'Carregar'))),
         cartao('Sistema', 'O teclado guarda um mapa de teclas para Windows e outro para Mac. Escolha qual usar.', ...sysBtns)));
     }
 
