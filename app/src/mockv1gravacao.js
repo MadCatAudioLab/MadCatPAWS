@@ -1,4 +1,4 @@
-// Gravação simulada na família antiga (?demo&v1&gravador). Confere assinatura, ordem e endereços; as mesmas regras foram vistas no firmware 1.1.1 até o reinício. O modo de gravação em si é suposição, pelo SDK.
+// Gravação simulada na família antiga (?demo&v1&gravador). Confere assinatura, ordem e endereços; as mesmas regras foram vistas no firmware 1.1.1 até o reinício. O modo de gravação responde como o WIN 68 HE MAX de verdade da captura de 27/12/2026 (nome "Spark IAP Device", "Boot V1.0.0", o 11 respondido duas vezes); os erros são suposição.
 // ?falha= assina (recusa a assinatura) · bloco (recusa um) · mudo (para de responder) · cabo (cai no meio) · crc · sumiu (não volta) · permissao · outra (em gravação, informa outra placa)
 // ?recuperar: começa já no modo de gravação
 import { assinar, crcV1 } from './v1gravador.js';
@@ -36,10 +36,11 @@ export function gravacaoV1(hid, novo, avisa) {
       return [8, [0, t, 16, ...(est.senha ?? serie), 255, 255]];
     }
     if (cmd === 9) { if (!abre(3)) return [9, [5]]; est.valido = false; if (est.boot) est.mem.fill(255); return [9, [0, 255, 255, 255]]; }
-    if (cmd === 10) { if (!abre(4)) return [10, [5]]; trocar(true); return [10, [0]]; }
+    if (cmd === 10) { if (!abre(4)) return [10, [5]]; trocar(true); return [10, [0, 255, 255]]; }
     const n = q[4] | (q[5] << 8) | (q[6] << 16), crc = crcV1(est.mem.subarray(0, n)) ^ (cmd === 14 && uma('crc') ? 1 : 0);
-    if (cmd === 14) return [14, [0, 0, 0, 0, 0, 0, 0, 0, 0, crc & 255, crc >> 8]];
-    if (cmd === 11) { if (!abre(5) || (q[8] | (q[9] << 8)) !== crc) return [11, [5]]; est.valido = true; trocar(false, falha === 'sumiu'); return [11, [0]]; }
+    const conta = [0, ...q.slice(0, 8), crc & 255, crc >> 8, 255, 255];
+    if (cmd === 14) return [14, conta];
+    if (cmd === 11) { if (!abre(5) || (q[8] | (q[9] << 8)) !== crc) return [11, [5]]; est.valido = true; trocar(false, falha === 'sumiu'); return [11, conta, 2]; }
     return [cmd, [5]];
   }
   return { est, responder, outra: () => falha === 'outra' && est.boot };

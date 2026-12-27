@@ -1,4 +1,4 @@
-// Família antiga (v1): gravação de firmware pelo app. Ligada na 0.9.13: o que o hub oficial envia é igual a isto, byte a byte (captura de 26/12/2026, com teclado simulado). FALTA PROVAR num teclado de verdade.
+// Família antiga (v1): gravação de firmware pelo app. Ligada na 0.9.13: o que o hub oficial envia é igual a isto, byte a byte: captura de 27/12/2026, com o oficial 1.1.1 gravado num WIN 68 HE MAX DE VERDADE (1681 pacotes, 0 diferenças; as respostas do teclado passam nas conferências daqui). Falta este app gravar um teclado.
 // Sequência, formatos e a conta da assinatura vêm do SDK público @sparklinkplayjoy/sdk-keyboard 1.0.25 (licença MIT, Copyright (c) @sparklinkplayjoy).
 //   1 identificar · 8 pedir a senha da vez e 8 assinar · 9 apagar · 10 reiniciar no modo de gravação · 9 apagar o espaço · 12 blocos de 244 bytes · 14 soma do que ficou · 11 voltar ao programa
 // ATENÇÃO, lido no firmware 1.1.1: o primeiro 9, ainda com o teclado normal, já marca o programa como inválido. Dali em diante o teclado só volta a digitar com uma gravação completa.
@@ -17,6 +17,7 @@ const CONHECIDOS = {
   'd665f0bdb837564a4c342b7a1a43ddee46a174315c595d8e1582941e381072c3': { placa: 100800769, tamanho: 105644, nome: 'MadCatPAWS v8 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
 };
 const BLOCO = 244, LIMITE = 0x1a000, FF = 255;
+const FOLGA = 5; // ms entre a resposta de um bloco e o próximo: o hub nunca espera menos que isso
 const LIBERA = { senha: 2, apagar: 3, reiniciar: 4, voltar: 5, gravar: 6 };
 
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
@@ -94,22 +95,22 @@ async function achar(hid, alvo, gravando, ms, escolher) {
       await c.fechar();
     }
     // o Chrome pode exigir uma nova permissão quando o teclado reaparece
-    if (!lista.length && !pediu && escolher && fim - Date.now() < ms - 6000) { pediu = true; await escolher(); return achar(hid, alvo, gravando, ms, null); }
+    if (!lista.length && !pediu && escolher && fim - Date.now() < ms - 3000) { pediu = true; await escolher(gravando); return achar(hid, alvo, gravando, ms, null); }
     await espera(250);
   }
   return null;
 }
 
 // etapa do erro: 'antes' = nada mudou; 'gravacao' = o teclado precisa receber o firmware inteiro; 'depois' = gravado, só não voltou
-// alvo: placa e série de uma tentativa anterior, porque o modo de gravação pode não informar a placa igual
-export async function gravarV1({ hid, dev, bin, alvo = null, aoAchar = () => {}, passo = () => {}, escolher = null, esperaMs = 25000 }) {
-  let c = null, etapa = 'antes';
+// alvo: placa e série de uma tentativa anterior. parado: ela já tinha apagado o programa, então nenhum erro daqui pode dizer que nada mudou
+export async function gravarV1({ hid, dev, bin, alvo = null, parado = false, aoAchar = () => {}, passo = () => {}, escolher = null, esperaMs = 25000 }) {
+  let c = null, etapa = parado ? 'gravacao' : 'antes';
   const erro = (m) => new FalhaV1(m, etapa);
   try {
     passo('entrar', 0);
     c = await new Canal(dev).abrir();
     let i = await c.info();
-    if (!i) throw erro('O teclado não respondeu. Nada foi gravado.');
+    if (!i) throw erro(`O teclado não respondeu.${parado ? '' : ' Nada foi gravado.'}`);
     if (!(alvo && i.gravando && mesmaSerie(i.serie, alvo.serie))) alvo = { vendorId: dev.vendorId, productId: dev.productId, placa: i.placa, serie: i.serie };
     await examinarV1(bin, alvo.placa);
     aoAchar(alvo);
@@ -140,7 +141,7 @@ export async function gravarV1({ hid, dev, bin, alvo = null, aoAchar = () => {},
       if (!r) throw erro('O teclado parou de responder no meio da gravação.');
       const onde = ((r[1] | (r[2] << 8) | (r[3] << 16) | (r[4] << 24)) >>> 0) + (r[5] | (r[6] << 8));
       if (onde !== o + n) throw erro('O teclado não confirmou um bloco do firmware.');
-      o += n; passo('gravar', o / total.length);
+      o += n; passo('gravar', o / total.length); await espera(FOLGA);
     }
     passo('validar', 1);
     await espera(20);

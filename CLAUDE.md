@@ -491,3 +491,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Defeito evitado: com 68 LEDs, L20 e L21 usam 24 bytes a mais da área que o WIN 60 deixa livre; `luz.py` pegou. **Porte novo: rodar `luz.py` com todos os efeitos por baixo.**
 - Testes da tela contra o firmware: `ui.py`, na pasta do exemplo, nos dois modelos. Demos: `?demo&v1=win68` e `=paws68`; `__teclaPerfil(1)` no Console = trocar de perfil pela tecla.
 - Agradecimento a S7ØRMΞX (servidor do Discord MechKeys) nos dois README. Não remover.
+
+0.9.30 (27/12/2026, pedido do Victor): **gravador da v1 conferido com uma gravação de verdade**: captura do hub oficial gravando o 1.1.1 num WIN 68 HE MAX real. Os 1681 pacotes que `v1gravador.js` monta são iguais, e as respostas do teclado passam nas nossas conferências (`tools/conferir-captura-v1.mjs`; a captura leva a série e o firmware, nunca no repositório). O app em si e a v8 ainda não gravaram um teclado.
+- O bootloader: aparelho "Spark IAP Device", mesmo VID e PID, "Boot V1.0.0", placa e série iguais às do teclado, byte do modo 255. O navegador pede permissão de novo para ele. Cada bloco responde em cerca de 10 ms; o 11 vem respondido duas vezes; o teclado volta 1,2 s depois.
+- Corrigido: pausa de 5 ms entre blocos (o hub nunca espera menos); botão de permissão aparece em 4,5 s (eram 7,5) e diz qual nome escolher; "Tentar de novo" sem a permissão usava o aparelho antigo e dizia "Nada foi gravado": agora pede a escolha (`parado`).
+- Simulador contra o teclado real: 298 perguntas da mesma captura; o oficial só difere em estado do teclado (série, cores pintadas, bit 7 do byte 37 da luz), e a v8, além disso, só em F101 e F102 da Fn1 (Mac e Windows, tirados de propósito).
+- **Continua aberto:** o que o bootloader faz com um arquivo inteiro que trave ao ligar.

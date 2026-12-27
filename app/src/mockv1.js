@@ -27,17 +27,18 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
   hid.teclaPerfil = (n) => { if (perfil !== n) trocou = performance.now(); perfil = n; };
   if (typeof window !== 'undefined') window.__teclaPerfil = hid.teclaPerfil;
   class Dev extends EventTarget {
-    vendorId = 0x1ca2; productId = w68 ? 0x1901 : 0x1902; productName = nomeUsb; opened = false; vivo = true;
+    vendorId = 0x1ca2; productId = w68 ? 0x1901 : 0x1902; opened = false; vivo = true;
     constructor(pagina) { super(); this.collections = [{ usagePage: pagina, usage: 1 }]; }
     async open() { if (!this.vivo) throw new Error('Failed to open the device.'); this.opened = true; }
     async close() { this.opened = false; }
+    get productName() { return grava?.est.boot ? 'Spark IAP Device' : nomeUsb; }
     async sendReport(_, p) {
       if (!this.opened) throw new Error('Failed to write the report.');
       p = new Uint8Array(p); hid.enviados.push([this.collections[0].usagePage, ...p]);
       if (this.collections[0].usagePage !== 0xffa0 || jeito === 'mudo' || jeito === 'nova') return;
       const g = grava?.responder(p); if (g === null) return;
       const cmd = g ? g[0] : p[2], q = p.slice(4, 4 + p[1]); let d = g?.[1] ?? null, r = cmd | 0x80;
-      if (cmd === 1) { d = new Uint8Array(55); d.set(w68 ? [0, 0x01, 0x19, 0x02, 0x06, 0, 2, 0] : [0, 0x02, 0x19, 0x02, 0x0a, 0, 2, 0]); d.set(new TextEncoder().encode('SIMULADO00000001'), 9); d.set(new TextEncoder().encode('App V1.1.1'), 26); d.set(new TextEncoder().encode('Jan 20 2025'), 43); if (grava?.est.boot) d[7] = 255; if (grava?.outra()) d[1] = 9; }
+      if (cmd === 1) { d = new Uint8Array(55); d.set(w68 ? [0, 0x01, 0x19, 0x02, 0x06, 0, 2, 0] : [0, 0x02, 0x19, 0x02, 0x0a, 0, 2, 0]); d.set(new TextEncoder().encode('SIMULADO00000001'), 9); d.set(new TextEncoder().encode('App V1.1.1'), 26); d.set(new TextEncoder().encode('Jan 20 2025'), 43); if (grava?.est.boot) { d[7] = 255; d.set(new TextEncoder().encode('Boot V1.0.0'), 26); } if (grava?.outra()) d[1] = 9; }
       if (cmd === 0 && q[0] === 112 && q[1] < 4) { if (perfil !== q[1]) trocou = performance.now(); perfil = q[1]; }
       if (cmd === 0 && !paws && (q[0] === 48 || q[0] === 49)) win = q[0] === 48 ? 1 : 0; // o firmware modificado responde e fica sempre em Windows
       if (cmd === 0 && q[0] === 32 && q[1] !== 255) trava ^= 1;
@@ -63,7 +64,7 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       if (cmd === 18) { const b = new Uint8Array(132); b.set([0x5c, 128, r, soma(128, r, 0), 0, q[1]]); hid.aoVivo?.(q[0], q[1], b); for (let o = 0; o < 192; o += 64) { const x = new Uint8Array(64); x.set(b.slice(o, o + 64)); queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(x.buffer); this.dispatchEvent(e); }); } return; }
       if (!d || (grava?.est.boot && !g && cmd !== 1)) { d = [1, cmd]; r = 255; }
       const b = new Uint8Array(64); b.set([0x5c, d.length, r, soma(d.length, r, d.at(-1)) ^ (jeito === 'soma' ? 1 : 0), ...d]);
-      queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(b.buffer); this.dispatchEvent(e); });
+      for (let vez = 0; vez < (g?.[2] ?? 1); vez++) queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(b.buffer); this.dispatchEvent(e); });
     }
   }
   const grava = new URLSearchParams(location.search).has('gravador') ? gravacaoV1(hid, () => new Dev(0xffa0), (tipo, dev) => hid.dispatchEvent(Object.assign(new Event(tipo), { device: dev }))) : null;
