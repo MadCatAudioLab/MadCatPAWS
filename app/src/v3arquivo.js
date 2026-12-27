@@ -69,7 +69,7 @@ export async function aplicarV3(t, d, j, passo) {
     if (d.ops) await gravarOps(t, d, d.ops.map((_, k) => [k, j.paws?.opcoes?.[k] ?? VAZIO])); else if (Object.keys(j.paws?.opcoes ?? {}).length) log('Opções de SOCD, tap/hold e sticky keys não importadas: precisam do firmware MadCatPAWS.');
   }
   passo('Iluminação');
-  if (temLuzPropria(t) && j.paws?.luzPropria !== undefined && luzPropria(t, d.perfil) !== j.paws.luzPropria) await t.usarLuzPropria(d.perfil, j.paws.luzPropria);
+  if (temLuzPropria(t) && !luzPropria(t, d.perfil)) await t.usarLuzPropria(d.perfil, true); // a luz é sempre só do perfil; o campo luzPropria de arquivos antigos não conta
   if (temAviso(t) && j.paws?.aviso) await t.gravarAviso(d.perfil, j.paws.aviso);
   if (t.temMouse && j.paws?.mouse) await t.gravarMouse(j.paws.mouse);
   if (d.caps && j.paws?.caps) await t.gravarCaps(d.perfil, j.paws.caps);

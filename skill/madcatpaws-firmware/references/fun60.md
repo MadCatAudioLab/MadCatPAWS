@@ -28,7 +28,7 @@ O script descompacta, confere o SHA-256 e só grava se o resultado for idêntico
 - **Não tem** cor das camadas Fn, que é do MK60. Não prometa.
 - Tudo vem desligado. Sem usar nada, as funções saem iguais às do oficial, fora Fn + R-Alt.
 - **Predefinições no app** (0.9.22): QWERTY e Colemak-DH, com Caps no toque e Fn1 no segurar, e a Fn2 na tecla Fn. Nada é carregado sozinho: só ao clicar em Carregar, no perfil em uso. No Ultra, Bluetooth, 2.4 GHz, cabo e bateria passam para a Fn2, nas mesmas teclas.
-- **Luz própria por perfil** (v3): cada perfil pode ter efeito, cor, brilho e Cor por tecla só dele; sem ligar, a luz é a comum, como de fábrica.
+- **Luz própria por perfil** (v3): cada perfil tem efeito, cor, brilho e Cor por tecla só dele. O firmware nasce com uma luz comum; o MadCatPAWS 0.9.25 ou mais novo separa a dos quatro perfis sozinho, ao conectar.
 - **Aviso de troca** (v3): as teclas escolhidas piscam ou acendem ao trocar de perfil e, no Ultra, também de conexão (Bluetooth 1 a 3, 2.4 GHz e cabo). Cor, vezes, tempos e teclas por item.
 - **O app mostra no desenho** as cores que o teclado está acendendo (v3).
 - **Primeira partida em teste** (v3): até o firmware provar que funciona (1 segundo ligado e um comando do app, ou 2 minutos), ligar de novo o teclado volta ao modo de gravação. Se travar, basta tirar e pôr o cabo e gravar o oficial.

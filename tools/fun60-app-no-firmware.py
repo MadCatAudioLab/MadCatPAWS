@@ -87,6 +87,15 @@ with sync_playwright() as pw:
     if m=='2304':bt('[data-sistema=WIN]')
     else:X.f.gpio.pop(0x40020410);X.f.voltas(600)
     espera('WIN');ve('de volta ao Windows',(sis(),'Clique esq.' in txt(Q)),(0,True))
+    # luz: cada perfil com a sua, sem chave
+    luzde=lambda:X.man(0x87)[1:8].hex()
+    def nos4():
+        r=[]
+        for q in range(4):X.man(4,q,v=60);X.f.voltas(60);r.append(luzde())
+        X.man(4,0,v=60);X.f.voltas(60);return r
+    ve('os quatro separados ao conectar',X.man(0xd7,0)[16],15);r0=nos4();ve('nasceram iguais',len(set(r0)),1);livre();p.wait_for_timeout(2500);livre()
+    bt('[data-pagina=luz]');ve('sem chave de luz propria',('Luz própria' in p.locator('.content').inner_text(),'Cada perfil tem a sua luz' in p.locator('.content').inner_text()),(False,True));p.locator('.content [data-modo]:not(.on)').first.click();livre();X.f.voltas(100)
+    r1=nos4();ve('mudar no perfil 1 so muda o 1',(r1[0]!=r0[0],r1[1:]==r0[1:]),(True,True));p.wait_for_timeout(2500);livre()
     # Caps
     bt('[data-pagina=luz]');bt('[data-id=caps]');p.locator('.v3-lado .toggle').first.click();livre();p.locator('[data-hex="#00ff00"]').click();livre();p.wait_for_timeout(300)
     ve('cor no firmware',g(0x0803c000+1344),'0100ff00');X.w(X.A.CAPS,2);X.f.voltas(300);d=X.m_(X.A.QUADRO+28*24,24);ve('Caps verde nos LEDs',[sum((d[j*8+k]==0xf0)<<7-k for k in range(8)) for j in range(3)],[169,0,0]);X.w(X.A.CAPS,0)
@@ -125,6 +134,8 @@ with sync_playwright() as pw:
     X.man(4,0,v=60);ve('Mac com Command',g(S(0)+0x400+(4+6*4)*4),'00e30600');ve('Fn3 ficou',g(S(0,1)+Q*4),'0100f000');ve('A com tap/hold ficou',g(X.A.MAPARAM+A_*4),'0a010100');ve('outros perfis iguais',[X.m_(S(q),0x800) for q in(1,2,3)]==outros,True)
     bt('[data-preset=qwerty]');livre();p.wait_for_timeout(800);livre();ve('QWERTY',[toca(2+6*c) for c in range(1,11)],['0000%02x00'%x for x in(20,26,8,21,23,28,24,12,18,19)])
     bt('[data-restaurar]');livre();p.wait_for_timeout(500);livre();ve('Restaurar tira tudo',[toca(CAPS),X.b(X.A.TECLAS+CAPS)&7,g(X.A.MAPARAM+FN*4),X.m_(S(0),4).hex()],['00003900',0,'0a010000','ffffffff'])
+    # padrao de fabrica: volta a separar sozinho
+    bt('[data-pagina=mais]');p.locator('.content button',has_text='Restaurar padrão de fábrica').click();p.wait_for_timeout(1500);p.wait_for_selector('.v3-topo [data-rc="3-1"]',timeout=120000,state='attached');livre();p.wait_for_timeout(1500);livre();ve('depois do padrao de fabrica',X.man(0xd7,0)[16],15)
     log=p.evaluate("document.getElementById('log').textContent");ve('sem falha no log',[l for l in log.split('\n') if '✗' in l],[]);ve('sem erro',er,[])
     b.close()
 print(m,'app contra o .bin: certos',ok,'errados',mau,'| dialogos',len(dl))

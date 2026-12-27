@@ -12,16 +12,22 @@ export const luzPropria = (t, perfil) => !!(t.paws?.luzes >> perfil & 1);
 export const imagemDe = (t, perfil) => (luzPropria(t, perfil) ? perfil + 1 : 0);
 export const chaveCores = (t, perfil) => `v3-cores-${t.info.id}${luzPropria(t, perfil) ? `-p${perfil + 1}` : ''}`;
 
-// ligar copia a luz de agora; desligar volta à comum
-export async function usarLuzPropria(t, d, on, lembrar) {
-  const cores = d.cores ?? {}; await t.usarLuzPropria(d.perfil, on);
-  if (on) { lembrar(chaveCores(t, d.perfil), cores); if (d.luz?.modo === POR_TECLA) { if (Object.keys(cores).length) await t.mandarCores(cores, imagemDe(t, d.perfil)); await t.mudarLuz(d.luz); } } // a imagem nova começa vazia
-  d.cores = lembrar(chaveCores(t, d.perfil)) ?? {};
+// Cada perfil tem a sua luz, sempre (Victor, 27/12/2026: sem chave para escolher). O firmware nasce com uma luz comum; aqui cada perfil recebe uma cópia dela, uma vez, e nada muda à vista.
+// Em Cor por tecla, só o perfil em uso, para não mandar várias imagens seguidas; os outros, quando forem abertos no app
+export async function separarLuzes(t, d, lembrar) {
+  if (!temLuzPropria(t) || !d.luz || !(d.perfil < 4)) return;
+  const porTecla = d.luz.modo === POR_TECLA, falta = [d.perfil, 0, 1, 2, 3].filter((p, i, l) => l.indexOf(p) === i && !luzPropria(t, p) && (!porTecla || p === d.perfil));
+  if (!falta.length) return;
+  try {
+    const cores = porTecla ? lembrar(chaveCores(t, d.perfil)) ?? {} : {};
+    for (const p of falta) await t.usarLuzPropria(p, true);
+    if (Object.keys(cores).length) { lembrar(chaveCores(t, d.perfil), cores); await t.mandarCores(cores, imagemDe(t, d.perfil)); await t.mudarLuz(d.luz); } // a imagem nova começa vazia; sem cópia das cores no navegador, fica a imagem comum
+    log('v3 luz: cada perfil com a sua', falta.map((p) => p + 1).join(' '));
+  } catch (e) { log(`✗ v3 luz por perfil: ${e?.message || e}`); }
 }
-export function cartaoLuzV3({ t, d, mudar, reler, lembrar, vivo, aoVivo }) {
-  const on = luzPropria(t, d.perfil), l = [];
-  if (temLuzPropria(t)) l.push(toggle({ label: 'Luz própria deste perfil', value: on, onChange: (v) => mudar(`luz própria do perfil ${d.perfil + 1}: ${v ? 'liga' : 'desliga'}`, async () => { await usarLuzPropria(t, d, v, lembrar); await reler(); }) }),
-    h('p', { class: 'muted small' }, on ? 'As mudanças de luz, também pelas teclas do teclado, ficam só neste perfil.' : 'A luz é comum: mudar aqui muda em todos os perfis sem luz própria.'));
+export function cartaoLuzV3({ t, vivo, aoVivo }) {
+  const l = [];
+  if (temLuzPropria(t)) l.push(h('p', { class: 'muted small' }, 'Cada perfil tem a sua luz: o que você mudar aqui fica só neste perfil.'));
   if (temVivo(t)) l.push(toggle({ label: 'Mostrar no desenho a luz do teclado', value: vivo, onChange: aoVivo }), h('p', { class: 'muted small' }, 'O desenho acompanha o que o teclado está acendendo. Em Cor por tecla, mostra as cores que você está pintando.'));
   return l;
 }

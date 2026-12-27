@@ -23,7 +23,7 @@ import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.j
 import { painelStickyV3, ehStickyV3, temSocd, temSticky, temTapHold, lerTH } from './v3opcoes.js';
 import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
 import { rodaV3 } from './v3cor.js';
-import { painelCapsV3, corCaps, LUGAR_CAPS, cartaoLuzV3, chaveCores, corVista, imagemDe, olharLuz, painelAvisoV3, temAviso, temLuzPropria, temVivo, corAviso, temTecla, poeTecla } from './v3luz.js';
+import { painelCapsV3, corCaps, LUGAR_CAPS, cartaoLuzV3, chaveCores, separarLuzes, corVista, imagemDe, olharLuz, painelAvisoV3, temAviso, temLuzPropria, temVivo, corAviso, temTecla, poeTecla } from './v3luz.js';
 import { mostraFirmwareV3, painelFirmwareV3 } from './v3firmware.js';
 import { exportarV3, abrirV3, aplicarV3 } from './v3arquivo.js';
 import { progress } from './configfile.js';
@@ -124,7 +124,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     await parar(); sel = [];
     app.replaceChildren(h('div', { class: 'connect' }, topo(), aviso, rodape()));
     d = await lerTudoV3(t, (s) => { aviso.textContent = s; });
-    acertarCor(d.luz);
+    acertarCor(d.luz); await separarLuzes(t, d, lembrar);
     d.ficha = ficha; d.soUltima = SO_ULTIMA.includes(t.info.id) && !temSocd(t, d); d.cores = coresDe(d.perfil); // o teclado não devolve as cores por tecla: a cópia fica neste navegador
     if (d.base) guardados.set(d.perfil, d);
     desenhar();
@@ -149,7 +149,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         if (!t.dev?.opened) { log('✗ v3: o teclado desconectou durante a leitura'); return sair(); }
         if (agora != null && agora < 8 && agora !== n) { n = agora; continue; }
         if (x.perfil !== n || Object.keys(d).some((c) => d[c] != null && x[c] == null && !['ficha', 'cores', 'lugares'].includes(c))) { guardados.clear(); return await lerEDesenhar(); } // leitura incompleta
-        acertarCor(x.luz, n); x.ficha = ficha; x.soUltima = d.soUltima; x.cores = coresDe(n);
+        acertarCor(x.luz, n); await separarLuzes(t, x, lembrar); x.ficha = ficha; x.soUltima = d.soUltima; x.cores = coresDe(n);
         if (g && Object.keys(x).every((c) => JSON.stringify(x[c]) === JSON.stringify(g[c]))) { if (nome) nome.textContent = nomePerfil(n); return; }
         d = x; guardados.set(n, d); sel = []; return desenhar();
       }
@@ -542,8 +542,8 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       const luz = (o) => { const n = { ...d.luz, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz ${JSON.stringify(o)}`, async () => { d.luz = acertarCor(await t.mudarLuz(n)); if (sel.length) kb.select(() => false); redesenhar(); }); };
       const arco = d.luz.cor === ARCO(), porTecla = d.luz.modo === POR_TECLA;
       const pintar = (l, c = hexToRgb(pincel ?? rgbToHex(d.luz.rgb))) => { for (const k of l) if (c) d.cores[k] = c; else delete d.cores[k]; lembrar(chaveCores(t, d.perfil), d.cores); kb.refresh(); };
-      const reler = async () => { d.luz = acertarCor(await t.luz()); redesenhar(); }, extras = temLuzPropria(t) || temVivo(t) ? h('div', { class: 'card v3-coluna luz-propria' }, cartaoLuzV3({ t, d, mudar, reler, lembrar, vivo: vivoLigado, aoVivo: (v) => { vivoLigado = v; lembrar(`v3-luz-viva-${t.info.id}`, v); if (v) verLuz(); else { olhada++; corViva = null; kb.recolor(); } } })) : null;
-      const enviar = () => mudar('cores por tecla', async () => { aviso.textContent = 'Enviando as cores…'; await t.mandarCores(d.cores, imagemDe(t, d.perfil)); if (d.luz.modo !== POR_TECLA) d.luz = acertarCor(await t.mudarLuz({ ...d.luz, modo: POR_TECLA, cor: FIXA(), opcao: 0 })); redesenhar(); });
+      const extras = temLuzPropria(t) || temVivo(t) ? h('div', { class: 'card v3-coluna luz-propria' }, cartaoLuzV3({ t, vivo: vivoLigado, aoVivo: (v) => { vivoLigado = v; lembrar(`v3-luz-viva-${t.info.id}`, v); if (v) verLuz(); else { olhada++; corViva = null; kb.recolor(); } } })) : null;
+      const enviar = () => mudar('cores por tecla', async () => { aviso.textContent = 'Enviando as cores…'; await t.mandarCores(d.cores, imagemDe(t, d.perfil)); d.luz = acertarCor(await t.mudarLuz({ ...d.luz, modo: POR_TECLA, cor: FIXA(), opcao: 0 })); redesenhar(); });
       conteudo.append(h('div', { class: 'v3-luz' },
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), porTecla ? rodaV3({ valor: pincel ?? rgbToHex(d.luz.rgb), aoMover: (v) => { pincel = v; } }) : rodaV3({ valor: rgbToHex(d.luz.rgb), ao: (v) => luz({ cor: FIXA(), rgb: hexToRgb(v) }) }),
           !porTecla && arco ? h('p', { class: 'muted small' }, 'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.') : null),

@@ -765,9 +765,6 @@ export const EN = {
   "Só foi testado em simulador, nunca gravado num teclado de verdade.": "It has only been tested in a simulator, never written to a real keyboard.",
   "Depois de preparar o arquivo, grave em Mais > Firmware.": "Once the file is ready, flash it in More > Firmware.",
   "O app ainda não grava firmware neste modelo.": "The app cannot flash firmware on this model yet.",
-  "Luz própria deste perfil": "Own lighting for this profile",
-  "As mudanças de luz, também pelas teclas do teclado, ficam só neste perfil.": "Lighting changes, including those made with the keyboard's own keys, stay in this profile.",
-  "A luz é comum: mudar aqui muda em todos os perfis sem luz própria.": "Lighting is shared: changing it here changes every profile without its own lighting.",
   "Mostrar no desenho a luz do teclado": "Show the keyboard's lighting on the drawing",
   "O desenho acompanha o que o teclado está acendendo. Em Cor por tecla, mostra as cores que você está pintando.": "The drawing follows what the keyboard is lighting up. In Per-key color, it shows the colors you are painting.",
   "Desligado": "Off",
@@ -829,4 +826,5 @@ export const EN = {
   "Segure por uns 3 segundos para trocar entre Windows e Mac": "Hold for about 3 seconds to switch between Windows and Mac",
   "△ Vale o mesmo que na camada principal.": "△ Same as on the main layer.",
   "△ Vale o mesmo que na Fn{}:": "△ Same as on Fn{}:",
+  "Cada perfil tem a sua luz: o que você mudar aqui fica só neste perfil.": "Each profile has its own lighting: what you change here stays in this profile.",
 };
