@@ -34,7 +34,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.25';
+const VERSION = '0.9.26';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -221,6 +221,7 @@ async function connect(escolhido) {
     if (!store.dev) return renderConnect(NAO_RECONHECIDO);
     await kb.init(store.dev.id);
     log('Conectado:', store.dev.productName);
+    store.passo = 0;
     try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }
     completarRelato({ familia: 'Sparklink v2', firmware: store.info?.appVersion, series: [store.info?.sn] });
     if (!store.info?.appVersion) { try { await kb.closeDevice(); } catch {} store.dev = null; return renderConnect(NAO_RECONHECIDO); }

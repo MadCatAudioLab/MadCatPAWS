@@ -2,7 +2,7 @@
 import { h, run, log, stepper, toggle } from '../ui.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { pickKey, CATS_V10 } from '../keypicker.js';
-import { loadAdvanced } from '../store.js';
+import { loadAdvanced, passoCurso } from '../store.js';
 import { painelSticky } from '../sticky.js';
 import { modsSticky, ehSticky, conflitos, inativar, inativas, descreve } from '../conflitos.js';
 import { lerAvancada, gravarMT, SEGURAR, ESPERA } from '../taphold.js';
@@ -48,6 +48,17 @@ export default {
     let adv = new Map();
     let busy = false;
     let versao = 0; // do firmware modificado
+    const passo = await passoCurso();
+    let curso = 3.4; // do switch da tecla escolhida, em mm
+    const verCurso = async () => { // DKS e MPT vão até o fim do switch da tecla
+      const [k] = picks;
+      if (!k || !['DKS', 'MPT'].includes(type())) return;
+      let max = 0;
+      try { max = (await run('getPerformance', () => kb.getPerformance({ row: k.row, col: k.col })))?.axisRangeMax; } catch {}
+      if (picks[0] !== k || (max || 3400) / 1000 === curso) return;
+      curso = (max || 3400) / 1000;
+      if (form) render();
+    };
     let sticky = 0, emConflito = []; // modificadores com sticky ligado neste perfil; funções que já estavam gravadas e conflitam
     const type = () => abas[sub][0];
 
@@ -64,6 +75,7 @@ export default {
         if (cur && NAME[cur.mode] === type()) return edit(cur);
         form = picks.length ? blank() : null;
         render();
+        verCurso();
       },
     });
     const content = h('div', { class: 'content' });
@@ -94,6 +106,7 @@ export default {
       picks = picks.filter(Boolean);
       form = d;
       render();
+      verCurso();
     }
 
     // com o sticky keys ligado: END não vale em tecla nenhuma, e a tecla do modificador não aceita função avançada
@@ -161,7 +174,7 @@ export default {
       h('button', { class: 'ghost', onClick: async () => { const c = await pickKey({ title: label }); if (c != null) { set(c); render(); } } }, get() ? keyName(get()) : 'Escolher'));
     const kc = (i, label) => slot(label, () => form.kcs[i], (c) => (form.kcs[i] = c));
     const ms = (label, f, max = 1000) => stepper({ label, min: 0, max, step: 10, value: form[f], unit: 'ms', onChange: (v) => (form[f] = v) });
-    const mm = (label, i) => stepper({ label, min: 0.1, max: 3.4, step: 0.01, value: form.dbs[i], unit: 'mm', onChange: (v) => (form.dbs[i] = v) });
+    const mm = (label, i) => stepper({ label, min: 0.1, max: curso, step: passo, value: form.dbs[i], unit: 'mm', onChange: (v) => (form.dbs[i] = v) });
 
     function editor() {
       const t = type();

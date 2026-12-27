@@ -22,9 +22,20 @@ export const store = {
   macros: null, // o que há em cada macro (macrosv2.js); null = ainda não lido
   configs: [], // [{ key: 'Config1', name }]
   currentConfig: null,
+  passo: 0, // menor passo do curso, em mm (passoCurso); 0 = ainda não perguntado
   listeners: new Set(),
   emit(ev) { for (const f of this.listeners) f(ev); },
 };
+
+// passo do curso que o teclado informa (02 0c, em milésimos de mm): MK60 e outros respondem 0,001. Sem resposta ou com número estranho, 0,001, como no hub oficial (que não tem lista por modelo).
+export async function passoCurso() {
+  if (store.passo) return store.passo;
+  let min = 0;
+  try { min = Number((await run('getRtPrecision', () => store.kb.getRtPrecision()))?.min); } catch {}
+  store.passo = min >= 0.001 && min <= 0.1 ? min : 0.001;
+  log(`Passo do curso: ${store.passo} mm${store.passo === min ? '' : ' (o teclado não informou)'}`);
+  return store.passo;
+}
 
 export async function loadLayout() {
   const { kb } = store;

@@ -4,6 +4,7 @@
 import { corCurso } from '../tema.js';
 import { rotulo } from '../rotulo.js';
 import { h, run, log, toggle, stepper } from '../ui.js';
+import { passoCurso } from '../store.js';
 import { createKeyboard, keyName } from '../keyboard.js';
 import { icon } from '../icons.js';
 import { switchArt } from '../switchart.js';
@@ -30,9 +31,8 @@ export default {
     const layer0 = store.layers[0];
     const perf = new Map(); // "r-c" -> dados de performance
     const id = (k) => `${k.row}-${k.col}`;
-    let minTravel = 0.01;
-    try { minTravel = Number((await run('getRtPrecision', () => kb.getRtPrecision())).min) || 0.01; } catch {}
-    const maxOf = (p) => (p?.axisRangeMax ? p.axisRangeMax / 1000 : 3.4); // curso do switch da tecla
+    const passo = await passoCurso();
+    const maxDe = (keys) => Math.min(...(keys.length ? keys : [null]).map((k) => (perf.get(k && id(k))?.axisRangeMax || 3400) / 1000)); // o menor curso de switch entre as teclas escolhidas, como no hub
     let sub = 'trigger';
     let sel = [];
     let axes = []; // lista de switches guardada no teclado (vazia nos modelos que usam a lista on-line)
@@ -154,7 +154,7 @@ export default {
       const first = sel.length ? perf.get(id(sel[sel.length - 1])) : null;
       content.replaceChildren();
       if (!sel.length) content.append(h('p', { class: 'muted center' }, 'Selecione teclas no teclado acima (clique ou arraste).'));
-      const MAX = maxOf(first);
+      const MAX = maxDe(sel);
       if (sub === 'trigger') {
         const rt = first?.mode === 1;
         const box = h('div', { class: 'trigger cor-cantos' },
@@ -162,19 +162,19 @@ export default {
         );
         if (!rt) {
           box.append(h('div', { class: 'row-center' },
-            stepper({ label: 'Curso de acionamento', min: minTravel, max: MAX, step: 0.01, value: first?.normalPress ?? 1.8, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 0, normalPress: v }) })));
+            stepper({ label: 'Curso de acionamento', min: passo, max: MAX, step: passo, value: first?.normalPress ?? 1.8, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 0, normalPress: v }) })));
         } else {
           box.append(h('div', { class: 'row-center' },
-            stepper({ label: 'Primeiro acionamento', min: minTravel, max: MAX, step: 0.01, value: first?.rtFirstTouch ?? 0.5, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtFirstTouch: v }) }),
-            stepper({ label: 'Sensibilidade ao pressionar', min: minTravel, max: MAX, step: 0.01, value: first?.rtPress ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtPress: v }) }),
-            stepper({ label: 'Sensibilidade ao soltar', min: minTravel, max: MAX, step: 0.01, value: first?.rtRelease ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtRelease: v }) }),
+            stepper({ label: 'Primeiro acionamento', min: passo, max: MAX, step: passo, value: first?.rtFirstTouch ?? 0.5, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtFirstTouch: v }) }),
+            stepper({ label: 'Sensibilidade ao pressionar', min: passo, max: MAX, step: passo, value: first?.rtPress ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtPress: v }) }),
+            stepper({ label: 'Sensibilidade ao soltar', min: passo, max: MAX, step: passo, value: first?.rtRelease ?? 0.3, unit: 'mm', vertical: true, onChange: (v) => apply({ mode: 1, rtRelease: v }) }),
           ));
         }
         content.append(box);
       } else if (sub === 'deadzone') {
         content.append(h('div', { class: 'row-center' },
-          stepper({ label: 'Zona morta ao pressionar', min: 0, max: 1, step: 0.01, value: first?.pressDeadStroke ?? 0, unit: 'mm', vertical: true, onChange: (v) => apply({ pressDeadStroke: v }) }),
-          stepper({ label: 'Zona morta ao soltar', min: 0, max: 1, step: 0.01, value: first?.releaseDeadStroke ?? 0, unit: 'mm', vertical: true, onChange: (v) => apply({ releaseDeadStroke: v }) }),
+          stepper({ label: 'Zona morta ao pressionar', min: 0, max: 1, step: passo, value: first?.pressDeadStroke ?? 0, unit: 'mm', vertical: true, onChange: (v) => apply({ pressDeadStroke: v }) }),
+          stepper({ label: 'Zona morta ao soltar', min: 0, max: 1, step: passo, value: first?.releaseDeadStroke ?? 0, unit: 'mm', vertical: true, onChange: (v) => apply({ releaseDeadStroke: v }) }),
         ));
       } else {
         ({ axis: renderAxis, calibration: renderCalibration, travel: renderTravel })[sub](first);

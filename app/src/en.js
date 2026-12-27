@@ -720,6 +720,8 @@ export const EN = {
   "Ondulação na água": "Water Ripples",
   "Sempre acesa": "Always On",
   "Switches em uso: {}": "Switches in use: {}",
+  "Passo do curso: {} mm": "Travel step: {} mm",
+  "Passo do curso: {} mm (o teclado não informou)": "Travel step: {} mm (not reported by the keyboard)",
   "Restaurar curso": "Reset travel",
   "O grupo VGN HUB é a lista deste teclado. O resto vem do MorkBlade MK60, que usa a mesma numeração. Escolha só o switch que está no teclado e calibre as teclas depois.": "The VGN HUB group is this keyboard's own list. The rest comes from the MorkBlade MK60, which uses the same numbering. Pick only the switch installed on the keyboard and calibrate the keys afterwards.",
   "A lista vem do MorkBlade MK60, que usa a mesma numeração. Escolha só o switch que está no teclado e calibre as teclas depois.": "The list comes from the MorkBlade MK60, which uses the same numbering. Pick only the switch installed on the keyboard and calibrate the keys afterwards.",

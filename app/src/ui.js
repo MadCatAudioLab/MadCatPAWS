@@ -80,24 +80,30 @@ export const hexToRgb = (hex) => {
 };
 
 // controle "− valor +" com range (horizontal ou vertical), como no webdriver oficial
+// Passo menor que 0,01 (teclados de 0,001 mm): arrastar a barra anda de 0,01 em 0,01, senão o número sai quebrado; os botões, as setas e o que se digita usam o passo fino.
 export function stepper({ label, min, max, step, value, unit = '', vertical = false, dec = String(step).split('.')[1]?.length || 0, onChange }) {
   const fmt = (v) => Number(v).toFixed(dec);
   const rng = h('input', { type: 'range', min, max, step, value, class: vertical ? 'vrange' : '' });
   const out = h('input', { type: 'number', min, max, step, value: fmt(value), class: 'num' });
   const send = debounce((v) => onChange(v), 200);
+  let puxando = false;
   const set = (v, fire = true) => {
     v = Math.min(max, Math.max(min, Math.round(v / step) * step));
     rng.value = v; out.value = fmt(v);
     if (fire) send(Number(fmt(v)));
   };
-  rng.addEventListener('input', () => set(+rng.value));
+  if (step < 0.01) {
+    rng.addEventListener('pointerdown', () => { puxando = true; });
+    for (const ev of ['pointerup', 'pointercancel', 'change', 'blur']) rng.addEventListener(ev, () => { puxando = false; });
+  }
+  rng.addEventListener('input', () => set(puxando ? Math.round(+rng.value * 100) / 100 : +rng.value));
   out.addEventListener('change', () => set(+out.value));
   const minus = h('button', { onClick: () => set(+rng.value - step) }, '−');
   const plus = h('button', { onClick: () => set(+rng.value + step) }, '+');
   const wrap = h('div', { class: 'field' + (vertical ? ' vfield' : '') },
     label ? h('label', {}, label) : null,
     vertical
-      ? h('div', { class: 'vbox' }, h('div', { class: 'vscale' }, [min, (max - min) / 3 + min, (2 * (max - min)) / 3 + min, max].map((v) => h('span', {}, fmt(v)))), rng)
+      ? h('div', { class: 'vbox' }, h('div', { class: 'vscale' }, [min, (max - min) / 3 + min, (2 * (max - min)) / 3 + min, max].map((v) => h('span', {}, v.toFixed(Math.min(dec, 2))))), rng)
       : h('div', { class: 'slider' }, rng),
     h('div', { class: 'stepper' }, minus, out, unit ? h('span', { class: 'muted unid' }, unit) : null, plus),
   );
