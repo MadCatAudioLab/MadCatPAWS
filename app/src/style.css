@@ -696,3 +696,11 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .v1-topo > .right:has([data-restaurar]) { align-self: stretch; justify-content: flex-end; }
 .v1-topo > .right:has(.modo-fn) { justify-content: space-between; }
 .v1-topo [data-restaurar] { align-self: flex-start; }
+/* FUN60 Ultra com o firmware MadCatPAWS: camadas à esquerda; modo da Fn, Fn própria e Restaurar à direita */
+.v3-topo.modos-fn > .right:has([data-restaurar]) { align-self: stretch; justify-content: flex-start; width: 214px; }
+.v3-topo [data-restaurar] { align-self: flex-start; margin-top: auto; }
+.v3-topo .fn-sistema { margin-top: 10px; }
+.fn-propria p { margin: 4px 2px 0; }
+.v3-topo.modos-fn .modo-fn { padding: 8px 14px; }
+.v3-topo.modos-fn .modo-fn label { padding: 5px 0; }
+.v3-busca { width: 260px; align-self: center; }

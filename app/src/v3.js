@@ -4,12 +4,19 @@
 // `podeEnviar` (leituras) e `podeGravar` são listas fechadas. NUNCA ampliar por faixa: AC, 2C, 7F e 30 apagam memória ou entram no modo de gravação
 // (AC parece uma leitura). 1C e 1E são a calibração: a tecla que não for apertada até o fundo pode ficar descalibrada; só em `calibrar`, na ordem do site.
 // Duas subfamílias usam os mesmos números para coisas diferentes (09 grava teclas na yc500 e opções na gen2): sem saber qual é, nada é gravado.
-const IDENTIDADE = 0x8f, VERSAO = 0x80, LUZ = 0x87, LATERAL = 0x88, FN = 0x90, MACRO = 0x8b, AUTO = 0x97, COLUNA = 0xe5, PRESET = 0x9d, RECURSOS = 0xe6;
+const IDENTIDADE = 0x8f, VERSAO = 0x80, LUZ = 0x87, LATERAL = 0x88, FN = 0x90, MACRO = 0x8b, AUTO = 0x97, COLUNA = 0xe5, PRESET = 0x9d, RECURSOS = 0xe6, PATCH = 0xd7;
 const LER = { yc500: { perfil: 0x85, mapa: 0x89, debounce: 0x91, repouso: 0x92, opcoes: 0x86 }, gen2: { perfil: 0x84, mapa: 0x8a, debounce: 0x86, repouso: 0x91, opcoes: 0x89, polling: 0x83 } };
 const POR = { luz: 0x07, lateral: 0x08, cores: 0x0c, auto: 0x17, coluna: 0x65, aoVivo: 0x1b,
   yc500: { perfil: 0x05, tecla: 0x13, fn: 0x15, lote: 0x09, loteFn: 0x10, debounce: 0x11, repouso: 0x12, opcoes: 0x06, fabrica: 0x02, macro: 0x16 },
   gen2: { perfil: 0x04, tecla: 0x0a, fn: 0x10, debounce: 0x06, repouso: 0x11, opcoes: 0x09, polling: 0x03, fabrica: 0x01, macro: 0x0b, minimo: 0x1c, maximo: 0x1e } };
 const PODE_ZERO = (sub) => [AUTO, RECURSOS, ...['perfil', 'opcoes', 'polling', 'debounce'].map((k) => LER[sub][k])];
+// FUN60 Ultra (2307 v306) com o firmware MadCatPAWS: comando D7, só para as camadas Fn. O oficial devolve o pedido igual; só vale se vierem 'M' e 'P'.
+// 0 = pergunta · 1 = grava página da Fn própria · 2 = grava uma tecla dela · 3 = liga ou desliga a própria · 4 = lê a Fn em vigor no perfil. sf = sistema x 2 + camada
+const COM_PATCH = (id, revisao) => id === 2307 && revisao === 0x306, PAGS_FN = 9, POR_PAG = 14; // 9 páginas de 14 teclas
+export const podePerguntarPatch = (p, paws) => p[0] === PATCH && ((p[1] === 0 && p.slice(2, 7).every((x) => !x) && p.slice(8).every((x) => !x))
+  || (!!paws && p[1] === 4 && p[2] < 4 && p[3] < 4 && p[4] < PAGS_FN && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA)));
+export const podeGravarPatch = (p, paws) => !!paws && p[0] === PATCH && p[2] < 4 && !p[6]
+  && ((p[1] === 1 && p[3] < 4 && p[4] < PAGS_FN && p[5] <= 1) || (p[1] === 2 && p[3] < 4 && p[4] < LUGARES && p[5] === 1) || (p[1] === 3 && p[3] <= 1 && !p[4] && !p[5]));
 const PAGINAS = 8;
 export const LUGARES = 126; // 21 colunas de 6; os lugares 126 e 127 existem no mapa, mas não têm tecla
 export const MACROS = 50, MACRO_BYTES = 256;
@@ -117,15 +124,15 @@ export class TecladoV3 {
   // (visto no Epomaker G84 HE, 24/12/2026). Nos comandos de PODE_ZERO, o pedido devolvido em todas as tentativas vale como zeros
   // comando não suportado não dá erro: o teclado repete a resposta ANTERIOR, ou devolve o próprio pedido. Com eco, confere o comando no byte 0;
   // nas páginas (sem eco), pergunta antes a identidade: se vier ela de volta, não houve resposta
-  pedir(cmd, args = [], { eco = true, dados = null } = {}) {
+  pedir(cmd, args = [], { eco = true, dados = null, serve = (r) => r[0] === cmd } = {}) {
     return this.emFila(async () => {
       const antes = eco ? null : await this.#trocar(IDENTIDADE, [], (r) => r[0] === IDENTIDADE);
-      return this.#trocar(cmd, args, eco ? (r) => r[0] === cmd : (r) => !igual(r, antes), dados);
+      return this.#trocar(cmd, args, eco ? serve : (r) => !igual(r, antes), dados);
     });
   }
   async #trocar(cmd, args, serve, dados = null) {
     const p = montarV3(cmd, args, dados);
-    if (!podeEnviar(p, this.sub)) throw new Error(`comando ${cmd.toString(16)} fora da lista de leitura`);
+    if (!(cmd === PATCH ? this.candidato && podePerguntarPatch(p, this.paws) : podeEnviar(p, this.sub))) throw new Error(`comando ${cmd.toString(16)} fora da lista de leitura`);
     await this.#mandar(p);
     let r, iguais = 0;
     for (let vez = 0; vez < 8; vez++) {
@@ -146,7 +153,7 @@ export class TecladoV3 {
   gravar(cmd, args = [], dados = null) {
     return this.emFila(async () => {
       const p = montarV3(cmd, args, dados);
-      if (!podeGravar(p, this.sub, this.magnetico)) throw new Error(`comando ${hexa(p.slice(0, 7))} fora da lista de gravação`);
+      if (!(cmd === PATCH ? podeGravarPatch(p, this.paws) : podeGravar(p, this.sub, this.magnetico))) throw new Error(`comando ${hexa(p.slice(0, 7))} fora da lista de gravação`);
       await this.#mandar(p); this.#anotar(p, null);
     });
   }
@@ -158,7 +165,7 @@ export class TecladoV3 {
 
   // número do modelo e subfamília. Sem número válido, não é desta família; sem subfamília, `sub` fica null e nada mais é lido
   async identificar() {
-    this.sub = null; this.magnetico = false;
+    this.sub = null; this.magnetico = false; this.paws = null; this.candidato = false;
     const r = await this.pedir(IDENTIDADE), id = (r[1] | (r[2] << 8) | (r[3] << 16) | (r[4] << 24)) >>> 0;
     if (!id || (id > 0xffff && id < 0x0ffffff0) || id > 0x0fffffff) throw new Error('o teclado não informou o modelo');
     const pagina = async (cmd, args) => { try { return await this.pedir(cmd, args, { eco: false }); } catch { return new Uint8Array(64).fill(0xff); } };
@@ -168,7 +175,9 @@ export class TecladoV3 {
     if (this.sub === 'yc500') try { const x = await this.pedir(VERSAO); v = x[1] | (x[2] << 8); } catch {}
     this.revisao = v;
     if (this.sub) await this.#verMagnetico(pagina);
-    this.info = { id, sub: this.sub, versao: v ? v.toString(16) : null, magnetico: this.magnetico, sensorSemLeitura: !!this.sensorSemLeitura, passoMm: this.magnetico ? this.unidade : null };
+    this.candidato = this.sub === 'gen2' && COM_PATCH(id, v);
+    if (this.candidato) try { await this.lerPatch(); } catch {} // sem resposta própria = firmware oficial
+    this.info = { id, sub: this.sub, versao: v ? v.toString(16) : null, ...(this.paws ? { paws: this.paws.versao } : {}), magnetico: this.magnetico, sensorSemLeitura: !!this.sensorSemLeitura, passoMm: this.magnetico ? this.unidade : null };
     return this.info;
   }
   // magnético = a coluna do curso responde números que fazem sentido
@@ -233,15 +242,46 @@ export class TecladoV3 {
     this.cores = performance.now(); await dorme(2000);
   }
 
+  // ---- firmware MadCatPAWS (FUN60 Ultra) ----
+  // proprias: um bit por perfil com Fn própria; pendente: gravação ainda não terminada
+  async lerPatch() { const r = await this.pedir(PATCH, [0], { serve: (x) => x[0] === PATCH && x[1] === 0 && x[2] === 77 && x[3] === 80 }); return (this.paws = { versao: r[4], recursos: r[5], proprias: r[6], pendente: r[12] }); }
+  temPropria(perfil) { return !!(this.paws?.proprias >> perfil & 1); }
+  get fnTela() { return this.qualFn ?? (this.fnPerfil === 1 ? 1 : 0); } // a camada Fn aberta na tela: 0 = Fn1, 1 = Fn2
+  get sisTela() { return this.qualSistema ?? (this.fnSistema === 1 ? 1 : 0); } // e o sistema dela. O em uso vem de uma chave no próprio teclado (o firmware lê um pino e ignora o comando 09)
+  async #assentar() { for (let i = 0; i < 60; i++) { if (!(await this.lerPatch()).pendente) return; await dorme(40); } throw new Error('o teclado não terminou de gravar a Fn'); }
+  async #paginaPropria(perfil, sf, i) { const r = await this.pedir(PATCH, [4, perfil, sf, i], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => [PATCH, 4, perfil, sf, i].every((v, k) => x[k] === v) }); return Array.from({ length: POR_PAG }, (_, k) => [...r.slice(8 + k * 4, 12 + k * 4)]); }
+  // a Fn que vale no perfil: a própria, se ele tiver; senão, a comum
+  async mapaFn(perfil, fn, sistema = this.sisTela) {
+    const l = [];
+    if (this.temPropria(perfil)) { for (let i = 0; i < PAGS_FN; i++) l.push(...await this.#paginaPropria(perfil, sistema * 2 + fn, i)); l.push([0, 0, 0, 0], [0, 0, 0, 0]); } else for (let i = 0; i < PAGINAS; i++) l.push(...await this.#paginaComum(sistema, fn, i));
+    return l;
+  }
+  async #paginaComum(sistema, fn, i) { const r = await this.pedir(FN, [sistema, fn, 0xff, i], { eco: false }); return Array.from({ length: 16 }, (_, k) => [...r.slice(k * 4, k * 4 + 4)]); }
+  async gravarTeclaFn(perfil, lugar, v, { fn = this.fnTela, sistema = this.sisTela } = {}) {
+    const certo = (x) => igual(x, v);
+    if (!this.temPropria(perfil)) { await this.gravar(POR.gen2.fn, [sistema, fn, lugar], v); return this.conferir('tecla', async () => (await this.#paginaComum(sistema, fn, lugar >> 4))[lugar & 15], certo); }
+    await this.gravar(PATCH, [2, perfil, sistema * 2 + fn, lugar, 1], v); await this.#assentar();
+    return this.conferir('tecla', async () => (await this.#paginaPropria(perfil, sistema * 2 + fn, Math.floor(lugar / POR_PAG)))[lugar % POR_PAG], certo);
+  }
+  // liga copiando a comum; desligar apaga a própria
+  async usarPropria(perfil, on) { await this.gravar(PATCH, [3, perfil, on ? 1 : 0]); await this.#assentar(); if (this.temPropria(perfil) !== on) throw new Error('Fn própria: o teclado não confirmou'); }
+  // as quatro camadas do perfil (Windows Fn1 e Fn2, Mac Fn1 e Fn2), de uma vez: uma gravação só na memória
+  async gravarPropria(perfil, fns) {
+    for (let sf = 0; sf < 4; sf++) for (let i = 0; i < PAGS_FN; i++) await this.gravar(PATCH, [1, perfil, sf, i, sf === 3 && i === PAGS_FN - 1 ? 1 : 0], Uint8Array.from(fns[sf].slice(i * POR_PAG, (i + 1) * POR_PAG).flat()));
+    await this.#assentar();
+    for (let sf = 0; sf < 4; sf++) { const m = await this.mapaFn(perfil, sf & 1, sf >> 1); if (!this.temPropria(perfil) || m.some((v, k) => k < LUGARES && !igual(v, fns[sf][k]))) throw new Error('Fn própria: o teclado não confirmou'); }
+  }
+
   // ---- teclas: 128 lugares; cada um [tipo, x, y, z] ----
   async #pagina(perfil, sub, fn, i) {
     const y = this.sub === 'yc500', r = await this.pedir(fn ? FN : LER[this.sub].mapa, y ? [fn ? perfil : this.mapaDe(perfil, sub), i] : fn ? [this.fnSistema, this.fnPerfil ?? perfil, 0xff, i] : [perfil, 0xff, i, sub], { eco: false });
     return Array.from({ length: 16 }, (_, k) => [...r.slice(k * 4, k * 4 + 4)]);
   }
-  async mapa(perfil, { sub = 0, fn = false } = {}) { const l = []; for (let i = 0; i < PAGINAS; i++) l.push(...await this.#pagina(perfil, sub, fn, i)); return l; }
+  async mapa(perfil, { sub = 0, fn = false } = {}) { if (fn && this.paws) return this.mapaFn(perfil, this.fnTela); const l = []; for (let i = 0; i < PAGINAS; i++) l.push(...await this.#pagina(perfil, sub, fn, i)); return l; }
   // FUN60 comum (2299), até o firmware 302 (saiu mais novo? conferir: docs/firmwares-qmk.md): a Fn do Mac vai parar em cima dos macros 5 e 6 e não fica salva. Defeito do firmware oficial, visto no simulador
   get fnEstraga() { return this.info?.id === 2299 && this.revisao <= 0x302 && this.fnSistema === 1; }
   async gravarTecla(perfil, lugar, v, { sub = 0, fn = false } = {}) {
+    if (fn && this.paws) return this.gravarTeclaFn(perfil, lugar, v);
     if (fn && this.fnEstraga) throw new Error('neste modelo, gravar a camada Fn do Mac apagaria macros');
     const y = this.sub === 'yc500', G = POR[this.sub], certo = (x) => igual(x, v), ler = async () => (await this.#pagina(perfil, sub, fn, lugar >> 4))[lugar & 15];
     if (!(y && this.emLote)) {

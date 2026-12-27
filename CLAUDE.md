@@ -402,3 +402,12 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 
 0.9.16 (26/12/2026, pedido do Victor): **demo do MonsGeek FUN60 Ultra**, `?demo&v3=fun60` (qmk.top, modelo 2307, firmware 3.06). Mapa principal e as quatro camadas Fn (2 do Windows, 2 do Mac) conferidos byte a byte com o firmware oficial rodando no simulador; luz, repouso, polling e cursos de fábrica também saíram dele. Continua "não testado": ninguém tem o teclado. A `gen2fun` fica como estava, para os testes.
 - O que a demo não imita: Fn + 1 a = executa F1 a F12 de uma tabela fixa e ignora o que foi gravado, até a função `0a 0d` ("Trava Fn") liberar; e gravar tecla num perfil que não é o ativo mexe também na memória do ativo.
+
+0.9.17 (26/12/2026, pedido do Victor): **MonsGeek FUN60 Ultra com o firmware MadCatPAWS v1** (qmk.top, 2307 v306). **Só no simulador, nunca gravado num teclado**; o app não grava firmware nesta família. Demo: `?demo&v3=fun60paws` (a `fun60` continua sendo o oficial).
+- Reconhecido só pela resposta 'M','P' ao `D7 0` (`lerPatch` em `v3.js`), perguntado apenas ao 2307 v306. Com o patch: etiqueta MadCat no topo, sem chave. `D7` tem lista fechada própria (`podePerguntarPatch`, `podeGravarPatch`).
+- Teclas e Camadas Fn (`v3paws.js`): Camada principal, Fn1 e Fn2 ao lado do teclado; modo da Fn (momentary, one-shot, toggle); **Fn própria deste perfil**; Restaurar; busca em Funções. No toggle, a posição da tecla na camada que ela liga aparece como "Volta" e não se edita. "Desativar tecla" e "Limpar tecla" saíram; no lugar, a tecla vazia em Funções > Especial. Sem o patch, tudo como era.
+- **WIN e MAC só escolhem qual camada se edita**: o sistema em uso vem de uma chave no teclado (o firmware lê o pino PB1, em 0x8014e92 e 0x80167e6, e o comando `09` ignora o byte do sistema).
+- SOCD do 2307 (oficial e patch): só "a última vence" (`SO_ULTIMA` em `telav3.js`), porque a rotina do firmware não tem o resto.
+- O arquivo do perfil leva `paws: { propria, fns[4] }`; num teclado sem o patch, entra só a Fn em uso.
+- Mapas de fábrica em `v3fun60.js` (demo e Restaurar).
+- Teste: o app no Chrome contra o .bin do patch rodando em emulador (28 conferências: camadas, modos, própria, exportar, importar, Restaurar, MT). Falta um teclado de verdade.
