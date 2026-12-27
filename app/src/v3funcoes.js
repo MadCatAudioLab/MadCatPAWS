@@ -42,7 +42,8 @@ const EXPLICA_PATCH = new Map([...CAMADAS.flatMap((n) => [[codigoFn(n), `A camad
 const EXPLICA = new Map(DO_TECLADO.filter((x) => x[2]).map(([v, , e]) => [hexa(v), e]));
 const COMUNS = [0, 1, 2, 3, 4, 8, 9]; // tecla, mouse, energia do computador, mídia, roda, perfil e macro. O resto é função do próprio teclado
 const doTipo = (n) => DO_TECLADO.filter(([v]) => v[0] === n).map(([v, nome]) => [nome, v]);
-const LUZ = doTipo(13), CONEXAO = doTipo(14), TECLADO = doTipo(10);
+let lateral = true; export const usarLateral = (v) => { lateral = v; }; // sem luz lateral, as funções dela saem das listas
+const LUZ_TODA = doTipo(13), daLuz = () => LUZ_TODA.filter(([, v]) => lateral || v[1] !== 8), CONEXAO = doTipo(14), TECLADO = doTipo(10);
 export const ehFn = (s) => !!s && s[0] === 10 && s[1] === 1;
 const explica = (v) => (patch && EXPLICA_PATCH.get(hexa(v))) || EXPLICA.get(hexa(v));
 const doTeclado = (s) => !!s && !COMUNS.includes(s[0]) && !ehFn(s);
@@ -81,7 +82,7 @@ export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {
   const grade = (l) => h('div', { class: 'keygrid' }, l.map(([n, v]) => h('button', { class: 'keybtn', 'data-v': hexa(v), title: explica(v) ?? '', 'aria-label': n, onClick: () => ao(v) }, patch && v === NADA ? '\u00a0' : n))); // com o patch, a tecla vazia fica em branco, como na Sparklink
   const desenha = () => {
     if (juntas && !quais.includes(0)) {
-      const q = busca.trim().toLowerCase(), grupos = quais.map((i) => [CATS[i], [, MIDIA, MOUSE, especiais(), , PERFIS, LUZ, CONEXAO, doTecladoLista()][i].filter(([n, v]) => !q || `${n} ${tr(n)} ${explica(v) ?? ''} ${tr(explica(v) ?? '')}`.toLowerCase().includes(q))]).filter(([, l]) => l.length);
+      const q = busca.trim().toLowerCase(), grupos = quais.map((i) => [CATS[i], [, MIDIA, MOUSE, especiais(), , PERFIS, daLuz(), CONEXAO, doTecladoLista()][i].filter(([n, v]) => !q || `${n} ${tr(n)} ${explica(v) ?? ''} ${tr(explica(v) ?? '')}`.toLowerCase().includes(q))]).filter(([, l]) => l.length);
       const l = grupos.length ? grupos.map(([n, x]) => h('div', { class: 'v3-funcoes' }, h('h3', {}, n), grade(x))) : [h('p', { class: 'muted center' }, 'Nenhuma função com esse nome.')];
       return el.replaceChildren(...l);
     }
@@ -97,7 +98,7 @@ export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {
   return el;
 }
 // com o firmware MadCatPAWS: as categorias da aba Teclas do MK60, na mesma ordem (Victor, 27/12/2026). Caracteres e Macros têm tela própria
-const DO_PATCH = { especial: (semFio, fn) => [['Especial', fn ? ESPECIAIS_FN : ESPECIAIS_PATCH]], 'm-usar': () => MODOS_MACRO.map((n, i) => [n, Array.from({ length: MACROS }, (_, k) => [`Macro ${k + 1}`, [9, i, k, 0]])]), midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...LUZ.filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8).concat(semFio ? [] : [['Windows / Mac', WINMAC]])]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
+const DO_PATCH = { especial: (semFio, fn) => [['Especial', fn ? ESPECIAIS_FN : ESPECIAIS_PATCH]], 'm-usar': () => MODOS_MACRO.map((n, i) => [n, Array.from({ length: MACROS }, (_, k) => [`Macro ${k + 1}`, [9, i, k, 0]])]), midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...daLuz().filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8).concat(semFio ? [] : [['Windows / Mac', WINMAC]])]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
 export const abasPatch = (semFio) => [['presets', 'Predefinições'], ['combo', 'Básico'], ['especial', 'Especial'], ['caracteres', 'Caracteres'], ['midia', 'Mídia'], ['f-luz', 'Iluminação'], ['controle', 'Controle'], ...(semFio ? [['conexao', 'Conexão']] : []), ['mouse', 'Mouse'], ['m-usar', 'Macros'], ['combine', 'Combine']];
 export function listaPatch(ao, id, { semFio, fn = false, escolhida, abaixo = null }) {
   const el = h('div', { class: 'content-av picker v3-lista' }), aviso = h('span', { class: 'v3-aviso small' + (escolhida ? ' muted' : '') }, escolhida ? 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.' : 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.');

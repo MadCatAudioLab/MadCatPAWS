@@ -16,7 +16,7 @@ import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } fr
 import { seloV3, lerFns, modoNaTecla, ehVoltaV3, quadroModoFnV3, luzesSistemaV3, botaoRestaurarV3 } from './v3paws.js';
 import { painelMouse } from './mouse.js';
 import { painelPresetsV3 } from './v3presets.js';
-import { usarPatch, MODOS_FN, fnDe, nomeV3 as nomeDaV3, explicaV3, cuidado, ehFn, listaFuncoes, listaPatch, abasPatch, CAMADAS, doItem, PASSOU, NADA } from './v3funcoes.js';
+import { usarPatch, usarLateral, MODOS_FN, fnDe, nomeV3 as nomeDaV3, explicaV3, cuidado, ehFn, listaFuncoes, listaPatch, abasPatch, CAMADAS, doItem, PASSOU, NADA } from './v3funcoes.js';
 import { caractereDa, semEspaco, sequenciaDe } from './altcode.js';
 import { quadroCaracteres } from './telacaracteres.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
@@ -31,6 +31,8 @@ import { progress } from './configfile.js';
 const LUZES = { 1: 'Cor fixa', 2: 'Respiração', 3: 'Espectro', 4: 'Onda', 5: 'Ondulação', 6: 'Gotas', 7: 'Cobra', 8: 'Ao apertar', 9: 'Convergir', 10: 'Senoide', 11: 'Caleidoscópio', 12: 'Linha', 13: 'Cor por tecla', 14: 'Laser', 15: 'Onda circular', 16: 'Colorido', 17: 'Chuva', 18: 'Meteoro', 19: 'Apaga ao apertar', 23: 'Trem', 24: 'Fogos' };
 const LADOS = ['Apagada', 'Cor fixa', 'Respiração', 'Espectro', 'Onda', 'Cobra'];
 const SENTIDOS = { 4: ['→', '←', '↓', '↑'], 7: ['Em Z', 'Em círculo'], 11: ['Para fora', 'Para dentro'], 12: ['→', '←'], 15: ['Anti-horário', 'Horário'], 24: ['1', '2'] };
+// FUN60 Pro e Ultra: não há luz lateral. O firmware atende 08 e 88 com a própria luz principal (Victor notou; medido no simulador, 27/12/2026)
+const SEM_LATERAL = [2304, 2307], temLateral = (t) => !SEM_LATERAL.includes(t.info?.id);
 const MAPEAR = ['combo', 'caracteres', 'macros', 'funcoes', 'desativar', 'especial', 'midia', 'f-luz', 'controle', 'conexao', 'mouse', 'm-usar', 'combine', 'presets'], CURSOS = ['curso', 'morta', 'switches'], AVANCADAS = TIPOS.map(([n]) => n);
 const TESTADOS = [2959]; // provados num teclado de verdade: Epomaker G84 HE. Os outros mostram "não testado"
 const SO_ULTIMA = [2307, 2304]; // FUN60 Ultra e Pro: no firmware, oficial ou com o patch v1, o SOCD só tem "a última vence" (simulador, 26/12/2026); o v2 acrescenta o resto
@@ -45,7 +47,7 @@ export async function lerTudoV3(t, passo = () => {}, parou = () => false) {
   if (t.sub) {
     d.opcoes = await le('opções', () => t.opcoes()); // antes das teclas: na gen2 diz qual Fn está em uso
     d.perfil = await le('perfil', () => t.perfil());
-    d.luz = await le('luz', () => t.luz()); d.lado = await le('luz lateral', () => t.lateral());
+    d.luz = await le('luz', () => t.luz()); d.lado = temLateral(t) ? await le('luz lateral', () => t.lateral()) : null;
     d.debounce = await le('debounce', () => t.debounce()); d.repouso = await le('repouso', () => t.repouso()); d.auto = await le('sistema automático', () => t.autoSistema());
     if (t.sub === 'gen2') { d.polling = await le('polling', () => t.polling()); d.recursos = await le('recursos', () => t.recursos()); }
     if (perto(d.perfil)) {
@@ -94,7 +96,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   log('v3 desenho:', desenho ? `do modelo, ${desenho.length / 5} teclas` : 'aproximado');
   const [nome, marca] = (modelo ?? '').split('|'), titulo = nome || nomeUsb || 'Teclado';
   log('v3 modelo:', t.info.id, modelo ?? 'fora da lista');
-  usarPatch(t.paws);
+  usarPatch(t.paws); usarLateral(temLateral(t));
   if (t.paws) log(`${titulo} MadCat reconhecido: firmware MadCatPAWS v${t.paws.versao}, funções habilitadas.`);
   if (t.pawsVelho) log(`Firmware MadCatPAWS v${t.pawsVelho} no teclado: antigo, sem suporte. Grave a versão atual.`);
   completarRelato({ modelo: `${[marca, titulo].filter(Boolean).join(' ')} (modelo ${t.info.id})` });
