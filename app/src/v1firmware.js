@@ -1,19 +1,21 @@
-// Família antiga (v1): tela de gravar firmware. Só no WIN 60 HE MAX, com a chave MadCat (ou o nosso firmware), e em teclado parado no modo de gravação. Teste: ?demo&v1&gravador.
+// Família antiga (v1): tela de gravar firmware. Só no WIN 60 e no WIN 68 HE MAX, com a chave MadCat (ou o nosso firmware), e em teclado parado no modo de gravação. Teste: ?demo&v1&gravador.
 import { h, log } from './ui.js';
 import { icon } from './icons.js';
 import { store } from './store.js';
 import { gravacao } from './gravador.js';
 import { filtros } from './familia.js';
 import { ligadaV1 } from './v1paws.js';
-import { GRAVADOR_V1, PLACA_WIN60, examinarV1, gravarV1 } from './v1gravador.js';
+import { GRAVADOR_V1, examinarV1, gravarV1 } from './v1gravador.js';
+import { modeloV1 } from './v1modelos.js';
 
 const url = new URLSearchParams(location.search), DEMO = url.has('demo') && url.has('gravador');
 // quem parou no meio de uma gravação vê a tela mesmo com a chave desligada: sem ela o teclado não volta a digitar
-export const mostraFirmwareV1 = (t) => (GRAVADOR_V1 || DEMO) && (t.info.gravando || (t.info.placa === PLACA_WIN60 && ligadaV1(t)));
+export const mostraFirmwareV1 = (t) => (GRAVADOR_V1 || DEMO) && (t.info.gravando || (modeloV1(t) && ligadaV1(t)));
 const ETAPAS = { entrar: 'Preparando o teclado…', apagar: 'Preparando o teclado…', gravar: 'Gravando…', validar: 'Conferindo…', voltar: 'Reiniciando o teclado…', pronto: 'Pronto!' };
 const segura = (e) => { e.preventDefault(); e.returnValue = ''; };
 
 export function painelFirmwareV1(t, { antes = async () => {} } = {}) {
+  const modelo = modeloV1(t) ?? { nome: 'teclado desta família', exe: 'do fabricante' };
   let bin = null, f = null, alvo = null; // alvo: placa e série vistas antes de o teclado reiniciar, para uma nova tentativa
   const entrada = h('input', { type: 'file', accept: '.bin', hidden: true, onChange: () => { abrir(entrada.files[0]); entrada.value = ''; } });
   const solta = h('div', { class: 'solta', onClick: () => entrada.click() }, icon('Upload', 24), h('div', {}, 'Escolha o arquivo .bin ou solte-o aqui')), corpo = h('div', {});
@@ -35,7 +37,7 @@ export function painelFirmwareV1(t, { antes = async () => {} } = {}) {
 
   async function comecar() {
     if (!bin || gravacao.ativa) return;
-    if (!alvo && !confirm('A gravação pelo app ainda não foi feita num WIN 60 HE MAX de verdade. Se ela falhar, o teclado fica sem digitar até receber um firmware inteiro. Tenha à mão o atualizador oficial (WIN60_HE_MAX_V1.1.1.exe), que já recuperou um teclado parado nesse modo.\n\nGravar mesmo assim?')) return;
+    if (!alvo && !confirm(`A gravação pelo app ainda não foi feita num ${modelo.nome} de verdade. Se ela falhar, o teclado fica sem digitar até receber um firmware inteiro. Tenha à mão o atualizador oficial (${modelo.exe}). ${modelo.leds === 61 ? 'Ele já recuperou um teclado parado nesse modo.' : 'O do WIN 60 HE MAX, que é igual a este por dentro, já recuperou um teclado parado nesse modo; o deste modelo ainda não foi provado.'}\n\nGravar mesmo assim?`)) return;
     const titulo = h('h3', { style: { fontSize: '18px' } }), pct = h('div', { class: 'pct' }, '0%'), barra = h('progress', { max: 1, value: 0 });
     const nota = h('p', { class: 'muted' }, 'Não tire o cabo nem feche esta página.'), acoes = h('div', { class: 'acoes', style: { display: 'flex', gap: '10px', justifyContent: 'center' } });
     const tela = h('div', { class: 'gravando' }, h('div', { class: 'caixa' }, titulo, pct, barra, nota, acoes));

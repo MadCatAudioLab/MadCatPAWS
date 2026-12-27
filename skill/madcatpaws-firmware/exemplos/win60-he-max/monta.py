@@ -1,7 +1,8 @@
-"""python3 monta.py oficial.bin saida.bin   Compila o patch MadCatPAWS e encaixa no WIN 60 HE MAX 1.1.1. Precisa de clang, ld.lld, llvm-objcopy, llvm-nm."""
+"""python3 monta.py oficial.bin saida.bin   Compila o patch MadCatPAWS e encaixa no WIN 60 HE MAX 1.1.1 ou no WIN 68 HE MAX 1.1.1: o arquivo diz qual e. Precisa de clang, ld.lld, llvm-objcopy, llvm-nm."""
 import sys,struct,hashlib,subprocess,os,re
 S,O=sys.argv[1:3];B=0x4000;d=bytearray(open(S,'rb').read());orig=bytes(d)
-assert hashlib.sha256(orig).hexdigest().startswith('2b4b63e8') and len(d)==101208,'nao e o oficial 1.1.1 do WIN 60 HE MAX'
+MOD={'2b4b63e80b2a434505afe231af8788e40faa4f1474a50e24da532ae46ed6e426':60,'609a2a6f9f1af7773874ef4511d2357e0ae0385f9ce0e2136fae4fa8e139f76a':68}.get(hashlib.sha256(orig).hexdigest())
+assert MOD and len(d)==101208,'nao e o oficial 1.1.1 do WIN 60 HE MAX nem o do WIN 68 HE MAX'
 D=os.path.dirname(os.path.abspath(__file__));T='/tmp/w60';os.makedirs(T,exist_ok=True)
 while len(d)%4:d.append(0)
 COD=B+len(d)
@@ -9,7 +10,7 @@ COD=B+len(d)
 BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c644,0x1c690),('aviso',0x9244,0x926e),
  # mensagens de depuracao da fabrica (rt_kprintf e o que so ela usa) e a subtracao float, que passa a usar a soma
  ('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2)]
-cc='clang --target=riscv32 -march=rv32imac -mabi=ilp32 -Oz -ffreestanding -fno-builtin -ffunction-sections -msmall-data-limit=0 -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Werror=implicit-function-declaration -c'
+cc='clang --target=riscv32 -march=rv32imac -mabi=ilp32 -Oz -ffreestanding -fno-builtin -ffunction-sections -msmall-data-limit=0 -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Werror=implicit-function-declaration -c'+(' -DWIN68' if MOD==68 else '')
 tam={};sai=lambda c:subprocess.check_output(c,shell=True,text=True)
 for f in('patch.c','ganchos.S'):
     subprocess.check_call(f'{cc} {D}/{f} -o {T}/{f}.o',shell=True)
@@ -76,7 +77,11 @@ troca(0x12d52,'b737002003c537e98280',half(0x4501,0x8082,1,1,1))
 for a,c in((0xad4e,0x30),(0xad76,0x31)):o=a-B;v=d[o:o+10].hex();troca(a,v,struct.pack('<I',c<<20|12<<7|0x13)+half(0x4685)+jal(a+6,0xaa5a,0))
 troca(0x164d0,'85476394',jal(0x164d0,0x15e3a,0));troca(0x1659e,'85476394',jal(0x1659e,0x15e3a,0))
 troca(0x1b32c,'44920000',struct.pack('<I',0x926e))
-troca(0x49a0+252+2*(4*21+2),'01f102f1',bytes(4))
+for i in range(0x49a0-B,0x4d90-B,2): # as teclas F101 e F102 da Fn1 de fabrica, onde estiverem
+    if d[i:i+2] in(b'\x01\xf1',b'\x02\xf1'):d[i:i+2]=bytes(2);usados.append((i,i+2))
+# Rapid Trigger normal: o modo 3 tambem entra no RT (a conta olha so o bit 5), e g_rtn o termina acima do ponto
+troca(0x138aa,'93f50403',struct.pack('<I',0x20<<20|9<<15|7<<12|11<<7|0x13))
+troca(0x138c8,orig[0x138c8-B:0x138cc-B].hex(),jal(0x138c8,s('g_rtn'),0))
 # RAM: a area de alocacao encolhe (0x20007800 -> 0x20007640) e o laco que zera a RAM ao ligar passa a cobrir a nossa
 RAM,FIM=0x20007640,0x20007800
 troca(0xa4d8,'b786002093860680',lui(13,RAM))
@@ -84,5 +89,5 @@ troca(0x97cc,'97e5ff1f9385c5dd',lui(11,FIM))
 assert len(d)<=0x1a000,('passou do tamanho',len(d)-0x1a000)
 for i in range(len(orig)):
     if d[i]!=orig[i]:assert any(a<=i<b for a,b in usados),hex(i)
-open(O,'wb').write(d);print('codigo',tot,'buracos',{n:(sc.get(n,(0,))[0],f-i) for n,i,f in BURACOS},'\n','arquivo',len(orig),'->',len(d),'livres',0x1a000-len(d),'sha',hashlib.sha256(d).hexdigest())
+open(O,'wb').write(d);print('codigo',tot,'buracos',{n:(sc.get(n,(0,))[0],f-i) for n,i,f in BURACOS},'\n','arquivo',len(orig),'->',len(d),'livres',0x1a000-len(d),'sha','WIN',MOD,hashlib.sha256(d).hexdigest())
 if '-v' in sys.argv:print({k:hex(v) for k,v in sy.items() if not k.startswith('of_')})

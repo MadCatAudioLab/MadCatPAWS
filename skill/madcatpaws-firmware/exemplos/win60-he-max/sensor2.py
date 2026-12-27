@@ -41,7 +41,7 @@ for modo in(0,0x20):
             y+=5;s.passo({k:inv(y,2500,1000)+g.gauss(0,sig) for k in KS})
             for k in KS:
                 if s.bit(k)&1:on.setdefault(k,y)
-        ok(f'modo {modo:#x} ruido {sig}: nada preso, e aciona perto de 1200 ({min(on.values())} a {max(on.values())})',(p,len(on),1200-60<=min(on.values()) and max(on.values())<=1200+60),([],61,True))
+        ok(f'modo {modo:#x} ruido {sig}: nada preso, e aciona perto de 1200 ({min(on.values())} a {max(on.values())})',(p,len(on)==len(KS),1200-60<=min(on.values()) and max(on.values())<=1200+60),([],True,True))
 # deriva: o repouso anda devagar para os dois lados; nenhuma tecla aciona e o repouso acompanha, como no oficial
 for nome,b in(('oficial',OF),('nosso',N)):
     for lado in(1,-1):

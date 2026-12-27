@@ -6,13 +6,15 @@
 import { soma } from './v1.js';
 
 export const GRAVADOR_V1 = true; // false esconde a tela em todos os teclados
-export const PLACA_WIN60 = 167909634; // a única com firmware conhecido
 const CONHECIDOS = {
   '2b4b63e80b2a434505afe231af8788e40faa4f1474a50e24da532ae46ed6e426': { placa: 167909634, tamanho: 101208, nome: 'Oficial 1.1.1 do WIN 60 HE MAX' },
   '5395b0cebc50a3ef6700c1afaffb79db6179a405ff2e3e575c52e5579bbc67c9': { placa: 167909634, tamanho: 106332, nome: 'MadCatPAWS v1 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   'a3a7e648657e42fb29ea120755261a87ee512efc8b9a49651f250fe113fcf118': { placa: 167909634, tamanho: 105840, nome: 'MadCatPAWS v2 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '41504d5c81193197479cbf48838879b1b435135bd4f4d21f29aa1e1b4fbaeee8': { placa: 167909634, tamanho: 105536, nome: 'MadCatPAWS v7 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
+  '8a6c44ff0c7ab93a9acc9e0662bb3217fdd2017768bca9c32854acc9a6d71000': { placa: 167909634, tamanho: 105572, nome: 'MadCatPAWS v8 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '2c916d01ceb2ea065f13fb226a743c4f3f79ae7da119816c24951e2cb45ead89': { placa: 167909634, tamanho: 104236, nome: 'MadCatPAWS v5 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
+  '609a2a6f9f1af7773874ef4511d2357e0ae0385f9ce0e2136fae4fa8e139f76a': { placa: 100800769, tamanho: 101208, nome: 'Oficial 1.1.1 do WIN 68 HE MAX' },
+  'd665f0bdb837564a4c342b7a1a43ddee46a174315c595d8e1582941e381072c3': { placa: 100800769, tamanho: 105644, nome: 'MadCatPAWS v8 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
 };
 const BLOCO = 244, LIMITE = 0x1a000, FF = 255;
 const LIBERA = { senha: 2, apagar: 3, reiniciar: 4, voltar: 5, gravar: 6 };

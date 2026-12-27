@@ -1,9 +1,11 @@
-# AULA WIN 60 HE MAX 1.1.1 (família antiga da Sparklink, "v1")
+# AULA WIN 60 HE MAX e WIN 68 HE MAX 1.1.1 (família antiga da Sparklink, "v1")
 
 Outro processador (WCH, RISC-V, carga em 0x4000) e outro formato: o .bin **não tem** o cabeçalho com placa e CRC. Por isso o `patch.py` só o reconhece pela SHA-256 do arquivo inteiro. Nenhum outro modelo ou versão da família v1 tem patch: não tente adaptar trocando a soma.
 
+**Os dois rodam o mesmo programa**, com as rotinas nos mesmos endereços. No WIN 68 mudam: o mapa de fábrica (15 colunas, 68 teclas), a tabela de canais dos sensores (0x6DC4), a curva do switch 14 (0x5DC4), o sentido das fileiras de LED, a placa (0x06021901; no WIN 60, 0x0A021902), o PID (1901 e 1902) e os nomes. **O arquivo de um não serve no outro**: o app confere a placa, e o `patch.py`, a soma. O que segue vale para os dois, e os números medidos são do WIN 60 quando não houver indicação.
+
 ## O arquivo oficial
-A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para tirar o .bin, sem abrir o programa: `pip install git+https://github.com/mos9527/evbunpack --break-system-packages`, depois `evbunpack WIN60_HE_MAX_V1.1.1.exe pasta/`. O arquivo é `XS105_SI2825C_App_0.01_v1.1.1_20250120a.bin`, 101208 bytes. Confira com `patch.py identificar`.
+A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para tirar o .bin, sem abrir o programa: `pip install git+https://github.com/mos9527/evbunpack --break-system-packages`, depois `evbunpack WIN60_HE_MAX_V1.1.1.exe pasta/`. O arquivo é `XS105_SI2825C_App_0.01_v1.1.1_20250120a.bin`, 101208 bytes; no WIN 68, o programa é o `WIN68_HE_MAX_V1.1.1.exe` e o arquivo, `fw/XS105_SI2828C_App_0.01_v1.1.1_20250120a.bin`, também com 101208 bytes (SHA-256 609a2a6f…). Confira com `patch.py identificar`.
 
 ## O que o patch faz
 - Tap/hold com toque duplo, sticky keys, velocidade das teclas de mouse e cor do Caps.
@@ -20,6 +22,7 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
 - **Sem toque fantasma por pico do sensor.** Um salto só vale se a leitura seguinte confirmar: 4 seguidas com a tecla solta, 2 com ela em uso, 3 num salto grande. Zona morta 0 e tudo em 0,01 mm: picos de uma leitura, de qualquer tamanho, deram 0 mudanças; no original, os de 40 contagens ou mais passam. Picos de duas leituras: 0 com a tecla segura, 4 com ela solta (original: 124 e 383). Rajada mais longa que isso é igual a um toque. A v6 não tinha esta proteção e era pior que o original nos picos pequenos: **não use a v6**.
 - Tremor com a tecla parada no meio: 9 µm contra 5 com ruído comum, sem mudar o estado da tecla.
 - **Rapid Trigger que ficava ligado:** com o repouso um tico abaixo do calibrado, a tecla solta continuava "no meio do RT" e o toque seguinte acionava cedo demais. Corrigido.
+- **Rapid Trigger contínuo ou normal** (v8). De fábrica só há o contínuo. No normal, acima do ponto de acionamento a tecla solta e o Rapid Trigger termina: o toque seguinte só aciona no ponto. Fica no campo 8 da tecla, metade alta = 3 (2 = contínuo). O firmware original trata o 3 como tecla de curso próprio, sem RT: voltar a ele não estraga nada. A folga para soltar é a de fábrica para uma tecla comum (20 a 60 µm). Prova: `rt.py`.
 - **Switch da lista** (índice 18, geral: curso em µm e coeficiente). O firmware original já aceita 4 switches por tecla (11, 1, 14 e 3 na numeração do hub; o 1 e o 3 têm a mesma curva). O patch põe no lugar do último qualquer switch da lista da família v2, um por vez. Depois de trocar, calibrar.
 - **Padrão de fábrica apaga a calibração** (no original também): avise para calibrar depois.
 - **Sai o conjunto de teclas Mac do firmware**, para dar espaço. Windows ou Mac passa a ser um botão no app, que troca as teclas do perfil em uso. Quem usava o lado Mac reconfigura. No hub oficial, o botão MAC deixa de fazer efeito, sem travar nada.
@@ -33,15 +36,20 @@ Recuperação: um WIN 60 parado no modo de gravação já foi recuperado com o p
 Em `exemplos/win60-he-max/` (clang, ld.lld, llvm-objcopy, llvm-nm, gcc):
 
     gcc -O3 -shared -fPIC -o cpu.so cpu.c
-    export OFICIAL=/caminho/oficial.bin
+    export OFICIAL=/caminho/oficial.bin         # do WIN 60 ou do WIN 68: o montador e os testes reconhecem pelo arquivo
     python3 monta.py $OFICIAL saida.bin
     python3 testar.py saida.bin; python3 novos.py saida.bin; python3 luz.py saida.bin
+    python3 rt.py saida.bin; python3 ram.py saida.bin
     python3 pares.py saida.bin; python3 aovivo.py saida.bin; python3 pesado.py saida.bin
     python3 leitura.py saida.bin; python3 sensor2.py saida.bin
     python3 fantasma.py saida.bin               # toques fantasmas, atraso e erro, comparados com o original
     python3 sensor.py saida.bin                 # tabela de precisão, comparada com o original
     python3 igual.py antes.bin depois.bin 24    # duas versões: mesmos relatórios, no mesmo ms
 
-Do `testar.py` ao `sensor2.py`, cada teste termina com `FALHAS 0`. O comando do app é o 60 (`5C tam 60 soma [0 lê | 1 grava, índice, 4 bytes]`); índices e bits estão no começo de `patch.c`. A opção do fundo fica nas palavras 22 a 25 do perfil (índices 0x96 a 0x99), nas duas teclas do par, e não nos dados do SOCD: ali o firmware oficial deixaria o par mudo.
+Do `testar.py` ao `sensor2.py`, fora o `fantasma.py`, cada teste termina com `FALHAS 0`. O comando do app é o 60 (`5C tam 60 soma [0 lê | 1 grava, índice, 4 bytes]`); índices e bits estão no começo de `patch.c`. A opção do fundo fica nas palavras 22 a 25 do perfil (índices 0x96 a 0x99), nas duas teclas do par, e não nos dados do SOCD: ali o firmware oficial deixaria o par mudo.
 
-Sobram 960 bytes. RAM: nada além do que o oficial já reservava; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.
+A tela do app contra o arquivo: `python3 ui.py saida.bin`, com o app em `npx vite --port 4179` (precisa do Playwright e do Chrome).
+
+No WIN 68, os efeitos L20 e L21 guardam estado por LED e, com 68, avançam 24 bytes na área que o WIN 60 deixa livre (até EFEITO + 0x1A8): por isso as cores do efeito do perfil mudam de lugar (`CORES_B` e `CORES_C` em `alvo.h`).
+
+Sobram 924 bytes no WIN 60 e 852 no WIN 68. RAM: nada além do que o oficial já reservava; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.

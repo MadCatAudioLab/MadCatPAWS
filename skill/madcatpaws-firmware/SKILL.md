@@ -1,6 +1,6 @@
 ---
 name: madcatpaws-firmware
-description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, e do MonsGeek FUN60 Pro e Ultra (arquivo .pacote do qmk.top), corrige o SOCD e o RS do MK60 e do WIN 60 HE MAX, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, FUN60, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
+description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e os AULA WIN 60 e WIN 68 HE MAX, e do MonsGeek FUN60 Pro e Ultra (arquivo .pacote do qmk.top), corrige o SOCD e o RS deles, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, WIN 68 HE MAX, FUN60, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
 ---
 
 # Patch de firmware MadCatPAWS
@@ -19,7 +19,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
 - **JA TEM O PATCH**: se for a v17, não há o que fazer. Se for uma anterior e a pessoa quiser a correção do SOCD e do RS, os modos da Fn ou o Capturar e Salvar, peça o .bin **oficial** e vá à etapa 2.
 - **VERSAO ANTIGA**: MK60 na 2.0.5.0. O patch agora é feito só sobre a 2.0.9.0, com as mesmas funções. Peça o oficial 2.0.9.0, que está no histórico de versões do hub.
-- **PROGRAMA .EXE**: a AULA publica o firmware do WIN 60 HE MAX assim. Extraia o .bin como em `references/win60-he-max.md` e volte ao passo 1.
+- **PROGRAMA .EXE**: a AULA publica o firmware do WIN 60 HE MAX e do WIN 68 HE MAX assim. Extraia o .bin como em `references/win60-he-max.md` e volte ao passo 1.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
 - **PROBLEMA**: arquivo cortado, alterado ou de outro tipo. Peça o oficial de novo. Não conserte o cabeçalho para "fazer passar".
 
@@ -38,7 +38,8 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | VGN Flash Extreme 2.0.0.2 | `vgn-flash-extreme_2.0.0.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
-| AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v7.bin` | Todas, mais os modos da Fn, SOCD e RS corrigidos, leitura das teclas mais rápida e precisa, com proteção contra toques fantasmas, e escolha de switch; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app grava, também sem prova num teclado |
+| AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v8.bin` | Todas, mais os modos da Fn, SOCD e RS corrigidos, leitura das teclas mais rápida e precisa, com proteção contra toques fantasmas, Rapid Trigger contínuo ou normal, e escolha de switch; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app grava, também sem prova num teclado |
+| AULA WIN 68 HE MAX 1.1.1 | `win68_he_max_1.1.1_madcatpaws_v8.bin` | As mesmas do WIN 60 HE MAX; leia `references/win60-he-max.md` | **Em teste**, como o WIN 60 |
 | MonsGeek FUN60 Pro (2304) 3.09 | `fun60pro_2304_v309_madcatpaws_v5.bin` | Fn1, Fn2 e Fn3 com modos, só de cada perfil, SOCD e RS, tap/hold avançado, sticky keys, luz e cor do Caps por perfil, teclas de mouse com DPI, aviso de troca; leia `references/fun60.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app grava em Mais > Firmware, também só provado no simulador |
 | MonsGeek FUN60 Ultra (2307) 3.06 | `fun60ultra_2307_v306_madcatpaws_v5.bin` | As mesmas do FUN60 Pro, e aviso ao trocar de conexão | **Em teste**, como o Pro; o app não grava |
 
@@ -106,7 +107,7 @@ Nesses casos entregue um relatório (.md) com o que foi achado, o que falta e o 
 ## Como gravar
 **MonsGeek FUN60 Pro: grava em Mais > Firmware, no MadCatPAWS 0.9.23 ou mais novo; FUN60 Ultra: o app não grava.** Nunca foi feito num teclado de verdade: siga a ordem de `references/fun60.md`. Nada do que segue vale para eles.
 
-**WIN 60 HE MAX: grava em Configurações > Gravar firmware, com a chave MadCat ligada, no MadCatPAWS 0.9.13 ou mais novo** (`references/win60-he-max.md`). Nunca foi feito num teclado de verdade: diga isso, e que convém gravar antes o oficial 1.1.1. O que segue vale para os outros.
+**WIN 60 HE MAX e WIN 68 HE MAX: grava em Configurações > Gravar firmware, com a chave MadCat ligada, no MadCatPAWS 0.9.29 ou mais novo** (`references/win60-he-max.md`). Nunca foi feito num teclado de verdade: diga isso, e que convém gravar antes o oficial 1.1.1. O que segue vale para os outros.
 
 No app (Chrome ou Edge no computador), em **Configurações > Gravar firmware**, escolha o .bin. Leva cerca de 10 segundos. O app confere o arquivo e só grava se o código do modelo for o do teclado ligado. Em modelos diferentes do MK60 ele pede confirmação e, depois de gravar um porte, a pessoa liga ali mesmo "Este teclado usa um firmware MadCatPAWS" para liberar as telas.
 

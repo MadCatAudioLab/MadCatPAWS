@@ -14,6 +14,8 @@ POS={0x29:(1,0),**{0x1e+i:(1,1+i) for i in range(10)},0x2a:(1,13),0x2b:(2,0),0x3
 for r,l in((2,'qwertyuiop'),(3,'asdfghjkl'),(4,'zxcvbnm')):
     for i,c in enumerate(l):POS[4+ord(c)-97]=(r,i+(1 if r<4 else 2))
 S=0x2000f000
+W68=OF[0x4290-0x4000:0x4292-0x4000]==b'68' # WIN 68 HE MAX: 15 colunas, 68 teclas
+NL,NC=(68,15) if W68 else (61,14)
 class Erro(Exception):pass
 class Tec:
     def __init__(s,bin=OF,flash=None,perfil=0):

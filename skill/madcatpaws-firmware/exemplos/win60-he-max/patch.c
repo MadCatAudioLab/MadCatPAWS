@@ -1,8 +1,8 @@
 /* Funcoes MadCatPAWS no WIN 60 HE MAX 1.1.1. A varredura deste firmware refaz o relatorio inteiro a cada volta: aqui so se decide o que esta apertado agora. */
 #include "alvo.h"
-#define VERSAO 7
-/* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos, 512 cores ao vivo do computador, 1024 SOCD e RS sem espera, 2048 leitura das cores dos LEDs, 4096 curva de switch escolhida, 8192 filtro do sensor pelo ruido */
-#define FUNCOES 0x3fff
+#define VERSAO 8
+/* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos, 512 cores ao vivo do computador, 1024 SOCD e RS sem espera, 2048 leitura das cores dos LEDs, 4096 curva de switch escolhida, 8192 filtro do sensor pelo ruido, 16384 Rapid Trigger normal (modo 3 da tecla) */
+#define FUNCOES 0x7fff
 #define MAGICA 0x3157434d
 /* ---- ajustes: uma pagina de 64 palavras por perfil e uma geral ---- */
 static u32 pagina(u32 g){ return FLASH+(g?4u:(u32)(PERFIL&3))*0x100; }
@@ -270,7 +270,16 @@ u32 acesa(u32 b){
   u32 v=vivo(); if(!v) P->pcv=0;
   return (b&1)|v|(A_LUZ>>24&1&&(P->luzon||fica()));
 }
-static volatile u8*cor_b(u32 i){ u32 r=i/21-1,c=i%21,n=r*14+c; return n<56?(volatile u8*)(CORES_B+3*n):P->cb+3*(n-56); }
+#if COLUNAS==14
+#define GUARDA(r,c) ((r)*14+(c))
+#else /* 15 colunas nos mesmos 70 lugares: na ultima fileira so ha tecla em 0 a 2, 6 e 9 a 14 */
+#define GUARDA(r,c) ((r)*15+((r)<4||(c)<3?(c):(c)<9?3:(c)-5))
+#endif
+static volatile u8*cor_b(u32 i){ u32 r=i/21-1,c=i%21,n=GUARDA(r,c); 
+#ifdef WIN68
+  if(n>=NCB+14) return CORES_C+3*(n-NCB-14);
+#endif
+  return n<NCB?(volatile u8*)(CORES_B+3*n):P->cb+3*(n-NCB); }
 /* cor de um LED ao mandar o quadro: o quadro do efeito nao e tocado */
 u32 pixel(const u32*p){
   u32 i=((u32)p-QUADRO)>>2,cor=LUZ_LIGADA||P->pcv?*p:0,l=A_LUZ;
@@ -302,7 +311,7 @@ u32 passo(u32 a,u32 vel,u32 dir,u32 br){
     if(P->ultef!=e){ P->ultef=e; u32 pal[8]; for(i=0;i<8;i++){ pal[i]=E[8+i]; E[i]=0; } for(i=16;i<26;i++) E[i]=0; E[0]=60; E[1]=50|20<<16; E[3]=1000; ((void(*)(u32))tab[0])(EFEITO); for(i=0;i<8;i++) E[8+i]=pal[i]; }
     ((void(*)(u32,u32,u32,u32,u32))tab[1])(B8(0x20001c61),B8(0x20001c62)&127,((ef>>8&255)+1)*2,ef>>16&2,EFEITO);
     permuta();
-    for(i=21;i<TECLAS;i++) if(i%21<14){ u32 x=q[i]; volatile u8*b=cor_b(i); b[0]=x; b[1]=x>>8; b[2]=x>>16; }
+    for(i=21;i<TECLAS;i++) if(TEM_LED(i)){ u32 x=q[i]; volatile u8*b=cor_b(i); b[0]=x; b[1]=x>>8; b[2]=x>>16; }
     for(i=0;i<TECLAS;i++) q[i]=a>6?g[i]:0;
   }
   return PASSO(a,vel,dir,br);

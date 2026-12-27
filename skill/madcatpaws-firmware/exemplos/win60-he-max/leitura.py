@@ -17,7 +17,7 @@ for e in range(1,22):
         k.t+=17;k.quadro()
         if i%4==0:
             v=le(k)
-            if v[0][:61]!=k.led[-1][1] or any(v[0][61:]):ruim.append((e,i))
+            if v[0][:NL]!=k.led[-1][1] or any(v[0][NL:]):ruim.append((e,i))
 ok('21 efeitos: igual ao que foi para os LEDs',ruim,[])
 # ler no meio nao muda nada
 dif=[]
@@ -32,8 +32,8 @@ for e in range(1,22):
 ok('ler nao muda o efeito',dif,[])
 LED={k:v[0] for k,v in mapa().items()};z=[];n=0
 for l in range(1,6):
-    c=[l*21+x for x in range(14) if MP[l]>>x&1];z+=c[::-1] if l&1 else c
-ok('ordem em zigue-zague',[LED[k] for k in z],list(range(61)))
+    c=[l*21+x for x in range(NC) if MP[l]>>x&1];z+=c[::-1] if (l&1)!=W68 else c
+ok('ordem em zigue-zague',[LED[k] for k in z],list(range(NL)))
 for br in range(5):
     k=L(PA,[aj(3,0x01ff8000),(60,[1,0x80+20,1,0,0,255])]+sel([22]),1);k.w(0x20002e8c,[br]);k.manda(pac(60,[0,0x41,0,0,0,0]));k.quadro();v=le(k);c=v[0][LED[22]];n=br*63/4 or 1
     ok(f'brilho {br} informado e cor certa',(v[2],round((c>>8&255)/n,1),round((c>>16&255)/n,1),c&255),(br,1.0 if br else 0.0,0.5 if br else 0.0,0))
@@ -42,7 +42,7 @@ for i in range(4):k.t+=20;k.laco()
 a=le(k);k.w(0x20002e88,[k.r(0x20002e88,1)[0]&~1])
 for i in range(6):k.t+=20;k.laco()
 b=le(k);ok('luz desligada: tudo apagado e avisado',(any(a[0]),a[1]&1,any(b[0]),b[1]&1),(True,1,False,0))
-m=[abre(k.manda(pac(62,[i,0]))) for i in(55,61,200,255)];ok('numero absurdo: so zeros, sem travar',[any(x[1][3+3*max(0,61-i):-1]) for i,x in zip((55,61,200,255),m)],[False]*4)
+m=[abre(k.manda(pac(62,[i,0]))) for i in(55,61,200,255)];ok('numero absurdo: so zeros, sem travar',[any(x[1][3+3*max(0,NL-i):-1]) for i,x in zip((55,61,200,255),m)],[False]*4)
 # cores ao vivo do computador tambem aparecem
 k=novo([],PA)
 o=Tec(OF);r=o.manda(pac(62,[0,0]));ok('oficial recusa o 62',r[2]==(62|128),False)

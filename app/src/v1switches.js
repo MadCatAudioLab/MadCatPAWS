@@ -2,6 +2,7 @@
 // Uma posição fora da lista faria o firmware ler a curva no lugar errado: só vai o que ele mesmo informou. A escolha vale para todos os perfis.
 // Com o nosso firmware (WIN 60 HE MAX, a partir da v6), a última posição, que de fábrica repete a curva da segunda, pode virar qualquer switch da lista da família v2:
 // ele monta a curva com o curso e o coeficiente, pela mesma conta da v2.
+import { modeloV1 } from './v1modelos.js';
 import { h, log } from './ui.js';
 import { listaV2 } from './switches.js';
 import { NAMES } from './switchnames.js';
@@ -78,7 +79,7 @@ export function painelSwitches({ t, d, sel, mudar, redesenhar }) {
     sel.length ? null : h('p', { class: 'muted center' }, 'Selecione teclas no teclado acima (clique ou arraste).'),
     h('h3', {}, 'Do teclado'), h('div', { class: 'sw-grid' }, fabrica),
     h('p', { class: 'muted small' }, 'Escolha só o switch que está no teclado e calibre as teclas depois. Vale para todos os perfis.'),
-    t.info.placa === 167909634 ? h('p', { class: 'muted small' }, 'De fábrica, Gateron Magnetic Jade Pro e TTC King of Magnetic usam a mesma curva neste teclado.') : null,
+    modeloV1(t) ? h('p', { class: 'muted small' }, 'De fábrica, Gateron Magnetic Jade Pro e TTC King of Magnetic usam a mesma curva neste teclado.') : null,
     podeLivre && livre ? [h('h3', {}, 'Da lista, em uso'), h('div', { class: 'sw-grid' }, cartao({ ...livre, dado: 'livre' }, atual === ultimo, () => gravar(ultimo, [...sel]), uso(conta(ultimo))))] : null,
     podeLivre ? [h('div', { class: 'picker-head sw-head' }, h('h3', {}, 'Todos os switches'), campo), h('p', { class: 'muted small' }, 'O firmware MadCatPAWS monta a curva do switch escolhido. O teclado guarda um da lista por vez, além dos dele. * Nome traduzido do chinês.'), corpo] : null);
 }

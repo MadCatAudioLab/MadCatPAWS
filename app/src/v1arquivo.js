@@ -2,7 +2,7 @@
 import { h, log } from './ui.js';
 import { AV, CAMPO } from './v1.js';
 import { MACROS, copiaMacro, listaMacros, macroValido } from './v1macros.js';
-import { AJUSTES } from './v1paws.js';
+import { AJUSTES, TEM } from './v1paws.js';
 import { aplicarSwitches, cabeNoTeclado, switchesNoArquivo } from './v1switches.js';
 
 const TIPO = 'madcatpaws-v1', PERF = ['curso', 'pressionar', 'soltar', 'mortaPressionar', 'mortaSoltar'];
@@ -62,6 +62,7 @@ export async function importarV1(t, d) {
 }
 
 async function aplicar(t, d, j, passo) {
+  if (!(t.paws?.funcoes & TEM.rtNormal)) j = { ...j, modo: Object.fromEntries(Object.entries(j.modo).map(([k, v]) => [k, v >> 4 === 3 ? (v & 15) | 0x20 : v])) }; // Rapid Trigger normal num teclado que não o tem: entra o contínuo
   const muda = async (atual, novo, campo) => { for (const [k, v] of Object.entries(novo)) if (atual[k] !== v) await t.gravar(+k, campo, v); }; // só o que está diferente
   passo('teclas avançadas antigas');
   for (const { tecla } of d.posicoes) if ((d.modo[tecla] ?? 0) & 15) await t.gravar(tecla, CAMPO.modo, d.modo[tecla] & 0xf0);

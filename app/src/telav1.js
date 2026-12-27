@@ -14,7 +14,9 @@ import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
 import { escala, ajustaJanela, mudarAjuste } from './escala.js';
 import { fullKeyboard } from './keypicker.js';
-import { store, COLS, ROWS, physicalKeys } from './store.js';
+import { store, physicalKeys } from './store.js';
+import { formato } from './v1desenho.js';
+import { modeloV1 } from './v1modelos.js';
 import { createKeyboard, keyName, MODS } from './keyboard.js';
 import { lerSwitches, painelSwitches } from './v1switches.js';
 import { TEM, ajustesDe, botaoChaveV1, corDaLuz, fnDaTecla, ligadaV1, naLuz, notaChaveV1, painelLuzV1, painelMouseV1, pintarLuz, rotuloDe, tem } from './v1paws.js';
@@ -22,27 +24,12 @@ import { botoesSistema, painelPresetsV1, quadroModoFnV1, restaurarTeclasV1, temF
 import { mostraFirmwareV1, painelFirmwareV1 } from './v1firmware.js';
 import { CAMPO, MODO, AV, POR_TECLA, combineV1, ehCombineV1 } from './v1.js';
 
-// a v1 informa linha e coluna, mas não a largura: desenho pelo padrão ANSI, a partir do código da tecla (número = código em RATIO)
-const LARGURA = { 42: 5, 43: 3, 49: 3, 57: 4, 40: 6, 225: 6, 229: 8, 44: 9, 224: 2, 226: 2, 227: 2, 228: 2, 230: 2, 231: 2, 101: 2, 1: 2 };
-const UNIDADES = { 1: 1, 2: 1.25, 3: 1.5, 4: 1.75, 5: 2, 6: 2.25, 8: 2.75, 9: 6.25 };
 const NOMES = { 1: '△', 61441: 'Fn1', 61442: 'Fn2', 61443: 'Fn3', 61457: 'Fn1 one-shot', 61458: 'Fn2 one-shot', 61459: 'Fn3 one-shot', 61473: 'Fn1 toggle', 61474: 'Fn2 toggle', 61475: 'Fn3 toggle', 4644: 'Voltar', 4645: 'Avançar', 61697: 'Win', 61698: 'Mac', 61704: 'Perfil 1', 61705: 'Perfil 2', 61706: 'Perfil 3', 61707: 'WASD ↔ setas', 61708: 'Perfil 4', 62217: 'Trava Win', 62224: 'Luz modo+', 62225: 'Luz sentido', 62255: 'Luz modo-', 62226: 'Luz +', 62227: 'Luz -', 61696: 'Restaurar', 61699: 'Calibrar', 4483: 'Player', 4490: 'E-mail', 4498: 'Calculadora', 4500: 'Arquivos', 4641: 'Buscar', 4643: 'Navegador', 29441: 'Clique esq.', 29442: 'Clique dir.', 29443: 'Clique do meio', 29444: 'Mouse ←', 29445: 'Mouse →', 29446: 'Mouse ↑', 29447: 'Mouse ↓', 29448: 'Roda +', 29449: 'Roda -', 29450: 'Avançar', 29451: 'Voltar', 4207: 'Tela +', 4208: 'Tela -', 62228: 'Luz veloc.+', 62229: 'Luz veloc.-', 62231: 'Luz', 4277: 'Próxima', 4278: 'Anterior', 4279: 'Stop', 4301: 'Play', 4322: 'Mudo', 4329: 'Vol+', 4330: 'Vol-' };
 // só códigos da documentação da v1; os de mídia, luz e sistema também estão no mapa de fábrica do WIN 60 HE MAX. "Restaurar" fica de fora de propósito
 export const LISTAS = [['Básico'], ['Caracteres'], ['Fn e perfis', [0, 1, 61441, 61442, 61443, 61704, 61705, 61706, 61708, 61697, 61698, 62217, 61707]], ['Mídia', [4301, 4277, 4278, 4279, 4322, 4329, 4330, 4483, 4490, 4498, 4500, 4641, 4643, 4207, 4208]], ['Iluminação', [62231, 62224, 62255, 62225, 62226, 62227, 62228, 62229]], ['Mouse', [29441, 29442, 29443, 29444, 29445, 29446, 29447, 29448, 29449, 29450, 29451]], ['F13 a F24', Array.from({ length: 12 }, (_, i) => 104 + i)], ['Combine']];
 const AVANCADAS = Object.fromEntries(Object.entries(AV).map(([n, v]) => [v, n === 'MACRO' ? 'Macro' : n]));
 const POLLING = ['8 kHz', '4 kHz', '2 kHz', '1 kHz', '500 Hz', '250 Hz', '125 Hz'];
 export const nome = (c) => (c == null ? '?' : ehCombineV1(c) ? [...MODS.filter(([b]) => (c >> 8) & b).map(([, n]) => n), c & 255 ? keyName(c & 255) : ''].filter(Boolean).join('+') : NOMES[c] ?? (c === 0 ? '' : c < 256 ? keyName(c) : `0x${c.toString(16)}`));
-
-function formato(posicoes) {
-  const estilos = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => ({ row: 0, col: 0, ratio: 0 })));
-  const x = {};
-  for (const p of [...posicoes].sort((a, b) => a.linha - b.linha || a.coluna - b.coluna)) {
-    const ratio = LARGURA[p.tecla] ?? 1;
-    if (!estilos[p.linha]) continue;
-    estilos[p.linha][p.coluna] = { row: p.linha, col: x[p.linha] ?? 0, ratio };
-    x[p.linha] = (x[p.linha] ?? 0) + UNIDADES[ratio];
-  }
-  return estilos;
-}
 
 export async function lerTudo(t, passo = () => {}) {
   const le = async (rotulo, f) => { try { const v = await f(); log(`v1 ${rotulo}:`, v?.cru ? { ...v, cru: undefined } : v); return v; } catch (e) { d.incompleto = true; log(`✗ v1 ${rotulo}: ${e?.message || e}`); return null; } };
@@ -62,7 +49,7 @@ export async function lerTudo(t, passo = () => {}) {
   // de que firmware é: uma leitura só, que também serve ao relato (pedido do Victor). No de fábrica, nenhum outro comando nosso vai ao teclado
   t.paws = null;
   const patch = await t.versaoPatch();
-  if (patch) log(`WIN 60 HE MAX MadCat reconhecido: firmware MadCatPAWS v${patch}, funções habilitadas.`);
+  if (patch) log(`${modeloV1(t).nome} MadCat reconhecido: firmware MadCatPAWS v${patch}, funções habilitadas.`);
   if (patch && await le('firmware modificado', () => t.verPaws())) { d.paws = {}; await lerMts(t, d, teclas); for (const i of ajustesDe(t)) d.paws[i] = (await le(`ajuste ${i}`, () => t.ajuste(i))) ?? [0, 0, 0, 0]; }
   completarRelato({ patch, origem: patch ? 'modificado' : patch === 0 ? 'oficial' : null });
   d.switches = await le('switches', () => lerSwitches(t, teclas));
@@ -89,6 +76,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   let camada = 0, pagina = 'luz', aba = 'curso', lista = 0, sel = [], ocupado = false, d;
   let mods = 1, combo = 0, pincel = '#ff0000', vivo = null, medindo = false, luzTecla = false, corSel = null, dinamico = 1; // medindo: Travel Test ligado; corSel: qual das 7 cores a roda muda
   let unidade = null, tamanho = 0, espera = 0;
+  let quadro = null; // cores dos LEDs; continua valendo enquanto a tela é refeita, para a luz da troca de perfil não sumir no meio
   const aviso = h('p', { class: 'muted' }, 'Lendo o teclado…');
   const nomes = lembrar(`v1-nomes-${t.info.placa}`) ?? {}, nomePerfil = (i) => nomes[i] || `Perfil ${i + 1}`; // o nome fica neste navegador
 
@@ -140,6 +128,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     if (d.perfil != null) adotar(t, d); // antes do teclado, para as etiquetas já saírem certas
     const modoDe = (c) => (d.modo[c] ?? 0) >> 4 & 15, avancada = (c) => AVANCADAS[(d.modo[c] ?? 0) & 15];
     const de = new Map(d.posicoes.map((p) => [`${p.linha}-${p.coluna}`, p.tecla])), tecla = (k) => de.get(`${k.row}-${k.col}`), daTela = (el) => de.get(el.dataset.rc);
+    const rtNormal = tem(t, TEM.rtNormal), ehRt = (m) => m === MODO.rt || (rtNormal && m === MODO.rtNormal); // sem o patch v8, o modo 3 é uma tecla comum
     const curso = (c) => (modoDe(c) === MODO.geral && d.cursoGeral ? d.cursoGeral.curso * 1000 : d.curso[c]);
     const paws = ligadaV1(t) && !!d.paws, naLuzTecla = () => pagina === 'luz' && paws && luzTecla, calibrando = () => !!vivo?.calibrando;
     const naCamada = () => pagina === 'teclas' && camada > 0, temFuncao = (c, n = camada) => ![1, undefined].includes(d.camadas[n][c]);
@@ -157,9 +146,9 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     completarRelato({ modelo });
     const opcoes = (itens, atual, f) => itens.map((n, i) => h('button', { class: 'ghost' + (i === atual ? ' on' : ''), onClick: () => i !== atual && f(i) }, n));
     // as cores que os LEDs mostram, lidas do teclado enquanto a tela de luz está aberta (firmware modificado v6)
-    let quadro = null, efeitoVivo = true; const leLeds = tem(t, TEM.leds), ordemLed = new Map();
+    let efeitoVivo = true; const leLeds = tem(t, TEM.leds), ordemLed = new Map();
     try { efeitoVivo = localStorage.getItem('luz-ao-vivo') !== '0'; } catch {}
-    if (leLeds) for (const l of [1, 2, 3, 4, 5]) d.posicoes.filter((p) => p.linha === l).sort((a, b) => (l & 1 ? b.coluna - a.coluna : a.coluna - b.coluna)).forEach((p) => ordemLed.set(`${p.linha}-${p.coluna}`, ordemLed.size));
+    if (leLeds) for (const l of [1, 2, 3, 4, 5]) d.posicoes.filter((p) => p.linha === l).sort((a, b) => ((l & 1) === modeloV1(t).ledInverso ? b.coluna - a.coluna : a.coluna - b.coluna)).forEach((p) => ordemLed.set(`${p.linha}-${p.coluna}`, ordemLed.size));
     const chaveVivo = leLeds && toggle({ label: 'Mostrar efeito nas teclas', value: efeitoVivo, onChange: (v) => { efeitoVivo = v; try { localStorage.setItem('luz-ao-vivo', v ? '1' : '0'); } catch {} if (!v) { quadro = null; kb.recolor(); } } });
     async function verLeds() {
       let falhas = 0, antes = '';
@@ -172,6 +161,16 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         await new Promise((ok) => setTimeout(ok, ver ? 30 : 200));
       }
       if (falhas === 3) { log('v1: o teclado parou de informar as cores; o efeito nas teclas foi pausado.'); quadro = null; kb.recolor(); }
+    }
+    // perfil trocado pela tecla: o teclado não avisa, então o app pergunta. Os LEDs continuam sendo lidos durante a releitura, e a indicação de perfil aparece inteira
+    async function vigiarPerfil() {
+      let falhas = 0;
+      const livre = () => kb.el.isConnected && t.dev?.opened && !ocupado && !vivo && !app.firstChild?.inert && !document.querySelector('dialog[open]');
+      while (kb.el.isConnected && t.dev?.opened && falhas < 3) {
+        await new Promise((ok) => setTimeout(ok, 700));
+        if (document.hidden || !livre() || d.perfil == null) continue;
+        try { const p = await t.perfil(true); falhas = 0; if (p !== d.perfil && p < 4 && livre()) { log(`v1: perfil ${p + 1} escolhido no teclado.`); return await carregar(); } } catch { falhas++; }
+      }
     }
     let kb = null; const fundo = new Map(), agora = new Map(); // calibração: o ponto mais fundo de cada tecla; Travel Test: [mm, apertada]
     if (d.posicoes.length) {
@@ -187,15 +186,16 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           const c = tecla(k), m = modoDe(c);
           if (pagina === 'teclas') return modoNa(c) === 'toggle' ? ['', '', camada ? 'off' : 'on'] : null;
           if (emPerf('avancado')) return m === MODO.geral ? null : ['', mm(d.mortaPressionar[c]), mm(d.mortaSoltar[c])];
-          return !emPerf('curso', 'rt') ? null : m === MODO.rt ? [mm(d.curso[c]), mm(d.pressionar[c]), mm(d.soltar[c])] : [mm(curso(c))];
+          return !emPerf('curso', 'rt') ? null : ehRt(m) ? [mm(d.curso[c]), mm(d.pressionar[c]), mm(d.soltar[c])] : [mm(curso(c))];
         },
         color: (k) => {
           const c = tecla(k), a = agora.get(c);
           if (medindo) return a?.[0] > 0.05 ? corCurso(a[1]) : null;
           if (naLuzTecla()) return naLuz(d, c) ? corDaLuz(d, c) : null;
           if (pagina !== 'luz') return null;
-          if (d.luz?.modo === POR_TECLA && d.cores[c] && !(quadro && !d.luz.ligada)) return rgbToHex(d.cores[c]);
-          const x = quadro?.[ordemLed.get(`${k.row}-${k.col}`)];
+          const x = quadro?.[ordemLed.get(`${k.row}-${k.col}`)], pintada = d.luz?.modo === POR_TECLA && d.cores[c];
+          // em Cor por tecla vale a cor pintada, exata; se o LED mostra outra coisa (a indicação de perfil, o Caps), vale o LED
+          if (pintada && (!x || (d.luz.ligada && (!d.luz.brilho || ['R', 'G', 'B'].every((n) => Math.abs(x[n] - pintada[n]) <= 40))))) return rgbToHex(pintada);
           return x && (x.R || x.G || x.B) ? rgbToHex(x) : null;
         },
         info: (k) => (calibrando() ? { topo: fundo.get(tecla(k)) ? 'Apertada' : '', pe: fundo.get(tecla(k))?.toFixed(2) ?? '', classe: fundo.get(tecla(k)) ? 'cal-sim' : 'cal-nao' } : null),
@@ -368,9 +368,11 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         cartao('Curso da tecla', ...pede('Selecione teclas no teclado acima.', tem, nota('Só para as teclas selecionadas.'), barra('Curso de acionamento', 'curso', MODO.tecla), h('div', { class: 'row tight' }, h('button', { class: 'ghost', disabled: !sel.some((x) => modoDe(x) !== MODO.geral), onClick: () => ajustar(MODO.geral) }, 'Voltar ao curso geral')))),
       ];
       else if (aba === 'rt') {
-        const rt = tem && modoDe(c) === MODO.rt;
+        const m = modoDe(c), rt = tem && ehRt(m), modoRt = rt ? m : MODO.rt; // mexer nos cursos mantém o modo da tecla; ligar entra no contínuo, como no v2
         cartoes = [cartao('Rapid Trigger', ...pede('Selecione teclas no teclado acima.', tem, toggle({ label: 'Rapid Trigger nas teclas selecionadas', value: rt, onChange: (v) => ajustar(v ? MODO.rt : MODO.geral) }),
-          h('div', { class: 'row-center' + (tem && !rt ? ' v3-espera' : ''), inert: !rt }, barra('Primeiro acionamento', 'curso', MODO.rt), barra('Sensibilidade ao pressionar', 'pressionar', MODO.rt), barra('Sensibilidade ao soltar', 'soltar', MODO.rt))))];
+          rtNormal && rt && h('div', { title: 'Ligado: a tecla volta a acionar em qualquer altura, até ser solta por completo. Desligado: acima do primeiro acionamento, ela só volta a acionar ao passar por ele de novo.' },
+            toggle({ label: 'Rapid Trigger contínuo', value: m === MODO.rt, onChange: (v) => ajustar(v ? MODO.rt : MODO.rtNormal) })),
+          h('div', { class: 'row-center' + (tem && !rt ? ' v3-espera' : ''), inert: !rt }, barra('Primeiro acionamento', 'curso', modoRt), barra('Sensibilidade ao pressionar', 'pressionar', modoRt), barra('Sensibilidade ao soltar', 'soltar', modoRt))))];
       } else {
         const alvo = sel.filter((x) => modoDe(x) !== MODO.geral), z = (label, k) => stepper({ label, min: 0, max: 1, step: passo, value: geral()[k], unit: 'mm', vertical: true, onChange: (v) => mudaGeral(`${label} geral ${v}`, { [k]: v }) });
         cartoes = [
@@ -458,6 +460,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         h('main', { class: 'page' }, d.incompleto && h('p', { class: 'warn small' }, 'O teclado não respondeu a uma parte das perguntas, então alguns valores podem faltar, também no arquivo exportado. Copie o log e envie para vermos.'), topoKb, h('div', { class: 'v3-embaixo' }, abas, embaixo)))));
     menu(); painel();
     if (leLeds) verLeds();
+    vigiarPerfil();
   }
   await carregar();
 }

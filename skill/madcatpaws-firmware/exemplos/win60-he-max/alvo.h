@@ -1,4 +1,4 @@
-/* WIN 60 HE MAX 1.1.1 (WCH RISC-V, carga 0x4000): enderecos do firmware oficial */
+/* WIN 60 e WIN 68 HE MAX 1.1.1 (WCH RISC-V, carga 0x4000): enderecos do firmware oficial */
 typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; typedef signed char i8;
 #define B8(a) (*(volatile u8*)(a))
 #define H16(a) (*(volatile u16*)(a))
@@ -24,7 +24,15 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define PIXEL ((void(*)(u32,u32,u32))0xf4e8)
 #define QUADRO 0x200020e8u
 #define ENVIO 0x20002470u                 /* o que vai para os 61 LEDs: 24 bytes por LED */
+#ifdef WIN68                              /* WIN 68 HE MAX 1.1.1: mesmo programa, 15 colunas */
+#define LEDS 68
+#define COLUNAS 15
+#define TEM_LED(i) ((i)%21<15&&((i)<105||(i)<108||(i)==111||(i)>113))
+#else
 #define LEDS 61
+#define COLUNAS 14
+#define TEM_LED(i) ((i)%21<14)
+#endif
 #define BRILHO ((u32(*)(void))0x12ca0)
 #define MOSTRA ((void(*)(u32))0xf50a)    /* manda o quadro atual aos LEDs, sem andar o efeito */
 #define APAGA256 ((void(*)(u32))0x11e76)
@@ -35,7 +43,14 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 /* motor de luz: bloco de estado do efeito, 28 efeitos com {comeco, passo} */
 #define EFEITO 0x20001cb0u               /* +0 cabecalho, +0x20 paleta, +0x40 rascunho, +0x238 imagem dos efeitos 1 a 6 (os outros nao usam) */
 #define IMAGEM ((volatile u32*)(EFEITO+0x238))
+#ifdef WIN68
+#define CORES_B (EFEITO+0x1a8)           /* 144 bytes que nenhum dos 21 efeitos usa: com 68 LEDs, os efeitos 20 e 21 vao ate 0x1a8 */
+#define NCB 48
+#else
 #define CORES_B (EFEITO+0x190)           /* 168 bytes que nenhum dos 21 efeitos usa */
+#define NCB 56
+#endif
+#define CORES_C ((volatile u8*)0x20007388u) /* so no WIN 68: 24 bytes logo depois da curva escolhida, na mesma sobra de SOCD e RS de fabrica (vai ate 0x20007400) */
 #define TABELA 0x1baf4u
 #define PASSO ((u32(*)(u32,u32,u32,u32))0xf5ea) /* efeito, velocidade, sentido, brilho */
 #define LUZ_LIGADA (B8(0x20002e88u)&1)

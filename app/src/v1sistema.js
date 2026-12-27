@@ -1,10 +1,11 @@
-// WIN 60 HE MAX com o firmware modificado (v2): Windows ou Mac pelo app, predefinições e modo da Fn. Só aparece com o nosso firmware.
+// WIN 60 e WIN 68 HE MAX com o firmware modificado: Windows ou Mac pelo app, predefinições e modo da Fn. Só aparece com o nosso firmware.
 // O firmware modificado tem um conjunto de teclas por perfil (o oficial guardava dois, um por sistema). Aqui, escolher o sistema troca as teclas do perfil em uso (pedido do Victor, 25/12/2026).
 import { h, log } from './ui.js';
 import { icon } from './icons.js';
 import { PRESETS, ORDEM } from './presets.js';
 import { AV, combineV1, ehCombineV1 } from './v1.js';
 import { FN, fnDaTecla, nomeFn } from './v1paws.js';
+import { modeloV1 } from './v1modelos.js';
 
 const GUI = 227, ALT = 226, TRAVA_WIN = 62217, CTRL = 1, CMD = 8;
 const letra = (c) => c >= 4 && c <= 29, EDICAO = [29, 27, 6, 25]; // Z X C V
@@ -53,21 +54,25 @@ export function deV2(c) {
   if (c >> 12 === 2) return 0x1000 | (c & 0xfff);
   throw new Error(`código sem equivalente: 0x${c.toString(16)}`);
 }
-// posição da predefinição (linha e coluna do MK60) -> tecla deste teclado, pela ordem em cada fileira
-function lugares(d) {
-  const m = new Map();
+// posição da predefinição (linha e coluna do MK60) -> tecla deste teclado, pela ordem em cada fileira. As teclas a mais do WIN 68 HE MAX (setas e coluna da direita) ficam em `extras`
+function lugares(d, modelo) {
+  const m = new Map(), fn2 = new Map(), usadas = new Set();
   for (let l = 1; l <= 5; l++) {
-    const cols = PRESETS.qwerty.base.filter(([r]) => r === l).map(([, c]) => c).sort((a, b) => a - b), ks = d.posicoes.filter((p) => p.linha === l).sort((a, b) => a.coluna - b.coluna);
-    if (cols.length !== ks.length) throw new Error('este teclado tem outra disposição de teclas');
-    cols.forEach((c, i) => m.set(`${l}-${c}`, ks[i].tecla));
+    const cols = PRESETS.qwerty.base.filter(([r]) => r === l).map(([, c]) => c).sort((a, b) => a - b), ks = d.posicoes.filter((p) => p.linha === l).sort((a, b) => a.coluna - b.coluna), na = (c) => ks.find((p) => p.coluna === c)?.tecla;
+    if (l === 5 && modelo?.pe) { for (const c of cols) { const k = na(modelo.pe[c]); if (k) m.set(`5-${c}`, k); } for (const [c, x] of Object.entries(modelo.peFn2)) fn2.set(`5-${c}`, na(x)); }
+    else if (cols.length === ks.length || (modelo?.pe && cols.length < ks.length)) cols.forEach((c, i) => m.set(`${l}-${c}`, ks[i].tecla));
+    else throw new Error('este teclado tem outra disposição de teclas');
   }
-  return m;
+  m.forEach((k) => usadas.add(k));
+  return { em: m, emFn2: (p) => fn2.get(p) ?? m.get(p), extras: d.posicoes.filter((p) => !usadas.has(p.tecla)) };
 }
+const deFabricaEm = (modelo, c, { linha, coluna }) => modelo.fabrica[c]?.[linha - 1]?.[coluna] ?? 1;
 export async function aplicarPresetV1(t, d, id, relerMt) {
-  const p = PRESETS[id], em = lugares(d), mac = sistemaDe(d) === 'mac', de = (l) => new Map(l.map(([r, c, v]) => [em.get(`${r}-${c}`), deV2(v)]));
-  const camadas = [de(p.base), de(p.fn1), de(p.fn2)];
+  const p = PRESETS[id], modelo = modeloV1(t), { em, emFn2, extras } = lugares(d, modelo), mac = sistemaDe(d) === 'mac', de = (l, onde = (x) => em.get(x)) => new Map(l.map(([r, c, v]) => [onde(`${r}-${c}`), deV2(v)]).filter(([k]) => k));
+  const camadas = [de(p.base), de(p.fn1), de(p.fn2, emFn2)];
   guarda(t, d, null);
   for (let c = 0; c < 3; c++) for (const tecla of em.values()) await grava(t, d, c, tecla, camadas[c].get(tecla) ?? 1);
+  for (let c = 0; c < 3; c++) for (const x of extras) await grava(t, d, c, x.tecla, camadas[c].get(x.tecla) ?? (c > 1 ? 1 : deFabricaEm(modelo, c, x))); // teclas que a predefinição não tem: as de fábrica
   for (const { row, col, data } of p.mt) {
     const tecla = em.get(`${row}-${col}`), velha = Object.keys(AV).find((n) => AV[n] === ((d.modo[tecla] ?? 0) & 15)), mexidas = new Set([tecla]);
     if (velha && velha !== 'MT') (await t.tirarAvancada(tecla, velha)).forEach((k) => mexidas.add(k));
@@ -78,7 +83,7 @@ export async function aplicarPresetV1(t, d, id, relerMt) {
   log(`Predefinição "${p.nome}" aplicada.`);
 }
 export function painelPresetsV1({ t, d, mudar, redesenhar, relerMt }) {
-  return h('div', {}, h('div', { class: 'presets-teclas' }, ORDEM.map((id) => [id, PRESETS[id]]).map(([id, p]) => h('div', { class: 'card' }, h('h3', {}, p.nome), h('p', { class: 'muted small' }, `${p.desc}\n${p.descMt}`),
+  return h('div', {}, h('div', { class: 'presets-teclas' }, ORDEM.map((id) => [id, PRESETS[id]]).map(([id, p]) => h('div', { class: 'card' }, h('h3', {}, p.nome), h('p', { class: 'muted small' }, `${modeloV1(t).pe ? p.desc.replace('na última tecla', 'na tecla Fn') : p.desc}\n${p.descMt}`),
     h('div', { class: 'row' }, h('button', { 'data-preset': id, onClick: () => confirm(`Substituir as teclas do perfil ${(d.perfil ?? 0) + 1} (principal, Fn1 e Fn2) pela predefinição ${p.nome}?`) && mudar(`predefinição ${p.nome}`, async () => { await aplicarPresetV1(t, d, id, relerMt); redesenhar(); }) }, icon('Keyboard', 16), 'Carregar'))))),
   h('p', { class: 'muted small' }, 'Vale para o perfil em uso. Luz, curso e a Fn3 não mudam. Para ir e voltar entre os perfis pelo teclado, carregue uma predefinição em cada perfil.'));
 }
@@ -106,20 +111,16 @@ export function quadroModoFnV1({ t, d, n, mudar, redesenhar }) {
 }
 
 // ---- teclas de fábrica ----
-// O protocolo desta família não informa o mapa de fábrica. O do WIN 60 HE MAX foi lido no firmware oficial 1.1.1 (conjunto Windows; o da v7 é igual, sem F101 e F102).
-// Fileiras 1 a 5, por coluna. Fn2 e Fn3 são todas △ (1).
-const FABRICA = { 167909634: [
-  [[41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 101, 228, 0xf001]],
-  [[53, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 0xf317], [0xf310, 0x1183, 82, 0x10ea, 0x10e9, 0x10e2, 0x10b6, 0x10b5, 0x10cd, 0x118a, 0x1223, 0x1194, 0x1192, 0xf311], [1, 80, 81, 79, 0xf312, 0xf324, 1, 0xf313, 1, 1, 74, 73, 1, 1], [1, 1, 0xf101, 0xf102, 1, 1, 1, 1, 77, 75, 78, 76, 1], [1, TRAVA_WIN, 0xf314, 1, 1, 1, 0xf100, 1, 1, 0xf315, 1, 1, 1]],
-] };
-export const temFabrica = (t, d) => !!FABRICA[t.info.placa] && d.posicoes.every((p) => FABRICA[t.info.placa][0][p.linha - 1]?.[p.coluna]);
+// O protocolo desta família não informa o mapa de fábrica. Os do WIN 60 e do WIN 68 HE MAX foram lidos no firmware oficial 1.1.1 (v1modelos.js).
+export const temFabrica = (t, d) => !!modeloV1(t) && d.posicoes.every((p) => modeloV1(t).fabrica[0][p.linha - 1]?.[p.coluna]);
 // Teclas de fábrica nas 4 camadas do perfil em uso, no sistema em uso. Saem também os macros e caracteres postos nas teclas (na v1 eles são função da tecla) e o tap/hold das predefinições;
 // as funções avançadas que a pessoa criou, a luz e o curso ficam. Cada gravação é conferida (`gravar`).
 export async function restaurarTeclasV1(t, d, { semMac, relerModos }) {
-  const mapa = FABRICA[t.info.placa], macDoTeclado = !semMac && d.sistema === 'Mac', mac = semMac && sistemaDe(d) === 'mac';
+  const modelo = modeloV1(t), macDoTeclado = !semMac && d.sistema === 'Mac', mac = semMac && sistemaDe(d) === 'mac';
   const deFabrica = (c, { linha, coluna }) => {
-    const v = c > 1 ? 1 : mapa[c][linha - 1][coluna];
-    if (macDoTeclado) return v === GUI ? ALT : v === ALT ? GUI : v === TRAVA_WIN ? 1 : v; // o conjunto Mac de fábrica só muda nisto
+    if (macDoTeclado && modelo.fabricaMac) return modelo.fabricaMac[c]?.[linha - 1]?.[coluna] ?? 1;
+    const v = deFabricaEm(modelo, c, { linha, coluna });
+    if (macDoTeclado) return v === GUI ? ALT : v === ALT ? GUI : v === TRAVA_WIN ? 1 : v; // no WIN 60, o conjunto Mac de fábrica só muda nisto
     return semMac && (v === 0xf101 || v === 0xf102) ? 0 : v;
   };
   const caps = PRESETS.qwerty.mt[0].data.kcs.map(deV2);

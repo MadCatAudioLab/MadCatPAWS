@@ -2,7 +2,7 @@
 import sys,random,math,statistics as st,glob;ARQ=sys.argv[1:];sys.argv=['x',ARQ[-1]]
 from testar import *
 U=0x20002ec8;RAW=0x200041a0;CRU=0x20007400
-MP_=[(l,c) for l in range(1,6) for c in range(14) if struct.unpack('<H',OF[0x49a0-0x4000+2*(l*21+c):][:2])[0]]
+MP_=[(l,c) for l in range(1,6) for c in range(NC) if struct.unpack('<H',OF[0x49a0-0x4000+2*(l*21+c):][:2])[0]]
 class Se(Tec):
     def __init__(s,b,modo=0,rep=2500,fun=1000,at=1200,rt=100,mortas=(0,0)):
         super().__init__(b);s.rep=rep;s.fun=fun;s.b=b

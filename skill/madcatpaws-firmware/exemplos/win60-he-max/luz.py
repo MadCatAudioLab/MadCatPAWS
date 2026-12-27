@@ -29,7 +29,7 @@ def cor(q):return aj(3,q|1<<24)
 def mapa():
     k=L(PA,[aj(3,0x010000ff),aj(20,1|255<<24) if 0 else (60,[1,0x80+20,1,0,0,255])],1);base=k.quadro();o={}
     for r_ in range(1,6):
-        for c in range(14):
+        for c in range(NC):
             if not MP[r_]>>c&1:continue
             i=r_*21+c
             for w_ in range(4):k.manda(pac(*pal(5+w_,(1<<(i&31)) if i>>5==w_ else 0)))
@@ -52,7 +52,7 @@ if __name__=='__main__':
                 q.quadro()
         if a.led!=b.led:dif.append(e)
     ok('sem ajuste, 21 efeitos x 60 quadros iguais ao original',dif,[])
-    LED=mapa();ok('cada tecla tem um LED so dela',(len(LED),sorted({len(v) for v in LED.values()}),len({v[0] for v in LED.values() if v})),(61,[1],61))
+    LED=mapa();ok('cada tecla tem um LED so dela',(len(LED),sorted({len(v) for v in LED.values()}),len({v[0] for v in LED.values() if v})),(NL,[1],NL))
     LED={k:v[0] for k,v in LED.items() if v}
     TS=[1*21+1,1*21+2,3*21+1,5*21+6,2*21+13];idx={LED[i] for i in TS}
     # efeito do perfil so nas teclas escolhidas; o resto igual ao original, com todos os 21 efeitos por baixo

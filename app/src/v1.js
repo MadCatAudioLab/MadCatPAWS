@@ -3,6 +3,7 @@
 // O teclado salva sozinho, cerca de 0,5 s depois da última mudança.
 // `podeEnviar` é a lista fechada do que o app manda. As gravações só passam depois da identificação (`liberado`), e cada uma é conferida lendo de volta.
 // Nada de firmware aqui: os comandos de gravação de firmware (8 a 14) e de tela (48, 49) nunca passam.
+import { modeloV1, temPatchV1 } from './v1modelos.js';
 const ORDEM = 0, IDENTIDADE = 1, VIVO = 18, LUZ = 24, MACRO = 32, MACRO_MODO = 33, TECLA = 35, CURSO = 41, COR = 42, POSICOES = 43, PAWS = 60, LEDS = 62; // PAWS só existe no firmware modificado; o original responde com recusa
 // funções avançadas: número do modo (4 bits de baixo do campo 8) e comando. O próprio comando liga o modo
 export const AV = { DKS: 1, MPT: 2, MT: 3, TGL: 4, END: 5, MACRO: 6, SOCD: 8, RS: 9 };
@@ -15,7 +16,7 @@ export const ehCombineV1 = (c) => c >> 12 === 6;
 const LER = 0, GRAVAR = 1; // primeiro byte dos dados
 const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112, travaWin: 32, switches: 118 }; // ordens que só consultam
 const TROCAS = { iniciarCalibracao: 12, encerrarCalibracao: 13, padraoFabrica: 17, usarWindows: 48, usarMac: 49 };
-export const MODO = { geral: 0, tecla: 1, rt: 2 };
+export const MODO = { geral: 0, tecla: 1, rt: 2, rtNormal: 3 }; // rt = Rapid Trigger contínuo. rtNormal só existe no patch a partir da v8; para o firmware original, 3 é uma tecla com curso próprio, sem RT
 export const CAMPO = { modo: 8, curso: 4, pressionar: 20, soltar: 21, mortaPressionar: 22, mortaSoltar: 23 }; // e 0 a 3 = camadas
 const FF = [255, 255];
 
@@ -104,15 +105,15 @@ export class TecladoV1 {
     return this.info;
   }
 
-  async ordem(qual) {
-    const d = await this.pedir(ORDEM, [PERGUNTAS[qual], ...FF]);
+  async ordem(qual, quieta = false) {
+    const d = await this.pedir(ORDEM, [PERGUNTAS[qual], ...FF], 1000, { quieta });
     if (d[1] !== PERGUNTAS[qual]) throw new Error('resposta de outra pergunta');
     return d;
   }
   async nome() { return texto((await this.ordem('nome')).slice(2, 34)); }
   async protocolo() { const d = await this.ordem('protocolo'), v = [d[3] & 15, d[2] >> 4, d[2] & 15]; this.versao = v[0] * 1e4 + v[1] * 100 + v[2]; return v.join('.'); }
   async desde(v) { if (this.versao == null) await this.protocolo().catch(() => { this.versao = 0; }); return this.versao >= v; }
-  async perfil() { return (await this.ordem('perfil'))[2]; }
+  async perfil(quieta) { return (await this.ordem('perfil', quieta))[2]; }
   async polling() { return ['8 kHz', '4 kHz', '2 kHz', '1 kHz', '500 Hz', '250 Hz', '125 Hz'][(await this.ordem('polling'))[2]] ?? null; }
   async sistema() { return ['Mac', 'Windows'][(await this.ordem('windows'))[2]] ?? null; }
   async precisao() { const d = await this.ordem('precisao'); return { passo: d[2] / 1000, min: u16(d, 3) / 1000, max: u16(d, 5) / 1000 }; }
@@ -154,16 +155,16 @@ export class TecladoV1 {
     return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], repouso: d[41], sentido: !!(d[37] & 2), fixa: d[42], cores: Array.from({ length: 7 }, (_, i) => ({ B: d[5 + i * 4], G: d[6 + i * 4], R: d[7 + i * 4] })), cru: d };
   }
 
-  // ---- firmware modificado MadCatPAWS (WIN 60 HE MAX 1.1.1). Dados: [0 lê | 1 grava, índice, 4 bytes] ou [2 lê | 3 grava, posição, tempo e opções, toque duplo] ----
+  // ---- firmware modificado MadCatPAWS (WIN 60 e WIN 68 HE MAX 1.1.1). Dados: [0 lê | 1 grava, índice, 4 bytes] ou [2 lê | 3 grava, posição, tempo e opções, toque duplo] ----
   async verPaws() {
     this.paws = null;
-    if (this.info.placa !== 167909634 || !this.info.versao.includes('1.1.1')) return null;
+    if (!temPatchV1(this)) return null;
     try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); if (d[6] === 0x4d) this.paws = { versao: d[2], funcoes: d[3] | (d[4] << 8) }; } catch {}
     return this.paws;
   }
   // reconhece o nosso firmware e serve ao relato: pergunta a versão, sem ligar nada (no firmware de fábrica é o único comando nosso). null = sem resposta
   async versaoPatch() {
-    if (this.info.placa !== 167909634 || !this.info.versao.includes('1.1.1')) return null;
+    if (!temPatchV1(this)) return null;
     for (let vez = 0; vez < 2; vez++) try { const d = await this.pedir(PAWS, [0, 0x40, 0, 0, 0, 0]); return d[6] === 0x4d ? d[2] : 0; } catch (e) { if (!/sem resposta/.test(e?.message)) return null; } // uma resposta perdida não pode esconder as funções
     return null;
   }
@@ -253,9 +254,10 @@ export class TecladoV1 {
   // 61 LEDs em zigue-zague: fileiras 1, 3 e 5 da direita para a esquerda. O valor vem já com o brilho (63 no máximo): aqui ele é desfeito, para a cor não escurecer na tela
   async leds() {
     const cru = []; let brilho = 4;
-    for (let i = 0; i < 61; i += 18) { const d = await this.pedir(LEDS, [i, 0], 1000, { quieta: true }); if (d.length !== 58 || d[0] !== i) throw new Error('resposta incompleta'); brilho = Math.min(4, d[2]); cru.push(...d.slice(3, 57)); }
+    const total = modeloV1(this).leds;
+    for (let i = 0; i < total; i += 18) { const d = await this.pedir(LEDS, [i, 0], 1000, { quieta: true }); if (d.length !== 58 || d[0] !== i) throw new Error('resposta incompleta'); brilho = Math.min(4, d[2]); cru.push(...d.slice(3, 57)); }
     const x = (v) => (brilho ? Math.min(255, Math.round((v * 255 * 4) / (63 * brilho))) : 0);
-    return Array.from({ length: 61 }, (_, i) => ({ R: x(cru[i * 3]), G: x(cru[i * 3 + 1]), B: x(cru[i * 3 + 2]) }));
+    return Array.from({ length: total }, (_, i) => ({ R: x(cru[i * 3]), G: x(cru[i * 3 + 1]), B: x(cru[i * 3 + 2]) }));
   }
 
   // ---- curso ao vivo e calibração. Tabelas de 6 fileiras por 21 colunas ----

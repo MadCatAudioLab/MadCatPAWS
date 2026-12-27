@@ -2,7 +2,7 @@
 #define SP 4      /* peso perto do centro da faixa: 1/16 */
 #define SG 3      /* e longe: 1/8 */
 #define REPC 4   /* leituras seguidas para uma tecla solta comecar a andar */
-.globl g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa
+.globl g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa,g_rtn
 /* 0x14892, no lugar de "lui s8,0x20005" */
 .section .text.g_antes,"ax",@progbits
 g_antes: addi sp,sp,-16
@@ -322,3 +322,16 @@ g_cur: li a4,3
 1: add a3,a3,t6
   lhu a3,0(a3)
 2: tail of_135a6
+/* 0x138c8, no lugar de "addi s7,s7,-0x12b": tecla no meio de um Rapid Trigger. Modo 3 (que o firmware oficial trata como tecla comum) = Rapid Trigger normal: acima do ponto em que uma
+   tecla comum soltaria (t5, com a folga de fabrica), a tecla solta e o RT termina; o toque seguinte so aciona no ponto de acionamento. Modo 2 = continuo, como de fabrica.
+   a3 = curso, s1 = modo, a4 = estado novo (bit 0 = apertada, ainda 0) */
+.section .text.g_rtn,"ax",@progbits
+g_rtn: andi t6,s1,0x30
+  addi t6,t6,-0x30
+  bnez t6,1f
+  bgeu a3,t5,1f
+  andi s1,s1,-0x41
+  sb s1,0x5e8(t2)
+  j of_136c2
+1: addi s7,s7,-0x12b
+  j of_138cc

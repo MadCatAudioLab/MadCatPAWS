@@ -56,7 +56,7 @@ const PASSOS = [
   'Consiga o .bin oficial do seu teclado.', // COMO_BIN entra embaixo deste
   'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
   'Grave o arquivo que ele devolver em Configurações > Gravar firmware. Guarde o oficial para voltar.',
-  'Reconecte o teclado. O MK60 e o WIN 60 HE MAX com o patch são reconhecidos sozinhos; nos outros modelos, ligue a chave MadCat, no topo.',
+  'Reconecte o teclado. O MK60, o WIN 60 HE MAX e o WIN 68 HE MAX com o patch são reconhecidos sozinhos; nos outros modelos, ligue a chave MadCat, no topo.',
 ];
 
 // o hub lista as versões do teclado, mas não entrega os .bin: o script baixa todas num .zip. Aprovado pelo Victor no hub (23/12/2026)
