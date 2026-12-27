@@ -77,6 +77,8 @@ Correção do Combine, se o erro existir (`combine.md`), tap/hold, sticky, mouse
 ## 8. Provar tudo
 `testar.py` inteiro e `testar_novas.py` inteiro, adaptados. Obrigatórios: funções desligadas = oficial idêntico; sorteio com tudo ligado sem nada preso; memória lida pelo oficial; pilha medida; fora dos ganchos, nenhum byte mudado; Combine com o modificador antes da tecla. Troque o modificado pelo oficial e veja os testes das funções novas falharem.
 
+**O vazio também pode estar em uso.** Se o código novo ficou em espaço livre depois do programa, rode o oficial com todos os efeitos de luz, camadas e comandos, anotando as leituras acima do fim dele. No FUN60, o fabricante lia um byte fora de uma tabela e contava com 0xFF ali: com código no lugar, a luz desenhava no endereço errado. Achou uma leitura dessas, comece o código depois dela.
+
 ## 9. Entregar
 O .bin com a versão no nome e `_teste`, o aviso de porte novo do `SKILL.md`, a lista do que funciona e do que ficou de fora, e a pasta do porte com o `andamento.md` (sem o .bin). Com essa pasta, a próxima pessoa com o mesmo firmware não começa do zero.
 

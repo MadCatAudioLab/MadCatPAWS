@@ -21,6 +21,7 @@ O script descompacta, confere o SHA-256 e só grava se o resultado for idêntico
 - **SOCD:** última, prioridade de uma ou de outra, neutro; **RS** (a mais funda, com margem ajustável); opção de as duas valerem no fundo. O acionamento e o Rapid Trigger são os de fábrica.
 - **Tap/hold avançado:** qualquer função no toque, no segurar e no toque duplo; "outra tecla conta como segurar".
 - **Sticky keys** por perfil.
+- **Não tem** escolha de cor do Caps Lock nem das camadas Fn, que são do MK60: aqui o Caps continua com o sinal de fábrica. Não prometa.
 - Tudo vem desligado. Sem usar nada, as funções e a memória saem iguais às do oficial.
 - **Luz própria por perfil** (v3): cada perfil pode ter efeito, cor, brilho e Cor por tecla só dele; sem ligar, a luz é a comum, como de fábrica.
 - **Aviso de troca** (v3): as teclas escolhidas piscam ou acendem ao trocar de perfil e, no Ultra, também de conexão (Bluetooth 1 a 3, 2.4 GHz e cabo). Cor, vezes, tempos e teclas por item.
