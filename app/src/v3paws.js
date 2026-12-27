@@ -37,13 +37,9 @@ export function quadroModoFnV3({ t, d, n, mudar, redesenhar, nome, principal }) 
     !teclas.length && !segura.length && principal ? h('button', { class: 'ghost small-btn', 'data-ir-principal': '', onClick: principal }, 'Ir para a Camada principal') : null); // dentro da camada, a tecla não abriria nada (dúvida do Victor, 27/12/2026)
 }
 
-// o sistema em uso é uma chave no teclado; aqui se escolhe de qual deles são as camadas Fn na tela
-export function botoesSistemaV3({ t, d, mudar, redesenhar }) {
-  const uso = d.opcoes?.sistema;
-  return h('div', { class: 'row tight fn-sistema', role: 'group', 'aria-label': 'Sistema' }, ['WIN', 'MAC'].map((n, i) => h('button', { class: 'ghost small-btn' + (i === t.sisTela ? ' on' : ''), 'data-sistema': n, title: `Mostra e edita as camadas Fn do ${i ? 'Mac' : 'Windows'}. Quem troca o sistema em uso é a chave no próprio teclado.`, onClick: () => i !== t.sisTela
-    && mudar(`camadas Fn ${n}`, async () => { t.qualSistema = i; d.fns = await lerFns(t, d.perfil); d.fn = d.fns[t.fnTela]; redesenhar(); }) }, n)),
-    uso <= 1 ? h('span', { class: 'muted small' }, `Em uso: ${uso ? 'Mac' : 'Windows'}`) : null);
-}
+// Windows ou Mac: acende o que está em uso, e as camadas Fn na tela são as desse sistema. No Pro, os botões trocam o sistema do teclado (o mesmo que segurar Fn + O); no Ultra é uma chave física, e aqui só acende (Victor, 27/12/2026)
+export const luzesSistemaV3 = (t, trocar) => h('div', { class: 'row tight fn-sistema', role: t.trocaSistema ? 'group' : 'status', 'aria-label': 'Sistema', title: t.trocaSistema ? null : 'Quem troca é a chave Windows/Mac do teclado. As camadas Fn na tela são as do sistema aceso.' }, ['WIN', 'MAC'].map((n, i) => { const on = i === t.sisTela;
+  return t.trocaSistema ? h('button', { class: 'ghost small-btn' + (on ? ' on' : ''), 'data-sistema': n, 'aria-pressed': String(on), title: `Passa o teclado para ${i ? 'Mac' : 'Windows'}. No teclado, de fábrica: segure Fn + O por uns 3 segundos.`, onClick: () => !on && trocar(i) }, n) : h('span', { class: on ? 'on' : '', 'data-sistema': n, 'aria-current': String(on) }, n); }));
 
 // camada principal do perfil, e a Fn1, a Fn2 e a Fn3 dele, no Windows e no Mac. Tecla com MT, DKS ou TGL fica como está: nela, o mapa principal é parte da função avançada
 export function botaoRestaurarV3({ t, d, mudar, redesenhar }) {

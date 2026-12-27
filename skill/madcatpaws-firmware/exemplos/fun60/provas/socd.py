@@ -1,13 +1,13 @@
 from lab import *
 import collections
-OFI={'pro_v4':'2304_v309','ultra_v4':'2307_v306'}
+OFI={'pro_v5':'2304_v309','ultra_v5':'2307_v306'}
 A_,D_,T_=9,21,15 # A, D, terceira
 CA,CD,CT='00000400','00000700','00001600'
 NOME={0:'ultima',1:'prioridade A',2:'prioridade D',3:'neutro',4:'RS'}
 def mm(p,k):
     t=p.b(p.A.TECLAS+0x2cbd+k);return struct.unpack('<H',p.m_(p.A.CURVAS+t*4096+0xffc,2))[0]-struct.unpack('<H',p.m_(p.A.TECLAS+0x1626+k*2,2))[0]
 tot=err=0;ex=[]
-for no in quais('pro_v4','ultra_v4'):
+for no in quais('pro_v5','ultra_v5'):
     p=P(no);o=P(OFI[no]);A=p.A;mx=mm(p,A_);print(no,'curso total',mx,'unidades')
     for modo in range(5):
       for fundo in(0,1):

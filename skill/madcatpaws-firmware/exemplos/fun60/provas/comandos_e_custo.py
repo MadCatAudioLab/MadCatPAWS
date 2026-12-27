@@ -1,5 +1,5 @@
 from lab import *
-PAR={'2304':('2304_v309','pro_v4'),'2307':('2307_v306','ultra_v4')}
+PAR={'2304':('2304_v309','pro_v5'),'2307':('2307_v306','ultra_v5')}
 fora={0x7f,0xac,0x2c,0x30,0xd7,1,0x10,0x90} # 10 e 90 agora sao do perfil: camadas.py
 for m in quais(*PAR):
     OF,NO=PAR[m]

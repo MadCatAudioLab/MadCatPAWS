@@ -39,5 +39,5 @@ def roda(no,sem,ev=500):
     rel=p.m_(p.A.FN+4,1)[0] # teclas na lista do relatorio
     ok=not pres and n[11]==0 and not p.b(p.A.FN)&2 and E[0]==0 and E[5-1]==0 and E[6]==0 and E[7]==0 and f==bytes(8) and rel==0
     return ok,pres,n[8:13].hex(),E.hex(),f.hex(),rel,len(hist)
-for no in quais('pro_v4','ultra_v4'):
+for no in quais('pro_v5','ultra_v5'):
     R=[roda(no,s) for s in range(int(sys.argv[1]) if len(sys.argv)>1 else 40)];print(no,'sorteios',len(R),'sem nada preso',sum(x[0] for x in R),'funcoes disparadas',sum(x[-1] for x in R));[print('  ',i,x) for i,x in enumerate(R) if not x[0]][:6]

@@ -40,10 +40,10 @@ def espia(l,n):  # quadros gravados a cada copia
     q=[];h=l.u.hook_add(UC_HOOK_CODE,lambda *a:q.append(leds2(l)),begin=l.A.f_copia if hasattr(l.A,'f_copia') else 0,end=(l.A.f_copia if hasattr(l.A,'f_copia') else 0)+1)
     l.f.voltas(n);l.u.hook_del(h);return q
 def leds2(l,q=1):return [(x[1],x[0],x[2]) for x in leds(l,q)]
-for of,no in(('2304_v309','pro_v4'),('2307_v306','ultra_v4')):
+for of,no in(('2304_v309','pro_v5'),('2307_v306','ultra_v5')):
     if not quais(no):continue
     l=Lab(no);m=l.m;L=LED[m];q=l.man(0xd7,0)
-    ok('versao',(q[4],q[5],q[15],q[16],q[17],q[18]),(4,0xff,31,0,1,0))
+    ok('versao',(q[4],q[5],q[15],q[16],q[17],q[18]),(5,0xff,0x7f if SO=='2304' else 0x3f,0,1,0))
     ok('caixa armada',l.m_(0x08004800,4).hex(),'aa55aa55');ok('sem lacre',l.m_(0x0803f800,4).hex(),'ffffffff')
     ok("com 0,7 s ainda nao confirma",l.m_(0x08004800,4).hex(),'aa55aa55')
     l.f.voltas(60);ok('confirmou',(l.man(0xd7,0)[17],l.m_(0x08004800,4).hex(),l.m_(0x0803f800,4)!=b'\xff'*4),(0,'ffffffff',True))
@@ -137,7 +137,7 @@ for of,no in(('2304_v309','pro_v4'),('2307_v306','ultra_v4')):
     print(no,'v3: certos',C,'errados',E);C=E=0
 
 # o bootloader de verdade ligando com a caixa armada (firmware travou) e sem ela
-for no in quais('pro_v4','ultra_v4'):
+for no in quais('pro_v5','ultra_v5'):
     for cx in(0,1):
         f=Fw(FB+no+'.bin',0);u=f.u;f.quieto=1
         if cx:u.mem_write(0x08004800,struct.pack('<I',0x55aa55aa))

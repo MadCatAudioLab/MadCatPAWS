@@ -1,6 +1,6 @@
 from lab import *
 Lab.semradio=True
-OFI={'pro_v4':'2304_v309','ultra_v4':'2307_v306'}
+OFI={'pro_v5':'2304_v309','ultra_v5':'2307_v306'}
 C,LS,RS_,A_,B_,D_,Q=3,4,70,9,33,21,8
 def roda(no):
     bm=[0,0]
@@ -82,4 +82,4 @@ def roda(no):
     tp(LS);p.man(4,1,v=60);ms(20);ok('trocar de perfil solta o preso',[x for x in lim(pg()) if x[0]==P_],[(P_,1),(P_,0)]);p.man(4,0,v=60);ms(20);pg()
     p.modo(LS,0);p.put(LS,P_);tp(LS);p.rec(126,0,0,0,0);ms(20);ok('desligar o sticky solta',lim(pg())[-1:],[(P_,0)])
     print(no,'tap/hold e sticky: certos',bm[0],'errados',bm[1])
-for no in quais('pro_v4','ultra_v4'):roda(no)
+for no in quais('pro_v5','ultra_v5'):roda(no)

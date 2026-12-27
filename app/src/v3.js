@@ -12,21 +12,23 @@ const POR = { luz: 0x07, lateral: 0x08, cores: 0x0c, auto: 0x17, coluna: 0x65, a
 const PODE_ZERO = (sub) => [AUTO, RECURSOS, ...['perfil', 'opcoes', 'polling', 'debounce'].map((k) => LER[sub][k])];
 // FUN60 Ultra (2307 v306) e FUN60 Pro (2304 v309) com o firmware MadCatPAWS: comando D7, camadas Fn e, desde a v2, opções por tecla (v3opcoes.js). O oficial devolve o pedido igual; só vale se vierem 'M' e 'P'.
 // Só a v4 em diante vale: nela, Fn1, Fn2 e Fn3 são de cada perfil. As anteriores tinham outros números para as camadas e nunca foram para um teclado.
-// 0 = pergunta · 1 = grava uma página de camada · 2 = grava uma tecla dela · 3 = volta ao padrão a Fn1 com a Fn2 (0) ou a Fn3 (1) · 4 = lê. sf: ver sfDe · 5 = lê 7 registros de opções por página, 6 = grava um · 12 lê e 13 grava a cor do Caps Lock
+// 0 = pergunta · 1 = grava uma página de camada · 2 = grava uma tecla dela · 3 = volta ao padrão a Fn1 com a Fn2 (0) ou a Fn3 (1) · 4 = lê. sf: ver sfDe · 5 = lê 7 registros de opções por página, 6 = grava um · 12 lê e 13 grava a cor do Caps Lock · v5: 14 lê e 15 grava a velocidade das teclas de mouse
 const COM_PATCH = (id, revisao) => ({ 2307: 0x306, 2304: 0x309 })[id] === revisao, OPCOES = 0xe0, PAGS_OP = 19, REGISTROS = 127, PAGS_FN = 9, POR_PAG = 14; // 9 páginas de 14 teclas
 // v3: 7 = cores que estão indo para os LEDs, 18 por página · 8 = luz própria do perfil · 9 lê, 10 grava e 11 mostra um dos 9 avisos de troca (v3luz.js)
 export const VERSAO_PATCH = 4, sfDe = (fn, sistema) => (fn === 2 ? 4 + sistema : sistema * 2 + fn); // fn: 0 Fn1, 1 Fn2, 2 Fn3. sistema: 0 Windows, 1 Mac
-const LUZ_PROPRIA = 1, AVISO = 2, AO_VIVO = 4, COR_CAPS = 16, LEDS = 61, comum = [1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73, 79, 80, 74, 68, 62, 56, 50, 44, 38, 32, 26, 20, 14, 8, 2, 3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69, 81, 76, 70, 64, 58, 52, 46, 40, 34, 28, 22, 16, 4, 5, 17, 23, 41];
+const LUZ_PROPRIA = 1, AVISO = 2, AO_VIVO = 4, COR_CAPS = 16, MOUSE = 32, LEDS = 61, comum = [1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73, 79, 80, 74, 68, 62, 56, 50, 44, 38, 32, 26, 20, 14, 8, 2, 3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69, 81, 76, 70, 64, 58, 52, 46, 40, 34, 28, 22, 16, 4, 5, 17, 23, 41];
 const LUGAR_LED = { 2304: [...comum, 65, 71, 77, 83], 2307: [...comum, 59, 65, 71, 77] }; // lugar da tecla de cada LED, na ordem da fila
 export const podePerguntarPatch = (p, paws) => p[0] === PATCH && ((p[1] === 0 && p.slice(2, 7).every((x) => !x) && p.slice(8).every((x) => !x))
   || (!!paws && p[1] === 4 && p[2] < 4 && p[3] < 6 && p[4] < PAGS_FN && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA))
   || (!!(paws?.recursos & OPCOES) && p[1] === 5 && p[2] < 4 && p[3] === 0xff && p[4] < PAGS_OP && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA))
   || (!!(paws?.recursos2 & AO_VIVO) && p[1] === 7 && p[2] < 4 && p.slice(3, 7).every((x) => !x) && p.slice(8).every((x) => x === MARCA))
   || (!!(paws?.recursos2 & COR_CAPS) && p[1] === 12 && p[2] < 4 && p.slice(3, 7).every((x) => !x) && p.slice(8).every((x) => x === MARCA))
+  || (!!(paws?.recursos2 & MOUSE) && p[1] === 14 && p.slice(2, 7).every((x) => !x) && p.slice(8).every((x) => x === MARCA))
   || (!!(paws?.recursos2 & AVISO) && p[1] === 9 && p[2] < 9 && p.slice(3, 7).every((x) => !x) && p.slice(8).every((x) => x === MARCA)));
 export const podeGravarPatch = (p, paws) => (!!(paws?.recursos2 & AVISO) && p[0] === PATCH && p[2] < 9 && !p[3] && !p[4] && !p[6] && ((p[1] === 10 && p[5] <= 1 && p[8] <= 2) || (p[1] === 11 && !p[5])))
   || !!paws && p[0] === PATCH && p[2] < 4 && !p[6]
-  && ((p[1] === 1 && p[3] < 6 && p[4] < PAGS_FN && p[5] <= 1) || (!!(paws.recursos2 & COR_CAPS) && p[1] === 13 && !p[3] && !p[4] && !p[5] && p[8] <= 1) || (p[1] === 2 && p[3] < 6 && p[4] < LUGARES && p[5] === 1) || (p[1] === 3 && p[3] <= 1 && !p[4] && !p[5])
+  && ((p[1] === 1 && p[3] < 6 && p[4] < PAGS_FN && p[5] <= 1) || (!!(paws.recursos2 & COR_CAPS) && p[1] === 13 && !p[3] && !p[4] && !p[5] && p[8] <= 1) || (!!(paws.recursos2 & MOUSE) && p[1] === 15 && p.slice(2, 6).every((x) => !x) && (p[8] | p[9] << 8) >= 10 && (p[8] | p[9] << 8) <= 10000 && p[10] >= 1 && p[10] <= 100) || (p[1] === 2 && p[3] < 6 && p[4] < LUGARES && p[5] === 1) || (p[1] === 3 && p[3] <= 1 && !p[4] && !p[5])
+    || (!!(paws.recursos2 & 64) && p[1] === 16 && p[2] <= 1 && p.slice(3, 6).every((x) => !x))
     || (!!(paws.recursos & OPCOES) && p[1] === 6 && p[3] < REGISTROS && !p[4] && p[5] <= 1) || (!!(paws.recursos2 & LUZ_PROPRIA) && p[1] === 8 && p[3] <= 1 && !p[4] && !p[5]));
 const PAGINAS = 8;
 export const LUGARES = 126; // 21 colunas de 6; os lugares 126 e 127 existem no mapa, mas não têm tecla
@@ -262,7 +264,7 @@ export class TecladoV3 {
     return (this.paws = { versao: r[4], recursos: r[5], mudadas: r[6], pendente: r[12], recursos2: r[15], luzes: r[16], emTeste: !!r[17], blocoLuz: r[18], perfil: r[13] });
   }
   get fnTela() { return this.qualFn ?? 0; } // a camada Fn aberta na tela: 0 = Fn1, 1 = Fn2, 2 = Fn3
-  get sisTela() { return this.qualSistema ?? (this.fnSistema === 1 ? 1 : 0); } // e o sistema dela. O em uso vem de uma chave no próprio teclado (o firmware lê um pino e ignora o comando 09)
+  get sisTela() { return this.fnSistema === 1 ? 1 : 0; } // e o sistema dela, o que está em uso: vem de uma chave no próprio teclado (o firmware lê um pino e ignora o comando 09)
   async #assentar() { for (let i = 0; i < 60; i++) { if (!(await this.lerPatch()).pendente) return; await dorme(40); } throw new Error('o teclado não terminou de gravar a Fn'); }
   async #paginaFn(perfil, sf, i) { const r = await this.pedir(PATCH, [4, perfil, sf, i], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => [PATCH, 4, perfil, sf, i].every((v, k) => x[k] === v) }); return Array.from({ length: POR_PAG }, (_, k) => [...r.slice(8 + k * 4, 12 + k * 4)]); }
   async mapaFn(perfil, fn, sistema = this.sisTela) { const l = []; for (let i = 0; i < PAGS_FN; i++) l.push(...await this.#paginaFn(perfil, sfDe(fn, sistema), i)); l.push([0, 0, 0, 0], [0, 0, 0, 0]); return l; }
@@ -280,6 +282,14 @@ export class TecladoV3 {
   // cor do Caps Lock ligado, por perfil: [1 = usa a cor, 0 = branco de fábrica, r, g, b]
   async lerCaps(perfil) { if (!(this.paws?.recursos2 & COR_CAPS)) return null; const r = await this.pedir(PATCH, [12, perfil], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => x[0] === PATCH && x[1] === 12 && x[2] === perfil }); return [...r.slice(8, 12)]; }
   async gravarCaps(perfil, c) { await this.gravar(PATCH, [13, perfil], Uint8Array.from(c)); await this.#assentar(); if (!igual(await this.lerCaps(perfil), c)) throw new Error('cor do Caps Lock: o teclado não confirmou'); }
+
+  // teclas de mouse: DPI do cursor e passos da roda por segundo, para todos os perfis
+  get temMouse() { return !!(this.paws?.recursos2 & MOUSE); }
+  // só o Pro: no Ultra, o sistema é uma chave física
+  get trocaSistema() { return !!(this.paws?.recursos2 & 64); }
+  async mudarSistema(s) { await this.gravar(PATCH, [16, s]); return this.conferir('sistema', async () => (await this.opcoes()).sistema, (v) => v === s); }
+  async lerMouse() { const r = await this.pedir(PATCH, [14], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => x[0] === PATCH && x[1] === 14 }); return { dpi: r[8] | r[9] << 8, roda: r[10] }; }
+  async gravarMouse({ dpi, roda }) { await this.gravar(PATCH, [15], Uint8Array.from([dpi & 255, dpi >> 8, roda])); await this.#assentar(); const r = await this.lerMouse(); if (r.dpi !== dpi || r.roda !== roda) throw new Error('mouse: o teclado não confirmou'); }
 
   // opções por tecla (v2): lista de 127 registros de 8 bytes; null = firmware sem elas
   async lerOpcoes(perfil) {
@@ -383,6 +393,8 @@ export class TecladoV3 {
     const nao = Object.entries({ semQuerer: 3, estavel: 4, wasd: 5, winLock: 6 }).filter(([, i]) => r[i] === MARCA).map(([n]) => n); // o que este firmware não tem
     return { nao, sistema: r[1], fn: r[2], semQuerer: r[3] === 1, estavel: r[4] > 5 ? 0 : r[4] * 25, wasd: r[5] === 1, winLock: r[6] === 1, altTab: r[7] === 1, altF4: r[8] === 1 };
   }
+  // a chave Windows/Mac, sem ocupar o Log
+  async sistemaQuieto() { const n = this.trafego.length; try { return (await this.opcoes()).sistema; } catch { return null; } finally { this.trafego.length = Math.min(n, this.trafego.length); } }
   async mudarOpcoes(novo) {
     const o = { ...(await this.opcoes()), ...novo }, G = POR[this.sub].opcoes;
     if (this.sub === 'yc500') await this.gravar(G, [0, ((o.bits & ~9) | (o.winLock ? 1 : 0) | (o.wasd ? 8 : 0)) & 0x7f, o.fn, o.energia]); // o bit 0x80 trava o teclado inteiro: nunca

@@ -15,9 +15,13 @@ export const NADA = [0, 0, 0, 0], tecla = (c) => [0, 0, c, 0];
 const MIDIA = [['Play', 0xcd], ['Próxima', 0xb5], ['Anterior', 0xb6], ['Stop', 0xb7], ['Mudo', 0xe2], ['Vol+', 0xe9], ['Vol-', 0xea], ['Player', 0x183], ['E-mail', 0x18a], ['Calculadora', 0x192], ['Arquivos', 0x194], ['Buscar', 0x221], ['Navegador', 0x223], ['Brilho +', 0x6f], ['Brilho -', 0x70]].map(([n, c]) => [n, midia(c)]);
 const MOUSE = [['Clique esq.', 240, 0], ['Clique dir.', 241, 0], ['Clique do meio', 242, 0], ['Voltar', 243, 0], ['Avançar', 244, 0], ['Mouse ←', 246, 251], ['Mouse →', 246, 5], ['Mouse ↑', 247, 251], ['Mouse ↓', 247, 5], ['Roda +', 245, 1], ['Roda -', 245, 255]].map(([n, y, z]) => [n, [1, 0, y, z]]);
 const ESPECIAIS = [['Fn', [10, 1, 0, 0]], ['Nenhuma', NADA]];
+// numa camada Fn, a tecla vazia (0) vale a da camada anterior, o △ do MK60; a que não faz nada é 0a 0b, que o nosso firmware ignora
+export const EM_BRANCO = [10, 11, 0, 0];
 const ESPECIAIS_PATCH = [['Sem função', NADA], ...CAMADAS.map((n) => [`Fn${n}`, codigoFn(n)])]; // o modo se escolhe no quadro Modo da Fn
+const ESPECIAIS_FN = [['Sem função', EM_BRANCO], ['△', NADA], ...ESPECIAIS_PATCH.slice(1)];
 const ESPECIAIS_MT = [...ESPECIAIS_PATCH, ...[1, 2].flatMap((m) => CAMADAS.map((n) => [`Fn${n} ${MODOS_FN[m]}`, codigoFn(n, m)]))]; // no tap/hold não há quadro: o modo vai na própria função
 // trocar de perfil pela tecla: o site não oferece, mas o teclado traz de fábrica na Fn (G84 HE: Z X C V; o Victor confirmou Fn+X = perfil 2)
+const WINMAC = [10, 5, 3, 0]; // FUN60 Pro, Fn+O de fábrica: segurar 3 s troca o sistema (lido no firmware e visto no simulador). O Ultra tem uma chave física
 const PERFIS = [...[0, 1, 2, 3].map((n) => [`Perfil ${n + 1}`, [8, 0, 4, n]]), ['Perfil +', [8, 0, 1, 0]], ['Perfil -', [8, 0, 2, 0]], ['Trocar perfil', [8, 0, 3, 0]]];
 const MODOS_MACRO = ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'];
 // funções do próprio teclado, que vêm de fábrica na camada Fn: [bytes, nome curto, explicação]. Nomes: tabela pública do sharkfin; as do G84 HE batem com o manual dele.
@@ -34,7 +38,7 @@ const DO_TECLADO = [
 ];
 const NOMES = new Map([...MIDIA, ...MOUSE, ESPECIAIS[0], ['Mídia', midia(0x283)], ...PERFIS, ...DO_TECLADO.map(([v, n]) => [n, v])].map(([n, v]) => [hexa(v), n]));
 const EXPLICA_PATCH = new Map([...CAMADAS.flatMap((n) => [[codigoFn(n), `A camada Fn${n} vale enquanto você segura a tecla`], [codigoFn(n, 1), `Só a próxima tecla sai da camada Fn${n}`], [codigoFn(n, 2), `Um toque liga a camada Fn${n}, outro desliga`]]),
-  [[10, 11, 0, 0], 'Não faz nada neste firmware'], [NADA, 'Sem função: na camada principal, a tecla não faz nada. Nas camadas Fn, vale o mesmo que na principal']].map(([v, e]) => [hexa(v), e]));
+  [EM_BRANCO, 'Sem função'], [NADA, 'Sem função'], [WINMAC, 'Segure por uns 3 segundos para trocar entre Windows e Mac']].map(([v, e]) => [hexa(v), e]));
 const EXPLICA = new Map(DO_TECLADO.filter((x) => x[2]).map(([v, , e]) => [hexa(v), e]));
 const COMUNS = [0, 1, 2, 3, 4, 8, 9]; // tecla, mouse, energia do computador, mídia, roda, perfil e macro. O resto é função do próprio teclado
 const doTipo = (n) => DO_TECLADO.filter(([v]) => v[0] === n).map(([v, nome]) => [nome, v]);
@@ -51,9 +55,11 @@ export const explicaV3 = (s) => explica(s) ?? nomeV3(s);
 
 export function nomeV3(s) {
   if (!s || s.every((x) => !x)) return '';
+  if (patch && hexa(s) === hexa(EM_BRANCO)) return '';
   if (ehFn(s)) return fnDe(s) ? `Fn${fnDe(s).n}` : 'Fn';
   const [tipo, ...l] = s, n = NOMES.get(hexa(s));
   if (n) return n;
+  if (hexa(s) === hexa(WINMAC)) return 'Win/Mac';
   if (tipo === 0) return l.filter(Boolean).map((u) => (u >= 224 && u <= 231 && l.filter(Boolean).length > 1 ? MODS[(u - 224) % 4][1] : keyName(u))).join('+');
   if (tipo === 9) return `Macro ${l[1] + 1}`;
   return doTeclado(s) ? 'Sistema' : hexa(s); // função que ainda não sabemos o nome; os bytes ficam no balão
@@ -91,24 +97,24 @@ export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {
   return el;
 }
 // com o firmware MadCatPAWS: as categorias da aba Teclas do MK60, na mesma ordem (Victor, 27/12/2026). Caracteres e Macros têm tela própria
-const DO_PATCH = { especial: () => [['Especial', ESPECIAIS_PATCH]], midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...LUZ.filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8)]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
-export const abasPatch = (semFio) => [['presets', 'Predefinições'], ['combo', 'Básico'], ['especial', 'Especial'], ['caracteres', 'Caracteres'], ['midia', 'Mídia'], ['f-luz', 'Iluminação'], ['controle', 'Controle'], ...(semFio ? [['conexao', 'Conexão']] : []), ['mouse', 'Mouse'], ['macros', 'Macros'], ['combine', 'Combine']];
-export function listaPatch(ao, id, { semFio, escolhida }) {
+const DO_PATCH = { especial: (semFio, fn) => [['Especial', fn ? ESPECIAIS_FN : ESPECIAIS_PATCH]], 'm-usar': () => MODOS_MACRO.map((n, i) => [n, Array.from({ length: MACROS }, (_, k) => [`Macro ${k + 1}`, [9, i, k, 0]])]), midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...LUZ.filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8).concat(semFio ? [] : [['Windows / Mac', WINMAC]])]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
+export const abasPatch = (semFio) => [['presets', 'Predefinições'], ['combo', 'Básico'], ['especial', 'Especial'], ['caracteres', 'Caracteres'], ['midia', 'Mídia'], ['f-luz', 'Iluminação'], ['controle', 'Controle'], ...(semFio ? [['conexao', 'Conexão']] : []), ['mouse', 'Mouse'], ['m-usar', 'Macros'], ['combine', 'Combine']];
+export function listaPatch(ao, id, { semFio, fn = false, escolhida, abaixo = null }) {
   const el = h('div', { class: 'content-av picker v3-lista' }), aviso = h('span', { class: 'v3-aviso small' + (escolhida ? ' muted' : '') }, escolhida ? 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.' : 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.');
-  const grade = (l) => h('div', { class: 'keygrid' }, l.map(([n, v]) => h('button', { class: 'keybtn', 'data-v': hexa(v), title: explica(v) ?? '', 'aria-label': n, onClick: () => ao(v) }, v === NADA ? '\u00a0' : n)));
+  const grade = (l) => h('div', { class: 'keygrid' }, l.map(([n, v]) => h('button', { class: 'keybtn', 'data-v': hexa(v), title: n === '△' ? 'Transparente: usa a função da camada anterior (Fn3 → Fn2 → Fn1 → principal)' : explica(v) ?? '', 'aria-label': n, onClick: () => ao(v) }, n === 'Sem função' ? '\u00a0' : n)));
   const campo = h('input', { type: 'text', placeholder: 'Buscar tecla', 'aria-label': 'Buscar tecla', value: busca, style: { width: '260px' }, onInput: () => { busca = campo.value; desenha(); } });
   const pega = (c) => { const v = atalho(comMods ? mods : 0, c); if (v) ao(v); else alert(PASSOU); };
   function desenha() {
     while (el.children.length > 1) el.lastChild.remove(); // a cabeça fica: trocar o campo tiraria o cursor
     const q = busca.trim().toLowerCase(); comMods = id === 'combine' && !q;
     if (q) {
-      const tudo = [...fullKeyboardLayout().map((k) => [keyName(k.code), tecla(k.code)]), ...Object.keys(DO_PATCH).filter((x) => semFio || x !== 'conexao').flatMap((x) => DO_PATCH[x](semFio).flatMap(([, l]) => l))];
+      const tudo = [...fullKeyboardLayout().map((k) => [keyName(k.code), tecla(k.code)]), ...Object.keys(DO_PATCH).filter((x) => semFio || x !== 'conexao').flatMap((x) => DO_PATCH[x](semFio, fn).flatMap(([, l]) => l))];
       const l = tudo.filter(([n, v]) => `${n} ${tr(n)} ${explica(v) ?? ''} ${tr(explica(v) ?? '')}`.toLowerCase().includes(q));
       return el.append(l.length ? grade(l) : h('p', { class: 'muted center' }, 'Nenhuma função com esse nome.'));
     }
     if (id === 'combo') return el.append(fullKeyboard(pega));
     if (id === 'combine') return el.append(h('div', { class: 'row tight combine' }, MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; desenha(); } }, n)), h('span', { class: 'muted' }, '+ clique na tecla abaixo'), h('span', { class: 'muted small' }, 'Cabem até três teclas ao todo.')), fullKeyboard(pega));
-    const g = DO_PATCH[id](semFio); el.append(...(g.length > 1 ? g.map(([n, l]) => h('div', { class: 'v3-funcoes' }, h('h3', {}, n), grade(l))) : [grade(g[0][1])]));
+    const g = DO_PATCH[id](semFio, fn); el.append(...(g.length > 1 ? g.map(([n, l]) => h('div', { class: 'v3-funcoes' }, h('h3', {}, n), grade(l))) : [grade(g[0][1])]), abaixo ? abaixo() : '');
   }
   el.append(h('div', { class: 'picker-head' }, h('h3', {}, 'Todas as teclas'), aviso, campo)); desenha();
   return el;

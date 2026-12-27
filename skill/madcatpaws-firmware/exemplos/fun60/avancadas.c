@@ -90,10 +90,12 @@ static u32 sticky(u32 cod,u32 ap){
 }
 static void vira_presos(void){ S->armado=0; if(S->virt){ entra(S->virt,0,0xff,0); S->virt=0; } }
 /* ---- a cada 5 ms, no laco principal: o tempo das teclas ---- */
+static void rato_anda(void);
 void tempo(void){
   if(!B(TIQUE)) return;
   F(f_tempo,void(*)(void))();
   S->t++;
+  if(S->anda) rato_anda();
   if(S->nmt) for(u32 i=0;i<S->nmt;i++){
     Mt*m=&S->mt[i]; u32 k=m->k,e=m->e; const u8*o=nossa_mt(k); u32 dt=(u16)(S->t-m->t);
     if(!o){ /* trocou de perfil, de camada ou de ajuste no meio */

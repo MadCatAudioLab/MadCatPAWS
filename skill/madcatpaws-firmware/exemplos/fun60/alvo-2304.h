@@ -34,6 +34,8 @@
 #define f_mt       0x0800e130
 #define f_tempo    0x0800fb40
 #define f_copia    0x08005578        /* quadro pronto -> memoria que vai para os LEDs */
+#define RATO   0x20000044u           /* relatorio do mouse: 6, botoes, x (2), y (2), roda */
+#define f_rato     0x08010938
 #define f_palavra  0x08013d40
 #define QUADRO 0x200004acu           /* 61 luzes, 24 bytes cada (GRB; f0 = bit 1) */
 #define CAPS   0x20007a0eu           /* luzes que o computador mandou: bit 1 = Caps */

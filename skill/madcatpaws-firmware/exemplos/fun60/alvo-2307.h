@@ -35,6 +35,8 @@
 #define f_mt       0x0800e330
 #define f_tempo    0x0800fd60
 #define f_copia    0x08005580
+#define RATO   0x20008058u           /* relatorio do mouse: 6, botoes, x (2), y (2), roda */
+#define f_rato     0x08010d80
 #define f_palavra  0x08014574
 #define QUADRO 0x200084e0u
 #define CAPS   0x2000fb1au           /* luzes que o computador mandou, por cabo ou pelo radio: bit 1 = Caps */

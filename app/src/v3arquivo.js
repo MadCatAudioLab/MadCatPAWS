@@ -14,6 +14,7 @@ export async function exportarV3(t, d, nome, perfil, passo) {
     passo('Camadas Fn'); j.paws = { camadas: 3, fns: [] };
     for (let sf = 0; sf < 6; sf++) j.paws.fns.push(await t.mapaFn(d.perfil, sf > 3 ? 2 : sf & 1, sf > 3 ? sf & 1 : sf >> 1));
     if (d.caps) j.paws.caps = d.caps;
+    if (t.temMouse) j.paws.mouse = await t.lerMouse();
     if (d.ops) j.paws.opcoes = Object.fromEntries(d.ops.map((r, k) => [k, r]).filter(([, r]) => r.some(Boolean))); // SOCD, tap/hold e sticky keys
     if (temLuzPropria(t)) j.paws.luzPropria = luzPropria(t, d.perfil);
     if (temAviso(t)) j.paws.aviso = await t.lerAviso(d.perfil); // o aviso de quando este perfil entra
@@ -27,7 +28,7 @@ function conferir(j, t) {
   if (j.modelo !== t.info.id || j.tipo !== t.sub) return `Este arquivo é de outro teclado (${j.nome || 'modelo desconhecido'}).`;
   const n = (v, max = 255) => Number.isInteger(v) && v >= 0 && v <= max, quatro = (v) => Array.isArray(v) && v.length === 4 && v.every((x) => n(x)), mapa = (m) => Array.isArray(m) && m.length === 128 && m.every(quatro);
   const macro = ([i, m]) => { try { montarMacro(m); return n(+i, 49) && n(m.vezes, 65535) && m.acoes.every((a) => n(a.espera, 65535) && (a.mouse ? a.mouse.every((x) => Number.isInteger(x) && Math.abs(x) <= 128) : n(a.tecla))); } catch { return false; } };
-  const ok = mapa(j.base) && (!j.fn || mapa(j.fn)) && (!j.paws || (j.paws.camadas === 3 && Array.isArray(j.paws.fns) && j.paws.fns.length === 6 && j.paws.fns.every(mapa) && (j.paws.caps === undefined || (quatro(j.paws.caps) && j.paws.caps[0] <= 1)) && Object.entries(j.paws.opcoes ?? {}).every(([k, r]) => n(+k, REGISTROS - 1) && regValido(r)) && [undefined, true, false].includes(j.paws.luzPropria) && (j.paws.aviso === undefined || avisoValido(j.paws.aviso)))) && (!j.luz || (n(j.luz.modo, 25) && n(j.luz.brilho, 8) && n(j.luz.velocidade, 4) && n(j.luz.opcao, 15) && n(j.luz.cor, 15) && ['R', 'G', 'B'].every((c) => n(j.luz.rgb?.[c]))))
+  const ok = mapa(j.base) && (!j.fn || mapa(j.fn)) && (!j.paws || (j.paws.camadas === 3 && Array.isArray(j.paws.fns) && j.paws.fns.length === 6 && j.paws.fns.every(mapa) && (j.paws.caps === undefined || (quatro(j.paws.caps) && j.paws.caps[0] <= 1)) && (j.paws.mouse === undefined || (n(j.paws.mouse?.dpi, 10000) && j.paws.mouse.dpi >= 10 && n(j.paws.mouse.roda, 100) && j.paws.mouse.roda >= 1)) && Object.entries(j.paws.opcoes ?? {}).every(([k, r]) => n(+k, REGISTROS - 1) && regValido(r)) && [undefined, true, false].includes(j.paws.luzPropria) && (j.paws.aviso === undefined || avisoValido(j.paws.aviso)))) && (!j.luz || (n(j.luz.modo, 25) && n(j.luz.brilho, 8) && n(j.luz.velocidade, 4) && n(j.luz.opcao, 15) && n(j.luz.cor, 15) && ['R', 'G', 'B'].every((c) => n(j.luz.rgb?.[c]))))
     && Object.entries(j.cores ?? {}).every(([k, c]) => n(+k, 125) && ['R', 'G', 'B'].every((x) => n(c[x]))) && Object.entries(j.macros ?? {}).every(macro)
     && (!j.colunas || (t.magnetico && Array.isArray(j.sub) && j.sub.length === 4 && j.sub.slice(1).every(mapa) && Array.isArray(j.acoes) && j.acoes.slice(0, LUGARES).every(quatro) && COLUNAS.every((c) => (OPCIONAIS.includes(c) && !j.colunas[c]) || Array.isArray(j.colunas[c]) && j.colunas[c].length >= LUGARES && j.colunas[c].every((v) => n(v, 65535)))));
   return ok ? null : 'O arquivo está incompleto ou foi alterado.';
@@ -70,6 +71,7 @@ export async function aplicarV3(t, d, j, passo) {
   passo('Iluminação');
   if (temLuzPropria(t) && j.paws?.luzPropria !== undefined && luzPropria(t, d.perfil) !== j.paws.luzPropria) await t.usarLuzPropria(d.perfil, j.paws.luzPropria);
   if (temAviso(t) && j.paws?.aviso) await t.gravarAviso(d.perfil, j.paws.aviso);
+  if (t.temMouse && j.paws?.mouse) await t.gravarMouse(j.paws.mouse);
   if (d.caps && j.paws?.caps) await t.gravarCaps(d.perfil, j.paws.caps);
   if (Object.keys(j.cores ?? {}).length) await t.mandarCores(j.cores, imagemDe(t, d.perfil)); if (j.luz) await t.mudarLuz(j.luz);
 }

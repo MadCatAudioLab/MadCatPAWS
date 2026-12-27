@@ -1,12 +1,12 @@
-"""O app no Chrome contra o .bin da v4 rodando no emulador (FUN60 Pro e Ultra).
-Antes: provas/provar.py uma vez; os .bin numa pasta com os nomes 2304_v309, pro_v4, 2307_v306, ultra_v4; em app/: npx vite --port 5199. pip install unicorn capstone playwright.
+"""O app no Chrome contra o .bin da v5 rodando no emulador (FUN60 Pro e Ultra).
+Antes: provas/provar.py uma vez; os .bin numa pasta com os nomes 2304_v309, pro_v5, 2307_v306, ultra_v5; em app/: npx vite --port 5199. pip install unicorn capstone playwright.
 FUN60_PASTA=pasta FUN60_MODELO=2304 python3 -B tools/fun60-app-no-firmware.py"""
 import os,sys,json,re
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../skill/madcatpaws-firmware/exemplos/fun60/provas'))
 from lab import *
 from playwright.sync_api import sync_playwright
 Lab.semradio=True
-m=SO;no={'2304':'pro_v4','2307':'ultra_v4'}[m];FN=71 if m=='2304' else 65
+m=SO;no={'2304':'pro_v5','2307':'ultra_v5'}[m];FN=71 if m=='2304' else 65
 FALSO='''(()=>{class Dev extends EventTarget{constructor(u){super();this.vendorId=0x3151;this.productId=0x5030;this.productName='MonsGeek Keyboard';this.opened=false;this.collections=[{usagePage:0xffff,usage:u,featureReports:u===2?[{reportId:0}]:[]}]}
 async open(){this.opened=true}async close(){this.opened=false}
 async sendFeatureReport(n,p){await window.fw([...p].map(x=>x.toString(16).padStart(2,'0')).join(''))}
@@ -38,7 +38,17 @@ with sync_playwright() as pw:
     modo=lambda x:(p.locator(f'input[name=modo-fn-v3][value="{x}"]').click(),livre())
     Q,W_,E_,CAPS,CTRL,A_,Z=8,14,20,3,5,9,10
     abre()
-    ve('selo',p.locator('.selo-madcat').count(),1);ve('menu',[x.inner_text() for x in p.locator('.menu-item').all()],['Teclas','Iluminação RGB','Mais'])
+    ve('selo',p.locator('.selo-madcat').count(),1);ve('menu',[x.inner_text() for x in p.locator('.menu-item').all()],['Performance','Iluminação RGB','Teclas','Teclas avançadas','Macro','Configurações'])
+    # menu e abas do MK60
+    abas=lambda:[x.inner_text() for x in p.locator('.subtabs button').all()]
+    ve('Performance',[x for x in abas() if x!='Axis'],['Trigger','Dead Zone','Calibration','Travel Test'])
+    p.locator('.v3-topo .right button',has_text='WASD').click();p.wait_for_timeout(200);ve('WASD escolhe quatro',p.locator('.v3-topo .key.active, .v3-topo .key.sel, .v3-topo .key.on').count(),4)
+    antes=X.m_(X.A.TECLAS,126);p.locator('.content .toggle').first.click();livre();X.f.voltas(60);ve('RT nas quatro',[k for k in range(126) if X.b(X.A.TECLAS+k)&0x80 and not antes[k]&0x80],[9,14,15,21]);p.locator('.content .toggle').first.click();livre();X.f.voltas(60);ve('RT desligado',X.m_(X.A.TECLAS,126)==antes,True)
+    bt('[data-id=morta]');ve('Dead Zone','Zona morta' in p.locator('.content').inner_text(),True)
+    bt('[data-pagina=avancadas]');ve('avancadas',abas(),['SOCD','DKS','MT','TGL','Sticky keys'])
+    bt('[data-pagina=macro]');p.wait_for_timeout(1500);ve('macro','Iniciar gravação' in p.locator('.content').inner_text(),True);bt('[data-camada="2"]');p.wait_for_timeout(300);ve('macro na Fn2 segue em Macro',p.locator('.menu-item.on').inner_text(),'Macro')
+    bt('[data-pagina=mais]');ve('Configuracoes',[x in p.locator('.content').inner_text() for x in('Taxa de polling','Sobre o teclado','Restaurar padrão de fábrica','Gravar firmware')],[True,True,True,m=='2304'])
+    bt('[data-pagina=teclas]')
     ve('categorias',[x.inner_text() for x in p.locator('.subtabs button').all()],['Predefinições','Básico','Especial','Caracteres','Mídia','Iluminação','Controle']+(['Conexão'] if m=='2307' else [])+['Mouse','Macros','Combine']);ve('abre em Basico',p.locator('.subtabs button.on').inner_text(),'Básico')
     ve('camadas',[x.inner_text() for x in p.locator('[data-camada]').all()],['Camada principal','Camada Fn1','Camada Fn2','Camada Fn3']);ve('Fn e a Fn1',[x for x in txt(FN) if x],['Fn1','Momentary'])
     bt('[data-id=especial]');ve('Especial',[x.get_attribute('data-v') for x in p.locator('.content [data-v]').all()],['00000000','0a010000','0a010100','0a010200'])
@@ -54,34 +64,50 @@ with sync_playwright() as pw:
     bt('[data-id=especial]');poe(CAPS,'0a010100');poe(CTRL,'0a010200')
     bt('[data-camada="2"]');bt('[data-id=midia]');poe(Q,'0300e200');ve('Fn2+Q gravada',g(S(0)+0x200+Q*4),'0300e200');X.ev(CAPS,1);ve('Fn2+Q',[toca(Q),toca(W_)],['0300e200','00001a00']);X.ev(CAPS,0)
     bt('[data-camada="3"]');bt('[data-id=mouse]');poe(Q,'0100f000');ve('Fn3+Q gravada',g(S(0,1)+Q*4),'0100f000');X.ev(CTRL,1);ve('Fn3+Q',toca(Q),'0100f000');X.ev(CTRL,0);modo(2);toca(CTRL);r=toca(Q);toca(CTRL);ve('Fn3 toggle',[r,toca(Q)],['0100f000','00001400'])
+    # velocidade do mouse
+    ve('ajuste de fabrica na tela',(p.locator('.mouse-dpis .on').inner_text(),p.locator('.mouse-painel').is_visible()),('800',True));p.locator('.mouse-dpis button',has_text='1600').click();p.wait_for_timeout(2500);ve('1600 no firmware',X.m_(0x0803c000+1360,4),bytes([1,0x40,6,15]));ve('salvo','Salvo' in p.locator('.mouse-painel').inner_text(),True)
     bt('[data-id=combo]');tec(W_);p.locator('.content [data-code="5"]').first.click();livre();tec(W_);ve('Basico',g(S(0,1)+W_*4),'00000500')
     bt('[data-id=combine]');tec(W_);p.locator('.content button',has_text='Ctrl').first.click();p.locator('.content [data-code="6"]').first.click();livre();tec(W_);ve('Combine',g(S(0,1)+W_*4),'00e00600')
     bt('[data-id=combo]');tec(E_);p.locator('.content [data-code="7"]').first.click();livre();tec(E_);ve('Basico depois do Combine: sem Ctrl',g(S(0,1)+E_*4),'00000700')
     p.locator('.content input[type=text]').fill('mudo');p.wait_for_timeout(200);ve('busca',[x.inner_text() for x in p.locator('.content .keybtn').all()],['Mudo']);p.locator('.content input[type=text]').fill('')
+    # em branco e triangulo, so nas camadas Fn. X nao tem funcao na Fn1 de fabrica
+    X_=22;bt('[data-camada="1"]');bt('[data-id=midia]');poe(X_,'0300e200');bt('[data-camada="2"]');bt('[data-id=especial]');ve('Especial na Fn2',[x.get_attribute('data-v') for x in p.locator('.content [data-v]').all()],['0a0b0000','00000000','0a010000','0a010100','0a010200'])
+    X.ev(CAPS,1);r=[toca(X_)];X.ev(CAPS,0);poe(X_,'0a0b0000');X.ev(CAPS,1);r.append(toca(X_));X.ev(CAPS,0);poe(X_,'00000000');X.ev(CAPS,1);r.append(toca(X_));X.ev(CAPS,0);ve('triangulo, em branco, triangulo',[x if x and x!='00000000' else None for x in r],['0300e200',None,'0300e200'])
+    bt('[data-camada="1"]');poe(X_,'00000000');bt('[data-id=controle]');ve('atalho Windows/Mac so no Pro',p.locator('.content [data-v="0a050300"]').count(),int(m=='2304'));bt('[data-camada="3"]')
     ve('so o perfil 1 mudou',[X.m_(S(q)+0x7fc,4)==b'1FPM' for q in range(4)],[True,False,False,False])
-    # Mac
-    bt('[data-sistema=MAC]');livre();bt('[data-id=midia]');poe(Q,'0300cd00');ve('Fn3 do Mac',g(S(0,1)+0x400+Q*4),'0300cd00');bt('[data-sistema=WIN]');livre()
+    # Windows/Mac: no Pro, os botoes trocam o teclado; no Ultra, so acende conforme a chave (pino PB1)
+    aceso=lambda:p.locator('.fn-sistema .on').inner_text();sis=lambda:X.b(X.A.PERFIL+4)>>1&3
+    espera=lambda n:(p.wait_for_function("(n)=>document.querySelector('.fn-sistema .on')?.textContent===n",arg=n,timeout=60000),livre())
+    if m=='2304':
+        ve('WIN aceso, com botoes',(aceso(),p.locator('.fn-sistema button').count()),('WIN',2));bt('[data-sistema=MAC]');espera('MAC');ve('o teclado foi para o Mac',sis(),1)
+    else:
+        ve('WIN aceso e sem botao',(aceso(),p.locator('.fn-sistema button').count()),('WIN',0));p.locator('[data-sistema=MAC]').click();p.wait_for_timeout(400);ve('clicar nao muda',(aceso(),sis()),('WIN',0))
+        X.f.gpio[0x40020410]=0xffff&~2;X.f.voltas(600);espera('MAC');ve('chave no Mac',sis(),1)
+    bt('[data-id=midia]');poe(Q,'0300cd00');ve('Fn3 do Mac',g(S(0,1)+0x400+Q*4),'0300cd00');ve('Fn3 do Windows intacta',g(S(0,1)+Q*4),'0100f000')
+    if m=='2304':bt('[data-sistema=WIN]')
+    else:X.f.gpio.pop(0x40020410);X.f.voltas(600)
+    espera('WIN');ve('de volta ao Windows',(sis(),'Clique esq.' in txt(Q)),(0,True))
     # Caps
     bt('[data-pagina=luz]');bt('[data-id=caps]');p.locator('.v3-lado .toggle').first.click();livre();p.locator('[data-hex="#00ff00"]').click();livre();p.wait_for_timeout(300)
     ve('cor no firmware',g(0x0803c000+1344),'0100ff00');X.w(X.A.CAPS,2);X.f.voltas(300);d=X.m_(X.A.QUADRO+28*24,24);ve('Caps verde nos LEDs',[sum((d[j*8+k]==0xf0)<<7-k for k in range(8)) for j in range(3)],[169,0,0]);X.w(X.A.CAPS,0)
     # MT com Fn3 toggle no toque e Fn2 no segurar
-    bt('[data-pagina=teclas]');bt('[data-grupo="Teclas avançadas"]');bt('[data-id=MT]');tec(A_)
+    bt('[data-pagina=avancadas]');bt('[data-id=MT]');tec(A_)
     for i,v in((0,'0a010202'),(1,'0a010100')):
         p.locator('.slot button').nth(i).click();p.wait_for_timeout(200);p.locator('dialog[open] button',has_text='Especial').click();p.wait_for_timeout(100);p.locator(f'dialog[open] [data-v="{v}"]').click();p.wait_for_timeout(200)
     p.locator('.adv-form button',has_text='Salvar').click();livre();ve('MT',[g(X.A.MAPARAM+A_*4),g(X.A.MAPARAM+512+A_*4)],['0a010100','0a010202'])
     # exportar, importar no 3, restaurar so o 1
     bt('.config-btn')
     with p.expect_download() as dw:p.locator('[data-perfil="0"] button',has_text='Exportar').last.click()
-    dw.value.save_as(FB+f'{m}.json');livre();j=json.load(open(FB+f'{m}.json'));ve('arquivo',(j['paws']['camadas'],len(j['paws']['fns']),j['paws']['fns'][4][Q],j['paws']['caps']),(3,6,[1,0,240,0],[1,0,255,0]))
+    dw.value.save_as(FB+f'{m}.json');livre();j=json.load(open(FB+f'{m}.json'));ve('arquivo',(j['paws']['camadas'],len(j['paws']['fns']),j['paws']['fns'][4][Q],j['paws']['caps'],j['paws']['mouse']),(3,6,[1,0,240,0],[1,0,255,0],{'dpi':1600,'roda':15}))
     def importa(arq,n):
         with p.expect_file_chooser() as fc:p.locator(f'.cfg-item[data-perfil="{n}"] button',has_text='Importar').click()
         fc.value.set_files(arq);p.wait_for_timeout(1500);livre();p.wait_for_function("()=>!document.querySelector('dialog[open]')",timeout=120000);livre()
     importa(FB+f'{m}.json',2)
     ve('perfil 3 igual ao 1',(X.m_(S(2),0x7f8)==X.m_(S(0),0x7f8),X.m_(S(2,1),0x5f8)==X.m_(S(0,1),0x5f8),g(0x0803c000+1344+8)),(True,True,'0100ff00'))
     # arquivo antigo (v3): 1 = Fn1, 2 = Fn2
-    v=json.load(open(FB+f'{m}.json'));pw_=v['paws'];del pw_['camadas'];del pw_['caps'];pw_['propria']=True;pw_['fns']=pw_['fns'][:4];v['base'][CAPS]=[10,1,1,0];v['base'][CTRL]=[10,1,2,1];v['base'][FN]=[10,1,0,0];v['sub'][1][A_]=[10,1,2,2];json.dump(v,open(FB+'velho.json','w'))
+    v=json.load(open(FB+f'{m}.json'));pw_=v['paws'];del pw_['camadas'];del pw_['caps'],pw_['mouse'];pw_['propria']=True;pw_['fns']=pw_['fns'][:4];v['base'][CAPS]=[10,1,1,0];v['base'][CTRL]=[10,1,2,1];v['base'][FN]=[10,1,0,0];v['sub'][1][A_]=[10,1,2,2];json.dump(v,open(FB+'velho.json','w'))
     importa(FB+'velho.json',1);X.man(4,1,v=60);ve('arquivo da v3 convertido',[g(X.A.MAPARAM+k*4) for k in(CAPS,CTRL,FN)]+[g(X.A.MAPARAM+512+A_*4)],['0a010000','0a010101','0a010000','0a010102']);X.man(4,0,v=60)
-    abre();bt('[data-camada="2"]');ve('releu',[x for x in txt(Q) if x],['Mudo','Q'] if txt(Q)[0]=='Mudo' else ['Q','Mudo'])
+    abre();bt('[data-pagina=teclas]');bt('[data-camada="2"]');ve('releu',[x for x in txt(Q) if x],['Mudo','Q'] if txt(Q)[0]=='Mudo' else ['Q','Mudo'])
     s3=X.m_(S(2),0x800);bt('[data-restaurar]');livre();p.wait_for_timeout(500);livre()
     ve('restaurado',(X.m_(S(0),4).hex(),X.m_(S(0,1),4).hex(),g(X.A.MAPARAM+CAPS*4),g(X.A.MAPARAM+CTRL*4),X.m_(S(2),0x800)==s3),('ffffffff','ffffffff','00003900','0000e000',True));ve('tela depois',[x for x in txt(Q) if x],['Q'])
     ve('MT ficou',g(X.A.MAPARAM+A_*4),'0a010100')

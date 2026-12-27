@@ -1,5 +1,5 @@
 /* Luz propria por perfil, indicacao ao trocar de perfil ou de conexao, cores ao vivo e primeira partida em teste (v3).
-   Setor da luz: 5 blocos de 176 bytes (0 = a luz comum, 1 a 4 = a do perfil), em 896 a mascara dos perfis com luz propria, em 1024 nove indicacoes de 32 bytes, em 1344 a cor do Caps de cada perfil.
+   Setor da luz: 5 blocos de 176 bytes (0 = a luz comum, 1 a 4 = a do perfil), em 896 a mascara dos perfis com luz propria, em 1024 nove indicacoes de 32 bytes, em 1344 a cor do Caps de cada perfil, em 1360 o mouse.
    Indicacao: [0] 0 nada, 1 piscar, 2 aceso; [1-3] RGB; [4] vezes; [5] aceso e [6] apagado em 10 ms; [7] duracao do aceso em 100 ms; [8] sumir aos poucos em 10 ms; [9] bit 0 apaga o resto; [16-31] teclas. Ordem: perfil 1 a 4, BT 1 a 3, 2.4 GHz, cabo. */
 #define BLOCO 176
 #define MASC 896

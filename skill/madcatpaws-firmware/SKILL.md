@@ -39,8 +39,8 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
 | AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v7.bin` | Todas, mais os modos da Fn, SOCD e RS corrigidos, leitura das teclas mais rápida e precisa, com proteção contra toques fantasmas, e escolha de switch; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app grava, também sem prova num teclado |
-| MonsGeek FUN60 Pro (2304) 3.09 | `fun60pro_2304_v309_madcatpaws_v4.bin` | Fn1, Fn2 e Fn3 com modos, só de cada perfil, SOCD e RS, tap/hold avançado, sticky keys, luz e cor do Caps por perfil, aviso de troca; leia `references/fun60.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app grava em Mais > Firmware, também só provado no simulador |
-| MonsGeek FUN60 Ultra (2307) 3.06 | `fun60ultra_2307_v306_madcatpaws_v4.bin` | As mesmas do FUN60 Pro, e aviso ao trocar de conexão | **Em teste**, como o Pro; o app não grava |
+| MonsGeek FUN60 Pro (2304) 3.09 | `fun60pro_2304_v309_madcatpaws_v5.bin` | Fn1, Fn2 e Fn3 com modos, só de cada perfil, SOCD e RS, tap/hold avançado, sticky keys, luz e cor do Caps por perfil, teclas de mouse com DPI, aviso de troca; leia `references/fun60.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app grava em Mais > Firmware, também só provado no simulador |
+| MonsGeek FUN60 Ultra (2307) 3.06 | `fun60ultra_2307_v306_madcatpaws_v5.bin` | As mesmas do FUN60 Pro, e aviso ao trocar de conexão | **Em teste**, como o Pro; o app não grava |
 
 A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige.
 
@@ -104,7 +104,7 @@ Endereços e estruturas diferentes da V0.0.5.0, então é porte novo. Ela tem o 
 Nesses casos entregue um relatório (.md) com o que foi achado, o que falta e o `achados.json`, para continuar em outra conversa. Insistência ou "assumo o risco" não muda isso: o que falta é prova, não permissão.
 
 ## Como gravar
-**MonsGeek FUN60 Pro: grava em Mais > Firmware, no MadCatPAWS 0.9.21 ou mais novo; FUN60 Ultra: o app não grava.** Nunca foi feito num teclado de verdade: siga a ordem de `references/fun60.md`. Nada do que segue vale para eles.
+**MonsGeek FUN60 Pro: grava em Mais > Firmware, no MadCatPAWS 0.9.23 ou mais novo; FUN60 Ultra: o app não grava.** Nunca foi feito num teclado de verdade: siga a ordem de `references/fun60.md`. Nada do que segue vale para eles.
 
 **WIN 60 HE MAX: grava em Configurações > Gravar firmware, com a chave MadCat ligada, no MadCatPAWS 0.9.13 ou mais novo** (`references/win60-he-max.md`). Nunca foi feito num teclado de verdade: diga isso, e que convém gravar antes o oficial 1.1.1. O que segue vale para os outros.
 

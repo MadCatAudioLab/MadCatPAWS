@@ -447,3 +447,13 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - No Ultra, conexão e bateria vão para a Fn2, nas mesmas teclas: a Fn1 da predefinição toma o lugar da de fábrica, e sem isso não haveria como trocar de conexão pelo teclado.
 - Restaurar tira também o tap/hold do Caps, se ele estiver como a predefinição deixou.
 - `0d 00` ("Liga luz") não faz nada no FUN60: em Iluminação entra a `0a 09`.
+
+0.9.23 (27/12/2026, pedido do Victor): **FUN60 Pro e Ultra com o firmware MadCatPAWS v5: teclas de mouse como no MK60.** **Só no simulador, nunca num teclado.**
+- De fábrica, Mouse e Roda saem uma vez por toque (o valor é o que está na tecla: 5 pontos, 1 passo) e não repetem. Na v5 (`rato.c`), segurar anda em velocidade constante: um passo na hora do toque e depois a cada 5 ms (o MK60 é a cada 4 ms). O número gravado na tecla só diz a direção.
+- `D7 14` lê e `D7 15` grava [DPI (2 bytes), roda]; recurso 0x20 no byte 15. Global, padrão 800 e 15. Tela: a mesma `mouse.js`, com `ler` e `gravar` por parâmetro, embaixo da lista em Teclas > Mouse.
+- Relatório de 16 bits por eixo; os três envios (cabo, BT, 2.4G) saem do laço principal e zeram o movimento, então o patch soma o que ainda não foi. Rádio de verdade não testado.
+- Se o soltar se perder (troca de conexão), o movimento para sozinho: a cada passo confere se a tecla ainda está apertada.
+- O app aceita a v4 (sem o ajuste) e a v5; o gravador, só o oficial e a v5. As demos `fun60propaws` e `fun60paws` são a v5.
+- **WIN e MAC: o aceso é sempre o sistema em uso** (pedidos dele, 27/12/2026). O Ultra tem chave física (pino PB1), lida o tempo todo, que desfaz qualquer outra troca: no app, só acende, sem botão nem atalho. O Pro **não tem chave**: de fábrica, segurar Fn + O por 3 s (`0a 05 03`) troca; na v5, os botões trocam o teclado de verdade (`D7 16 0/1`, recurso 0x40, com os mesmos passos do fabricante), e o atalho está em Teclas > Controle, para qualquer tecla e camada. O app confere o sistema a cada 2 s, junto do perfil. Demo no Mac: `&mac`.
+- **△ desce uma camada por vez**, como no MK60 (Fn3 → Fn2 → Fn1 → principal): `funcao()` em `camadas.c`. No FUN60, △ é a tecla vazia (0); a que não faz nada é `0a 0b`, que o firmware ignora. Na camada principal só há a em branco (0).
+- **Menu e abas do MK60, só com o nosso firmware** (print dele): Performance (Trigger, Dead Zone, Axis, Calibration, Travel Test, com os botões WASD, Números, Letras...), Iluminação RGB, Teclas, Teclas avançadas, Macro e Configurações (os antigos Outros ajustes, Mais e Firmware, numa página). Abre em Performance. O oficial continua como era.

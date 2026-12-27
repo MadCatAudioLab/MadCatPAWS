@@ -6,12 +6,13 @@ import { lerMouse, gravarMouse } from './pawsluz.js';
 
 const DPIS = [400, 800, 1200, 1600, 2400, 3200];
 
-export function painelMouse() {
+// ler e gravar: do FUN60 (telav3.js); sem eles, os do Sparklink v2
+export function painelMouse({ ler = lerMouse, gravar: porNoTeclado = gravarMouse } = {}) {
   let v = null, espera = null;
   const estado = h('span', { class: 'muted small', role: 'status' }), aviso = h('p', { class: 'warn', hidden: true }), tempo = h('p', { class: 'muted small' });
   async function gravar() {
     clearTimeout(espera); espera = null;
-    try { await gravarMouse(v); estado.textContent = 'Salvo no teclado.'; }
+    try { await porNoTeclado(v); estado.textContent = 'Salvo no teclado.'; }
     catch (e) { log('✗ Mouse: ' + (e?.message || e)); estado.textContent = 'O teclado não confirmou. Veja o Log (clique na versão, embaixo do menu).'; }
   }
   const mudou = (p) => { Object.assign(v, p); estado.textContent = 'Salvando…'; clearTimeout(espera); espera = setTimeout(gravar, 250); desenhar(); };
@@ -37,6 +38,6 @@ export function painelMouse() {
   }
   desenhar(); aviso.hidden = true;
   // modo antigo (Pela força, Acelerando) salvo no teclado: não há mais botão para sair dele, então volta ao Constante na hora
-  lerMouse().catch(() => null).then((r) => { v = r && { dpi: r.dpi, roda: r.roda }; desenhar(); if (r?.antigo) gravar(); });
+  ler().catch(() => null).then((r) => { v = r && { dpi: r.dpi, roda: r.roda }; desenhar(); if (r?.antigo) gravar(); });
   return el;
 }

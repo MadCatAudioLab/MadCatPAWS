@@ -13,7 +13,7 @@ const VID = 0x3151, NORMAL = 0x5030, BOOT = 0x502a, INICIO = 0x5000, LIMITE = 0x
 const CONHECIDOS = {
   '237bbe74f2f718a08bf2b8bb9caf6ca026b86817b6baae6130e0a7794d72a6ac': { nome: 'Oficial 3.09 do FUN60 Pro' },
   // as v1 a v3 não entram: a v2 escreve fora do quadro da luz, e as camadas da v3 têm outros números
-  'c7214abbf8793d03ce6b0b5d84fb65cfe0816ec4162e6bded731581e6dae1225': { nome: 'MadCatPAWS v4 do FUN60 Pro (sobre a 3.09)', teste: true, partida: true },
+  '1d0e194527c0ee19e9afd557fb5963447e2b5b75434d330309f682df1c290fcc': { nome: 'MadCatPAWS v5 do FUN60 Pro (sobre a 3.09)', teste: true, partida: true },
 };
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const u16 = (v) => [v & 255, (v >> 8) & 255], u24 = (v) => [...u16(v), (v >> 16) & 255];

@@ -4,7 +4,7 @@ import io,contextlib
 class Bo(Fw):
     def gr(s,u,off,n,v,base):
         with contextlib.redirect_stdout(io.StringIO()):return Fw.gr(s,u,off,n,v,base)
-for of,no in(('2304_v309','pro_v4'),('2307_v306','ultra_v4')):
+for of,no in(('2304_v309','pro_v5'),('2307_v306','ultra_v5')):
     if not quais(no):continue
     b=Bo(FB+of+'.bin',0,0);u=b.u;S=0x200004f4;sp=struct.unpack('<I',b.D[:4])[0]
     novo=open(FB+no+'.bin','rb').read();im=novo[0x5000:];pk=(len(im)+63)//64;al=im.ljust(pk*64,b'\xff')

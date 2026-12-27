@@ -483,6 +483,7 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 @container corpo (max-width: 1100px) { .v3-luz { grid-template-columns: minmax(0, 1fr); } }
 .v3-embaixo .content:has(> .v3-cartoes), .v3-embaixo .content:has(> .v3-luz) { justify-content: flex-start; }
 .v3-cartoes .toggle { margin: 0; }
+.v3-cartoes ~ .v3-cartoes, .v3-cartoes ~ .panel { margin-top: 16px; }
 
 /* qmk.top: tudo dentro da janela. O teclado tem altura quase fixa e a parte de baixo fica com o resto (encaixar, em telav3.js) */
 .v3-casca .body { height: calc(100vh / var(--z, 1) - 60px); min-height: 760px; grid-template-rows: minmax(0, 1fr); }
@@ -699,7 +700,7 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 /* FUN60 Ultra com o firmware MadCatPAWS: camadas à esquerda; modo da Fn e Restaurar à direita */
 .v3-topo.modos-fn > .right:has([data-restaurar]) { align-self: stretch; justify-content: flex-start; width: 214px; }
 .v3-topo [data-restaurar] { align-self: flex-start; margin-top: auto; }
-.v3-topo .fn-sistema { margin-top: 10px; }
+.v3-topo .fn-sistema { margin-top: 10px; } .fn-sistema span { padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--muted); opacity: .55; cursor: default; user-select: none; } .fn-sistema .on { background: var(--on-bg, var(--text)); color: var(--bg); border-color: transparent; opacity: 1; font-weight: 600; }
 .v3-topo.modos-fn .modo-fn { padding: 8px 14px; }
 .v3-topo.modos-fn .modo-fn label { padding: 5px 0; }
 .v3-lista > .picker-head { gap: 14px; align-self: stretch; } .v3-lista > .picker-head h3 { margin: 0; white-space: nowrap; } .v3-lista > .picker-head .v3-aviso { flex: 1; margin: 0; }

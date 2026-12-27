@@ -6,8 +6,8 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #include ALVO
 #define PROPRIA 0x08038000u          /* setores de 2 KB que o fabricante nao usa: 0 a 3 = Fn1 e Fn2 do perfil, 4 a 7 = opcoes do perfil, 8 = luz, 9 a 12 = Fn3 do perfil, 15 = lacre da primeira partida */
 #define MARCA  0x4d504631u
-#define VERSAO 4
-#define RECURSOS2 0x1f               /* 1 luz por perfil, 2 indicacao, 4 cores ao vivo, 8 primeira partida em teste, 16 cor do Caps */
+#define VERSAO 5
+#define RECURSOS2 (RADIO?0x3f:0x7f)               /* 1 luz por perfil, 2 indicacao, 4 cores ao vivo, 8 primeira partida em teste, 16 cor do Caps, 32 mouse, 64 troca Windows/Mac pelo app (so o Pro: no Ultra, e uma chave) */
 #define LUZ 8
 #define FN3 9
 #define RECURSOS 0xff                /* bits 0 a 4 = v1; 5 SOCD, 6 tap/hold, 7 sticky */
@@ -28,6 +28,7 @@ typedef struct {
   u8 ev, evl, ult, refaz; u32 homec; u16 conta, idade;
   u8 p, carr, pend, fase;            /* gravacao: setor, buffer carregado, 1 gravar / 2 apagar, fase */
   u8 slot, pp, pm, iq, prova, usou; u16 it, pt; /* luz: bloco em uso, perfil e conexao de antes, indicacao tocando */
+  u8 anda; u16 dir[6], resto[3];     /* mouse: tecla que segura cada direcao (+1, +128 por mapa) e a fracao que sobrou */
   Ev q[NQ]; Mt mt[NMT];
   u32 buf[512];
 } Est;

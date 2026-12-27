@@ -6,8 +6,8 @@
 // he65v2 = HE65 V2 (3417): desenho do próprio modelo; mapa de fábrica deduzido e camada Fn inventada, falta o Log de um de verdade.
 // Modelo, gen2 e firmware 408 vêm do print de um teclado real (0.3.82, "não informou as teclas"); responde por cima do pedido, como o G84 HE
 // eco (devolve o próprio pedido) · mudo · duvida (as duas perguntas parecem mapa) · fora (modelo fora da lista) · embaralhado (sem fileiras) · v2 (também oferece FFB0) · surdo (não grava)
-// fun60paws = o mesmo com o firmware MadCatPAWS v4 (comando D7: Fn1, Fn2 e Fn3 por perfil, SOCD, tap/hold, sticky keys, luz por perfil, avisos de troca e cor do Caps)
-// fun60pro e fun60propaws = MonsGeek FUN60 Pro só com cabo (2304 v309), oficial e com o firmware MadCatPAWS v4; valores lidos do mesmo jeito. fun60pro também simula a gravação (?falha=soma, cabo, sumiu, permissao; ?recuperar)
+// fun60paws = o mesmo com o firmware MadCatPAWS v5 (comando D7: Fn1, Fn2 e Fn3 por perfil, SOCD, tap/hold, sticky keys, luz por perfil, avisos de troca, cor do Caps e mouse)
+// fun60pro e fun60propaws = MonsGeek FUN60 Pro só com cabo (2304 v309), oficial e com o firmware MadCatPAWS v5; valores lidos do mesmo jeito. fun60pro também simula a gravação (?falha=soma, cabo, sumiu, permissao; ?recuperar)
 import { criarHidSimulado } from './mockgravacao.js';
 import { FABRICAS, camadasPatch } from './v3fun60.js';
 const F = [[41, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 76, 74], [53, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 75], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 78], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40, 77], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 82], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, -1, 0, 80, 81, 79]];
@@ -29,7 +29,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
   const lisa = (m) => Uint8Array.from(m.flat()), zeros = (n) => new Uint8Array(n);
   let m, patch = comPatch;
   const fabrica = () => {
-    m = { camadas: fun60 ? Array.from({ length: 4 }, () => camadasPatch(pro ? 2304 : 2307).map((x) => lisa(x))) : null, mudadas: 0, caps: zeros(16), ops: Array.from({ length: 4 }, () => zeros(1016)), blocos: [null, null, null, null], comum: null, avisos: Array.from({ length: 9 }, () => zeros(32)), imagens: Array.from({ length: 5 }, () => zeros(384)), perfil: 0, mapas: Array.from({ length: 16 }, (_, i) => (i % 4 && mag ? zeros(512) : lisa(base))), fn: fns.map((x) => lisa(x)), luz: [4, gen2 ? 1 : 2, 3, 7, 255, 80, 0], lado: [1, 2, 3, 7, 0, 80, 255], macros: Array.from({ length: 50 }, () => zeros(256)),
+    m = { camadas: fun60 ? Array.from({ length: 4 }, () => camadasPatch(pro ? 2304 : 2307).map((x) => lisa(x))) : null, mudadas: 0, caps: zeros(16), mouse: [800 & 255, 800 >> 8, 15], ops: Array.from({ length: 4 }, () => zeros(1016)), blocos: [null, null, null, null], comum: null, avisos: Array.from({ length: 9 }, () => zeros(32)), imagens: Array.from({ length: 5 }, () => zeros(384)), perfil: 0, mapas: Array.from({ length: 16 }, (_, i) => (i % 4 && mag ? zeros(512) : lisa(base))), fn: fns.map((x) => lisa(x)), luz: [4, gen2 ? 1 : 2, 3, 7, 255, 80, 0], lado: [1, 2, 3, 7, 0, 80, 255], macros: Array.from({ length: 50 }, () => zeros(256)),
       debounce: 5, repouso: [120, 0, 120, 0, 0x58, 2, 0x58, 2], opcoes: [0x40, 0, 0], auto: 0, polling: 3, op2: [0, 0, 0, 1, 0, 0, 0, 0], cores: zeros(384), ajustes: Array.from({ length: 4 }, () => ({})) };
     for (const a of m.ajustes) { const d = gen2 ? { 0: 200, 1: 280, 2: 50, 3: 50, 4: 50, 5: 0, 6: 30, 7: 0, 9: 255, 251: 0, 252: 1 } : { 0: 18, 1: 28, 2: 2, 3: 2, 4: 2, 5: 30, 6: 33, 7: 0, 9: 255 }; for (const k in d) a[k] = Array(128).fill(d[k]); a[8] = Array.from({ length: 128 }, () => [0, 0, 0, 0]); }
   };
@@ -37,7 +37,8 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
   if (zero) { m.debounce = 0; m.polling = 0; m.op2.fill(0); m.repouso.fill(0); for (const a of m.ajustes) for (const k of [0, 1]) a[k].fill(39); }
   const proprio = () => { if (fun60) Object.assign(m, { luz: [1, 2, 4, 7, 180, 180, 180], lado: [1, 2, 4, 7, 180, 180, 180], debounce: 0, polling: 1, op2: Array(8).fill(0), repouso: [0x2c, 1, 0x2c, 1, 0x90, 6, 0x90, 6] }); };
   proprio();
-  hid.mem = () => m;
+  hid.mem = () => m; hid.chave = (n) => { m.op2[0] = n; }; // a chave Windows/Mac do FUN60
+  if (new URLSearchParams(location.search).has('mac')) m.op2[0] = 1; // ?demo&v3=fun60propaws&mac
   let ultima = zeros(64), vivo = null; const larga = (c) => gen2 && [0, 1, 2, 3, 4, 6].includes(c);
   class Dev extends EventTarget {
     vendorId = 0x3151; productId = gen2 ? 0x5030 : 0x4015; productName = he65 ? 'HE65 V2' : fun60 ? 'MonsGeek Keyboard' : 'Gaming Keyboard'; opened = false;
@@ -59,7 +60,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       else if (c === 0x97) r = fun ? p.slice() : [c, m.auto];
       else if (c === 0xd7 && fun60) { // O oficial devolve o pedido
         r = p.slice(); const mexe = () => { m.mudadas |= (x > 3 ? 16 : 1) << b; return m.camadas[b][x]; };
-        if (patch && a === 0) { r.set([0xd7, 0, 77, 80, 4, 0xff, m.mudadas]); r.fill(0, 8, 13); r[13] = m.perfil; r.set([31, m.blocos.reduce((s, v, i) => s | (v ? 1 << i : 0), 0), 0, m.blocos[m.perfil] ? m.perfil + 1 : 0], 15); }
+        if (patch && a === 0) { r.set([0xd7, 0, 77, 80, 5, 0xff, m.mudadas]); r.fill(0, 8, 13); r[13] = m.perfil; r.set([pro ? 127 : 63, m.blocos.reduce((s, v, i) => s | (v ? 1 << i : 0), 0), 0, m.blocos[m.perfil] ? m.perfil + 1 : 0], 15); }
         else if (patch && a === 1) mexe().set(dados.slice(0, 56), y * 56);
         else if (patch && a === 2) mexe().set(dados.slice(0, 4), y * 4);
         else if (patch && a === 3) { const f = camadasPatch(pro ? 2304 : 2307); for (const i of x ? [4, 5] : [0, 1, 2, 3]) m.camadas[b][i] = lisa(f[i]); m.mudadas &= ~((x ? 16 : 1) << b); }
@@ -73,6 +74,9 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
         else if (patch && a === 11) hid.tocou = b;
         else if (patch && a === 12) r.set(m.caps.slice(b * 4, b * 4 + 4), 8);
         else if (patch && a === 13) m.caps.set(dados.slice(0, 4), b * 4);
+        else if (patch && a === 14) r.set(m.mouse, 8);
+        else if (patch && a === 15) m.mouse = [...dados.slice(0, 3)];
+        else if (patch && pro && a === 16) m.op2[0] = b;
       } else if (c === 0x90) r = (patch ? m.camadas[m.perfil][a * 2 + b] : m.fn[fun60 ? a * 2 + b : gen2 ? b : a]).slice((gen2 ? y ?? 0 : b) * 64).slice(0, 64);
       else if (c === (gen2 ? 0x84 : 0x85)) r = [c, bruto];
       else if (c === (gen2 ? 0x86 : 0x91)) r = gen2 ? [c, m.debounce] : [c, 0, m.debounce];

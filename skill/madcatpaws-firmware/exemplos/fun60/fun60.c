@@ -13,6 +13,7 @@ static void carrega(u32 p){
   S->buf[511]=MARCA; S->p=p; S->carr=1;
 }
 #include "luz.c"
+#include "rato.c"
 static void zera(void){ u32*p=(u32*)S; for(u32 i=0;i<sizeof(Est)/4;i++) p[i]=0; S->pos[1]=S->pos[2]=S->pos[3]=S->home=S->ult=S->slot=S->pp=S->pm=0xff; }
 /* uma vez a cada 10 ms, no laco principal */
 void passo(void){
@@ -67,6 +68,17 @@ static void app(volatile u8*b){
   if(p>3){ erro: b[1]=0xee; return; }
   if(sub==8){ luz_propria(p,b[3]); return; }
   if(sub==12){ o=luz_f(); for(i=0;i<4;i++) b[8+i]=o?o[CORCAPS+p*4+i]:0; return; } /* cor do Caps: [ligada, R, G, B] */
+  if(sub==14||sub==15){ /* mouse: 14 ler, 15 gravar [dpi (2), roda] */
+    if(p) goto erro; u32 d,r; if(sub==14){ ajuste_rato(&d,&r); b[8]=d; b[9]=d>>8; b[10]=r; return; }
+    d=b[8]|b[9]<<8; r=b[10]; if(d<10||d>10000||!r||r>100) goto erro;
+    luz_abre(); m=(u8*)S->buf+RATOCFG; m[0]=1; m[1]=d; m[2]=d>>8; m[3]=r; S->pend=1; return;
+  }
+#if !RADIO
+  if(sub==16){ /* Windows (0) ou Mac (1), com os mesmos passos de segurar Fn + O */
+    if(p>1) goto erro; if((B(PERFIL+4)>>1&3)==p) return;
+    B(PERFIL+4)=(B(PERFIL+4)&~7)|p<<1; B(PENDE)|=4; B(FN)|=1; avisa(3,B(PERFIL+4),2); marcas(); return;
+  }
+#endif
   if(sub==13){ luz_abre(); m=(u8*)S->buf+CORCAPS+p*4; for(i=0;i<4;i++) m[i]=b[8+i]; S->pend=1; return; }
   if(sub==3){
     if(b[3]>1) goto erro; if(b[3]) p+=FN3;

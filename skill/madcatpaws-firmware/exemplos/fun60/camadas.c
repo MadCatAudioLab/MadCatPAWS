@@ -6,6 +6,8 @@ static const u32* mapa(u32 L){
   if(!tem_setor(q)) return L==1?(const u32*)(FABRICA+s*0x400):0;
   return (const u32*)(setor(q)+s*0x400+(L==2?0x200:0));
 }
+/* funcao da tecla na camada L; vazia = a da camada anterior, Fn3 -> Fn2 -> Fn1 -> principal (0), como no MK60. A tecla que nao faz nada e 0a 0b */
+static u32 funcao(u32 L,u32 k){ for(;L;L--){ const u32*m=mapa(L); if(m&&m[k]) return m[k]; } return 0; }
 /* camada em uso: 0 nenhuma, 1 a 3 */
 static u32 ativa(void){
   u32 h=S->held;
@@ -15,23 +17,23 @@ static u32 ativa(void){
 /* teclas apertadas, tambem as que perderam o par ou esperam o tap/hold: nao mudam de papel no meio */
 static u32 presas(u32 c){ return B(BAIXO+c)|B(BAIXO+0x15+c)|B(BAIXO+0x2a+c)|B(BAIXO+0x3f+c)|S->fis[c]; }
 /* marca = a tecla se comporta como tecla simples (sem MT, DKS, TGL), como o fabricante faz na Fn */
-static void marca(u32 c,u32 r,u32 L,const u32*m){
+static void marca(u32 c,u32 r,u32 L){
   u32 k=c*6+r,x=bit(S->fnp,c,r);
-  if(!x&&L&&m&&m[k]&&k!=S->home&&k!=S->pos[1]&&k!=S->pos[2]&&k!=S->pos[3]) x=!(presas(c)>>r&1);
+  if(!x&&L&&k!=S->home&&k!=S->pos[1]&&k!=S->pos[2]&&k!=S->pos[3]) x=!(presas(c)>>r&1)&&funcao(L,k);
   volatile u32*v=&W(FN+8+r*4); if(x) *v|=1u<<c; else *v&=~(1u<<c);
 }
 __attribute__((optimize("O2"))) static void marcas(void){
-  u32 L=ativa(),v[6]={0,0,0,0,0,0},c,r; const u32*m=L?mapa(L):0;
+  u32 L=ativa(),v[6]={0,0,0,0,0,0},t[21],c,r; for(c=0;c<21;c++) t[c]=0;
+  for(;L;L--){ const u32*m=mapa(L); if(m) for(c=0;c<21;c++) for(r=0;r<6;r++) if(*m++) t[c]|=1u<<r; }
   for(c=0;c<21;c++){
-    u32 x=0,f=S->fnp[c],b=1u<<c;
-    if(m){ for(r=0;r<6;r++) if(*m++) x|=1u<<r; if(x) x&=~presas(c); }
-    x|=f; for(r=0;x;r++,x>>=1) if(x&1) v[r]|=b;
+    u32 x=t[c],b=1u<<c; if(x) x&=~presas(c);
+    x|=S->fnp[c]; for(r=0;x;r++,x>>=1) if(x&1) v[r]|=b;
   }
   u32 e[4]={S->home,S->pos[1],S->pos[2],S->pos[3]};
   for(c=0;c<4;c++) if(e[c]<N&&!bit(S->fnp,e[c]/6,e[c]%6)) v[e[c]%6]&=~(1u<<e[c]/6);
   for(r=0;r<6;r++) W(FN+8+r*4)=v[r];
 }
-static void remarca(u32 c,u32 r){ u32 L=ativa(); marca(c,r,L,L?mapa(L):0); }
+static void remarca(u32 c,u32 r){ marca(c,r,ativa()); }
 static void cancela_longos(void){ W(LONGO)&=~W(LONGO+8); W(LONGO+8)=0; }
 static void larga(u32 L){ S->held&=~(1<<L); S->pos[L]=0xff; cancela_longos(); }
 static int modificador(u32 x){ return (x&0xff00ffff)==0&&(x>>16)-0xe0<8; }
@@ -66,9 +68,9 @@ u32 procura(u32 cod,u32 r,u32 c,u32 ap){
   }
   u32 L=ativa(); S->fnp[c]&=~b;
   if(L){
-    const u32*m=mapa(L);
+    u32 x;
     if(L==S->lock&&k==S->home){ if(S->home0) cod=S->homec; }
-    else if(m&&m[k]){ cod=m[k]; S->fnp[c]|=b; W(FN+8+r*4)|=1u<<c; }
+    else if((x=funcao(L,k))){ cod=x; S->fnp[c]|=b; W(FN+8+r*4)|=1u<<c; }
   }
   /* tecla avancada apertada como simples continua simples ate soltar. No oficial, soltar a Fn antes dela podia deixa-la presa */
   if((u32)((B(TECLAS+k)&7)-1)<5&&simples_fn(c,r)){ S->fnp[c]|=b; W(FN+8+r*4)|=1u<<c; }
