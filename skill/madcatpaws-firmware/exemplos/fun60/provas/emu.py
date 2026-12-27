@@ -37,7 +37,7 @@ class Fw:
         if a==0x40023c14:s.end=v
         if a==0x40023c10 and v&0x42==0x42:
             p=s.end&~0x7ff;s.flash.append(p);s.apaga=p
-            if p<0x08028000:print('APAGAR FORA DOS AJUSTES',hex(p))
+            if p<0x08028000 and p!=0x08004800 and not getattr(s,'quieto',0):print('APAGAR FORA DOS AJUSTES',hex(p))
             u.mem_write(p,b'\xff'*0x800)
         if a==0x40023c10:s.io[a]&=~0x40
     def inval(s,u,t,a,n,v,_):

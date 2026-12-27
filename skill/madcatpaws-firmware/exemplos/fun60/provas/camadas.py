@@ -43,7 +43,7 @@ def roda(no):
     fn(0,E_,'0a010201');t(R,1);t(E_);t(R,0);ok('one-shot dentro da Fn1',[t(Q),t(Q)],['00001e00',q]);fn(0,E_,old)
     t(FN,1);ok('Fn de fabrica',t(Q),'00002000');t(FN,0)
     ap=lambda *x,d=b'':n.man(0xd7,*x,d=d)
-    i=ap(0);ok('versao',i[:7].hex(),'d7004d5002ff00');antes=n.m_(0x0802a800,0x800)
+    i=ap(0);ok('versao',i[:7].hex(),'d7004d5003ff00');antes=n.m_(0x0802a800,0x800)
     ap(2,2,1,Q,1,d=H('0e000200'));ok('mascara',ap(0)[6],4);ok('comum intacta',n.m_(0x0802a800,0x800)==antes,True)
     ok('leitura',ap(4,2,1,0)[8+Q*4:][:4].hex(),'0e000200')
     tec(C,'0a010200');ok('perfil 1 na comum',ap(4,0,1,0)[8+Q*4:][:4].hex(),'00001e00')
@@ -55,7 +55,7 @@ def roda(no):
     g=n.m_(0x08038800,504);ok('9 paginas',all(g[j]==j//56+1 for j in range(504)),True)
     ok('mascara',ap(0)[6],6);n.man(0xd7,3,1,0);ok('desligar o 2',(ap(0)[6],n.m_(0x08038800,8).hex()),(4,'ff'*8))
     n.man(0xd7,3,3,1);ok('ligar o 4',(ap(0)[6],n.m_(0x08039800,504)==n.m_(0x0802a800,504)),(12,True))
-    ok('fora da faixa',[ap(*z)[1] for z in((2,4,0,1,1),(2,0,4,1,1),(2,0,0,126,1),(1,0,0,9,1),(9,0,0,0),(5,4,0,0),(5,0,127,0),(5,0,255,19),(6,0,127,0,1),(6,4,1,0,1))],[0xee]*10)
+    ok('fora da faixa',[ap(*z)[1] for z in((2,4,0,1,1),(2,0,4,1,1),(2,0,0,126,1),(1,0,0,9,1),(12,0,0,0),(5,4,0,0),(5,0,127,0),(5,0,255,19),(6,0,127,0,1),(6,4,1,0,1))],[0xee]*10)
     r=bytearray(64);r[:6]=[0xd7,2,0,0,8,1];n.f.manda(bytes(r),20);ok('soma errada',ap(0)[6],12)
     def cru(*a,d):
         b=bytearray(64);b[:len(a)]=bytes(a);b[7]=255-(sum(b[:7])&255);b[8:8+len(d)]=d;n.w(n.f.buf+2,bytes(b));n.w(n.f.buf,1);n.chama(n.Y['comando'])
@@ -71,4 +71,4 @@ def roda(no):
     n.d7(6,2,255,0,1);ok('apagar opcoes do perfil 3',(ap(0)[14],le(2,21)),(1,'00'*8))
     n.w(n.A.PENDE,n.b(n.A.PENDE)|2);n.f.voltas(80);ok('padrao de fabrica apaga tudo',(ap(0)[6],ap(0)[14]),(0,0))
     print(n.m,'camadas e comandos: certos',bm[0],'errados',bm[1])
-for no in quais('pro_v2','ultra_v2'):roda(no)
+for no in quais('pro_v3','ultra_v3'):roda(no)

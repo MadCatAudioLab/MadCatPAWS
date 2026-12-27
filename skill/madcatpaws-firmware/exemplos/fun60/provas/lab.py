@@ -13,7 +13,7 @@ def alvo(m):
 def elf(m):return {l.split()[2]:int(l.split()[0],16) for l in subprocess.run(['arm-none-eabi-nm',P_+f'fun60-{m}.elf'],capture_output=True,text=True).stdout.splitlines()}
 class T:pass
 MODS={}
-for m,of,no in(('2304','2304_v309','pro_v2'),('2307','2307_v306','ultra_v2')):
+for m,of,no in(('2304','2304_v309','pro_v3'),('2307','2307_v306','ultra_v3')):
     MODS[of]=(m,0);MODS[no]=(m,1)
 MODS['ultra_v1']=('2307',2)
 V1=dict(comando=0,passo=0)

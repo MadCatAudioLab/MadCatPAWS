@@ -11,11 +11,13 @@ static void carrega(u32 p){
   if(p<4||tem_setor(p)) copia(S->buf,(void*)(tem_setor(p)?setor(p):COMUM),0x800); else for(u32 i=0;i<512;i++) S->buf[i]=0;
   S->buf[511]=MARCA; S->p=p; S->carr=1;
 }
-static void zera(void){ u32*p=(u32*)S; for(u32 i=0;i<sizeof(Est)/4;i++) p[i]=0; S->pos[1]=S->pos[2]=S->home=S->ult=0xff; }
+#include "luz.c"
+static void zera(void){ u32*p=(u32*)S; for(u32 i=0;i<sizeof(Est)/4;i++) p[i]=0; S->pos[1]=S->pos[2]=S->home=S->ult=S->slot=S->pp=S->pm=0xff; }
 /* uma vez a cada 10 ms, no laco principal */
 void passo(void){
   F(f_passo,void(*)(void))();
   if(++S->conta==0) S->conta=0x8000;
+  luz_passo(); if(S->prova) prova_passo();
   if(S->shot&&++S->idade>=300){ S->shot=0; marcas(); }
   if(S->held|S->shot|S->lock){
     if(!(S->conta&7)) marcas();
@@ -45,9 +47,17 @@ static void app(volatile u8*b){
   u32 sub=b[1],p=b[2],sf=b[3],n=b[4],i; u8*m; const u8*o;
   if(sub==0){
     b[2]='M'; b[3]='P'; b[4]=VERSAO; b[5]=RECURSOS; b[6]=mascara(0);
-    b[8]=ativa(); b[9]=S->lock; b[10]=S->shot; b[11]=S->held; b[12]=S->pend; b[13]=B(PERFIL); b[14]=mascara(4); return;
+    b[8]=ativa(); b[9]=S->lock; b[10]=S->shot; b[11]=S->held; b[12]=S->pend; b[13]=B(PERFIL); b[14]=mascara(4); b[15]=RECURSOS2; o=luz_f(); b[16]=o?o[MASC]:0; b[17]=S->prova; b[18]=S->slot; return;
+  }
+  if(sub==7){ if(p>3) goto erro; ao_vivo(b,p); return; }
+  if(sub>=9&&sub<=11){ /* indicacao p: 9 ler, 10 gravar, 11 tocar agora */
+    if(p>8) goto erro;
+    if(sub==11){ indica(p); return; }
+    if(sub==9){ o=luz_f(); for(i=0;i<32;i++) b[8+i]=o?o[INDICA+p*32+i]:0; return; }
+    luz_abre(); m=(u8*)S->buf+INDICA+p*32; for(i=0;i<32;i++) m[i]=b[8+i]; if(b[5]) S->pend=1; return;
   }
   if(p>3){ erro: b[1]=0xee; return; }
+  if(sub==8){ luz_propria(p,b[3]); return; }
   if(sub==3){
     if(b[3]){ if(!tem_setor(p)||S->pend){ carrega(p); S->pend=1; } }
     else { limpa: if(S->pend&&S->p!=p) despeja(); S->carr=0; S->p=p; S->pend=2; }
@@ -82,6 +92,7 @@ static void app(volatile u8*b){
 #endif
 void comando(void){
   volatile u8*b=(volatile u8*)(PAC+2);
+  if(B(PAC)) S->usou=1;
   if(B(PAC)&&(b[0]==0xd7||b[0]==0x10)&&LIVRE){
     u32 s=0; for(u32 i=0;i<8;i++) s+=b[i];
     if((s&0xff)==0xff){
@@ -91,11 +102,11 @@ void comando(void){
   }
   F(f_comando,void(*)(void))();
 }
-void liga(void){ zera(); F(f_liga,void(*)(void))(); }
-static void apaga_proprias(void){ for(u32 p=0;p<8;p++) if(tem_setor(p)) apaga(setor(p)); }
+void liga(void){ zera(); prova_liga(); F(f_liga,void(*)(void))(); }
+static void apaga_proprias(void){ for(u32 p=0;p<9;p++) if(tem_setor(p)) apaga(setor(p)); }
 /* padrao de fabrica: ao ligar sem ajustes, e pelo comando */
 void padrao_ligar(void){ desbloq(); apaga_proprias(); }
-void padrao_comando(u32 x){ zera(); for(u32 r=0;r<6;r++) W(FN+8+r*4)=0; desbloq(); apaga_proprias(); bloq(); F(f_padrao,void(*)(u32))(x); }
+void padrao_comando(u32 x){ { u32 v=S->prova,t=S->pt; zera(); S->prova=v; S->pt=t; } for(u32 r=0;r<6;r++) W(FN+8+r*4)=0; desbloq(); apaga_proprias(); bloq(); F(f_padrao,void(*)(u32))(x); }
 #ifdef f_funcao0a
 /* no Pro o codigo inteiro ja se perdeu quando chega ao desvio da Fn: entra antes */
 void funcao0a(u32 cod,u32 ap){ if((cod>>8&0xff)==1) tecla_fn(cod,ap); else F(f_funcao0a,void(*)(u32,u32))(cod,ap); }

@@ -13,12 +13,18 @@ const PODE_ZERO = (sub) => [AUTO, RECURSOS, ...['perfil', 'opcoes', 'polling', '
 // FUN60 Ultra (2307 v306) e FUN60 Pro (2304 v309) com o firmware MadCatPAWS: comando D7, camadas Fn e, desde a v2, opções por tecla (v3opcoes.js). O oficial devolve o pedido igual; só vale se vierem 'M' e 'P'.
 // 0 = pergunta · 1 = grava página da Fn própria · 2 = grava uma tecla dela · 3 = liga ou desliga a própria · 4 = lê a Fn em vigor no perfil. sf = sistema x 2 + camada · v2: 5 = lê 7 registros de opções por página, 6 = grava um
 const COM_PATCH = (id, revisao) => ({ 2307: 0x306, 2304: 0x309 })[id] === revisao, OPCOES = 0xe0, PAGS_OP = 19, REGISTROS = 127, PAGS_FN = 9, POR_PAG = 14; // 9 páginas de 14 teclas
+// v3: 7 = cores que estão indo para os LEDs, 18 por página · 8 = luz própria do perfil · 9 lê, 10 grava e 11 mostra um dos 9 avisos de troca (v3luz.js)
+const LUZ_PROPRIA = 1, AVISO = 2, AO_VIVO = 4, LEDS = 61, comum = [1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73, 79, 80, 74, 68, 62, 56, 50, 44, 38, 32, 26, 20, 14, 8, 2, 3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69, 81, 76, 70, 64, 58, 52, 46, 40, 34, 28, 22, 16, 4, 5, 17, 23, 41];
+const LUGAR_LED = { 2304: [...comum, 65, 71, 77, 83], 2307: [...comum, 59, 65, 71, 77] }; // lugar da tecla de cada LED, na ordem da fila
 export const podePerguntarPatch = (p, paws) => p[0] === PATCH && ((p[1] === 0 && p.slice(2, 7).every((x) => !x) && p.slice(8).every((x) => !x))
   || (!!paws && p[1] === 4 && p[2] < 4 && p[3] < 4 && p[4] < PAGS_FN && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA))
-  || (!!(paws?.recursos & OPCOES) && p[1] === 5 && p[2] < 4 && p[3] === 0xff && p[4] < PAGS_OP && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA)));
-export const podeGravarPatch = (p, paws) => !!paws && p[0] === PATCH && p[2] < 4 && !p[6]
+  || (!!(paws?.recursos & OPCOES) && p[1] === 5 && p[2] < 4 && p[3] === 0xff && p[4] < PAGS_OP && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA))
+  || (!!(paws?.recursos2 & AO_VIVO) && p[1] === 7 && p[2] < 4 && p.slice(3, 7).every((x) => !x) && p.slice(8).every((x) => x === MARCA))
+  || (!!(paws?.recursos2 & AVISO) && p[1] === 9 && p[2] < 9 && p.slice(3, 7).every((x) => !x) && p.slice(8).every((x) => x === MARCA)));
+export const podeGravarPatch = (p, paws) => (!!(paws?.recursos2 & AVISO) && p[0] === PATCH && p[2] < 9 && !p[3] && !p[4] && !p[6] && ((p[1] === 10 && p[5] <= 1 && p[8] <= 2) || (p[1] === 11 && !p[5])))
+  || !!paws && p[0] === PATCH && p[2] < 4 && !p[6]
   && ((p[1] === 1 && p[3] < 4 && p[4] < PAGS_FN && p[5] <= 1) || (p[1] === 2 && p[3] < 4 && p[4] < LUGARES && p[5] === 1) || (p[1] === 3 && p[3] <= 1 && !p[4] && !p[5])
-    || (!!(paws.recursos & OPCOES) && p[1] === 6 && p[3] < REGISTROS && !p[4] && p[5] <= 1));
+    || (!!(paws.recursos & OPCOES) && p[1] === 6 && p[3] < REGISTROS && !p[4] && p[5] <= 1) || (!!(paws.recursos2 & LUZ_PROPRIA) && p[1] === 8 && p[3] <= 1 && !p[4] && !p[5]));
 const PAGINAS = 8;
 export const LUGARES = 126; // 21 colunas de 6; os lugares 126 e 127 existem no mapa, mas não têm tecla
 export const MACROS = 50, MACRO_BYTES = 256;
@@ -53,12 +59,13 @@ export function podeEnviar(p, sub) {
   if (sub === 'yc500') return ([VERSAO, PRESET].includes(cmd) && resto(1)) || (cmd === LER.yc500.mapa && a < 16 && b < PAGINAS && resto(3)) || (cmd === FN && a < 8 && b < PAGINAS && resto(3));
   return (cmd === LER.gen2.mapa && a < 8 && b === 0xff && c < PAGINAS && d < 4 && resto(5)) || (cmd === FN && a < 4 && b < 8 && c === 0xff && d < PAGINAS && resto(5));
 }
-export function podeGravar(p, sub, magnetico) {
+// imagens: quantas imagens de Cor por tecla, além da 0, podem ser gravadas. NUNCA mais de 4: a 5 em diante trava o firmware do FUN60 (simulador, 27/12/2026)
+export function podeGravar(p, sub, magnetico, imagens = 0) {
   if (!sub) return false;
   const [cmd, a, b, c, d, e, f] = p, y = sub === 'yc500', G = POR[sub], nada = (n) => p.slice(n, 7).every((x) => !x);
   if (cmd === POR.luz || cmd === POR.lateral) return a < 32 && b <= 8 && c <= 8;
   if (cmd === POR.auto) return a <= 1 && nada(2);
-  if (cmd === POR.cores) return y ? a === 0 && b === 0x80 && c === 1 && d < 7 && !e && !f : a === 0 && b === 0xff && c < 7 && d === (c === 6 ? 42 : 56) && e === (c === 6 ? 1 : 0) && !f;
+  if (cmd === POR.cores) return y ? a === 0 && b === 0x80 && c === 1 && d < 7 && !e && !f : a <= Math.min(4, imagens) && b === 0xff && c < 7 && d === (c === 6 ? 42 : 56) && e === (c === 6 ? 1 : 0) && !f;
   if (cmd === G.macro) return a < MACROS && b < 5 && c === 56 && d <= 1 && !e && !f;
   if (cmd === G.fabrica) return nada(1);
   if (cmd === G.perfil) return a < (y ? 16 : 8) && nada(2);
@@ -155,7 +162,7 @@ export class TecladoV3 {
   gravar(cmd, args = [], dados = null) {
     return this.emFila(async () => {
       const p = montarV3(cmd, args, dados);
-      if (!(cmd === PATCH ? podeGravarPatch(p, this.paws) : podeGravar(p, this.sub, this.magnetico))) throw new Error(`comando ${hexa(p.slice(0, 7))} fora da lista de gravação`);
+      if (!(cmd === PATCH ? podeGravarPatch(p, this.paws) : podeGravar(p, this.sub, this.magnetico, this.paws?.recursos2 & LUZ_PROPRIA ? 4 : 0))) throw new Error(`comando ${hexa(p.slice(0, 7))} fora da lista de gravação`);
       await this.#mandar(p); this.#anotar(p, null);
     });
   }
@@ -230,23 +237,23 @@ export class TecladoV3 {
     const v = lateral ? l.velocidade : (this.sub === 'yc500' ? 5 : 4) - l.velocidade, fixo = !lateral && l.modo === POR_TECLA;
     let { R, G, B } = fixo ? COR_SERVICO : l.rgb;
     if (R > 250 && G > 250 && B > 250) R = G = B = 250; // o branco do programa oficial
-    await this.gravar(lateral ? POR.lateral : POR.luz, [l.modo, v, l.brilho, (fixo ? 0 : l.opcao << 4) | l.cor, R, G, B]);
+    await this.gravar(lateral ? POR.lateral : POR.luz, [l.modo, v, l.brilho, (fixo ? this.#imagem : l.opcao) << 4 | l.cor, R, G, B]);
     return this.conferir('luz', () => (lateral ? this.lateral() : this.luz()), (x) => x.modo === l.modo && x.brilho === l.brilho);
   }
   // uma cor por tecla: vai para a memória do teclado e ele não devolve. Envio repetido trava o teclado, por isso a espera entre um e outro
-  async mandarCores(cores) {
+  async mandarCores(cores, imagem = 0) {
     const espera = 10000 - (performance.now() - (this.cores ?? -1e9)); if (espera > 0) await dorme(espera);
     const b = new Uint8Array(384); for (const [k, c] of Object.entries(cores)) b.set([c.R, c.G, c.B], k * 3);
     for (let i = 0; i < 7; i++) {
       const y = this.sub === 'yc500', parte = b.slice(i * 56, y ? i * 56 + 56 : Math.min(378, i * 56 + 56));
-      await this.gravar(POR.cores, y ? [0, 0x80, 1, i] : [0, 0xff, i, parte.length, i === 6 ? 1 : 0], parte); await dorme(100);
+      await this.gravar(POR.cores, y ? [0, 0x80, 1, i] : [imagem, 0xff, i, parte.length, i === 6 ? 1 : 0], parte); await dorme(100);
     }
     this.cores = performance.now(); await dorme(2000);
   }
 
   // ---- firmware MadCatPAWS (FUN60 Ultra) ----
   // proprias: um bit por perfil com Fn própria; pendente: gravação ainda não terminada
-  async lerPatch() { const r = await this.pedir(PATCH, [0], { serve: (x) => x[0] === PATCH && x[1] === 0 && x[2] === 77 && x[3] === 80 }); return (this.paws = { versao: r[4], recursos: r[5], proprias: r[6], pendente: r[12] }); }
+  async lerPatch() { const r = await this.pedir(PATCH, [0], { serve: (x) => x[0] === PATCH && x[1] === 0 && x[2] === 77 && x[3] === 80 }); return (this.paws = { versao: r[4], recursos: r[5], proprias: r[6], pendente: r[12], recursos2: r[4] >= 3 ? r[15] : 0, luzes: r[4] >= 3 ? r[16] : 0, emTeste: r[4] >= 3 && !!r[17], blocoLuz: r[18], perfil: r[13] }); }
   temPropria(perfil) { return !!(this.paws?.proprias >> perfil & 1); }
   get fnTela() { return this.qualFn ?? (this.fnPerfil === 1 ? 1 : 0); } // a camada Fn aberta na tela: 0 = Fn1, 1 = Fn2
   get sisTela() { return this.qualSistema ?? (this.fnSistema === 1 ? 1 : 0); } // e o sistema dela. O em uso vem de uma chave no próprio teclado (o firmware lê um pino e ignora o comando 09)
@@ -286,6 +293,26 @@ export class TecladoV3 {
     await this.#assentar(); const m = await this.lerOpcoes(perfil);
     if (l.some(([k, r]) => !igual(m[k], r))) throw new Error('opções: o teclado não confirmou');
   }
+
+  // ---- luz por perfil, cores ao vivo e avisos de troca (v3) ----
+  get #imagem() { return this.paws?.recursos2 & LUZ_PROPRIA && this.paws.blocoLuz <= 4 ? this.paws.blocoLuz : 0; } // o bloco de luz em uso: 0 = a comum, 1 a 4 = a do perfil
+  async usarLuzPropria(perfil, on) { await this.gravar(PATCH, [8, perfil, on ? 1 : 0]); await this.#assentar(); if (!!(this.paws.luzes >> perfil & 1) !== on) throw new Error('luz própria: o teclado não confirmou'); await dorme(60); await this.lerPatch(); }
+  // [r, g, b] por lugar de tecla; null = parou no meio
+  async coresAoVivo(segue = () => true) {
+    const l = {}, onde = LUGAR_LED[this.info.id], n = this.trafego.length;
+    try {
+      for (let i = 0; i < 4; i++) {
+        if (!segue()) return null;
+        const r = await this.pedir(PATCH, [7, i], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => x[0] === PATCH && x[1] === 7 && x[2] === i });
+        for (let k = 0; k < 18 && i * 18 + k < LEDS; k++) l[onde[i * 18 + k]] = [...r.slice(8 + k * 3, 11 + k * 3)];
+      }
+      return l;
+    } finally { this.trafego.length = Math.min(n, this.trafego.length); } // não ocupa o Log
+  }
+  async lerAviso(i) { const r = await this.pedir(PATCH, [9, i], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => x[0] === PATCH && x[1] === 9 && x[2] === i }); return [...r.slice(8, 40)]; }
+  async gravarAviso(i, r, salvar = true) { await this.gravar(PATCH, [10, i, 0, 0, salvar ? 1 : 0], Uint8Array.from(r)); if (salvar) await this.conferirAviso(i, r); }
+  async conferirAviso(i, r) { await this.#assentar(); if (!igual(await this.lerAviso(i), r)) throw new Error('aviso: o teclado não confirmou'); }
+  tocarAviso(i) { return this.gravar(PATCH, [11, i]); }
 
   // ---- teclas: 128 lugares; cada um [tipo, x, y, z] ----
   async #pagina(perfil, sub, fn, i) {

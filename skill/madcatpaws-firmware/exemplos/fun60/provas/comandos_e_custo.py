@@ -1,5 +1,5 @@
 from lab import *
-PAR={'2304':('2304_v309','pro_v2'),'2307':('2307_v306','ultra_v2')}
+PAR={'2304':('2304_v309','pro_v3'),'2307':('2307_v306','ultra_v3')}
 fora={0x7f,0xac,0x2c,0x30,0xd7,1}
 for m in quais(*PAR):
     OF,NO=PAR[m]

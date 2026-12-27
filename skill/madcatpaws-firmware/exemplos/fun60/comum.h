@@ -5,9 +5,11 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32;
 #define F(a,t) ((t)((a)|1))
 #include ALVO
 #define COMUM  0x0802a800u
-#define PROPRIA 0x08038000u          /* setores de 2 KB que o fabricante nao usa: 0 a 3 = Fn do perfil, 4 a 7 = opcoes do perfil */
+#define PROPRIA 0x08038000u          /* setores de 2 KB que o fabricante nao usa: 0 a 3 = Fn do perfil, 4 a 7 = opcoes do perfil, 8 = luz, 15 = lacre da primeira partida */
 #define MARCA  0x4d504631u
-#define VERSAO 2
+#define VERSAO 3
+#define RECURSOS2 0x0f               /* 1 luz por perfil, 2 indicacao, 4 cores ao vivo, 8 primeira partida em teste */
+#define LUZ 8
 #define RECURSOS 0xff                /* bits 0 a 4 = v1; 5 SOCD, 6 tap/hold, 7 sticky */
 #define N 126
 #define NMT 12
@@ -25,6 +27,7 @@ typedef struct {
   u8 held, pos[3], lay[3], top, lock, shot, cancela, l0, home, home0;
   u8 ev, evl, ult, refaz; u32 homec; u16 conta, idade;
   u8 p, carr, pend, fase;            /* gravacao: setor, buffer carregado, 1 gravar / 2 apagar, fase */
+  u8 slot, pp, pm, iq, prova, usou; u16 it, pt; /* luz: bloco em uso, perfil e conexao de antes, indicacao tocando */
   Ev q[NQ]; Mt mt[NMT];
   u32 buf[512];
 } Est;

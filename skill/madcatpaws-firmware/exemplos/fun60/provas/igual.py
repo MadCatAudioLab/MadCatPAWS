@@ -1,6 +1,6 @@
 from lab import *
 import sys
-PAR={'2307':('2307_v306','ultra_v2',(6,5,0,1,2,3,4),0x13800),'2304':('2304_v309','pro_v2',(6,),0xb600)}
+PAR={'2307':('2307_v306','ultra_v3',(6,5,0,1,2,3,4),0x13800),'2304':('2304_v309','pro_v3',(6,),0xb600)}
 for m in quais('2304','2307'):
     of,no,modos,fim=PAR[m];o,n=Lab(of),Lab(no);r=random.Random(7);A=o.A;MO=0x2000849c if m=='2307' else 0x20000468
     RM=lambda x:x.m_(0x20000000,fim)

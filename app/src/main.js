@@ -27,13 +27,14 @@ import { acharTeclado, escolher, identificar, interfaces } from './familia.js';
 import { mostrarV1 } from './telav1.js';
 import { criarHidV3 } from './mockv3.js';
 import { mostrarV3 } from './telav3.js';
+import { painelFirmwareV3 } from './v3firmware.js';
 import { criarHidFgg } from './mockfgg.js';
 import { criarHidAula } from './mockaula.js';
 import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.18';
+const VERSION = '0.9.19';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -199,6 +200,7 @@ async function connect(escolhido) {
     if (motivoFgg) log('Não é da família MADLIONS:', motivoFgg);
     // gravação interrompida antes: o teclado só volta a digitar com um firmware inteiro
     if (familia === 'fggboot') return app.replaceChildren(h('div', { class: 'connect' }, marcaApp(), h('p', { class: 'warn' }, 'O teclado está no modo de gravação. Tire e ponha o cabo: se nada foi gravado, ele volta ao normal. Se não voltar, escolha o firmware dele e grave.'), painelFirmwareFgg(dev, { sair: disconnect, recuperar: true }), rodape('MADLIONS')));
+    if (familia === 'v3boot') return app.replaceChildren(h('div', { class: 'connect' }, marcaApp(), h('p', { class: 'warn' }, 'O teclado está no modo de gravação e só volta a digitar com um firmware inteiro. Pelo app, só o MonsGeek FUN60 Pro pode ser gravado: escolha o firmware dele. Em outro modelo, use o programa do fabricante.'), painelFirmwareV3({ dev, sair: disconnect }), rodape('qmk.top')));
     if (familia === 'fgg') {
       tecladoV1 = teclado;
       const marca = teclado.marca ?? 'MADLIONS'; // os VGN FLASH68 falam a língua do NANO68

@@ -28,8 +28,8 @@ def roda(NO,OF):
     for m,n in((2,'DKS'),(4,'TGL'),(5,'modo 5'),(7,'SOCD')):
         p=novo();p.put(C,'0a010200');p.modo(Q,m);p.par(Q,W_) if m==7 else 0;p.fnm(1,Q,'00001e00');p.ap(C);p.pega();ok(f'{n} com funcao na Fn2',dig(p,Q),['00001e00']);p.so(C);p.pega()
         o=novo(OF);o.modo(Q,m);o.par(Q,W_) if m==7 else 0;ok('  fora da camada, igual ao oficial',(p.ap(Q,80),p.so(Q,10),p.pega())[2],(o.ap(Q,80),o.so(Q,10),o.pega())[2])
-    if NO=='ultra_v2':
+    if NO=='ultra_v3':
         p=novo();p.put(C,'0a010200');p.fnm(1,Q,'00001e00');p.ap(C);p.w(0x2000849c+0x1c,1);p.so(C);p.w(0x2000849c+0x1c,0);p.pega();ok('conexao trocada com Fn2 segura',dig(p,Q),[q])
     print(NO,'camadas com tecla avancada: certos',bm[0],'errados',bm[1])
-for a,b in(('pro_v2','2304_v309'),('ultra_v2','2307_v306')):
+for a,b in(('pro_v3','2304_v309'),('ultra_v3','2307_v306')):
     if quais(a):roda(a,b)

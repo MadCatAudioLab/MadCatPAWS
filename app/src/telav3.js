@@ -21,6 +21,8 @@ import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.j
 import { painelStickyV3, ehStickyV3, temSocd, temSticky, temTapHold, lerTH } from './v3opcoes.js';
 import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
 import { rodaV3 } from './v3cor.js';
+import { cartaoLuzV3, chaveCores, corVista, imagemDe, olharLuz, painelAvisoV3, temAviso, temLuzPropria, temVivo, corAviso, temTecla, poeTecla } from './v3luz.js';
+import { mostraFirmwareV3, painelFirmwareV3 } from './v3firmware.js';
 import { exportarV3, abrirV3, aplicarV3 } from './v3arquivo.js';
 import { progress } from './configfile.js';
 
@@ -106,6 +108,8 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     else if (luz && R === COR_SERVICO.R && G === COR_SERVICO.G && B === COR_SERVICO.B) luz.rgb = lembrar(chave) ?? lembrar(geral) ?? { R: 255, G: 255, B: 255 };
     return luz;
   }
+  const coresDe = (perfil) => lembrar(chaveCores(t, perfil)) ?? {};
+  let corViva = null, vivoLigado = lembrar(`v3-luz-viva-${t.info.id}`) ?? true, olhada = 0, avisoAberto = null; // luz do teclado no desenho; aviso de troca aberto na tela
   async function parar() { const f = aoSair; aoSair = null; try { await f?.(); } catch (e) { log(`✗ v3 leitura ao vivo: ${e?.message || e}`); } }
   async function carregar() {
     lendo = true; guardados.clear();
@@ -116,7 +120,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     app.replaceChildren(h('div', { class: 'connect' }, topo(), aviso, rodape()));
     d = await lerTudoV3(t, (s) => { aviso.textContent = s; });
     acertarCor(d.luz);
-    d.ficha = ficha; d.soUltima = SO_ULTIMA.includes(t.info.id) && !temSocd(t, d); d.cores = lembrar(`v3-cores-${t.info.id}`) ?? {}; // o teclado não devolve as cores por tecla: a cópia fica neste navegador
+    d.ficha = ficha; d.soUltima = SO_ULTIMA.includes(t.info.id) && !temSocd(t, d); d.cores = coresDe(d.perfil); // o teclado não devolve as cores por tecla: a cópia fica neste navegador
     if (d.base) guardados.set(d.perfil, d);
     desenhar();
   }
@@ -132,7 +136,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       for (;;) {
         alvo = n; outro = null;
         const g = guardados.get(n);
-        if (g) { d = g; if (d.fns) d.fn = d.fns[t.fnTela]; d.cores = lembrar(`v3-cores-${t.info.id}`) ?? {}; sel = []; desenhar(); }
+        if (g) { d = g; if (d.fns) d.fn = d.fns[t.fnTela]; d.cores = coresDe(n); sel = []; desenhar(); }
         const raiz = app.firstChild, nome = raiz.querySelector('.config-btn small');
         raiz.inert = true; raiz.classList.toggle('v3-trocando', !g); if (nome) nome.textContent = `${nomePerfil(n)} · lendo…`;
         const x = await lerTudoV3(t, undefined, () => outro != null), agora = outro ?? await t.perfilQuieto();
@@ -140,7 +144,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         if (!t.dev?.opened) { log('✗ v3: o teclado desconectou durante a leitura'); return sair(); }
         if (agora != null && agora < 8 && agora !== n) { n = agora; continue; }
         if (x.perfil !== n || Object.keys(d).some((c) => d[c] != null && x[c] == null && !['ficha', 'cores', 'lugares'].includes(c))) { guardados.clear(); return await lerEDesenhar(); } // leitura incompleta
-        acertarCor(x.luz, n); x.ficha = ficha; x.soUltima = d.soUltima; x.cores = lembrar(`v3-cores-${t.info.id}`) ?? {};
+        acertarCor(x.luz, n); x.ficha = ficha; x.soUltima = d.soUltima; x.cores = coresDe(n);
         if (g && Object.keys(x).every((c) => JSON.stringify(x[c]) === JSON.stringify(g[c]))) { if (nome) nome.textContent = nomePerfil(n); return; }
         d = x; guardados.set(n, d); sel = []; return desenhar();
       }
@@ -196,7 +200,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       let x = d;
       if (i !== meu) {
         passo('Ativando o perfil'); await t.trocarPerfil(i);
-        x = await lerTudoV3(t, (s) => passo(s.replace('…', ''))); acertarCor(x.luz, i); x.cores = d.cores;
+        x = await lerTudoV3(t, (s) => passo(s.replace('…', ''))); acertarCor(x.luz, i); x.cores = coresDe(i);
         if (x.perfil !== i || ['base', 'fn', 'luz', 'col'].some((c) => d[c] && !x[c])) throw new Error('a leitura do perfil veio incompleta');
       }
       await f(x);
@@ -212,7 +216,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const p = progress('Importando a configuração');
     await mudar(`importar perfil ${i + 1}`, () => noPerfil(i, p.step, async (x) => {
       await aplicarV3(t, x, j, (s) => { p.step(s); log('v3 importar:', s); });
-      lembrar(`v3-cores-${t.info.id}`, j.cores ?? {});
+      lembrar(chaveCores(t, i), j.cores ?? {});
       const c = j.luz?.rgb; if (c && !['R', 'G', 'B'].every((k) => c[k] === COR_SERVICO[k])) lembrar(`v3-cor-efeitos-${t.info.id}-${i}`, c);
       log('Configuração importada.');
     }), { reler: true, falha: 'A importação parou no meio e o perfil pode estar incompleto. Veja o log (clique na versão, embaixo do menu) e importe de novo.' }).finally(p.close);
@@ -269,10 +273,13 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         color: (k) => {
           const i = lugar(k), a = vivo.get(i);
           if (aba === 'travel') return a > 0.05 ? corCurso(a >= t.emMm(COL.curso, d.col[COL.curso][i])) : null;
+          if (aba === 'aviso') return avisoAberto?.r[0] && temTecla(avisoAberto.r, i) ? corAviso(avisoAberto.r) : null;
+          if (aba === 'luz' && corViva && d.luz?.modo !== POR_TECLA) return corVista(corViva[i] ?? [0, 0, 0]);
           return aba === 'luz' && d.luz?.modo === POR_TECLA && d.cores[i] ? rgbToHex(d.cores[i]) : null;
         },
         info: (k) => { const i = lugar(k); return aba === 'calibracao' && t.calibrando && !vazio(d.base[i]) ? { topo: fundo.get(i) >= 1 ? 'Pronta' : 'Falta', pe: `${Math.min(100, Math.round((fundo.get(i) ?? 0) * 100))}%`, classe: fundo.get(i) >= 1 ? 'cal-sim' : 'cal-nao' } : null; },
         onSelect: (l) => {
+          if (aba === 'aviso') { if (!l.length || !avisoAberto?.r[0]) return l.length && kb.select(() => false); for (const k of l) poeTecla(avisoAberto.r, lugar(k), !temTecla(avisoAberto.r, lugar(k))); kb.select(() => false); return redesenhar(); }
           if (['travel', 'ajustes', 'calibracao', 'lado', 'perfil', 'mais'].includes(aba) || (aba === 'luz' && d.luz?.modo !== POR_TECLA)) return l.length && kb.select(() => false);
           const nova = l.find((k) => !sel.includes(lugar(k))); // em Teclas, uma por vez: a troca não pode ir para duas sem querer
           if (MAPEAR.includes(aba) && l.length > 1) { sel = []; return kb.select((k) => k === (nova ?? l[0])); }
@@ -299,9 +306,9 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         ['Outros ajustes', [['ajustes', 'Outros ajustes']]],
       ] },
       { id: 'fn', nome: t.paws ? 'Camadas Fn' : 'Camada Fn', icone: 'Layers', grupos: d.fn ? [['Camada Fn', MAPA(true)]] : [] },
-      { id: 'luz', nome: 'Iluminação RGB', icone: 'Sparkles', grupos: [['Iluminação', [['luz', 'Luz principal'], ...(d.lado && (!ficha || ficha.l) ? [['lado', 'Luz lateral']] : [])]]] },
+      { id: 'luz', nome: 'Iluminação RGB', icone: 'Sparkles', grupos: [['Iluminação', [['luz', 'Luz principal'], ...(d.lado && (!ficha || ficha.l) ? [['lado', 'Luz lateral']] : []), ...(temAviso(t) ? [['aviso', 'Aviso de troca']] : [])]]] },
       { id: 'perfil', nome: 'Perfis', foraDoMenu: true, grupos: [['Perfis', [['perfil', 'Perfis']]]] }, // abre pelo botão Perfis, em cima do menu
-      { id: 'mais', nome: 'Mais', icone: 'Settings', grupos: [['Mais', [['mais', 'Mais']]]] },
+      { id: 'mais', nome: 'Mais', icone: 'Settings', grupos: [['Mais', [['mais', 'Mais'], ...(mostraFirmwareV3(t) ? [['firmware', 'Firmware']] : [])]]] },
     ].map((p) => ({ ...p, grupos: p.grupos.filter(([, l]) => l.length) })).filter((p) => p.grupos.length);
     const paginaAtual = () => PAGINAS.find((p) => p.id === pagina), grupoAtual = () => paginaAtual().grupos.find(([, l]) => l.some(([id]) => id === aba));
     if (!paginaAtual()) pagina = 'teclas';
@@ -311,7 +318,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       if (id === aba && pag === pagina) return;
       if (t.calibrando) return alert('Termine a calibração antes de sair desta aba.');
       const seguem = MAPEAR.includes(id) && MAPEAR.includes(aba); // a tecla escolhida continua entre as telas de mapear
-      await parar(); vivo.clear(); aba = id; pagina = pag; camada = pagina === 'fn' ? 'fn' : 'base'; if (!seguem) kb?.select(() => false); menu(); kb?.refresh(); painel();
+      await parar(); vivo.clear(); aba = id; pagina = pag; camada = pagina === 'fn' ? 'fn' : 'base'; if (!seguem) kb?.select(() => false); menu(); avisoAberto = null; kb?.refresh(); painel(); if (aba === 'luz') verLuz();
     };
     const abrir = (p) => ir(p.grupos[0][1][0][0], p.id);
     // as camadas ao lado do teclado, como no MK60. Fn1 e Fn2 abrem a página Camadas Fn
@@ -353,7 +360,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       linhaG.replaceChildren(...p.grupos.map((x) => h('button', { class: x === g ? 'on' : '', 'data-grupo': x[0], onClick: () => x !== g && ir(x[1][0][0]) }, x[0])));
       lista.hidden = g[1].length < 2; embaixo.classList.toggle('so-conteudo', lista.hidden);
       lista.replaceChildren(...g[1].flatMap(([id, n]) => [h('button', { class: 'ghost' + (id === aba ? ' on' : ''), 'data-id': id, onClick: () => ir(id) }, n), ...(id === 'combo' ? knob?.itens ?? [] : [])]));
-      topoKb.hidden = ['perfil', 'mais'].includes(aba); // telas sem nada para fazer no teclado
+      topoKb.hidden = ['perfil', 'mais', 'firmware'].includes(aba); // telas sem nada para fazer no teclado
       const mapeando = d.fns && MAPEAR.includes(aba), o = { t, d, mudar, redesenhar };
       topoKb.classList.toggle('modos-fn', !!mapeando);
       if (t.paws) topoKb.querySelector('.left')?.replaceChildren(...(mapeando ? [...['Camada principal', 'Camada Fn1', 'Camada Fn2'].map((n, i) => h('button', { class: 'ghost side-btn' + (i === (camada === 'fn' ? t.fnTela + 1 : 0) ? ' on' : ''), 'data-camada': i, onClick: () => abrirCamada(i) }, n)), botoesSistemaV3(o)] : []));
@@ -377,6 +384,8 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       if (aba === 'switches') return painelSwitches();
       if (aba === 'perfil') return painelPerfil();
       if (aba === 'mais') return painelMais();
+      if (aba === 'firmware') return conteudo.append(painelFirmwareV3({ t, antes: parar }));
+      if (aba === 'aviso') return painelAviso();
       if (aba === 'caracteres') return painelCaracteres();
       if (aba === 'macros') return conteudo.append(painelMacroV3({ t, mudar, redesenhar: painel, usar: usarMacro }));
       if (aba === 'sticky') return conteudo.append(painelStickyV3({ t, d, mudar, redesenhar, nome: daBase }));
@@ -468,16 +477,28 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       } }, 'Iniciar calibração');
       conteudo.append(h('div', { class: 'live-box' }, h('h3', {}, 'Calibração do teclado'), bt, estado, h('p', { class: 'muted small' }, 'Teclas prontas: ', conta, ` / ${alvo.length}`), g.el));
     }
+    // as cores que o teclado está acendendo, no desenho, enquanto a aba da luz estiver aberta
+    function verLuz() {
+      if (!temVivo(t) || !kb || !vivoLigado) return;
+      const eu = ++olhada, segue = () => eu === olhada && vivoLigado && aba === 'luz' && kb.el.isConnected && t.dev?.opened;
+      olharLuz({ t, segue, pausa: () => ocupado || lendo || d.luz?.modo === POR_TECLA, mostra: (c) => { if (eu !== olhada && c) return; if (eu === olhada) { corViva = c; if (kb.el.isConnected) kb.recolor(); } } });
+    }
+    async function abrirAviso(i) { let r; try { r = await t.lerAviso(i); } catch (e) { log(`✗ v3 aviso: ${e?.message || e}`); } if (aba !== 'aviso') return; avisoAberto = r ? { qual: i, r, salvo: [...r] } : null; kb.refresh(); painel(); }
+    function painelAviso() {
+      if (!avisoAberto) { conteudo.append(h('p', { class: 'muted center' }, 'Lendo o teclado…')); return void abrirAviso(d.perfil); }
+      conteudo.append(painelAvisoV3({ t, d, e: avisoAberto, mudar, redesenhar, abrir: abrirAviso, nomePerfil, marcar: (on) => { for (let k = 0; k < LUGARES; k++) poeTecla(avisoAberto.r, k, on && d.lugares.includes(k)); redesenhar(); } }));
+    }
     function painelLuz() {
       if (!d.luz) return conteudo.append(h('p', { class: 'muted center' }, 'O teclado não informou a luz.'));
       const luz = (o) => { const n = { ...d.luz, ...o }; if (n.cor < 7) n.cor = FIXA(); return mudar(`luz ${JSON.stringify(o)}`, async () => { d.luz = acertarCor(await t.mudarLuz(n)); if (sel.length) kb.select(() => false); redesenhar(); }); };
       const arco = d.luz.cor === ARCO(), porTecla = d.luz.modo === POR_TECLA;
-      const pintar = (l, c = hexToRgb(pincel ?? rgbToHex(d.luz.rgb))) => { for (const k of l) if (c) d.cores[k] = c; else delete d.cores[k]; lembrar(`v3-cores-${t.info.id}`, d.cores); kb.refresh(); };
-      const enviar = () => mudar('cores por tecla', async () => { aviso.textContent = 'Enviando as cores…'; await t.mandarCores(d.cores); if (d.luz.modo !== POR_TECLA) d.luz = acertarCor(await t.mudarLuz({ ...d.luz, modo: POR_TECLA, cor: FIXA(), opcao: 0 })); redesenhar(); });
+      const pintar = (l, c = hexToRgb(pincel ?? rgbToHex(d.luz.rgb))) => { for (const k of l) if (c) d.cores[k] = c; else delete d.cores[k]; lembrar(chaveCores(t, d.perfil), d.cores); kb.refresh(); };
+      const reler = async () => { d.luz = acertarCor(await t.luz()); redesenhar(); }, extras = temLuzPropria(t) || temVivo(t) ? h('div', { class: 'card v3-coluna luz-propria' }, cartaoLuzV3({ t, d, mudar, reler, lembrar, vivo: vivoLigado, aoVivo: (v) => { vivoLigado = v; lembrar(`v3-luz-viva-${t.info.id}`, v); if (v) verLuz(); else { olhada++; corViva = null; kb.recolor(); } } })) : null;
+      const enviar = () => mudar('cores por tecla', async () => { aviso.textContent = 'Enviando as cores…'; await t.mandarCores(d.cores, imagemDe(t, d.perfil)); if (d.luz.modo !== POR_TECLA) d.luz = acertarCor(await t.mudarLuz({ ...d.luz, modo: POR_TECLA, cor: FIXA(), opcao: 0 })); redesenhar(); });
       conteudo.append(h('div', { class: 'v3-luz' },
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Cor personalizada'), porTecla ? rodaV3({ valor: pincel ?? rgbToHex(d.luz.rgb), aoMover: (v) => { pincel = v; } }) : rodaV3({ valor: rgbToHex(d.luz.rgb), ao: (v) => luz({ cor: FIXA(), rgb: hexToRgb(v) }) }),
           !porTecla && arco ? h('p', { class: 'muted small' }, 'A luz está em Arco-íris. Escolher uma cor aqui muda para Uma cor.') : null),
-        h('div', { class: 'card' }, h('h3', {}, 'Efeito'), h('div', { class: 'keygrid' }, Object.entries(LUZES).map(([m, n]) => h('button', { class: 'keybtn' + (d.luz.modo === +m ? ' on' : ''), 'data-modo': m, onClick: () => luz({ modo: +m, opcao: 0 }) }, n)))),
+        h('div', { class: 'v3-coluna' }, extras, h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Efeito'), h('div', { class: 'keygrid' }, Object.entries(LUZES).map(([m, n]) => h('button', { class: 'keybtn' + (d.luz.modo === +m ? ' on' : ''), 'data-modo': m, onClick: () => luz({ modo: +m, opcao: 0 }) }, n))))),
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajustes'),
           slider({ label: 'Brilho', max: Math.max(4, d.luz.brilho), value: d.luz.brilho, onChange: (v) => luz({ brilho: v }) }), h('p', { class: 'muted small' }, 'Brilho 0 apaga a luz.'),
           slider({ label: 'Velocidade', max: 4, value: d.luz.velocidade, onChange: (v) => luz({ velocidade: v }) }),
@@ -521,8 +542,8 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       conteudo.append(h('div', { class: 'v3-cartoes' },
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Sobre o teclado'), linha('Nome', titulo), marca ? linha('Marca', marca) : null, linha('Modelo nº', String(t.info.id)), linha('Tipo', t.sub), linha('Firmware', t.info.versao), t.paws ? [linha('MadCatPAWS', `v${t.paws.versao}`), h('p', { class: 'muted small' }, 'Este firmware só foi testado em simulador, nunca num teclado de verdade. Se algo sair errado, copie o log e envie.')] : null,
           modelo ? null : h('p', { class: 'muted small' }, 'Este número não está na nossa lista de teclados.')),
-        t.candidato && !(t.paws?.versao >= 2) ? h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Firmware MadCatPAWS'), h('p', { class: 'muted small' }, 'Há um firmware modificado para este modelo e esta versão: Fn1 e Fn2 em qualquer tecla, SOCD com todas as regras, tap/hold com toque duplo e sticky keys. O app não distribui firmware: com esta skill, o seu Claude prepara o arquivo a partir do oficial que você tem.'),
-          h('p', { class: 'warn small' }, 'Só foi testado em simulador, nunca gravado num teclado de verdade, e o app ainda não grava firmware neste modelo.'), h('div', { class: 'row tight' }, h('button', { 'data-skill': '', onClick: () => baixar('madcatpaws-firmware.skill') }, 'Baixar a skill'), h('button', { class: 'ghost', onClick: () => baixar(idiomaApp() === 'en' ? 'MadCatPAWS-summary.md' : 'MadCatPAWS-resumo.md') }, 'Baixar o resumo do que o patch permite'))) : null,
+        t.candidato && !(t.paws?.versao >= 3) ? h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Firmware MadCatPAWS'), h('p', { class: 'muted small' }, 'Há um firmware modificado para este modelo e esta versão: Fn1 e Fn2 em qualquer tecla, SOCD com todas as regras, tap/hold com toque duplo, sticky keys, luz própria por perfil e aviso de troca. O app não distribui firmware: com esta skill, o seu Claude prepara o arquivo a partir do oficial que você tem.'),
+          h('p', { class: 'warn small' }, 'Só foi testado em simulador, nunca gravado num teclado de verdade.'), h('p', { class: 'muted small' }, mostraFirmwareV3(t) ? 'Depois de preparar o arquivo, grave em Mais > Firmware.' : 'O app ainda não grava firmware neste modelo.'), h('div', { class: 'row tight' }, h('button', { 'data-skill': '', onClick: () => baixar('madcatpaws-firmware.skill') }, 'Baixar a skill'), h('button', { class: 'ghost', onClick: () => baixar(idiomaApp() === 'en' ? 'MadCatPAWS-summary.md' : 'MadCatPAWS-resumo.md') }, 'Baixar o resumo do que o patch permite'))) : null,
         desenho ? null : h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Desenho do teclado'), toggle({ label: 'Mostrar lugares vazios no desenho', value: todos, onChange: (v) => { todos = v; sel = []; desenhar(); } }),
           h('p', { class: 'muted small' }, 'Ligue se faltar alguma tecla do seu teclado no desenho.')),
         h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Configurações'), toggle({ label: 'Ajustar o tamanho do app à janela', value: ajustaJanela(), onChange: (v) => { mudarAjuste(v); dispatchEvent(new Event('resize')); } })), // o aviso faz o desenho das teclas acompanhar
@@ -551,7 +572,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         h('main', { class: 'page' }, semSensor, topoKb,
           desenho ? null : h('p', { class: 'muted small center' }, fileiras ? 'O desenho é aproximado: este teclado não informa a posição nem a largura das teclas.' : 'Ainda não temos o desenho deste modelo: as teclas aparecem na ordem em que o teclado as guarda.'),
           h('div', { class: 'v3-embaixo' }, linhaG, embaixo)))));
-    menu(); painel();
+    menu(); painel(); if (aba === 'luz') verLuz();
   }
   await carregar();
   if (t.sub) await acompanharPerfil();

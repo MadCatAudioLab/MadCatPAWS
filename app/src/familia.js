@@ -9,6 +9,7 @@ import { deviceFilters } from './devices.js';
 import { TecladoV1 } from './v1.js';
 import { TecladoV3 } from './v3.js';
 import { paresV3 } from './v3modelos.js';
+import { ehBootV3, filtrosBootV3 } from './v3gravador.js';
 import { TecladoFgg } from './fgg.js';
 import { TecladoArb } from './arbiter.js';
 import { TecladoVgn, VGN, VID_VGN } from './vgn.js';
@@ -37,7 +38,7 @@ const filtrosV3 = paresV3.flatMap(([vendorId, productId]) => [1, 2].map((usage) 
 const daVgn = (d) => d.vendorId === VID_VGN && VGN.has(d.productId) && !!d.collections?.some((c) => c.usagePage === 1 && c.usage === 0);
 const daArb = (d) => d.vendorId === VID_FGG && ARB.has(d.productId) && !!d.collections?.some((c) => c.usagePage === 1 && c.usage === 0);
 const daFgg = (d) => daArb(d) || daVgn(d) || ehBoot(d) || d.vendorId === VID_FGG && FGG.has(d.productId) && !!d.collections?.some((c) => c.usagePage === 0xff60 && c.usage === 0x61);
-const todosFiltros = [...filtros, ...AULA.flatMap(([vendorId, ps, usagePage, usage]) => ps.map((productId) => ({ vendorId, productId, usagePage, usage }))), ...filtrosV3, ...[...FGG.keys()].map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 0xff60, usage: 0x61 })),
+const todosFiltros = [...filtros, ...filtrosBootV3, ...AULA.flatMap(([vendorId, ps, usagePage, usage]) => ps.map((productId) => ({ vendorId, productId, usagePage, usage }))), ...filtrosV3, ...[...FGG.keys()].map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 0xff60, usage: 0x61 })),
   ...[...ARB.keys()].map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 1, usage: 0 })), ...[...VGN.keys()].map((productId) => ({ vendorId: VID_VGN, productId, usagePage: 1, usage: 0 })), ...PIDS_BOOT.map((productId) => ({ vendorId: VID_FGG, productId, usagePage: 0xff, usage: 1 }))];
 const daV3 = (d) => paresV3.some(([v, p]) => v === d.vendorId && p === d.productId) && !!d.collections?.some((c) => c.usagePage === V3 && (c.usage === 1 || c.usage === 2) && c.featureReports?.length !== 0);
 
@@ -47,7 +48,7 @@ export const interfaces = (lista) => [...new Set(lista.flatMap((d) => [...(d.col
 // as interfaces do teclado a usar: o escolhido, ou o primeiro autorizado (os da v2 antes, como sempre foi). Sem nenhum, abre a lista do navegador
 export async function acharTeclado(hid, escolhido) {
   let todos = await hid.getDevices(), dev = escolhido;
-  const primeiro = (l) => l.find((d) => conhecido(d) && tem(d, V2)) ?? l.find(conhecido) ?? l.find(daFgg) ?? l.find(aulaDe) ?? l.find(daV3);
+  const primeiro = (l) => l.find((d) => conhecido(d) && tem(d, V2)) ?? l.find(conhecido) ?? l.find(daFgg) ?? l.find(aulaDe) ?? l.find(daV3) ?? l.find(ehBootV3);
   dev ??= primeiro(todos);
   if (!dev) {
     const novos = await hid.requestDevice({ filters: todosFiltros });
@@ -56,7 +57,7 @@ export async function acharTeclado(hid, escolhido) {
   }
   return dev ? todos.filter((d) => mesmo(d, dev)) : [];
 }
-export const escolher = async (hid) => { const l = await hid.requestDevice({ filters: todosFiltros }); return l.find(conhecido) ?? l.find(daFgg) ?? l.find(aulaDe) ?? l.find(daV3) ?? null; };
+export const escolher = async (hid) => { const l = await hid.requestDevice({ filters: todosFiltros }); return l.find(conhecido) ?? l.find(daFgg) ?? l.find(aulaDe) ?? l.find(daV3) ?? l.find(ehBootV3) ?? null; };
 
 // { familia: 'v1', teclado } | { familia: 'v3', teclado } | { familia: 'v2', dev } | { familia: null }. Só lê; na dúvida, null e nada mais é enviado
 export async function identificar(lista) {
@@ -66,6 +67,7 @@ export async function identificar(lista) {
   }
   const dev = lista.find((x) => tem(x, V2));
   if (dev) return { familia: 'v2', dev, motivo };
+  const boot3 = lista.find(ehBootV3); if (boot3) return { familia: 'v3boot', dev: boot3, motivo };
   for (const d of lista.filter(daFgg)) {
     if (ehBoot(d)) return { familia: 'fggboot', dev: d };
     const teclado = daVgn(d) ? new TecladoVgn(d) : daArb(d) ? new TecladoArb(d) : new TecladoFgg(d);
