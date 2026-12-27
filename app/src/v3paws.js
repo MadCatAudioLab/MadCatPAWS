@@ -2,7 +2,7 @@
 import { h, toggle } from './ui.js';
 import { icon } from './icons.js';
 import { COL, LUGARES } from './v3.js';
-import { fnDe, codigoFn } from './v3funcoes.js';
+import { fnDe, ehFn, codigoFn } from './v3funcoes.js';
 import { tipoV3 } from './v3avancadas.js';
 import { FABRICAS } from './v3fun60.js';
 
@@ -19,7 +19,7 @@ const MODOS = [
   ['One-shot', (n) => `Toque a Fn${n}: só a próxima tecla sai da camada Fn${n}. Ctrl, Shift, Alt e Win não contam. Desiste em 3 segundos ou com outro toque; segurar funciona como Momentary.`],
   ['Toggle on/off', (n) => `Toque a Fn${n} para ligar a camada e de novo para voltar.`],
 ];
-export function quadroModoFnV3({ t, d, n, mudar, redesenhar, nome }) {
+export function quadroModoFnV3({ t, d, n, mudar, redesenhar, nome, principal }) {
   const l = Array.from({ length: LUGARES }, (_, k) => k), nomes = (x) => x.map(nome).join(' e ');
   const teclas = l.filter((k) => modoNaTecla(d, k)?.n === n), segura = l.filter((k) => tipoV3(d, k) === 'MT' && fnDe(d.base[k])?.n === n);
   const modos = new Set(teclas.map((k) => modoNaTecla(d, k).modo)), atual = modos.size === 1 ? [...modos][0] : !teclas.length && segura.length ? 0 : -1;
@@ -31,8 +31,9 @@ export function quadroModoFnV3({ t, d, n, mudar, redesenhar, nome }) {
     }) }), h('span', {}, rotulo));
     el.dica = () => ({ titulo: rotulo, linhas: [['', texto(n)]] }); box.append(el);
   });
-  const recado = teclas.length ? (segura.length ? `No segurar de ${nomes(segura)}, a Fn${n} não muda.` : '') : segura.length ? `A Fn${n} está no segurar de ${nomes(segura)}. Mude em Teclas avançadas.` : `Nenhuma tecla abre a Fn${n}. Ponha uma em Funções > Especial.`;
-  return h('div', { class: 'modo-fn-caixa' }, box, recado && h('p', { class: 'muted small', role: 'status' }, recado));
+  const recado = teclas.length ? (segura.length ? `No segurar de ${nomes(segura)}, a Fn${n} não muda.` : '') : segura.length ? `A Fn${n} está no segurar de ${nomes(segura)}. Mude em Teclas avançadas.` : `${d.base.some((v) => ehFn(v) && !fnDe(v)) ? 'A tecla Fn de fábrica funciona segurando, mas não tem estes modos.' : `Nenhuma tecla abre a Fn${n}.`} Para usar os modos, selecione uma tecla na Camada principal e ponha a Fn${n} nela, em Funções > Especial.`;
+  return h('div', { class: 'modo-fn-caixa' }, box, recado && h('p', { class: 'muted small', role: 'status' }, recado),
+    !teclas.length && !segura.length && principal ? h('button', { class: 'ghost small-btn', 'data-ir-principal': '', onClick: principal }, 'Ir para a Camada principal') : null); // dentro da camada, a tecla não abriria nada (dúvida do Victor, 27/12/2026)
 }
 
 export function chavePropria({ t, d, mudar, redesenhar }) {

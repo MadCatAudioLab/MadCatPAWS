@@ -430,3 +430,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Primeira partida em teste (v3): o firmware arma a caixa do bootloader (0x08004800) ao ligar e só a limpa depois de 1 s e de um comando do app, ou de 2 minutos. O gravador espera essa confirmação. Religar antes disso apaga o firmware e volta ao modo de gravação.
 - Demos: `?demo&v3=fun60pro` também simula a gravação (`&falha=soma`, `cabo`, `sumiu`, `permissao`; `&recuperar`); `fun60paws` e `fun60propaws` são a v3; `fun60paws2`, a v2.
 - Teste: o app no Chrome contra os .bin no emulador: 62 conferências antigas e 53 novas, com a gravação inteira passando pelo bootloader de verdade (oficial > v3, v3 > oficial, recuperação). Falta um teclado.
+
+0.9.20 (27/12/2026, dúvida do Victor com print): FUN60 com o patch, quadro "Modo da Fn" sem nenhuma Fn1/Fn2 na camada principal: o aviso diz que a Fn de fábrica continua funcionando e que a Fn1 ou a Fn2 tem de ir numa tecla da **Camada principal**, com um botão que leva até lá. Ele tinha posto a Fn1 dentro da própria camada Fn1. Só texto e botão.
