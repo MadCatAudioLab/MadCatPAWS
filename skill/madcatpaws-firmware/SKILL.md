@@ -1,6 +1,6 @@
 ---
 name: madcatpaws-firmware
-description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, corrige o SOCD e o RS do MK60 e do WIN 60 HE MAX, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
+description: Aplica o patch MadCatPAWS (tap/hold avançado e toque duplo, sticky keys, DPI das teclas de mouse, luz por perfil, cores do Caps e da Fn) no firmware .bin oficial de teclados magnéticos Sparklink, como o MorkBlade MK60 e o AULA WIN 60 HE MAX, e do MonsGeek FUN60 Pro e Ultra (arquivo .pacote do qmk.top), corrige o SOCD e o RS do MK60 e do WIN 60 HE MAX, procura e corrige o erro do Combine (atalho que escreve só a letra) e ajuda a portar para outras versões e modelos. Use sempre que alguém enviar um .bin de teclado, ou citar MadCatPAWS, MK60, MorkBlade, WIN 60 HE MAX, FUN60, Sparklink, hub.xsyd.top ou patch de firmware de teclado.
 ---
 
 # Patch de firmware MadCatPAWS
@@ -39,6 +39,8 @@ O `patch.py` só aceita o arquivo exato e só grava se o resultado for idêntico
 | VGN Flash Extreme 1.1.3.2 | `vgn-flash-extreme_1.1.3.2_madcatpaws_v10.bin` | Todas | **Em teste:** passou no simulador, nunca foi gravado num teclado |
 | MK60 2.0.9.0 | `mk60_2.0.9.0_madcatpaws_v10.bin` | Todas, mais a correção do Combine | Aprovado no teclado |
 | AULA WIN 60 HE MAX 1.1.1 | `win60_he_max_1.1.1_madcatpaws_v7.bin` | Todas, mais os modos da Fn, SOCD e RS corrigidos, leitura das teclas mais rápida e precisa, com proteção contra toques fantasmas, e escolha de switch; leia `references/win60-he-max.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app grava, também sem prova num teclado |
+| MonsGeek FUN60 Pro (2304) 3.09 | `fun60pro_2304_v309_madcatpaws_v2.bin` | Fn1 e Fn2 com modos, Fn própria por perfil, SOCD e RS, tap/hold avançado, sticky keys; leia `references/fun60.md` | **Em teste:** passou no simulador, nunca foi gravado num teclado; o app ainda não grava nesta família |
+| MonsGeek FUN60 Ultra (2307) 3.06 | `fun60ultra_2307_v306_madcatpaws_v2.bin` | As mesmas do FUN60 Pro | **Em teste**, como o Pro |
 
 A MK60 2.0.9.0 oficial tem o erro do Combine (atalho que escreve só a letra); o arquivo modificado já corrige.
 
@@ -102,6 +104,8 @@ Endereços e estruturas diferentes da V0.0.5.0, então é porte novo. Ela tem o 
 Nesses casos entregue um relatório (.md) com o que foi achado, o que falta e o `achados.json`, para continuar em outra conversa. Insistência ou "assumo o risco" não muda isso: o que falta é prova, não permissão.
 
 ## Como gravar
+**MonsGeek FUN60: o app ainda não grava** (`references/fun60.md`); nada do que segue vale para ele.
+
 **WIN 60 HE MAX: grava em Configurações > Gravar firmware, com a chave MadCat ligada, no MadCatPAWS 0.9.13 ou mais novo** (`references/win60-he-max.md`). Nunca foi feito num teclado de verdade: diga isso, e que convém gravar antes o oficial 1.1.1. O que segue vale para os outros.
 
 No app (Chrome ou Edge no computador), em **Configurações > Gravar firmware**, escolha o .bin. Leva cerca de 10 segundos. O app confere o arquivo e só grava se o código do modelo for o do teclado ligado. Em modelos diferentes do MK60 ele pede confirmação e, depois de gravar um porte, a pessoa liga ali mesmo "Este teclado usa um firmware MadCatPAWS" para liberar as telas.
@@ -120,4 +124,4 @@ O que cada função faz e onde fica: `references/funcoes.md`. O defeito do SOCD 
 2. Grave só no mesmo modelo de teclado, sem mexer no cabo, com uma única aba de configurador aberta.
 3. Os ajustes ficam no app: https://madcataudiolab.github.io/MadCatPAWS/ . O patch não é oficial e o risco é de quem grava.
 4. Se for um **porte novo**, diga claramente que ele só passou no simulador e nunca foi testado num teclado de verdade. Quem não aceita perder o teclado não deve ser o primeiro.
-5. Não publique o .bin, nem o oficial nem o modificado: o firmware é da Sparklink. Compartilhe só a receita do patch.
+5. Não publique o .bin, nem o oficial nem o modificado: o firmware é do fabricante. Compartilhe só a receita do patch.

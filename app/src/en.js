@@ -764,4 +764,13 @@ export const EN = {
   'A Fn é comum: ela volta ao padrão em todos os perfis sem Fn própria.': 'The Fn is shared: it goes back to default in every profile without its own Fn.',
   'Este firmware só foi testado em simulador, nunca num teclado de verdade. Se algo sair errado, copie o log e envie.': 'This firmware has only been tested in a simulator, never on a real keyboard. If something goes wrong, copy the log and send it.',
   'Substituir tudo do perfil "{}" pelo arquivo "{}"? Os macros e a Fn comum valem para o teclado todo e também mudam.': 'Replace everything in profile "{}" with the file "{}"? Macros and the shared Fn apply to the whole keyboard and change too.',
+  // FUN60 Pro e Ultra com o firmware MadCatPAWS v2 (0.9.18)
+  "RS: vale a que estiver mais funda": "RS: the deeper key wins",
+  "Diferença para trocar de tecla": "Difference needed to switch keys",
+  "Vale só para este perfil. Cada perfil guarda as próprias teclas e o próprio tempo.": "Applies to this profile only. Each profile keeps its own keys and its own time.",
+  "O sticky não funciona em {}. Para habilitar, exclua a função dessa tecla em Teclas avançadas.": "Sticky does not work on {}. To enable it, delete that key's function in Advanced keys.",
+  "Segurar a tecla funciona como sempre. O tempo conta desde o aperto. Inspirado no EPKL, de DreymaR.": "Holding the key works as usual. Time counts from the press. Inspired by EPKL, by DreymaR.",
+  "Firmware MadCatPAWS": "MadCatPAWS firmware",
+  "Há um firmware modificado para este modelo e esta versão: Fn1 e Fn2 em qualquer tecla, SOCD com todas as regras, tap/hold com toque duplo e sticky keys. O app não distribui firmware: com esta skill, o seu Claude prepara o arquivo a partir do oficial que você tem.": "There is modified firmware for this model and version: Fn1 and Fn2 on any key, SOCD with every rule, tap/hold with double tap, and sticky keys. The app does not distribute firmware: with this skill, your Claude prepares the file from the official one you have.",
+  "Só foi testado em simulador, nunca gravado num teclado de verdade, e o app ainda não grava firmware neste modelo.": "It has only been tested in a simulator, never written to a real keyboard, and the app cannot write firmware on this model yet.",
 };

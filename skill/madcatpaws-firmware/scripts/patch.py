@@ -23,7 +23,12 @@ def aplica(b,r):
 if __name__=='__main__':
     fn='--fn' in sys.argv; sys.argv=[x for x in sys.argv if x!='--fn']
     if len(sys.argv)<3 or sys.argv[1] not in('identificar','aplicar') or (sys.argv[1]=='aplicar' and len(sys.argv)!=4): raise SystemExit(__doc__)
-    b=open(sys.argv[2],'rb').read(); h=sha(b); rs=receitas()
+    b=open(sys.argv[2],'rb').read()
+    try: # .pacote do qmk.top (MonsGeek FUN60): o firmware vem comprimido
+        import zlib; x=zlib.decompress(b,-15)
+        if x[0x5000:0x5008]==b'AT32F405': b=x; print('PACOTE do qmk.top: descompactado,',len(b),'bytes')
+    except zlib.error: pass
+    h=sha(b); rs=receitas()
     if b[:2]==b'MZ': raise SystemExit('PROGRAMA .EXE, nao .bin: o firmware esta dentro dele. Extraia antes: references/win60-he-max.md')
     # a familia antiga (v1, como o WIN 60 HE MAX) nao tem cabecalho com placa e CRC: so a soma do arquivo inteiro diz o que ele e
     seca=any(r.get('sem_cabecalho') and h in(r['sha256_oficial'],r['sha256_final'],*r.get('antigos',())) for r in rs)

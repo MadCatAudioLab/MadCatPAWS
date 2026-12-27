@@ -10,13 +10,15 @@ const POR = { luz: 0x07, lateral: 0x08, cores: 0x0c, auto: 0x17, coluna: 0x65, a
   yc500: { perfil: 0x05, tecla: 0x13, fn: 0x15, lote: 0x09, loteFn: 0x10, debounce: 0x11, repouso: 0x12, opcoes: 0x06, fabrica: 0x02, macro: 0x16 },
   gen2: { perfil: 0x04, tecla: 0x0a, fn: 0x10, debounce: 0x06, repouso: 0x11, opcoes: 0x09, polling: 0x03, fabrica: 0x01, macro: 0x0b, minimo: 0x1c, maximo: 0x1e } };
 const PODE_ZERO = (sub) => [AUTO, RECURSOS, ...['perfil', 'opcoes', 'polling', 'debounce'].map((k) => LER[sub][k])];
-// FUN60 Ultra (2307 v306) com o firmware MadCatPAWS: comando D7, só para as camadas Fn. O oficial devolve o pedido igual; só vale se vierem 'M' e 'P'.
-// 0 = pergunta · 1 = grava página da Fn própria · 2 = grava uma tecla dela · 3 = liga ou desliga a própria · 4 = lê a Fn em vigor no perfil. sf = sistema x 2 + camada
-const COM_PATCH = (id, revisao) => id === 2307 && revisao === 0x306, PAGS_FN = 9, POR_PAG = 14; // 9 páginas de 14 teclas
+// FUN60 Ultra (2307 v306) e FUN60 Pro (2304 v309) com o firmware MadCatPAWS: comando D7, camadas Fn e, desde a v2, opções por tecla (v3opcoes.js). O oficial devolve o pedido igual; só vale se vierem 'M' e 'P'.
+// 0 = pergunta · 1 = grava página da Fn própria · 2 = grava uma tecla dela · 3 = liga ou desliga a própria · 4 = lê a Fn em vigor no perfil. sf = sistema x 2 + camada · v2: 5 = lê 7 registros de opções por página, 6 = grava um
+const COM_PATCH = (id, revisao) => ({ 2307: 0x306, 2304: 0x309 })[id] === revisao, OPCOES = 0xe0, PAGS_OP = 19, REGISTROS = 127, PAGS_FN = 9, POR_PAG = 14; // 9 páginas de 14 teclas
 export const podePerguntarPatch = (p, paws) => p[0] === PATCH && ((p[1] === 0 && p.slice(2, 7).every((x) => !x) && p.slice(8).every((x) => !x))
-  || (!!paws && p[1] === 4 && p[2] < 4 && p[3] < 4 && p[4] < PAGS_FN && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA)));
+  || (!!paws && p[1] === 4 && p[2] < 4 && p[3] < 4 && p[4] < PAGS_FN && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA))
+  || (!!(paws?.recursos & OPCOES) && p[1] === 5 && p[2] < 4 && p[3] === 0xff && p[4] < PAGS_OP && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA)));
 export const podeGravarPatch = (p, paws) => !!paws && p[0] === PATCH && p[2] < 4 && !p[6]
-  && ((p[1] === 1 && p[3] < 4 && p[4] < PAGS_FN && p[5] <= 1) || (p[1] === 2 && p[3] < 4 && p[4] < LUGARES && p[5] === 1) || (p[1] === 3 && p[3] <= 1 && !p[4] && !p[5]));
+  && ((p[1] === 1 && p[3] < 4 && p[4] < PAGS_FN && p[5] <= 1) || (p[1] === 2 && p[3] < 4 && p[4] < LUGARES && p[5] === 1) || (p[1] === 3 && p[3] <= 1 && !p[4] && !p[5])
+    || (!!(paws.recursos & OPCOES) && p[1] === 6 && p[3] < REGISTROS && !p[4] && p[5] <= 1));
 const PAGINAS = 8;
 export const LUGARES = 126; // 21 colunas de 6; os lugares 126 e 127 existem no mapa, mas não têm tecla
 export const MACROS = 50, MACRO_BYTES = 256;
@@ -270,6 +272,19 @@ export class TecladoV3 {
     for (let sf = 0; sf < 4; sf++) for (let i = 0; i < PAGS_FN; i++) await this.gravar(PATCH, [1, perfil, sf, i, sf === 3 && i === PAGS_FN - 1 ? 1 : 0], Uint8Array.from(fns[sf].slice(i * POR_PAG, (i + 1) * POR_PAG).flat()));
     await this.#assentar();
     for (let sf = 0; sf < 4; sf++) { const m = await this.mapaFn(perfil, sf & 1, sf >> 1); if (!this.temPropria(perfil) || m.some((v, k) => k < LUGARES && !igual(v, fns[sf][k]))) throw new Error('Fn própria: o teclado não confirmou'); }
+  }
+
+  // opções por tecla (v2): lista de 127 registros de 8 bytes; null = firmware sem elas
+  async lerOpcoes(perfil) {
+    if (!(this.paws?.recursos & OPCOES)) return null;
+    const l = []; for (let i = 0; i < PAGS_OP; i++) { const r = await this.pedir(PATCH, [5, perfil, 0xff, i], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => [PATCH, 5, perfil, 0xff, i].every((v, k) => x[k] === v) }); for (let k = 0; k < 7; k++) l.push([...r.slice(8 + k * 8, 16 + k * 8)]); }
+    return l.slice(0, REGISTROS);
+  }
+  // l = [[registro, 8 bytes]]; só o último manda salvar
+  async gravarOpcoes(perfil, l) {
+    for (let i = 0; i < l.length; i++) await this.gravar(PATCH, [6, perfil, l[i][0], 0, i === l.length - 1 ? 1 : 0], Uint8Array.from(l[i][1]));
+    await this.#assentar(); const m = await this.lerOpcoes(perfil);
+    if (l.some(([k, r]) => !igual(m[k], r))) throw new Error('opções: o teclado não confirmou');
   }
 
   // ---- teclas: 128 lugares; cada um [tipo, x, y, z] ----

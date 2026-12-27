@@ -1,6 +1,7 @@
 // Terceira família: exportar e importar um perfil num JSON nosso. Leva teclas, Fn, funções avançadas, acionamento, luz, cores e macros.
 import { h, log } from './ui.js';
 import { COL, LUGARES, montarMacro } from './v3.js';
+import { REGISTROS, VAZIO, gravarOps, regValido } from './v3opcoes.js';
 
 const TIPO = 'madcatpaws-v3', COLUNAS = ['curso', 'soltura', 'pressionar', 'soltar', 'inicio', 'tempo', 'morta', 'modo', 'par', 'topo', 'switches'], OPCIONAIS = ['topo', 'switches'];
 // quem chama trata a falha (mudar, em telav3.js)
@@ -11,6 +12,7 @@ export async function exportarV3(t, d, nome, perfil, passo) {
   if (t.paws) { // FUN60 Ultra com o patch: as duas camadas Fn, no Windows e no Mac, e se são só deste perfil
     passo('Camadas Fn'); j.paws = { propria: t.temPropria(d.perfil), fns: [] };
     for (let sf = 0; sf < 4; sf++) j.paws.fns.push(await t.mapaFn(d.perfil, sf & 1, sf >> 1));
+    if (d.ops) j.paws.opcoes = Object.fromEntries(d.ops.map((r, k) => [k, r]).filter(([, r]) => r.some(Boolean))); // SOCD, tap/hold e sticky keys
   }
   const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j)], { type: 'application/json' })), download: `${`${nome || 'teclado'} ${perfil}`.replace(/[^\p{L}\p{N} ._-]/gu, '')}.json` });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); log('Perfil exportado.');
@@ -21,7 +23,7 @@ function conferir(j, t) {
   if (j.modelo !== t.info.id || j.tipo !== t.sub) return `Este arquivo é de outro teclado (${j.nome || 'modelo desconhecido'}).`;
   const n = (v, max = 255) => Number.isInteger(v) && v >= 0 && v <= max, quatro = (v) => Array.isArray(v) && v.length === 4 && v.every((x) => n(x)), mapa = (m) => Array.isArray(m) && m.length === 128 && m.every(quatro);
   const macro = ([i, m]) => { try { montarMacro(m); return n(+i, 49) && n(m.vezes, 65535) && m.acoes.every((a) => n(a.espera, 65535) && (a.mouse ? a.mouse.every((x) => Number.isInteger(x) && Math.abs(x) <= 128) : n(a.tecla))); } catch { return false; } };
-  const ok = mapa(j.base) && (!j.fn || mapa(j.fn)) && (!j.paws || (typeof j.paws.propria === 'boolean' && Array.isArray(j.paws.fns) && j.paws.fns.length === 4 && j.paws.fns.every(mapa))) && (!j.luz || (n(j.luz.modo, 25) && n(j.luz.brilho, 8) && n(j.luz.velocidade, 4) && n(j.luz.opcao, 15) && n(j.luz.cor, 15) && ['R', 'G', 'B'].every((c) => n(j.luz.rgb?.[c]))))
+  const ok = mapa(j.base) && (!j.fn || mapa(j.fn)) && (!j.paws || (typeof j.paws.propria === 'boolean' && Array.isArray(j.paws.fns) && j.paws.fns.length === 4 && j.paws.fns.every(mapa) && Object.entries(j.paws.opcoes ?? {}).every(([k, r]) => n(+k, REGISTROS - 1) && regValido(r)))) && (!j.luz || (n(j.luz.modo, 25) && n(j.luz.brilho, 8) && n(j.luz.velocidade, 4) && n(j.luz.opcao, 15) && n(j.luz.cor, 15) && ['R', 'G', 'B'].every((c) => n(j.luz.rgb?.[c]))))
     && Object.entries(j.cores ?? {}).every(([k, c]) => n(+k, 125) && ['R', 'G', 'B'].every((x) => n(c[x]))) && Object.entries(j.macros ?? {}).every(macro)
     && (!j.colunas || (t.magnetico && Array.isArray(j.sub) && j.sub.length === 4 && j.sub.slice(1).every(mapa) && Array.isArray(j.acoes) && j.acoes.slice(0, LUGARES).every(quatro) && COLUNAS.every((c) => (OPCIONAIS.includes(c) && !j.colunas[c]) || Array.isArray(j.colunas[c]) && j.colunas[c].length >= LUGARES && j.colunas[c].every((v) => n(v, 65535)))));
   return ok ? null : 'O arquivo está incompleto ou foi alterado.';
@@ -56,6 +58,7 @@ export async function aplicarV3(t, d, j, passo) {
     passo('Performance'); const l = [];
     for (let k = 0; k < LUGARES; k++) { if (j.acoes[k].some((x, i) => x !== d.col[COL.acoes][k][i])) l.push([COL.acoes, k, j.acoes[k]]); for (const c of COLUNAS) if (j.colunas[c] && d.col[COL[c]] && j.colunas[c][k] !== d.col[COL[c]][k]) l.push([COL[c], k, j.colunas[c][k]]); }
     if (l.length) await t.gravarColunas(l);
+    if (d.ops) await gravarOps(t, d, d.ops.map((_, k) => [k, j.paws?.opcoes?.[k] ?? VAZIO])); else if (Object.keys(j.paws?.opcoes ?? {}).length) log('Opções de SOCD, tap/hold e sticky keys não importadas: precisam do firmware MadCatPAWS v2.');
   }
   passo('Iluminação'); if (Object.keys(j.cores ?? {}).length) await t.mandarCores(j.cores); if (j.luz) await t.mudarLuz(j.luz);
 }

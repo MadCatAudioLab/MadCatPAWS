@@ -1,10 +1,10 @@
-// FUN60 Ultra com o firmware MadCatPAWS (D7 em v3.js): camadas Fn1 e Fn2, modo da Fn, Fn própria do perfil, Windows/Mac e Restaurar teclas. Só aparece com o nosso firmware.
+// FUN60 Ultra e FUN60 Pro com o firmware MadCatPAWS (D7 em v3.js): camadas Fn1 e Fn2, modo da Fn, Fn própria do perfil, Windows/Mac e Restaurar teclas. Só aparece com o nosso firmware.
 import { h, toggle } from './ui.js';
 import { icon } from './icons.js';
 import { COL, LUGARES } from './v3.js';
 import { fnDe, codigoFn } from './v3funcoes.js';
 import { tipoV3 } from './v3avancadas.js';
-import { FABRICA, FABRICA_FN } from './v3fun60.js';
+import { FABRICAS } from './v3fun60.js';
 
 export const seloV3 = (t) => t.paws && h('span', { class: 'selo-madcat', title: `Firmware MadCatPAWS v${t.paws.versao}. As funções MadCat estão habilitadas.` }, icon('PawPrint', 16), h('span', {}, 'MadCat'));
 export const lerFns = async (t, perfil) => [await t.mapaFn(perfil, 0), await t.mapaFn(perfil, 1)];
@@ -56,7 +56,7 @@ export function botoesSistemaV3({ t, d, mudar, redesenhar }) {
 export function botaoRestaurarV3({ t, d, mudar, redesenhar }) {
   return h('button', { class: 'ghost small-btn', 'data-restaurar': '', onClick: () => confirm(`Restaurar as teclas de fábrica na camada principal, na Fn1 e na Fn2 (${t.sisTela ? 'Mac' : 'Windows'}) deste perfil?\n\n${t.temPropria(d.perfil) ? '' : 'A Fn é comum: ela volta ao padrão em todos os perfis sem Fn própria. '}A luz, o curso, os macros e as teclas avançadas não mudam. Exporte seu perfil antes se quiser poder voltar.`)
     && mudar('teclas de fábrica', async () => {
-      const difere = (a, b) => a.some((x, i) => x !== b[i]);
+      const [FABRICA, FABRICA_FN] = FABRICAS[t.info.id], difere = (a, b) => a.some((x, i) => x !== b[i]);
       for (let k = 0; k < LUGARES; k++) if (livre(d, k) && difere(d.base[k], FABRICA[k])) d.base[k] = await t.gravarTecla(d.perfil, k, [...FABRICA[k]]);
       for (const fn of [0, 1]) { const f = FABRICA_FN[t.sisTela * 2 + fn]; for (let k = 0; k < LUGARES; k++) if (difere(d.fns[fn][k], f[k])) d.fns[fn][k] = await t.gravarTeclaFn(d.perfil, k, [...f[k]], { fn }); }
       redesenhar();

@@ -411,3 +411,12 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - O arquivo do perfil leva `paws: { propria, fns[4] }`; num teclado sem o patch, entra só a Fn em uso.
 - Mapas de fábrica em `v3fun60.js` (demo e Restaurar).
 - Teste: o app no Chrome contra o .bin do patch rodando em emulador (28 conferências: camadas, modos, própria, exportar, importar, Restaurar, MT). Falta um teclado de verdade.
+
+0.9.18 (26/12/2026, pedido do Victor): **MonsGeek FUN60 Pro (2304 v309, só com cabo) e FUN60 Ultra (2307 v306) com o firmware MadCatPAWS v2**: SOCD com prioridade, neutro e "as duas no fundo", RS com margem, tap/hold avançado com toque duplo, sticky keys. **Só no simulador, nunca gravado num teclado**; o app não grava firmware nesta família. Demos: `?demo&v3=fun60pro` (oficial), `fun60propaws`, `fun60paws` (Ultra v2) e `fun60paws1` (Ultra v1).
+- Reconhecido pelo `D7 0`; as telas novas dependem dos recursos (byte 5): 0x20 SOCD, 0x40 tap/hold, 0x80 sticky. Com o v1, nada muda em relação à 0.9.17.
+- `v3opcoes.js`: registros de 8 bytes por tecla e por perfil (`D7 5` lê uma página de 7, `D7 6` grava um; 126 = sticky). O registro do par fica na tecla de lugar menor; sem registro vale a função de fábrica, e o app não o grava para "a última vence" nem para o MT simples. O toque duplo fica no mapa 2 do perfil.
+- Sticky não vale em tecla com função avançada (regra do firmware); a tela avisa.
+- O arquivo do perfil leva `paws.opcoes`. Mapas de fábrica por modelo em `FABRICAS` (`v3fun60.js`): no Pro, a Fn fica no lugar 71 e a fileira de baixo é outra.
+- Skill: `references/fun60.md`, `exemplos/fun60/` (C comum, `alvo-MODELO.h`, provas) e as receitas `assets/patch-fun60-*`. `patch.py` aceita o `.pacote`. No qmk.top, a skill aparece em Mais só nestes dois modelos e versões, sem o patch v2 (muda a regra "a skill só aparece nos v2 da Sparklink").
+- Luz por perfil não existe no firmware destes dois (conferido no simulador): a luz é do teclado todo.
+- Teste: o app no Chrome contra os dois .bin finais no emulador, 62 conferências (gravar pelas telas, o teclado obedecer, recarregar, exportar, importar em outro perfil, excluir).
