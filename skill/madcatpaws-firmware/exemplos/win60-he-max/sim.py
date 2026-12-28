@@ -1,6 +1,6 @@
 # Roda o laco principal de verdade (0x8a8e) do WIN 60 HE MAX, original ou modificado: teclas, relatorios USB, memoria e LEDs simulados.
 import ctypes,struct,os
-X=ctypes.CDLL(os.path.dirname(os.path.abspath(__file__))+'/cpu.so');u32=ctypes.c_uint32;P_=ctypes.c_void_p
+X=ctypes.CDLL(os.path.dirname(os.path.abspath(__file__))+('/cpu.dll' if os.name=='nt' else '/cpu.so'));u32=ctypes.c_uint32;P_=ctypes.c_void_p
 X.novo.restype=X.copia.restype=P_
 for f,a in dict(copia=[P_],livre=[P_],escreve=[P_,u32,ctypes.c_char_p,u32],ler=[P_,u32,ctypes.c_char_p,u32],roda=[P_,u32,ctypes.c_uint64],marca=[P_,u32,ctypes.c_uint8],reg=[P_,ctypes.c_int],poe=[P_,ctypes.c_int,u32],info=[P_,P_],zera=[P_]).items():getattr(X,f).argtypes=a
 X.reg.restype=u32
