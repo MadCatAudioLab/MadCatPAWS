@@ -86,7 +86,19 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     if (velha) { velha.inert = true; velha.classList.add('v3-trocando'); const n = velha.querySelector('.config-btn small'); if (n) n.textContent = 'lendo…'; }
     else app.replaceChildren(h('div', { class: 'connect' }, topo(), aviso, rodape()));
     d = await lerTudo(t, (s) => { aviso.textContent = s; });
+    try { await semRepouso(); } catch (e) { log(`✗ v1 repouso da luz: ${e?.message || e}`); }
     desenhar();
+  }
+  // com o nosso firmware a luz não apaga sozinha, como no MK60 (regra do Victor): de fábrica são 2 min, por perfil. Quem escolher um tempo em Iluminação fica com ele
+  const chaveRepouso = (p) => `v1-repouso-${t.info.serie}-${p}`, escolhido = (p) => Number.isInteger(lembrar(chaveRepouso(p)));
+  async function semRepouso() {
+    if (!ligadaV1(t) || !d.paws || !d.luz || d.perfil == null) return;
+    const casa = d.perfil, tirar = async (l, p) => { if (l.repouso > 0 && !escolhido(p)) { l = await t.mudarLuz({ repouso: 0 }); log(`v1: a luz do perfil ${p + 1} não apaga mais sozinha.`); } if (!escolhido(p)) lembrar(chaveRepouso(p), 'nunca'); return l; };
+    d.luz = await tirar(d.luz, casa);
+    const faltam = [0, 1, 2, 3].filter((p) => p !== casa && lembrar(chaveRepouso(p)) == null);
+    if (!faltam.length) return;
+    aviso.textContent = 'Ajustando a luz dos perfis…';
+    try { for (const p of faltam) { await t.trocarPerfil(p); await tirar(await t.luz(), p); } } finally { await t.trocarPerfil(casa); }
   }
   // uma gravação por vez; falhou, relê tudo para a tela mostrar o que ficou no teclado
   async function mudar(rotulo, f, { reler = false, texto = 'O teclado não confirmou a mudança. Copie o log e envie para vermos.' } = {}) {
@@ -220,7 +232,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     }
 
     const copiarLog = () => navigator.clipboard?.writeText(document.getElementById('log').textContent);
-    const restaurar = h('button', { class: 'ghost', onClick: () => confirm('Restaurar TUDO para o padrão de fábrica (layout, luz, performance, macros)? A calibração também se perde: calibre as teclas depois.') && mudar('padrão de fábrica', async () => { await t.padraoFabrica(); await t.voltar(hid); }, { reler: true }) }, 'Restaurar padrão de fábrica');
+    const restaurar = h('button', { class: 'ghost', onClick: () => confirm('Restaurar TUDO para o padrão de fábrica (layout, luz, performance, macros)? A calibração também se perde: calibre as teclas depois.') && mudar('padrão de fábrica', async () => { await t.padraoFabrica(); await t.voltar(hid); for (const p of [0, 1, 2, 3]) lembrar(chaveRepouso(p), null); }, { reler: true }) }, 'Restaurar padrão de fábrica');
     const desconectar = async () => { await pararVivo(); sair(); };
     // sem teclas para mostrar, ou no meio de uma gravação de firmware: a tela simples
     if (!kb || t.info.gravando) return app.replaceChildren(h('div', { class: 'connect v1' }, topo(), h('h2', { class: 'v1-nome' }, h('span', { title: dicaSerie(t.info.serie) }, titulo)),
@@ -432,7 +444,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         // na 1.1.1 do WIN 60 HE MAX o brilho vai de 0 a 4 e a velocidade de 0 a 5; o manual do SDK cita brilho 80, então outro modelo pode usar 0 a 100
         cartao('Ajustes', slider({ label: 'Brilho', max: L.brilho <= 4 ? 4 : 100, value: L.brilho, onChange: (v) => luz({ brilho: v }) }), slider({ label: 'Velocidade', max: Math.max(5, L.velocidade), value: L.velocidade, onChange: (v) => luz({ velocidade: v }) }),
           toggle({ label: 'Inverter o sentido do efeito', value: L.sentido, onChange: (v) => luz({ sentido: v }) }),
-          h('label', { class: 'v3-dado' }, h('span', {}, 'Apagar a luz sem uso'), h('select', { onChange: (e) => luz({ repouso: +e.target.value }) }, [...new Set([...REPOUSOS, L.repouso])].map((n) => h('option', { value: n, selected: n === L.repouso }, n ? `${n} min` : 'Nunca')))))));
+          h('label', { class: 'v3-dado' }, h('span', {}, 'Apagar a luz sem uso'), h('select', { onChange: (e) => { lembrar(chaveRepouso(d.perfil), +e.target.value); luz({ repouso: +e.target.value }); } }, [...new Set([...REPOUSOS, L.repouso])].map((n) => h('option', { value: n, selected: n === L.repouso }, n ? `${n} min` : 'Nunca')))))));
     }
 
     // ---- perfis e configurações ----
