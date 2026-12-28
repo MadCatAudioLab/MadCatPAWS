@@ -1,6 +1,7 @@
 #define MEIA 2    /* andando: um quarto da faixa */
 #define SP 4      /* peso perto do centro da faixa: 1/16 */
 #define SG 3      /* e longe: 1/8 */
+#define CEDO 2   /* menos que isso so se a tecla vem descendo: a partir da leitura CEDO+1 */
 #define REPC 4   /* leituras seguidas para uma tecla solta comecar a andar */
 .globl g_calma,g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa,g_rtn
 /* 0x14892, no lugar de "lui s8,0x20005" */
@@ -175,7 +176,40 @@ g_fil: lhu a3,-0x7e2(a5)
   beqz t4,5f
   li t4,REPC-1
   bgeu s1,t4,6f
-  li t4,0x4000
+  /* toque de verdade segue descendo: na terceira leitura a fuga e ao menos o triplo da primeira. Um pico falso salta e fica ou volta: esse espera as REPC.
+     O tamanho da primeira fuga mora em 4 bits livres de aux (0x200076be + tecla), em meias oitavas: o triplo da ao menos 3 degraus. 0 = nao vale */
+  li s7,0
+  slli t4,a1,3
+  bgeu t4,a3,23f
+  li s7,1
+  mv t4,t6
+21: sltiu s2,t4,64
+  bnez s2,22f
+  srli t4,t4,1
+  addi s7,s7,2
+  j 21b
+22: sltiu t4,t4,46
+  xori t4,t4,1
+  add s7,s7,t4
+  li t4,15
+  bltu s7,t4,23f
+  mv s7,t4
+23: lui s8,%hi(0x200076be)
+  add s8,s8,s4
+  lbu s2,%lo(0x200076be)(s8)
+  beqz s1,22f
+  li t4,CEDO
+  bltu s1,t4,24f
+  srli s2,s2,4
+  beqz s2,24f
+  addi s2,s2,3
+  bgeu s7,s2,6f
+  j 24f
+22: andi s2,s2,15
+  slli s7,s7,4
+  or s2,s2,s7
+  sb s2,%lo(0x200076be)(s8)
+24: li t4,0x4000
   add a6,a6,t4
   j 7f
 5: slli t4,a1,3

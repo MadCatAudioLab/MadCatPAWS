@@ -6,6 +6,7 @@ class R(J):
     def usb(s):
         s.saidas.append(s.c1/120000+(s.n()-s.a0)*s.cpi/120000);super().usb()
     def teclas(s,ap,cmd):s.a0=s.n();s.c1=s.cic;return super().teclas(ap,cmd)
+PONTOS=(1200,300)
 class M(R):
     """o sensor segue a posicao da tecla no instante de cada leitura"""
     pos=None
@@ -19,7 +20,7 @@ class M(R):
             s.w=w
         try:return super().teclas(ap,cmd)
         finally:s.w=w0
-for ponto in(1200,300):
+for ponto in PONTOS:
   for desce in(3,8):
     for cpi in(1.6,2.2,3):
       for f in ARQS:

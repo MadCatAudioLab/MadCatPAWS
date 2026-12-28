@@ -23,7 +23,8 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
   - Defeito das versões até a v9: os 2 bits de cima do estado da tecla (0x20007400 + tecla) ficam ligados depois do primeiro toque, e o atalho da tecla parada exigia estado 0. Depois de usada uma vez, a tecla nunca mais pegava o atalho. **Medir sempre com todas as teclas já apertadas uma vez**: com o teclado "limpo" o defeito não aparece.
   - `g_calma`: tecla parada e dentro da faixa segue por um caminho curto, com a mesma conta. Qualquer outra situação vai pelo caminho de sempre na mesma leitura, sem espera.
   - `junta()` e `acha()` refazem 0x16fda (estado de cada tecla para a varredura) e 0x16db0 (procura de um código na camada), comparadas com as de fábrica em `junta.py`.
-- **Do toque ao relatório** (`resposta.py`, simulador, ciclos por instrução supostos de 1,6 a 3): ponto de 1,2 mm, tecla descendo em 3 a 8 ms: média de 0,26 a 0,41 ms; v9, 0,44 a 1,42; oficial, 0,55 a 1,11. Ponto de 0,3 mm com a tecla descendo tudo em 3 ms: 0,82 a 0,94 contra 0,61 a 1,03 do oficial. Ali a proteção contra picos ainda está confirmando, e o oficial pode responder até 0,2 ms antes.
+- **Do toque ao relatório** (`resposta.py`, simulador, ciclos por instrução supostos de 1,6 a 3): ponto de 1,2 mm, tecla descendo em 3 a 8 ms: média de 0,26 a 0,41 ms; v9, 0,44 a 1,42; oficial, 0,55 a 1,11. Ponto de 0,3 mm com a tecla descendo tudo em 3 ms: 0,57 a 0,69 na v11, 0,82 a 0,94 na v10, 0,61 a 1,03 no oficial. Ponto de 0,1 mm: 0,75 a 0,87, contra 1,00 a 1,12 e 0,70 a 1,11.
+- **Toque raso confirmado antes** (v11). Tecla solta: vale na terceira leitura, e não na quarta, se ela já fugiu ao menos o triplo da primeira, o que toda descida em velocidade constante ou crescente faz. Um salto que fica ou volta continua esperando quatro. Picos de 1 e 2 leituras, de qualquer forma: iguais aos da v10. **O que piorou sobre a v10:** uma rajada falsa que suba por 3 leituras seguidas agora passa, porque é igual ao começo de um toque; no oficial ela também passa, e de 40 contagens só pega com o ponto quase em zero. Prova: `fantasma2.py`. Aceitar já na segunda leitura foi testado e recusado: deixava passar picos de 2 leituras.
 - **Leitura mais precisa.** Com ruído comum, o erro com a tecla em movimento cai de 26 a 93 µm para 5 a 15 µm. Rapid Trigger de 0,1 mm: a volta é percebida em cerca de 125 a 157 µm, e não 212 a 252.
 - **Sem toque fantasma por pico do sensor.** Um salto só vale se a leitura seguinte confirmar: 4 seguidas com a tecla solta, 2 com ela em uso, 3 num salto grande. Zona morta 0 e tudo em 0,01 mm: picos de uma leitura, de qualquer tamanho, deram 0 mudanças; no original, os de 40 contagens ou mais passam. Picos de duas leituras: 0 com a tecla segura, 4 com ela solta (original: 124 e 383). Rajada mais longa que isso é igual a um toque. A v6 não tinha esta proteção e era pior que o original nos picos pequenos: **não use a v6**.
 - Tremor com a tecla parada no meio: 9 µm contra 5 com ruído comum, sem mudar o estado da tecla.
@@ -34,9 +35,9 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
 - **Sai o conjunto de teclas Mac do firmware**, para dar espaço. Windows ou Mac passa a ser um botão no app, que troca as teclas do perfil em uso. Quem usava o lado Mac reconfigura. No hub oficial, o botão MAC deixa de fazer efeito, sem travar nada.
 
 ## Situação: EM TESTE
-A v10 só passou no simulador. A v8 foi gravada num WIN 68 HE MAX de verdade por hanew (27/12/2026), que relatou engasgo nas luzes; não se sabe ainda por qual programa gravou. Se a v10 acaba com o engasgo no teclado, falta provar.
+A v11 só passou no simulador. A v8 foi gravada num WIN 68 HE MAX de verdade por hanew (27/12/2026), que relatou engasgo nas luzes; não se sabe ainda por qual programa gravou. Se a v11 acaba com o engasgo no teclado, falta provar.
 
-Os números acima são do simulador, com ruído simulado. Passou no simulador, comparado com o oficial. O MadCatPAWS grava este modelo desde a 0.9.13 (Configurações > Gravar firmware, chave MadCat ligada). Os pacotes são iguais aos que o hub oficial usou para gravar o oficial 1.1.1 num WIN 68 HE MAX de verdade (captura de 27/12/2026); **a v10 e a gravação pelo app ainda não foram provadas num teclado**: diga isso ao entregar, e que é melhor gravar antes o oficial 1.1.1. Um teclado parado no modo de gravação já foi recuperado com o `WIN60_HE_MAX_V1.1.1.exe`. O primeiro passo da gravação já apaga o começo do programa: dali em diante o teclado fica no modo de gravação até receber um arquivo completo.
+Os números acima são do simulador, com ruído simulado. Passou no simulador, comparado com o oficial. O MadCatPAWS grava este modelo desde a 0.9.13 (Configurações > Gravar firmware, chave MadCat ligada). Os pacotes são iguais aos que o hub oficial usou para gravar o oficial 1.1.1 num WIN 68 HE MAX de verdade (captura de 27/12/2026); **a v11 e a gravação pelo app ainda não foram provadas num teclado**: diga isso ao entregar, e que é melhor gravar antes o oficial 1.1.1. Um teclado parado no modo de gravação já foi recuperado com o `WIN60_HE_MAX_V1.1.1.exe`. O primeiro passo da gravação já apaga o começo do programa: dali em diante o teclado fica no modo de gravação até receber um arquivo completo.
 
 Recuperação: um WIN 60 parado no modo de gravação já foi recuperado com o programa oficial, `WIN60_HE_MAX_V1.1.1.exe`. O que não se sabe é se o teclado volta ao modo de gravação sozinho quando o arquivo entra inteiro mas trava ao ligar. Diga as duas coisas.
 
@@ -56,6 +57,7 @@ Em `exemplos/win60-he-max/` (clang, ld.lld, llvm-objcopy, llvm-nm, gcc):
     python3 resposta.py antes.bin saida.bin    # do toque ao relatório, com a luz junto e o teclado já usado
     python3 envio.py saida.bin                 # custo de responder ao app
     python3 fantasma.py saida.bin               # toques fantasmas, atraso e erro, comparados com o original
+    python3 fantasma2.py saida.bin              # picos com forma: sobe, cai, triângulo, sorteio
     python3 sensor.py saida.bin                 # tabela de precisão, comparada com o original
     python3 igual.py antes.bin depois.bin 24    # duas versões: mesmos relatórios, no mesmo ms
 
@@ -65,4 +67,4 @@ A tela do app contra o arquivo: `python3 ui.py saida.bin`, com o app em `npx vit
 
 No WIN 68, os efeitos L20 e L21 guardam estado por LED e, com 68, avançam 24 bytes na área que o WIN 60 deixa livre (até EFEITO + 0x1A8): por isso as cores do efeito do perfil mudam de lugar (`CORES_B` e `CORES_C` em `alvo.h`).
 
-Sobram 280 bytes no WIN 60 e 204 no WIN 68. RAM: nada além do que o oficial já reservava; a cópia do quadro mora no fim do buffer dos LEDs, que tem lugar para 105 (`COPIA` em `alvo.h`), e mais 8 bytes em 0x200073F8; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.
+Sobram 196 bytes no WIN 60 e 128 no WIN 68. RAM: nada além do que o oficial já reservava; a cópia do quadro mora no fim do buffer dos LEDs, que tem lugar para 105 (`COPIA` em `alvo.h`), e mais 8 bytes em 0x200073F8; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.

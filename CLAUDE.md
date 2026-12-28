@@ -529,3 +529,10 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **Precisão e proteção contra picos iguais às da v9:** `gemeo.py` compara a memória inteira a cada leitura (48.000 por modelo, 0 diferenças), `igual.py` os relatórios.
 - Do toque ao relatório (`resposta.py`): 0,26 a 0,41 ms no ponto de 1,2 mm (v9 0,44 a 1,42; oficial 0,55 a 1,11). Exceção: ponto de 0,3 mm com a tecla descendo tudo em 3 ms, em que o oficial pode sair até 0,2 ms antes, porque a nossa proteção ainda confirma.
 - No app, só a lista de firmwares conhecidos e textos.
+
+0.9.38 (28/12/2026, 07:18, pedido do Victor: "extrair mais suco desse filtro", "sem estragar o conserto que fizemos nas luzes"): **WIN 60 e WIN 68 HE MAX com o patch v11: toque raso confirmado uma leitura antes.** **Só no simulador.** WIN 60: SHA-256 95ca4f34…, 106300 bytes, sobram 196. WIN 68: 42e87cc4…, 106368 bytes, sobram 128. A v10 saiu da skill e continua aceita no app.
+- Tecla solta: vale na 3ª leitura, e não na 4ª, se a fuga já é ao menos o triplo da primeira (uma descida de verdade sempre é). A primeira fuga mora nos 4 bits de cima de `aux`, em meias oitavas: **não usar esses bits para outra coisa**. RAM: nada a mais.
+- Ponto de 0,3 mm, tecla descendo tudo em 3 ms: 0,57 a 0,69 ms (v10 0,82 a 0,94; oficial 0,61 a 1,03). Em 0,1 mm: 0,75 a 0,87 (oficial 0,70 a 1,11). Em 1,2 mm não muda.
+- Picos de 1 e 2 leituras: iguais aos da v10. **Custo:** rajada falsa que suba por 3 leituras seguidas passa (no oficial também). Aceitar já na 2ª leitura foi recusado: deixava passar pico de 2.
+- Luzes: mesma prova da v10, com teclas e app juntos: 20 ms por quadro, maior intervalo até 23,4 ms, igual.
+- `ganchos.S` usa rótulos numéricos locais: trecho novo no meio de outro com os mesmos números muda o destino dos desvios antigos (aconteceu aqui; `fantasma2.py` pegou).
