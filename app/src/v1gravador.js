@@ -13,16 +13,12 @@ const CONHECIDOS = {
   '41504d5c81193197479cbf48838879b1b435135bd4f4d21f29aa1e1b4fbaeee8': { placa: 167909634, tamanho: 105536, nome: 'MadCatPAWS v7 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '8a6c44ff0c7ab93a9acc9e0662bb3217fdd2017768bca9c32854acc9a6d71000': { placa: 167909634, tamanho: 105572, nome: 'MadCatPAWS v8 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '2c916d01ceb2ea065f13fb226a743c4f3f79ae7da119816c24951e2cb45ead89': { placa: 167909634, tamanho: 104236, nome: 'MadCatPAWS v5 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
-  'e4bacf585ac89b105e1916a756a3f8e52d094df1691b4ed55370a381aa5c123c': { placa: 167909634, tamanho: 105980, nome: 'MadCatPAWS v9 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
-  'dad9a1a04265fc3437f74d00c021e93d312ab523fcae6bc6dcc293ec44accf58': { placa: 167909634, tamanho: 106216, nome: 'MadCatPAWS v10 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
-  '95ca4f348e3c8a264f30ae07b662fe27f1cf6e8352039b3de3a829291f11566c': { placa: 167909634, tamanho: 106300, nome: 'MadCatPAWS v11 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
+  'ced4caea0b785134d1d960a96a400f4fd1603edd974f5edb487fcb09155b77f2': { placa: 167909634, tamanho: 105864, nome: 'MadCatPAWS v13 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '609a2a6f9f1af7773874ef4511d2357e0ae0385f9ce0e2136fae4fa8e139f76a': { placa: 100800769, tamanho: 101208, nome: 'Oficial 1.1.1 do WIN 68 HE MAX' },
   'd665f0bdb837564a4c342b7a1a43ddee46a174315c595d8e1582941e381072c3': { placa: 100800769, tamanho: 105644, nome: 'MadCatPAWS v8 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
-  'f844e1352638f9aca8303bc87061fff3e48c39b4160e89d6340b8c47e02fb0aa': { placa: 100800769, tamanho: 106052, nome: 'MadCatPAWS v9 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
-  'c2ffaca515305ec3cec7c52011d382f9a69d6559d7618ef2a69a8f91c15c30fc': { placa: 100800769, tamanho: 106292, nome: 'MadCatPAWS v10 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
-  '42e87cc4b277d64bb9c65706298817e0adc773293885cc0b9f0855832d6051e3': { placa: 100800769, tamanho: 106368, nome: 'MadCatPAWS v11 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
+  'f8e50840d67e08a14747b25b3d7185b6077d4ecb4825f5e1fa0b844f5df7283c': { placa: 100800769, tamanho: 105932, nome: 'MadCatPAWS v13 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
 };
-const BLOCO = 244, LIMITE = 0x1a000, FF = 255;
+const BLOCO = 244, LIMITE = 0x19e00, /* o da v8, o maior que já gravou num teclado; a v12 enviava 0x1a000 e travou */ FF = 255;
 const FOLGA = 5; // ms entre a resposta de um bloco e o próximo: o hub nunca espera menos que isso
 const LIBERA = { senha: 2, apagar: 3, reiniciar: 4, voltar: 5, gravar: 6 };
 

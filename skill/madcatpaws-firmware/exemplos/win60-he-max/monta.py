@@ -7,10 +7,12 @@ D=os.path.dirname(os.path.abspath(__file__));T='/tmp/w60';os.makedirs(T,exist_ok
 while len(d)%4:d.append(0)
 COD=B+len(d)
 # o que so servia ao Mac e vira espaco nosso: mapa de fabrica dele, troca de sistema, teclas F101 e F102, aviso luminoso e as duas mensagens
-BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c644,0x1c690),('aviso',0x9244,0x926e),
+BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c628,0x1c6ca),('aviso',0x9244,0x926e),
  # 0x16db0: em que tecla esta um codigo (acha). 0x16fda: o estado de cada tecla para a varredura, refeito em patch.c (junta)
  # mensagens de depuracao da fabrica (rt_kprintf e o que so ela usa) e a subtracao float, que passa a usar a soma
- ('acha',0x16db0,0x16e96),('junta',0x16fda,0x17192),('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2)]
+ ('acha',0x16db0,0x16e96),('junta',0x16fda,0x17192),('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2),
+ # filtro antigo (g_fil passa por cima) e as outras mensagens de depuracao, que ninguem le: kprintf e puts viram ret
+ ('fil',0x137ae,0x13802),('faixa',0x1b364,0x1b43c),('boot',0x1b998,0x1b9b6),('cifra',0x1b9d8,0x1ba26)]
 cc='clang --target=riscv32 -march=rv32imac -mabi=ilp32 -Oz -ffreestanding -fno-builtin -ffunction-sections -msmall-data-limit=0 -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Werror=implicit-function-declaration -c'+(' -DWIN68' if MOD==68 else '')
 tam={};sai=lambda c:subprocess.check_output(c,shell=True,text=True)
 for f in('patch.c','ganchos.S'):
@@ -57,6 +59,7 @@ def troca(a,velho,novo):
 s=sy.__getitem__
 troca(0x1949c,orig[0x1949c-B:0x194a8-B].hex(),bytes.fromhex('b7020080b3c55500')+jal(0x194a4,0x18ada,0)) # a - b = a + (-b)
 troca(0x1a2de,orig[0x1a2de-B:0x1a2e0-B].hex(),b'\x82\x80') # ret
+troca(0x1a422,orig[0x1a422-B:0x1a424-B].hex(),b'\x82\x80') # ret: puts, so usado em mensagens de depuracao
 troca(0x14892,'375c0020',jal(0x14892,s('g_antes')))
 troca(0x134c2,orig[0x134c2-B:0x134c8-B].hex(),jal(0x134c2,s('g_calma'),0)+NOP)
 troca(0x137aa,'83d6e781',jal(0x137aa,s('g_fil'),0))
@@ -91,12 +94,14 @@ for i in range(0x49a0-B,0x4d90-B,2): # as teclas F101 e F102 da Fn1 de fabrica, 
 # Rapid Trigger normal: o modo 3 tambem entra no RT (a conta olha so o bit 5), e g_rtn o termina acima do ponto
 troca(0x138aa,'93f50403',struct.pack('<I',0x20<<20|9<<15|7<<12|11<<7|0x13))
 troca(0x138c8,orig[0x138c8-B:0x138cc-B].hex(),jal(0x138c8,s('g_rtn'),0))
+troca(0x13842,orig[0x13842-B:0x13848-B].hex(),jal(0x13842,s('g_rep'),0)+NOP) # o repouso segue a leitura, sem cair sozinho
 # RAM: a area de alocacao encolhe (0x20007800 -> 0x20007640) e o laco que zera a RAM ao ligar passa a cobrir a nossa
 RAM,FIM=0x20007640,0x20007800
 troca(0xa4d8,'b786002093860680',lui(13,RAM))
 troca(0x97cc,'97e5ff1f9385c5dd',lui(11,FIM))
-assert len(d)<=0x1a000,('passou do tamanho',len(d)-0x1a000)
+TETO=0x19e00 # o hub completa ate multiplo de 512. Da v9 a v12 dava 0x1a000 e a v12 travou na gravacao; 0x19e00 e o da v8, que gravou num teclado de verdade. Nao passar daqui
+assert len(d)<=TETO,('passou do tamanho',len(d)-TETO)
 for i in range(len(orig)):
     if d[i]!=orig[i]:assert any(a<=i<b for a,b in usados),hex(i)
-open(O,'wb').write(d);print('codigo',tot,'buracos',{n:(sc.get(n,(0,))[0],f-i) for n,i,f in BURACOS},'\n','arquivo',len(orig),'->',len(d),'livres',0x1a000-len(d),'sha','WIN',MOD,hashlib.sha256(d).hexdigest())
+open(O,'wb').write(d);print('codigo',tot,'buracos',{n:(sc.get(n,(0,))[0],f-i) for n,i,f in BURACOS},'\n','arquivo',len(orig),'->',len(d),'livres',TETO-len(d),'sha','WIN',MOD,hashlib.sha256(d).hexdigest())
 if '-v' in sys.argv:print({k:hex(v) for k,v in sy.items() if not k.startswith('of_')})

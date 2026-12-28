@@ -3,7 +3,7 @@
 #define SG 3      /* e longe: 1/8 */
 #define CEDO 2   /* menos que isso so se a tecla vem descendo: a partir da leitura CEDO+1 */
 #define REPC 4   /* leituras seguidas para uma tecla solta comecar a andar */
-.globl g_calma,g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa,g_rtn
+.globl g_calma,g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa,g_rtn,g_rep
 /* 0x14892, no lugar de "lui s8,0x20005" */
 .section .text.g_antes,"ax",@progbits
 g_antes: addi sp,sp,-16
@@ -269,8 +269,9 @@ g_fil: lhu a3,-0x7e2(a5)
   /* tecla em repouso, que ja estava solta, e nada pendente (calibracao, ajuste do repouso): o resto da conta daria o mesmo */
   lhu a6,0(a5)
   srli t6,a3,3
+  addi a6,a6,3        /* de 3 abaixo a 3 acima do repouso */
   sub a6,a6,t6
-  sltiu a6,a6,4
+  sltiu a6,a6,7
   beqz a6,4b
   lhu t6,0x4f4(a5)    /* curso */
   lw a6,0x38(sp)
@@ -351,8 +352,9 @@ g_calma: lbu a4,-0x6bc(gp)
   sub t6,t6,s1
   add a3,a3,t6
   srli t6,a3,3
+  addi a6,a6,3        /* de 3 abaixo a 3 acima do repouso */
   sub a6,a6,t6
-  sltiu a6,a6,4
+  sltiu a6,a6,7
   beqz a6,8f
   lhu t6,0x7f4(a5)    /* curso */
   lbu a4,0(s8)        /* estado, sem os 2 bits que ficam do ultimo toque */
@@ -474,3 +476,22 @@ g_hora: addi a4,gp,-0x694
   add a0,a2,a3
   sw a0,0(a4)
   ret
+/* 0x13842: ajuste do repouso com o teclado parado. a3 = leitura filtrada, a5 = tecla. De fabrica, a cada 5 s (gp-0x6cc) o repouso perdia 1 sem olhar a leitura, e a subida (7 x repouso + leitura) / 8 cortava a sobra:
+   em 10 s saia da janela de g_calma e todas as teclas voltavam ao caminho comprido. Aqui a subida arredonda e o ajuste de 5 s anda 1 na direcao da leitura */
+.section .text.g_rep,"ax",@progbits
+g_rep: lhu a1,0(a5)
+  bgeu a1,a3,1f
+  slli a6,a1,3
+  sub a6,a6,a1
+  add a1,a6,a3
+  addi a1,a1,4
+  srli a1,a1,3
+1: lw a6,-0x6cc(gp)
+  beqz a6,2f
+  beq a1,a3,2f
+  sltu a6,a1,a3
+  slli a6,a6,1
+  addi a6,a6,-1
+  add a1,a1,a6
+2: sh a1,0(a5)
+  tail of_13514
