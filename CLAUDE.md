@@ -519,3 +519,6 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Ritmo: a hora do quadro sai da hora do anterior (`agenda`), 20 ms em toda carga. Relógio (0x1729e): de fábrica podia saltar 4 s se as teclas interrompessem a luz no meio da leitura; corrigido.
 - Comando 62 novo (`TEM.quadro`, 32768): um pedido por quadro, como o aplicativo do Wooting faz, com número, hora e idade (255 = pedir de novo). Quem monta é a tarefa de luz, na sobra do buffer dos LEDs, só enquanto o app pergunta. O app usa a hora do teclado (`chegouInteiro` em `telav1.js`) e faz 6 vezes menos pedidos; com a v8 segue o caminho antigo.
 - Teste: `?demo&v1=paws` e `paws68` são a v9; `&fw=8` = a v8.
+
+0.9.36 (28/12/2026, ok do Victor): v1 com a v9: **o Log mede o ritmo da luz no teclado de verdade** (`src/v1medeluz.js`): a cada 60 s com Iluminação aberta, quadros, média, maior pausa, pausas acima de 30 e 50 ms e quantas teclas foram digitadas (só a quantidade). A hora vem do teclado, não do navegador. Serve para o hanew mostrar se a luz para. Só app.
+- **O firmware do Wooting 60HE+ roda no nosso simulador** (notas no projeto, `claude/proxima-conversa-luz-v9.md`): lê uma tecla por interrupção curta (cerca de 18% do processador) e manda a luz em pedaços. No WIN, a leitura refaz o teclado inteiro a cada 0,254 ms: a v9 contorna a parada da luz, mas a origem é esse peso.

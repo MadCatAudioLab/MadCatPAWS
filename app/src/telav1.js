@@ -23,6 +23,7 @@ import { TEM, ajustesDe, botaoChaveV1, corDaLuz, fnDaTecla, ligadaV1, naLuz, not
 import { botoesSistema, painelPresetsV1, quadroModoFnV1, restaurarTeclasV1, temFabrica } from './v1sistema.js';
 import { mostraFirmwareV1, painelFirmwareV1 } from './v1firmware.js';
 import { CAMPO, MODO, AV, POR_TECLA, combineV1, ehCombineV1 } from './v1.js';
+import { medidorDeLuz } from './v1medeluz.js';
 
 const NOMES = { 1: '△', 61441: 'Fn1', 61442: 'Fn2', 61443: 'Fn3', 61457: 'Fn1 one-shot', 61458: 'Fn2 one-shot', 61459: 'Fn3 one-shot', 61473: 'Fn1 toggle', 61474: 'Fn2 toggle', 61475: 'Fn3 toggle', 4644: 'Voltar', 4645: 'Avançar', 61697: 'Win', 61698: 'Mac', 61704: 'Perfil 1', 61705: 'Perfil 2', 61706: 'Perfil 3', 61707: 'WASD ↔ setas', 61708: 'Perfil 4', 62217: 'Trava Win', 62224: 'Luz modo+', 62225: 'Luz sentido', 62255: 'Luz modo-', 62226: 'Luz +', 62227: 'Luz -', 61696: 'Restaurar', 61699: 'Calibrar', 4483: 'Player', 4490: 'E-mail', 4498: 'Calculadora', 4500: 'Arquivos', 4641: 'Buscar', 4643: 'Navegador', 29441: 'Clique esq.', 29442: 'Clique dir.', 29443: 'Clique do meio', 29444: 'Mouse ←', 29445: 'Mouse →', 29446: 'Mouse ↑', 29447: 'Mouse ↓', 29448: 'Roda +', 29449: 'Roda -', 29450: 'Avançar', 29451: 'Voltar', 4207: 'Tela +', 4208: 'Tela -', 62228: 'Luz veloc.+', 62229: 'Luz veloc.-', 62231: 'Luz', 4277: 'Próxima', 4278: 'Anterior', 4279: 'Stop', 4301: 'Play', 4322: 'Mudo', 4329: 'Vol+', 4330: 'Vol-' };
 // só códigos da documentação da v1; os de mídia, luz e sistema também estão no mapa de fábrica do WIN 60 HE MAX. "Restaurar" fica de fora de propósito
@@ -192,14 +193,18 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     }
     async function verLeds() {
       let falhas = 0, antes = '', escuro = 0, ultimo = -1, mudou = 0;
+      const ritmo = inteiro && medidorDeLuz(log), digitou = (e) => { if (!e.repeat) ritmo.tecla(); };
+      if (ritmo) addEventListener('keydown', digitou, true);
       while (kb.el.isConnected && t.dev?.opened && falhas < 3) {
         const ver = efeitoVivo && pagina === 'luz' && !luzTecla && !ocupado && !document.hidden;
         const inicio = performance.now(); let espera = 12;
+        if (ritmo && !ver) ritmo.corta(inicio);
         if (ver) try {
           let q;
           if (inteiro) { // um pedido por quadro, logo depois de ele ir aos LEDs
             const r = await t.quadro(), ag = performance.now(), novo = r.cores && r.n !== ultimo; falhas = 0;
             if (novo || !mudou) mudou = ag;
+            if (r.cores) ritmo.ve(r.n, r.hora, ag);
             espera = ag - mudou > 300 ? 100 : novo ? Math.max(4, 23 - r.idade) : 5; // parado (luz desligada): pergunta devagar
             espera += ag - inicio; q = r.cores ?? (ag - mudou > 300 ? Array.from({ length: ordemLed.size }, () => ({ R: 0, G: 0, B: 0 })) : null);
             if (r.cores && (novo || !quadro) && efeitoVivo && pagina === 'luz' && !luzTecla) { ultimo = r.n; chegouInteiro(r, (inicio + ag) / 2 - r.idade); }
@@ -216,6 +221,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         // até a v8, uma leitura a cada 12 ms, no máximo: acompanha o teclado sem perguntar mais em monitor de 144 Hz
         await new Promise((ok) => setTimeout(ok, ver ? Math.max(0, espera - (performance.now() - inicio)) : 200));
       }
+      if (ritmo) { ritmo.corta(performance.now()); removeEventListener('keydown', digitou, true); }
       if (falhas === 3) { log('v1: o teclado parou de informar as cores; o efeito nas teclas foi pausado.'); quadro = null; kb.recolor(); }
     }
     // perfil trocado pela tecla: o teclado não avisa, então o app pergunta. Os LEDs continuam sendo lidos durante a releitura, e a indicação de perfil aparece inteira
