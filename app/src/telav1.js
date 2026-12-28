@@ -158,7 +158,8 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           const q = await t.leds(), s = JSON.stringify(q); falhas = 0;
           if (efeitoVivo && pagina === 'luz' && !luzTecla && (s !== antes || !quadro)) { quadro = q; antes = s; kb.recolor(); }
         } catch { falhas++; }
-        await new Promise((ok) => setTimeout(ok, ver ? 30 : 200));
+        // no ritmo do monitor, como no v2: uma espera fixa deixava a luz aos trancos
+        await new Promise((ok) => (ver && !document.hidden ? requestAnimationFrame(ok) : setTimeout(ok, 200)));
       }
       if (falhas === 3) { log('v1: o teclado parou de informar as cores; o efeito nas teclas foi pausado.'); quadro = null; kb.recolor(); }
     }

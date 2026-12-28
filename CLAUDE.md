@@ -498,3 +498,6 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Simulador contra o teclado real: 298 perguntas da mesma captura; o oficial só difere em estado do teclado (série, cores pintadas, bit 7 do byte 37 da luz), e a v8, além disso, só em F101 e F102 da Fn1 (Mac e Windows, tirados de propósito).
 - **Continua aberto:** o que o bootloader faz com um arquivo inteiro que trave ao ligar.
 - A captura foi feita por **hanew** (servidor do Discord MechKeys), no WIN 68 HE MAX. Agradecimento nos dois README: não remover.
+
+0.9.31 (27/12/2026, Victor: "animação está lenta", no desenho do app): v1 com patch, **Mostrar efeito nas teclas** esperava 30 ms fixos entre as leituras. Agora segue o ritmo do monitor (`verLeds` em `telav1.js`): de 33 para 60 atualizações por segundo no simulado. Um teclado real responde um comando comum em cerca de 0,7 ms, e cada quadro são 4. A onda da demo passou a obedecer a Velocidade e o sentido. O firmware não mudou.
+- **A v8 foi gravada num WIN 68 HE MAX de verdade por hanew** (relato do Victor, 21:07). Falta saber: por qual programa (app ou hub), o Log e o resultado das teclas, do Rapid Trigger e da calibração. Aprovada: tirar `teste: true` e os textos "em teste".

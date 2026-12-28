@@ -10,6 +10,7 @@ const MAPA68 = [[], [...MAPA[1], 73], [...MAPA[2], 76], [...MAPA[3], 75], [...MA
 export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1')) {
   const w68 = jeito === 'win68' || jeito === 'paws68', paws = jeito === 'paws' || jeito === 'paws68', modelo = MODELOS_V1[w68 ? 100800769 : 167909634], mapa = w68 ? MAPA68 : MAPA, nomeUsb = modelo.nome;
   const ordemLed = [1, 2, 3, 4, 5].flatMap((l) => { const k = mapa[l].map((t, c) => (t ? l * 21 + c : 0)).filter(Boolean); return (l & 1) === modelo.ledInverso ? k.reverse() : k; });
+  let fase = 0, ultima = 0; // onda da luz simulada
   let trocou = -1e9; // hora da última troca de perfil, para a indicação
   const hid = new EventTarget(); hid.enviados = [];
   const AVANCADOS = { 38: 1, 39: 2, 36: 3, 37: 4, 40: 5, 44: 8, 45: 9 }, avancadas = new Map(), cores = new Map(), macros = new Map(), ajustes = new Map(), mem = new Map(), luz = Array(44).fill(0); let perfil = 1, win = 1, trava = 0, geral = [0, 0, 0, 0x08, 0x07, 0, 0, 0, 0, 0];
@@ -57,7 +58,8 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       if (cmd === 33) { const k = `${perfil}-${q[1]}`; if (q[0] === 1 && jeito !== 'surdo') macros.set(k, [...q.slice(1)]); d = [0, ...(macros.get(k) ?? [q[1], 0, 0, 0, 0, 0, 0, 0, 0, 0])]; }
       if (cmd === 60 && paws) { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [8, 0xff, 0x7f, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
       if (cmd === 62 && paws) { // uma onda colorida que anda, só para ver a tela
-        const x = (n, f) => Math.round(31 * (1 + Math.sin(performance.now() / 400 + n / 5 + f)) * (luz[37] & 1));
+        const agora = performance.now(), ritmo = [900, 600, 400, 260, 170, 110][Math.min(5, luz[40])]; fase += (agora - (ultima || agora)) / ritmo; ultima = agora; // obedece à Velocidade; a fase acumulada evita salto ao mudar
+        const x = (n, f) => Math.round(31 * (1 + Math.sin((luz[37] & 2 ? -fase : fase) + n / 5 + f)) * (luz[37] & 1));
         d = [q[0], luz[37], 4, ...Array.from({ length: 18 }, (_, i) => (q[0] + i < modelo.leds ? indica(q[0] + i) ?? [0, 2.1, 4.2].map((f) => x(q[0] + i, f)) : [0, 0, 0])).flat(), 0x4d];
       }
       if (cmd === 42) { d = [0]; for (let i = 1; i + 3 < q.length; i += 4) { if (q[0] === 1 && jeito !== 'surdo') cores.set(q[i], q.slice(i + 1, i + 4)); d.push(q[i], ...(cores.get(q[i]) ?? [0, 0, 0])); } }
