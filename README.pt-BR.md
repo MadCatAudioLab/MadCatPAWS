@@ -103,6 +103,7 @@ Não distribuímos arquivos de firmware. No app, em Configurações, há uma ski
 - **DanDan Tech**, pela ajuda nos testes dos teclados e pela solicitude de sempre em apoiar a comunidade. Canal no [YouTube](https://www.youtube.com/@dandantech) e grupo no [Telegram](https://t.me/dandantechdesconto).
 - **Ryan Tech**, pela ajuda nos testes e pelas fotos e informações sobre o VGN Flash Extreme. Canal no [YouTube](https://www.youtube.com/@ryantechofc) e, no Telegram, [Ryan Tech News](https://t.me/RYANTECHNEWS) e [Ryan Tech Promos](https://t.me/RYANTECHPROMOS).
 - **S7ØRMΞX**, do servidor do Discord MechKeys, por testar o MK60 e apontar erros no aplicativo: os valores mínimos que não apareciam nos ajustes de curso e a falta do Rapid Trigger contínuo.
+- **hanew**, do servidor do Discord MechKeys, por gravar o firmware oficial num WIN 68 HE MAX pelo hub oficial e capturar cada etapa. Foi essa captura que permitiu conferir a gravação deste aplicativo com um teclado de verdade.
 
 ## Créditos
 - Teclados Sparklink: comunicação pelo SDK `@sparklinkplayjoy/sdk-keyboard-v2` (licença MIT).
