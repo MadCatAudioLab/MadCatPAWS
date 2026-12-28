@@ -8,8 +8,9 @@ while len(d)%4:d.append(0)
 COD=B+len(d)
 # o que so servia ao Mac e vira espaco nosso: mapa de fabrica dele, troca de sistema, teclas F101 e F102, aviso luminoso e as duas mensagens
 BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c644,0x1c690),('aviso',0x9244,0x926e),
+ # 0x16db0: em que tecla esta um codigo (acha). 0x16fda: o estado de cada tecla para a varredura, refeito em patch.c (junta)
  # mensagens de depuracao da fabrica (rt_kprintf e o que so ela usa) e a subtracao float, que passa a usar a soma
- ('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2)]
+ ('acha',0x16db0,0x16e96),('junta',0x16fda,0x17192),('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2)]
 cc='clang --target=riscv32 -march=rv32imac -mabi=ilp32 -Oz -ffreestanding -fno-builtin -ffunction-sections -msmall-data-limit=0 -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Werror=implicit-function-declaration -c'+(' -DWIN68' if MOD==68 else '')
 tam={};sai=lambda c:subprocess.check_output(c,shell=True,text=True)
 for f in('patch.c','ganchos.S'):
@@ -57,12 +58,15 @@ s=sy.__getitem__
 troca(0x1949c,orig[0x1949c-B:0x194a8-B].hex(),bytes.fromhex('b7020080b3c55500')+jal(0x194a4,0x18ada,0)) # a - b = a + (-b)
 troca(0x1a2de,orig[0x1a2de-B:0x1a2e0-B].hex(),b'\x82\x80') # ret
 troca(0x14892,'375c0020',jal(0x14892,s('g_antes')))
+troca(0x134c2,orig[0x134c2-B:0x134c8-B].hex(),jal(0x134c2,s('g_calma'),0)+NOP)
 troca(0x137aa,'83d6e781',jal(0x137aa,s('g_fil'),0))
 troca(0x135a2,'fe969622',jal(0x135a2,s('g_cur'),0))
 troca(0x13864,'63fbe500',jal(0x13864,s('g_int'),0))
 troca(0x1490c,'e2476247',jal(0x1490c,s('g_linha'),0))
 troca(0x14962,'e3870438',jal(0x14962,s('g_tecla'),0))
 troca(0x156a4,'0347f106',jal(0x156a4,s('g_fim')))
+for a in(0xacfa,0x1102c,0x14314,0x14340,0x144e2,0x14858):troca(a,orig[a-B:a-B+4].hex(),jal(a,s('acha')))
+troca(0x14704,orig[0x14704-B:0x14708-B].hex(),jal(0x14704,s('junta')))
 troca(0x8b28,'efb0703b',jal(0x8b28,s('estados')))
 troca(0x8e48,'13f70702',jal(0x8e48,s('g_mouse'),0))
 troca(0xa90e,'6f202054',jal(0xa90e,s('g_cmd'),0))

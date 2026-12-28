@@ -2,7 +2,7 @@
 #define SP 4      /* peso perto do centro da faixa: 1/16 */
 #define SG 3      /* e longe: 1/8 */
 #define REPC 4   /* leituras seguidas para uma tecla solta comecar a andar */
-.globl g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa,g_rtn
+.globl g_calma,g_fil,g_int,g_cur,g_linha,g_antes,g_tecla,g_fim,g_cmd,g_mouse,g_pixel,g_quadro,g_acesa,g_rtn
 /* 0x14892, no lugar de "lui s8,0x20005" */
 .section .text.g_antes,"ax",@progbits
 g_antes: addi sp,sp,-16
@@ -241,7 +241,8 @@ g_fil: lhu a3,-0x7e2(a5)
   lhu t6,0x4f4(a5)    /* curso */
   lw a6,0x38(sp)
   add a6,a6,s4
-  lbu a6,0(a6)        /* estado */
+  lbu a6,0(a6)        /* estado: os 2 bits de cima ficam ligados para sempre depois do primeiro toque e nao contam */
+  andi a6,a6,0x3f
   or t6,t6,a6
   lbu a6,0x5e8(t2)
   andi a6,a6,0x40     /* no meio de um Rapid Trigger */
@@ -253,6 +254,94 @@ g_fil: lhu a3,-0x7e2(a5)
   bnez t6,4b
   sh a3,-0x7e2(a5)
   tail of_13720
+/* 0x134c2, comeco de cada tecla na leitura dos sensores. Tecla parada (solta, sem nada pendente, dentro da faixa): a MESMA conta de g_fil e o mesmo resultado, por um caminho curto que ja segue para a tecla seguinte.
+   Qualquer outra coisa nao muda nada aqui e vai pelo caminho de sempre. Livres neste ponto: a1 a3 a4 a6 t5 t6 s1 s2 s7 s8; t4 e s6 voltam ao que eram.
+   s2 = leitura crua, s7 = fim da fileira, s8 = estado, t2 = modo, a5 = repouso - 0x300, a0 = 240 (o teto da faixa) enquanto anda; a5, s4 e a0 voltam certos no fim */
+.section .text.g_calma,"ax",@progbits
+g_calma: lbu a4,-0x6bc(gp)
+  lhu a6,-0x6b4(gp)
+  or a4,a4,a6
+  or a4,a4,t3
+  lbu a6,-0x748(gp)
+  or a4,a4,a6
+  lw a6,-0x6cc(gp)
+  or a4,a4,a6
+  bnez a4,9f          /* calibrando ou ajustando o repouso */
+  lw s2,0x14(sp)
+  addi s7,s2,42       /* fim da fileira */
+  slli a4,a0,1
+  add s2,s2,a4
+  addi a5,a5,-0x300
+  lw s8,0x38(sp)
+  add s8,s8,s4
+  li s6,0xffff
+  li a0,240
+  j 1f
+8: addi t2,t2,1       /* tecla resolvida: a seguinte */
+  addi s2,s2,2
+  addi a5,a5,2
+  addi s8,s8,1
+  beq s2,s7,8f
+1: lhu a1,0(s2)
+  beq a1,s6,8b        /* nao ha tecla aqui */
+  lhu a3,-0x4e2(a5)   /* filtrada x8 */
+  lhu t5,-0x5de(a5)   /* ruido; os 2 bits de cima = espera */
+  lhu a6,0x300(a5)    /* repouso */
+  slli t6,a1,3
+  sub t6,t6,a3
+  srai s1,t6,31
+  srli a4,t5,14
+  xor t6,t6,s1
+  sub t6,t6,s1
+  bnez a4,8f
+  addi a4,a6,-24
+  bltu a1,a4,2f
+  srli a4,t5,6
+  add t5,t5,t6
+  sub t5,t5,a4
+2: srli a4,t5,4
+  srli t4,t5,7
+  add a4,a4,t4
+  addi a4,a4,4
+  bltu a4,a0,3f
+  mv a4,a0
+3: bltu a4,t6,8f      /* saiu da faixa: caminho de sempre, nesta mesma leitura */
+  srli a4,a4,1
+  bltu a4,t6,4f
+  addi t6,t6,1<<(SP-1)
+  srli t6,t6,SP
+  j 5f
+4: addi t6,t6,1<<(SG-1)
+  srli t6,t6,SG
+5: xor t6,t6,s1
+  sub t6,t6,s1
+  add a3,a3,t6
+  srli t6,a3,3
+  sub a6,a6,t6
+  sltiu a6,a6,4
+  beqz a6,8f
+  lhu t6,0x7f4(a5)    /* curso */
+  lbu a4,0(s8)        /* estado, sem os 2 bits que ficam do ultimo toque */
+  lbu a6,0x5e8(t2)
+  andi a4,a4,0x3f
+  or t6,t6,a4
+  andi a6,a6,0x40
+  or t6,t6,a6
+  bnez t6,8f
+  sh t5,-0x5de(a5)
+  sh a3,-0x4e2(a5)
+  j 8b
+8: lw a4,0x38(sp)
+  sub s4,s8,a4
+  sub a0,s4,t0
+  addi a5,a5,0x300
+  li t4,-0x8de
+  li s6,1
+  beq s2,s7,6f
+9: lw a3,0x14(sp)
+  slli a4,a0,1
+  tail of_134c8
+6: tail of_1372e
 /* 0x13864: a3 = repouso, a1 = fundo, a4 = filtrada (menor que o repouso). A posicao na curva do switch ganha 3 bits, com reta entre os pontos. Volta em 0x135aa com a3 = curso em micrometros, a1 = curva, t6 = tabela */
 .section .text.g_int,"ax",@progbits
 g_int: bgeu a1,a4,9f

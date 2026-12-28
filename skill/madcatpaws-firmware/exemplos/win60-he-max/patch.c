@@ -1,6 +1,6 @@
 /* Funcoes MadCatPAWS no WIN 60 HE MAX 1.1.1. A varredura deste firmware refaz o relatorio inteiro a cada volta: aqui so se decide o que esta apertado agora. */
 #include "alvo.h"
-#define VERSAO 9
+#define VERSAO 10
 /* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos, 512 cores ao vivo do computador, 1024 SOCD e RS sem espera, 2048 leitura das cores dos LEDs, 4096 curva de switch escolhida, 8192 filtro do sensor pelo ruido, 16384 Rapid Trigger normal (modo 3 da tecla), 32768 quadro inteiro dos LEDs numa resposta so */
 #define FUNCOES 0xffff
 #define MAGICA 0x3157434d
@@ -132,6 +132,43 @@ static __attribute__((noinline)) u32 segura_fn(u32 k){
   return e>>3&7?fnde(resolve(k,(e>>3&7)-1)):0;
 }
 /* teclas em uso (apertadas, soltando ou com algo pendente), em ordem, e as fileiras que a varredura de fabrica precisa olhar: as com tecla em uso ou com MT, TGL ou macro, que tem o que fazer mesmo com a tecla solta */
+/* No lugar de 0x16db0: em que tecla da camada esta este codigo (linha<<5 | coluna, 255 = nenhuma). A varredura pergunta ate 9 vezes a cada tecla que muda; a de fabrica gastava o dobro */
+u32 acha(const u16*m,u32 camada,u32 cod){
+  if(cod&&camada<4){
+    const u16*p=m+252+TECLAS*camada,*f=p+TECLAS,*c=p;
+    for(;p!=f;p+=2){ if(*p==cod) goto sim; if(p[1]==cod){ p++; goto sim; } }
+    goto nao;
+sim:{ u32 k=p-c; return k/21<<5|k%21; }
+  }
+nao:return 255;
+}
+/* No lugar de 0x16fda: o estado cru de cada tecla (0x20007400) vira o estado da varredura (0x2000747e). O mesmo resultado; quatro teclas paradas de uma vez.
+   Devolve 1 se algo mudou ou se ha tecla a despachar. junta.py compara com a de fabrica em todos os valores possiveis */
+u32 junta(u32 col,u32 lin,u8*est,u8*st,const u32*tem,const u8*m){
+  u32 r=0,ult=0,fora=H16(GP-0x6b4)?B8(GP-0x6b2):256; (void)col;(void)lin;
+  for(u32 k=0;k<TECLAS;k++){
+    if(!(k&3)) while(k<TECLAS-2&&!((*(u32*)(st+k)&0x3f3f3f3f)|*(u16*)(est+k)|*(u16*)(est+k+2)|(*(u32*)(m+0x5e8+k)&0x80808080))) k+=4;
+    u32 v=st[k],a=v&63,n=0,l=k/21,c=k%21;
+    if(!(tem[l]>>c&1)||(u8)(l<<5|c)==fora) continue;
+    /* a = 3 bits da leitura anterior (x8) e 3 da de agora: solta, 1, 3 ou 7 = ate que ponto a tecla desceu */
+    u32 f=v&0xc0;
+    if(!a) n=0;
+    else if(a==1) n=1,v|=0x80;
+    else if(a==3||a==11) n=3,v|=0x40;
+    else if(a==9) n=f&0x80?2:10,ult=1;
+    else if(a==25||a==57) n=9,v&=~0x80;
+    else if(a==27) n=f&0x40?4:8;
+    else if(a==59) n=7,v&=~0x40;
+    else if(a==63) n=6;
+    else if((a&7)==7&&0x8b>>(a>>3)&1) n=5;
+    else if(!(a&7)&&0x8a>>(a>>3)&1) n=11;
+    if(v!=st[k]) st[k]=v;
+    if(n!=est[k]) est[k]=n,r=1;
+    if(m[0x5e8+k]&0x80) r=1;
+  }
+  if(ult) W32(GP-0x69c)|=4;
+  return H16(GP-0x6b0)&15?1:r;
+}
 static u32 em_uso(u8*a){
   u32 n=0,o=0; const volatile u16*e=(const volatile u16*)0x2000747eu,*q=(const volatile u16*)P->est,*d=(const volatile u16*)(MAPA+0x5e8);
   for(u32 k=0;k<TECLAS;k+=2){
