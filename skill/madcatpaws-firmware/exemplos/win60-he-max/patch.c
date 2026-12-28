@@ -1,8 +1,8 @@
 /* Funcoes MadCatPAWS no WIN 60 HE MAX 1.1.1. A varredura deste firmware refaz o relatorio inteiro a cada volta: aqui so se decide o que esta apertado agora. */
 #include "alvo.h"
-#define VERSAO 8
-/* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos, 512 cores ao vivo do computador, 1024 SOCD e RS sem espera, 2048 leitura das cores dos LEDs, 4096 curva de switch escolhida, 8192 filtro do sensor pelo ruido, 16384 Rapid Trigger normal (modo 3 da tecla) */
-#define FUNCOES 0x7fff
+#define VERSAO 9
+/* 1 tap/hold, 2 sticky, 4 mouse, 8 luz (Caps e teclas), 16 camadas corrigidas, 32 one-shot, 64 sem o conjunto do Mac e perfil na hora, 128 toggle, 256 luz com 4 cores e efeitos, 512 cores ao vivo do computador, 1024 SOCD e RS sem espera, 2048 leitura das cores dos LEDs, 4096 curva de switch escolhida, 8192 filtro do sensor pelo ruido, 16384 Rapid Trigger normal (modo 3 da tecla), 32768 quadro inteiro dos LEDs numa resposta so */
+#define FUNCOES 0xffff
 #define MAGICA 0x3157434d
 /* ---- ajustes: uma pagina de 64 palavras por perfil e uma geral ---- */
 static u32 pagina(u32 g){ return FLASH+(g?4u:(u32)(PERFIL&3))*0x100; }
@@ -30,17 +30,33 @@ static __attribute__((noinline)) void curva(void){
 }
 /* cores ao vivo do computador (OpenRGB): [primeira tecla (linha x 21 + coluna) ou FF = mostrar, quantas, R G B...]. Ficam no quadro que o firmware ja usa; 3 s sem envio e o efeito volta */
 static u32 vivo(void){ return P->pcv&&TICK()-P->pct<3000; }
-/* comando 62: o que os LEDs estao mostrando. [primeiro LED] -> [primeiro, bandeiras da luz, brilho 0 a 4, R G B de 18 LEDs, 4D]. Le o que ja foi montado para o envio aos LEDs
-   (1 byte por bit: F8 = 1, C0 = 0; ordem G R B), entao nao mexe em efeito nenhum. LEDs em zigue-zague: linhas 1, 3 e 5 da direita para a esquerda */
+/* comando 62: o que os LEDs estao mostrando, o quadro inteiro numa resposta so (4 pacotes), para o app nunca juntar pedacos de quadros diferentes:
+   [numero do quadro, bandeiras da luz, brilho 0 a 4, hora em que foi aos LEDs (ms, 2 bytes), idade em ms ate 254 (255 = ainda sem copia deste quadro: pedir de novo), R G B de cada LED, 4D].
+   Quem le o que foi montado para os LEDs (1 byte por bit: F8 = 1, C0 = 0; ordem G R B) e a tarefa de luz, depois de mandar o quadro, e so enquanto o app estiver perguntando. A leitura das teclas so copia o resultado. A copia mora na sobra do buffer dos LEDs; o apagar geral de fabrica passa por cima dela, e ai a marca some */
 static void leds(u8*b){
-  u32 i=b[4]; const volatile u32*q=(const volatile u32*)(ENVIO+24*i); u8*s=b+7;
-  b[5]=B8(0x20002e88u); b[6]=B8(0x20002e8cu);
-  for(u32 n=0;n<18;n++,i++,s+=3){
-    u32 v=0; if(i<LEDS) for(u32 k=0;k<6;k++) v=v<<4|((*q++>>3&0x01010101)*0x08040201>>24);
-    s[0]=v>>8; s[1]=v>>16; s[2]=v;
-  }
-  *s=0x4d; b[0]=0x5c; b[1]=58; b[2]=62|0x80; b[3]=(u8)(53+0x5c+58+(62|0x80)+0x4d);
+  u32 v=*COPIA==MAGICA,h=Q->hora,i=TICK()-h,k=(5+3*LEDS)/4; volatile u32*c=COPIA+1; u32*d=(u32*)(b+8);
+  Q->pede=50; while(k--) *d++=v?*c:0,c++;
+  b[4]=Q->n; b[5]=B8(0x20002e88u); b[6]=B8(0x20002e8cu); b[7]=h; b[8]=h>>8; b[9]=!v||Q->muda?255:i>254?254:i;
+  b[10+3*LEDS]=0x4d; b[0]=0x5c; b[1]=7+3*LEDS; b[2]=62|0x80; b[3]=(u8)(53+0x5c+7+3*LEDS+(62|0x80)+0x4d);
 }
+/* no fim da montagem, no lugar da chamada que manda o quadro aos LEDs */
+void enviou(u32 a,u32 n){
+  ((void(*)(u32,u32))0x112f6)(a,n);
+  Q->muda=1; Q->hora=TICK(); Q->n++; *COPIA=0;
+  if(Q->pede){
+    Q->pede--; const volatile u32*q=(const volatile u32*)ENVIO; volatile u8*s=(volatile u8*)COPIA+6;
+    for(n=0;n<LEDS;n++,s+=3){ u32 v=0; for(u32 k=0;k<6;k++) v=v<<4|((*q++>>3&0x01010101)*0x08040201>>24); s[0]=v>>8; s[1]=v>>16; s[2]=v; }
+    *COPIA=MAGICA;
+  }
+  Q->muda=0;
+}
+/* a leitura das teclas tem prioridade maxima e recomeca a cada tique do sistema (1/3937 s). Quando ela ocupa quase o tique inteiro, a luz fica quase sem processador e os LEDs param (medido: 58 ms sem quadro).
+   Com um quadro atrasado de 6 a 100 ms, uma volta sim, outra nao, descansa um tique a mais. No firmware de fabrica a mesma carga ja passava de um tique em todas as voltas */
+void folga(u32 n,u32 agora){ if(PROXIMO&&agora-PROXIMO-6<94&&(Q->vez^=1)) n=2; ((void(*)(u32))0x77b4)(n); }
+/* ritmo: de fabrica o quadro seguinte era marcado a partir de agora, e a tarefa acordava de 5 em 5 ms: o intervalo variava com o que o teclado estivesse fazendo.
+   Aqui a hora do quadro seguinte sai da hora do anterior, no intervalo que o de fabrica da em media (multiplo de 5: 20 ms nos efeitos), e a tarefa acorda nela. A velocidade dos efeitos nao muda */
+void agenda(u32 p){ u32 t=TICK(),n=PROXIMO; p=(p+4)/5*5; if(t-n>=p) n=t; PROXIMO=n+p; }
+void dorme(void){ int d=PROXIMO?(int)(PROXIMO-TICK()):5; ((void(*)(u32))0x77be)(d<1?1:d>5?5:d); }
 void aovivo(u8*b){
   if(b[2]==62){ leds(b); return; }
   u32 i=b[4],n=b[5]>19?19:b[5]; volatile u32*q=(volatile u32*)QUADRO;

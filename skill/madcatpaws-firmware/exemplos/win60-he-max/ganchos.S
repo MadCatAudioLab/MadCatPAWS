@@ -335,3 +335,19 @@ g_rtn: andi t6,s1,0x30
   j of_136c2
 1: addi s7,s7,-0x12b
   j of_138cc
+/* 0x8cfa: o descanso entre uma leitura das teclas e a outra. 8(sp) = a hora do comeco da volta */
+.section .text.g_folga,"ax",@progbits
+g_folga: lw a1,8(sp)
+  tail folga
+/* 0x1729e: o relogio do firmware. De fabrica ele le o contador antes do que estava guardado: se as teclas interrompem a luz entre as duas leituras, ele acha que o contador deu a volta e o relogio salta 4 s. Aqui, na ordem certa */
+.section .text.g_hora,"ax",@progbits
+g_hora: addi a4,gp,-0x694
+  lw a2,0(a4)
+  lui a5,0x40000
+  lhu a3,0x24(a5)
+  sub a3,a3,a2
+  slli a3,a3,17
+  srli a3,a3,17
+  add a0,a2,a3
+  sw a0,0(a4)
+  ret

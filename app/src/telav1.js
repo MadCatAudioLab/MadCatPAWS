@@ -165,11 +165,20 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     // repouso da luz, do próprio teclado: sem tecla apertada por alguns minutos os LEDs apagam, e o desenho parece travado
     const avisoSono = leLeds && h('p', { class: 'muted small aviso-sono', hidden: true });
     // o teclado troca o quadro a cada 20 ms, mais ou menos, e a tela tem outro ritmo: o desenho desliza de um quadro ao outro, senão a luz anda aos trancos
-    const filme = [], ATRASO = 45; let hora = 0, periodo = 20, pedido = 0; // hora: a de cada quadro no ritmo do teclado, sem o vaivém da leitura
+    const inteiro = tem(t, TEM.quadro), filme = [], ATRASO = inteiro ? 34 : 45; let hora = 0, periodo = 20, pedido = 0; // hora: a de cada quadro no ritmo do teclado, sem o vaivém da leitura
     const chegou = (q) => {
       const ag = performance.now(), vao = ag - (hora + periodo);
       if (Math.abs(vao) > 60) { hora = ag; if (vao > 200 || !quadro) filme.length = 0; } else { hora += periodo + vao * 0.15; periodo = Math.min(50, Math.max(16, periodo + vao * 0.01)); }
       filme.push({ q, em: hora }); if (filme.length > 8) filme.shift();
+      pedido ||= requestAnimationFrame(deslizar);
+    };
+    // firmware v9: a hora de cada quadro vem do próprio teclado; aqui só se acerta a diferença entre os dois relógios
+    let horaTec = 0, desvio = null;
+    const chegouInteiro = (r, em) => {
+      horaTec += ((r.hora - horaTec) << 16) >> 16; const x = em - horaTec, novo = desvio === null || Math.abs(x - desvio) > 40;
+      desvio = novo ? x : desvio + (x - desvio) * 0.1; if (novo) filme.length = 0;
+      const u = filme.at(-1), q = u && u.q.every((c, i) => c.R === r.cores[i].R && c.G === r.cores[i].G && c.B === r.cores[i].B) ? u.q : r.cores;
+      filme.push({ q, em: horaTec + desvio }); if (filme.length > 8) filme.shift();
       pedido ||= requestAnimationFrame(deslizar);
     };
     function deslizar(ag) {
@@ -177,24 +186,35 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       if (!kb.el.isConnected || pagina !== 'luz' || luzTecla || !efeitoVivo || !filme.length) { filme.length = 0; return; }
       const em = ag - ATRASO; while (filme.length > 1 && filme[1].em <= em) filme.shift();
       const [a, b] = filme, k = b ? Math.min(1, Math.max(0, (em - a.em) / (b.em - a.em || 1))) : 0, x = (m, n) => Math.round(m + (n - m) * k);
-      quadro = !b || !k ? a.q : a.q.map((c, i) => ({ R: x(c.R, b.q[i].R), G: x(c.G, b.q[i].G), B: x(c.B, b.q[i].B) }));
-      kb.recolor();
+      const q = !b || !k || a.q === b.q ? a.q : a.q.map((c, i) => ({ R: x(c.R, b.q[i].R), G: x(c.G, b.q[i].G), B: x(c.B, b.q[i].B) }));
+      if (q !== quadro) { quadro = q; kb.recolor(); }
       if (b) pedido = requestAnimationFrame(deslizar);
     }
     async function verLeds() {
-      let falhas = 0, antes = '', escuro = 0;
+      let falhas = 0, antes = '', escuro = 0, ultimo = -1, mudou = 0;
       while (kb.el.isConnected && t.dev?.opened && falhas < 3) {
         const ver = efeitoVivo && pagina === 'luz' && !luzTecla && !ocupado && !document.hidden;
-        const inicio = performance.now();
+        const inicio = performance.now(); let espera = 12;
         if (ver) try {
-          const q = await t.leds(), s = JSON.stringify(q); falhas = 0;
-          if (efeitoVivo && pagina === 'luz' && !luzTecla && (s !== antes || !quadro)) { antes = s; chegou(q); }
+          let q;
+          if (inteiro) { // um pedido por quadro, logo depois de ele ir aos LEDs
+            const r = await t.quadro(), ag = performance.now(), novo = r.cores && r.n !== ultimo; falhas = 0;
+            if (novo || !mudou) mudou = ag;
+            espera = ag - mudou > 300 ? 100 : novo ? Math.max(4, 23 - r.idade) : 5; // parado (luz desligada): pergunta devagar
+            espera += ag - inicio; q = r.cores ?? (ag - mudou > 300 ? Array.from({ length: ordemLed.size }, () => ({ R: 0, G: 0, B: 0 })) : null);
+            if (r.cores && (novo || !quadro) && efeitoVivo && pagina === 'luz' && !luzTecla) { ultimo = r.n; chegouInteiro(r, (inicio + ag) / 2 - r.idade); }
+            else if (!r.cores && q && efeitoVivo && pagina === 'luz' && !luzTecla && (!quadro || quadro.some((c) => c.R || c.G || c.B))) { quadro = q; filme.length = 0; kb.recolor(); }
+            if (!q) { await new Promise((ok) => setTimeout(ok, 5)); continue; }
+          } else {
+            q = await t.leds(); const s = JSON.stringify(q); falhas = 0;
+            if (efeitoVivo && pagina === 'luz' && !luzTecla && (s !== antes || !quadro)) { antes = s; chegou(q); }
+          }
           if (q.some((x) => x.R || x.G || x.B) || !d.luz?.ligada || !d.luz.brilho || !d.luz.repouso) escuro = 0; else escuro ||= performance.now();
           const dormiu = !!escuro && performance.now() - escuro > 1500;
           if (avisoSono.hidden === dormiu) { avisoSono.hidden = !dormiu; avisoSono.textContent = `O teclado apagou a luz depois de ${d.luz?.repouso} min sem uso. Aperte qualquer tecla para acender. O tempo está em Ajustes > Apagar a luz sem uso.`; }
         } catch { falhas++; }
-        // uma leitura a cada 12 ms, no máximo: acompanha o teclado sem perguntar mais em monitor de 144 Hz
-        await new Promise((ok) => setTimeout(ok, ver ? Math.max(0, 12 - (performance.now() - inicio)) : 200));
+        // até a v8, uma leitura a cada 12 ms, no máximo: acompanha o teclado sem perguntar mais em monitor de 144 Hz
+        await new Promise((ok) => setTimeout(ok, ver ? Math.max(0, espera - (performance.now() - inicio)) : 200));
       }
       if (falhas === 3) { log('v1: o teclado parou de informar as cores; o efeito nas teclas foi pausado.'); quadro = null; kb.recolor(); }
     }

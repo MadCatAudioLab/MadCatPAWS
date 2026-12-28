@@ -11,7 +11,7 @@ import { combineV1, ehCombineV1 } from './v1.js';
 import { nome, LISTAS } from './telav1.js';
 
 export const FN = { momentary: 0xf000, oneshot: 0xf010, toggle: 0xf020 };
-export const TEM = { semMac: 64, toggle: 128, luz4: 256, pares: 1024, leds: 2048, curva: 4096, rtNormal: 16384 }; // funções do firmware modificado a partir da v2 (o que ele responde no índice 0x40)
+export const TEM = { semMac: 64, toggle: 128, luz4: 256, pares: 1024, leds: 2048, curva: 4096, rtNormal: 16384, quadro: 32768 }; // funções do firmware modificado a partir da v2 (o que ele responde no índice 0x40)
 export const tem = (t, bit) => ligadaV1(t) && !!(t.paws?.funcoes & bit);
 export function fnDaTecla(c) { const n = c & 15, modo = Object.keys(FN).find((m) => c - n === FN[m]); return modo && n > 0 && n < 4 ? { modo, n } : null; }
 export const nomeFn = (d, k) => (d.mt?.[k] ? rotuloDe(d.mt[k].teclas[1]) : nome(d.camadas[0][k]));

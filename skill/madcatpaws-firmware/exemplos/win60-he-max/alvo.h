@@ -23,7 +23,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #define VARRE_ESTADOS ((u32(*)(void))0x146de)
 #define PIXEL ((void(*)(u32,u32,u32))0xf4e8)
 #define QUADRO 0x200020e8u
-#define ENVIO 0x20002470u                 /* o que vai para os 61 LEDs: 24 bytes por LED */
+#define ENVIO 0x20002470u                 /* o que vai para os LEDs: 24 bytes por LED */
 #ifdef WIN68                              /* WIN 68 HE MAX 1.1.1: mesmo programa, 15 colunas */
 #define LEDS 68
 #define COLUNAS 15
@@ -35,6 +35,7 @@ typedef unsigned char u8; typedef unsigned short u16; typedef unsigned int u32; 
 #endif
 #define BRILHO ((u32(*)(void))0x12ca0)
 #define MOSTRA ((void(*)(u32))0xf50a)    /* manda o quadro atual aos LEDs, sem andar o efeito */
+#define COPIA ((volatile u32*)(ENVIO+24*LEDS)) /* sobra do buffer dos LEDs, que tem lugar para 105: marca, 2 bytes livres e R G B de cada LED */
 #define APAGA256 ((void(*)(u32))0x11e76)
 #define GRAVA256 ((void(*)(u32,const u32*))0x11e92)
 #define FLASH 0x08039000u                /* setor livre: o padrao de fabrica tambem apaga */
@@ -67,5 +68,8 @@ typedef struct {
   u32 pct; u8 pcv,pcn,ocup,crv;
 } Estado;
 #define P ((volatile Estado*)RAM)
+#define PROXIMO W32(GP-0x738)            /* hora do proximo quadro de luz */
+typedef struct { u32 hora; u8 n,muda,pede,vez; } Quadro; /* quando o quadro foi aos LEDs, numero dele, 1 = sendo montado */
+#define Q ((volatile Quadro*)0x200073f8u) /* o fim da mesma sobra: ver ram.py */
 _Static_assert(sizeof(Estado)<=448,"RAM");
 _Static_assert(__builtin_offsetof(Estado,ocup)==OCUP,"ocup: lido em ganchos.S");

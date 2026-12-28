@@ -260,6 +260,15 @@ export class TecladoV1 {
     return Array.from({ length: total }, (_, i) => ({ R: x(cru[i * 3]), G: x(cru[i * 3 + 1]), B: x(cru[i * 3 + 2]) }));
   }
 
+  // o quadro inteiro numa resposta só (firmware modificado, a partir da v9): número do quadro, hora em que foi aos LEDs (ms do teclado, 16 bits) e há quantos ms. cores = null: o teclado ainda não tem cópia deste quadro
+  async quadro() {
+    const total = modeloV1(this).leds, d = await this.pedir(LEDS, [0, 0], 1000, { quieta: true, longa: true });
+    if (d.length < 7 + total * 3) throw new Error('resposta incompleta');
+    const n = d[0], brilho = Math.min(4, d[2]), hora = d[3] | (d[4] << 8), idade = d[5];
+    const x = (v) => (brilho ? Math.min(255, Math.round((v * 255 * 4) / (63 * brilho))) : 0);
+    return { n, hora, idade, cores: idade === 255 ? null : Array.from({ length: total }, (_, i) => ({ R: x(d[6 + i * 3]), G: x(d[7 + i * 3]), B: x(d[8 + i * 3]) })) };
+  }
+
   // ---- curso ao vivo e calibração. Tabelas de 6 fileiras por 21 colunas ----
   async tabela(tipo) {
     const out = [];

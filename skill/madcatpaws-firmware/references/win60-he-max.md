@@ -16,7 +16,9 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
 - **RS com margem.** De fábrica, com as duas teclas na mesma altura, as duas soltavam. Agora vale sempre a mais funda e, com as duas no fundo (3,35 mm), as duas valem.
 - Alguns jogos proíbem SOCD, como o Counter-Strike 2: avise a pessoa.
 - Cores ao vivo mandadas pelo computador (comando 61, para uso futuro com o OpenRGB): o firmware já aceita; ainda não há programa que use.
-- **Cores ao vivo no app** (comando 62): o app mostra no desenho o que os LEDs mostram.
+- **Cores ao vivo no app** (comando 62): o app mostra no desenho o que os LEDs mostram. Desde a v9, o quadro inteiro vem numa resposta só (4 pacotes), com número, hora e idade: `[número, bandeiras, brilho, hora (2 bytes), idade (255 = ainda sem cópia), RGB de cada LED, 4D]`. Quem monta a cópia é a tarefa de luz, e só enquanto o app pergunta; a leitura das teclas só a envia (cerca de 2370 instruções com o envio, contra 4 vezes 1860 na v8 e 2270 do curso ao vivo de fábrica).
+- **Luz sem engasgo** (v9). A leitura das teclas tem prioridade máxima e recomeça a cada tique (1/3937 s); a luz só anda no que sobra. Quando a leitura ocupa quase o tique inteiro, os LEDs param por 50 a 90 ms. O firmware oficial tem o mesmo defeito, em outra faixa de carga; a v8, por ser mais rápida, caiu nele em cargas em que o oficial não caía. Com um quadro atrasado mais de 6 ms, a v9 cede um tique a mais, no máximo uma volta sim, outra não. No simulador: 20 ms por quadro em toda carga, o mais longo de 24 ms. Custo: nenhum com o processador folgado; na carga alta, a volta média sobe de 1 a 5% sobre a v8 e continua igual ou menor que a do oficial. A carga real do teclado não foi medida. Prova: `junto.py`.
+- **Relógio** (v9): de fábrica, se as teclas interrompessem a luz no meio da leitura da hora, o relógio saltava 4 s. Corrigido.
 - **Leitura das teclas mais rápida.** Ao apertar uma tecla, a volta do firmware custa cerca de 9600 instruções; no original, 13638. Com três seguras, 11976 contra 13992. Parado, igual (3135 contra 3085).
 - **Leitura mais precisa.** Com ruído comum, o erro com a tecla em movimento cai de 26 a 93 µm para 5 a 15 µm. Rapid Trigger de 0,1 mm: a volta é percebida em cerca de 125 a 157 µm, e não 212 a 252.
 - **Sem toque fantasma por pico do sensor.** Um salto só vale se a leitura seguinte confirmar: 4 seguidas com a tecla solta, 2 com ela em uso, 3 num salto grande. Zona morta 0 e tudo em 0,01 mm: picos de uma leitura, de qualquer tamanho, deram 0 mudanças; no original, os de 40 contagens ou mais passam. Picos de duas leituras: 0 com a tecla segura, 4 com ela solta (original: 124 e 383). Rajada mais longa que isso é igual a um toque. A v6 não tinha esta proteção e era pior que o original nos picos pequenos: **não use a v6**.
@@ -28,7 +30,9 @@ A AULA publica um programa, `WIN60_HE_MAX_V1.1.1.exe`, com o .bin dentro. Para t
 - **Sai o conjunto de teclas Mac do firmware**, para dar espaço. Windows ou Mac passa a ser um botão no app, que troca as teclas do perfil em uso. Quem usava o lado Mac reconfigura. No hub oficial, o botão MAC deixa de fazer efeito, sem travar nada.
 
 ## Situação: EM TESTE
-Os números acima são do simulador, com ruído simulado. Passou no simulador, comparado com o oficial; **nunca foi gravado num teclado**. O MadCatPAWS grava este modelo desde a 0.9.13 (Configurações > Gravar firmware, chave MadCat ligada). Os pacotes são iguais aos que o hub oficial usou para gravar o oficial 1.1.1 num WIN 68 HE MAX de verdade (captura de 27/12/2026); **o firmware modificado e a gravação pelo app ainda não foram provados num teclado**: diga isso ao entregar, e que é melhor gravar antes o oficial 1.1.1. Um teclado parado no modo de gravação já foi recuperado com o `WIN60_HE_MAX_V1.1.1.exe`. O primeiro passo da gravação já apaga o começo do programa: dali em diante o teclado fica no modo de gravação até receber um arquivo completo.
+A v9 só passou no simulador. A v8 foi gravada num WIN 68 HE MAX de verdade por hanew (27/12/2026), que relatou engasgo nas luzes; não se sabe ainda por qual programa gravou. Se a v9 acaba com o engasgo no teclado, falta provar.
+
+Os números acima são do simulador, com ruído simulado. Passou no simulador, comparado com o oficial. O MadCatPAWS grava este modelo desde a 0.9.13 (Configurações > Gravar firmware, chave MadCat ligada). Os pacotes são iguais aos que o hub oficial usou para gravar o oficial 1.1.1 num WIN 68 HE MAX de verdade (captura de 27/12/2026); **a v9 e a gravação pelo app ainda não foram provadas num teclado**: diga isso ao entregar, e que é melhor gravar antes o oficial 1.1.1. Um teclado parado no modo de gravação já foi recuperado com o `WIN60_HE_MAX_V1.1.1.exe`. O primeiro passo da gravação já apaga o começo do programa: dali em diante o teclado fica no modo de gravação até receber um arquivo completo.
 
 Recuperação: um WIN 60 parado no modo de gravação já foi recuperado com o programa oficial, `WIN60_HE_MAX_V1.1.1.exe`. O que não se sabe é se o teclado volta ao modo de gravação sozinho quando o arquivo entra inteiro mas trava ao ligar. Diga as duas coisas.
 
@@ -42,6 +46,8 @@ Em `exemplos/win60-he-max/` (clang, ld.lld, llvm-objcopy, llvm-nm, gcc):
     python3 rt.py saida.bin; python3 ram.py saida.bin
     python3 pares.py saida.bin; python3 aovivo.py saida.bin; python3 pesado.py saida.bin
     python3 leitura.py saida.bin; python3 sensor2.py saida.bin
+    python3 ritmo.py saida.bin antes.bin; python3 junto.py saida.bin   # ritmo da luz, sozinha e disputando o processador com as teclas
+    python3 envio.py saida.bin                 # custo de responder ao app
     python3 fantasma.py saida.bin               # toques fantasmas, atraso e erro, comparados com o original
     python3 sensor.py saida.bin                 # tabela de precisão, comparada com o original
     python3 igual.py antes.bin depois.bin 24    # duas versões: mesmos relatórios, no mesmo ms
@@ -52,4 +58,4 @@ A tela do app contra o arquivo: `python3 ui.py saida.bin`, com o app em `npx vit
 
 No WIN 68, os efeitos L20 e L21 guardam estado por LED e, com 68, avançam 24 bytes na área que o WIN 60 deixa livre (até EFEITO + 0x1A8): por isso as cores do efeito do perfil mudam de lugar (`CORES_B` e `CORES_C` em `alvo.h`).
 
-Sobram 924 bytes no WIN 60 e 852 no WIN 68. RAM: nada além do que o oficial já reservava; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.
+Sobram 516 bytes no WIN 60 e 444 no WIN 68. RAM: nada além do que o oficial já reservava; a cópia do quadro mora no fim do buffer dos LEDs, que tem lugar para 105 (`COPIA` em `alvo.h`), e mais 8 bytes em 0x200073F8; a curva escolhida usa 130 bytes em 0x20007304, que só o SOCD e o RS de fábrica usavam.

@@ -1,5 +1,5 @@
 // Teclado simulado da família antiga (?demo&v1). Mapa de fábrica lido no firmware 1.1.1 do WIN 60 HE MAX; os outros valores são inventados.
-// ?v1=dupla (também oferece FFB0) · mudo (FFA0 que não responde) · soma (resposta corrompida) · nova (FFA0 muda + FFB0 da v2) · recusa (recusa as leituras em lote) · surdo (aceita gravar, mas não muda) · paws (firmware modificado v8, reconhecido sozinho) · win68 (WIN 68 HE MAX de fábrica) · paws68 (WIN 68 HE MAX com o firmware modificado v8)
+// ?v1=dupla (também oferece FFB0) · mudo (FFA0 que não responde) · soma (resposta corrompida) · nova (FFA0 muda + FFB0 da v2) · recusa (recusa as leituras em lote) · surdo (aceita gravar, mas não muda) · paws (firmware modificado v9, reconhecido sozinho; &fw=8 = a v8) · win68 (WIN 68 HE MAX de fábrica) · paws68 (WIN 68 HE MAX com o firmware modificado v9)
 // No Console, __teclaPerfil(0 a 3) = trocar de perfil pela tecla.
 import { criarHidSimulado } from './mockgravacao.js';
 import { soma } from './v1.js';
@@ -8,7 +8,7 @@ import { gravacaoV1 } from './mockv1gravacao.js';
 const MAPA = [[], [41, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 101, 228, 1]];
 const MAPA68 = [[], [...MAPA[1], 73], [...MAPA[2], 76], [...MAPA[3], 75], [...MAPA[4], 82, 78], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, 1, 228, 80, 81, 79]];
 export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1')) {
-  const w68 = jeito === 'win68' || jeito === 'paws68', paws = jeito === 'paws' || jeito === 'paws68', modelo = MODELOS_V1[w68 ? 100800769 : 167909634], mapa = w68 ? MAPA68 : MAPA, nomeUsb = modelo.nome;
+  const w68 = jeito === 'win68' || jeito === 'paws68', paws = jeito === 'paws' || jeito === 'paws68', v8 = new URLSearchParams(location.search).get('fw') === '8', modelo = MODELOS_V1[w68 ? 100800769 : 167909634], mapa = w68 ? MAPA68 : MAPA, nomeUsb = modelo.nome;
   const ordemLed = [1, 2, 3, 4, 5].flatMap((l) => { const k = mapa[l].map((t, c) => (t ? l * 21 + c : 0)).filter(Boolean); return (l & 1) === modelo.ledInverso ? k.reverse() : k; });
   let fase = 0, ultima = 0; // onda da luz simulada
   let trocou = -1e9; // hora da última troca de perfil, para a indicação
@@ -56,11 +56,17 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       }
       if (cmd === 32) { const o = q[1] | (q[2] << 8); if (q[0] === 1) macros.set(o, [...q.slice(4)]); d = [0, q[1], q[2], q[3], ...(macros.get(o) ?? [])]; }
       if (cmd === 33) { const k = `${perfil}-${q[1]}`; if (q[0] === 1 && jeito !== 'surdo') macros.set(k, [...q.slice(1)]); d = [0, ...(macros.get(k) ?? [q[1], 0, 0, 0, 0, 0, 0, 0, 0, 0])]; }
-      if (cmd === 60 && paws) { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [8, 0xff, 0x7f, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
+      if (cmd === 60 && paws) { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [v8 ? 8 : 9, 0xff, v8 ? 0x7f : 0xff, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
       if (cmd === 62 && paws) { // uma onda colorida que anda, só para ver a tela
         const agora = Math.floor(performance.now() / 20) * 20, ritmo = [900, 600, 400, 260, 170, 110][Math.min(5, luz[40])]; fase += (agora - (ultima || agora)) / ritmo; ultima = agora; // obedece à Velocidade; a fase acumulada evita salto ao mudar
         const x = (n, f) => (hid.dormindo ? 0 : 1) * Math.round(31 * (1 + Math.sin((luz[37] & 2 ? -fase : fase) + n / 5 + f)) * (luz[37] & 1));
-        d = [q[0], luz[37], 4, ...Array.from({ length: 18 }, (_, i) => (q[0] + i < modelo.leds ? indica(q[0] + i) ?? [0, 2.1, 4.2].map((f) => x(q[0] + i, f)) : [0, 0, 0])).flat(), 0x4d];
+const cor = (i) => (i < modelo.leds ? indica(i) ?? [0, 2.1, 4.2].map((f) => x(i, f)) : [0, 0, 0]);
+        if (!v8) { // o quadro inteiro, em 4 pacotes, com número, hora e idade
+          const n = modelo.leds * 3 + 7, b = new Uint8Array(256); b.set([0x5c, n, r, soma(n, r, 0x4d), agora / 20, luz[37], 4, agora, agora >> 8, performance.now() - agora, ...Array.from({ length: modelo.leds }, (_, i) => cor(i)).flat(), 0x4d]);
+          for (let o = 0; o < 256; o += 64) { const p4 = b.slice(o, o + 64); queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(p4.buffer); this.dispatchEvent(e); }); }
+          return;
+        }
+        d = [q[0], luz[37], 4, ...Array.from({ length: 18 }, (_, i) => cor(q[0] + i)).flat(), 0x4d];
       }
       if (cmd === 42) { d = [0]; for (let i = 1; i + 3 < q.length; i += 4) { if (q[0] === 1 && jeito !== 'surdo') cores.set(q[i], q.slice(i + 1, i + 4)); d.push(q[i], ...(cores.get(q[i]) ?? [0, 0, 0])); } }
       if (cmd === 18) { const b = new Uint8Array(132); b.set([0x5c, 128, r, soma(128, r, 0), 0, q[1]]); hid.aoVivo?.(q[0], q[1], b); for (let o = 0; o < 192; o += 64) { const x = new Uint8Array(64); x.set(b.slice(o, o + 64)); queueMicrotask(() => { const e = new Event('inputreport'); e.reportId = 0; e.data = new DataView(x.buffer); this.dispatchEvent(e); }); } return; }

@@ -13,8 +13,10 @@ const CONHECIDOS = {
   '41504d5c81193197479cbf48838879b1b435135bd4f4d21f29aa1e1b4fbaeee8': { placa: 167909634, tamanho: 105536, nome: 'MadCatPAWS v7 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '8a6c44ff0c7ab93a9acc9e0662bb3217fdd2017768bca9c32854acc9a6d71000': { placa: 167909634, tamanho: 105572, nome: 'MadCatPAWS v8 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '2c916d01ceb2ea065f13fb226a743c4f3f79ae7da119816c24951e2cb45ead89': { placa: 167909634, tamanho: 104236, nome: 'MadCatPAWS v5 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
+  'e4bacf585ac89b105e1916a756a3f8e52d094df1691b4ed55370a381aa5c123c': { placa: 167909634, tamanho: 105980, nome: 'MadCatPAWS v9 do WIN 60 HE MAX (sobre a 1.1.1)', teste: true },
   '609a2a6f9f1af7773874ef4511d2357e0ae0385f9ce0e2136fae4fa8e139f76a': { placa: 100800769, tamanho: 101208, nome: 'Oficial 1.1.1 do WIN 68 HE MAX' },
   'd665f0bdb837564a4c342b7a1a43ddee46a174315c595d8e1582941e381072c3': { placa: 100800769, tamanho: 105644, nome: 'MadCatPAWS v8 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
+  'f844e1352638f9aca8303bc87061fff3e48c39b4160e89d6340b8c47e02fb0aa': { placa: 100800769, tamanho: 106052, nome: 'MadCatPAWS v9 do WIN 68 HE MAX (sobre a 1.1.1)', teste: true },
 };
 const BLOCO = 244, LIMITE = 0x1a000, FF = 255;
 const FOLGA = 5; // ms entre a resposta de um bloco e o próximo: o hub nunca espera menos que isso
