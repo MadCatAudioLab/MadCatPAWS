@@ -58,7 +58,7 @@ export function criarHidV1(jeito = new URLSearchParams(location.search).get('v1'
       if (cmd === 33) { const k = `${perfil}-${q[1]}`; if (q[0] === 1 && jeito !== 'surdo') macros.set(k, [...q.slice(1)]); d = [0, ...(macros.get(k) ?? [q[1], 0, 0, 0, 0, 0, 0, 0, 0, 0])]; }
       if (cmd === 60 && paws) { const k = `${q[0] > 1 ? 'mt' : 'aj'}-${q[0] < 2 && q[1] >= 16 && q[1] < 32 ? 'geral' : perfil}-${q[1] > 0x7f && q[1] < 0x90 && q[0] < 2 ? q[1] & 63 : q[1]}`; if (q[0] & 1) ajustes.set(k, [...q.slice(2, 6)]); d = [q[0], q[1], ...(q[0] === 0 && q[1] === 0x40 ? [8, 0xff, 0x7f, 0] : ajustes.get(k) ?? [0, 0, 0, 0]), 0x4d]; }
       if (cmd === 62 && paws) { // uma onda colorida que anda, só para ver a tela
-        const agora = performance.now(), ritmo = [900, 600, 400, 260, 170, 110][Math.min(5, luz[40])]; fase += (agora - (ultima || agora)) / ritmo; ultima = agora; // obedece à Velocidade; a fase acumulada evita salto ao mudar
+        const agora = Math.floor(performance.now() / 20) * 20, ritmo = [900, 600, 400, 260, 170, 110][Math.min(5, luz[40])]; fase += (agora - (ultima || agora)) / ritmo; ultima = agora; // obedece à Velocidade; a fase acumulada evita salto ao mudar
         const x = (n, f) => (hid.dormindo ? 0 : 1) * Math.round(31 * (1 + Math.sin((luz[37] & 2 ? -fase : fase) + n / 5 + f)) * (luz[37] & 1));
         d = [q[0], luz[37], 4, ...Array.from({ length: 18 }, (_, i) => (q[0] + i < modelo.leds ? indica(q[0] + i) ?? [0, 2.1, 4.2].map((f) => x(q[0] + i, f)) : [0, 0, 0])).flat(), 0x4d];
       }

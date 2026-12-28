@@ -43,7 +43,7 @@ with PW() as p:
   cl(A_);tg=lambda t:g.locator(f'label.toggle:has-text("{t}")').last
   tg('Rapid Trigger nas teclas').click();w(700);ok('ligar o RT entra no continuo',modo(),0x20)
   tg('Rapid Trigger contínuo').click();w(700);ok('desligar o continuo: normal',modo(),0x30);foto('rt')
-  T.f.t+=600;T.f.roda([],700);abre();pag('performance');aba('rt');cl(A_);w(200);ok('volta normal depois de recarregar',(tg('Rapid Trigger nas teclas').locator('input').is_checked(),tg('Rapid Trigger contínuo').locator('input').is_checked()),(True,False))
+  T.f.t+=600;[T.f.volta() for _ in range(700) if [setattr(T.f,"t",T.f.t+1)]];abre();pag('performance');aba('rt');cl(A_);w(200);ok('volta normal depois de recarregar',(tg('Rapid Trigger nas teclas').locator('input').is_checked(),tg('Rapid Trigger contínuo').locator('input').is_checked()),(True,False))
   # luz: o desenho e o que os LEDs mostram, tecla por tecla
   LED={k:v[0] for k,v in mapa().items()}
   pag('luz');w(700)
