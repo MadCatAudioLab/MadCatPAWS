@@ -548,3 +548,8 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Com a luz junto (repouso já assentado, app lendo os LEDs, 1,6 a 3 ciclos por instrução): teclas usam 26 a 55% do tempo (v11 91 a 190%), volta de 254 a 258 us, quadros de 20 ms, maior 21,4.
 - Relatórios iguais aos da v11 em 2.586 eventos, mesma resposta e mesmos picos. A média do Rapid Trigger da v12 ficou de fora: não foi conferida.
 - Oficial 1.1.4 do WIN 68: notas no projeto, `claude/win-v12-desfeita-e-1.1.4.md`.
+
+0.9.42 (28/12/2026, 17:45, pedido do Victor: "confere"): **WIN 60 e WIN 68 HE MAX com o patch v14: a v13 com o Rapid Trigger percebendo antes a volta da tecla.** **Só no simulador.** WIN 60: SHA-256 b9c92ce67c5377a75d73cdcce26f1ea9506ea56ac855c4578f6869d11b578f37, 105864 bytes, sobram 120. WIN 68: 35c74f9d82076ed5bca8f97dee6eff5aeb58a35bf02db1f764919cbd8b0180eb, 105932 bytes, sobram 52. O app aceita também a v13.
+- É a média 1/2 + 1/2 do pico e do vale (0x13916 e 0x1393A), que veio da v12; medida de novo por nós. RT 0,1 mm a 150 mm/s: 205 para 152 µm. Números em `references/win60-he-max.md`. A 1.1.4 oficial também tirou a média de fábrica.
+- **0,05 mm da 1.1.4:** é o piso, não uma folga para soltar: menor ponto de acionamento possível e zona morta fixa no topo (abaixo disso o curso vira 0). Era 0,1 mm só no ponto. Conferido rodando a rotina de leitura da 1.1.4 (0x12fe8) no simulador. Não entrou no patch.
+- **Trava da v12:** o teclado iniciou a gravação e não completou (Victor confirmou com o dono, 17:36). Combina com o bootloader recusar o último pedaço: o código público do hub trata recusa como endereço 0 e volta ao começo. Continua sem prova.

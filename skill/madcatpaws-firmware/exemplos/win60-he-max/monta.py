@@ -95,6 +95,9 @@ for i in range(0x49a0-B,0x4d90-B,2): # as teclas F101 e F102 da Fn1 de fabrica, 
 troca(0x138aa,'93f50403',struct.pack('<I',0x20<<20|9<<15|7<<12|11<<7|0x13))
 troca(0x138c8,orig[0x138c8-B:0x138cc-B].hex(),jal(0x138c8,s('g_rtn'),0))
 troca(0x13842,orig[0x13842-B:0x13848-B].hex(),jal(0x13842,s('g_rep'),0)+NOP) # o repouso segue a leitura, sem cair sozinho
+# Rapid Trigger: o pico e o vale seguiam a leitura com media 3/4 + 1/4, que so atrasa depois do nosso filtro. Agora 1/2 + 1/2: 0x13916 vale (t5), 0x1393a pico (t6), sem gastar espaco. Direto, sem media, deu trocas falsas com ruido 6
+troca(0x13916,'8d45330fbf02'+orig[0x1391c-B:0x13922-B].hex(),bytes.fromhex('369f135f1f40')+NOP*3)
+troca(0x1393a,'8d45'+orig[0x1393c-B:0x13946-B].hex(),bytes.fromhex('b69f93df1f40')+NOP*3)
 # RAM: a area de alocacao encolhe (0x20007800 -> 0x20007640) e o laco que zera a RAM ao ligar passa a cobrir a nossa
 RAM,FIM=0x20007640,0x20007800
 troca(0xa4d8,'b786002093860680',lui(13,RAM))
