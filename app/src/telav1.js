@@ -150,13 +150,18 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     try { efeitoVivo = localStorage.getItem('luz-ao-vivo') !== '0'; } catch {}
     if (leLeds) for (const l of [1, 2, 3, 4, 5]) d.posicoes.filter((p) => p.linha === l).sort((a, b) => ((l & 1) === modeloV1(t).ledInverso ? b.coluna - a.coluna : a.coluna - b.coluna)).forEach((p) => ordemLed.set(`${p.linha}-${p.coluna}`, ordemLed.size));
     const chaveVivo = leLeds && toggle({ label: 'Mostrar efeito nas teclas', value: efeitoVivo, onChange: (v) => { efeitoVivo = v; try { localStorage.setItem('luz-ao-vivo', v ? '1' : '0'); } catch {} if (!v) { quadro = null; kb.recolor(); } } });
+    // repouso da luz, do próprio teclado: sem tecla apertada por alguns minutos os LEDs apagam, e o desenho parece travado
+    const avisoSono = leLeds && h('p', { class: 'muted small aviso-sono', hidden: true });
     async function verLeds() {
-      let falhas = 0, antes = '';
+      let falhas = 0, antes = '', escuro = 0;
       while (kb.el.isConnected && t.dev?.opened && falhas < 3) {
         const ver = efeitoVivo && pagina === 'luz' && !luzTecla && !ocupado && !document.hidden;
         if (ver) try {
           const q = await t.leds(), s = JSON.stringify(q); falhas = 0;
           if (efeitoVivo && pagina === 'luz' && !luzTecla && (s !== antes || !quadro)) { quadro = q; antes = s; kb.recolor(); }
+          if (q.some((x) => x.R || x.G || x.B) || !d.luz?.ligada || !d.luz.brilho || !d.luz.repouso) escuro = 0; else escuro ||= performance.now();
+          const dormiu = !!escuro && performance.now() - escuro > 1500;
+          if (avisoSono.hidden === dormiu) { avisoSono.hidden = !dormiu; avisoSono.textContent = `O teclado apagou a luz depois de ${d.luz?.repouso} min sem uso. Aperte qualquer tecla para acender. O tempo está em Ajustes > Apagar a luz sem uso.`; }
         } catch { falhas++; }
         // no ritmo do monitor, como no v2: uma espera fixa deixava a luz aos trancos
         await new Promise((ok) => (ver && !document.hidden ? requestAnimationFrame(ok) : setTimeout(ok, 200)));
@@ -250,7 +255,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           : pagina === 'luz' && paws ? ['Luz do teclado', 'Luz do perfil e Caps'].map((n, i) => [n, i === +luzTecla, () => { luzTecla = !!i; kb.select(() => false); menu(); kb.refresh(); painel(); }]) : [];
       lateral.hidden = !l.length; embaixo.classList.toggle('so-conteudo', !l.length);
       lateral.replaceChildren(...l.map(([n, on, f]) => h('button', { class: 'ghost' + (on ? ' on' : ''), 'data-lista': n, onClick: () => !on && f() }, n)));
-      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado', 'switch') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : pagina === 'teclas' ? [camada && modos && quadroModoFnV1({ t, d, n: camada, mudar, redesenhar }), temFabrica(t, d) && btRestaurar()].filter(Boolean) : pagina === 'luz' && chaveVivo && !luzTecla ? [chaveVivo] : []));
+      direita.replaceChildren(...(emPerf('curso', 'rt', 'avancado', 'switch') ? [['Selecionar todas', todas], ['WASD', WASD], ['Números', NUMEROS], ['Letras', LETRAS], ['Desmarcar', []]].map(([n, x]) => ladoBt(n, escolher(x))) : pagina === 'teclas' ? [camada && modos && quadroModoFnV1({ t, d, n: camada, mudar, redesenhar }), temFabrica(t, d) && btRestaurar()].filter(Boolean) : pagina === 'luz' && chaveVivo && !luzTecla ? [chaveVivo, avisoSono] : []));
       esquerda.replaceChildren(...(semMac ? [botoesSistema({ t, d, mudar, redesenhar })] : [])); esquerda.classList.toggle('com-sistema', semMac); topoKb.classList.toggle('modos-fn', modos && pagina === 'teclas');
       camadas.hidden = pagina !== 'teclas';
       camadas.replaceChildren(...(d.sistema && !semMac ? [h('span', { class: 'v1-grupo' }, opcoes(['WIN', 'MAC'], d.sistema === 'Mac' ? 1 : 0, (i) => mudar(`sistema ${i ? 'Mac' : 'Windows'}`, () => t.trocarSistema(!!i), { reler: true, texto: 'O teclado não trocou de sistema. Se ele tem o firmware modificado, desconecte, conecte de novo e use os botões Windows e Mac.' })))] : []),
