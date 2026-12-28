@@ -25,8 +25,9 @@ import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } fr
 import { rodaV3 } from './v3cor.js';
 import { painelCapsV3, corCaps, LUGAR_CAPS, cartaoLuzV3, chaveCores, separarLuzes, corVista, imagemDe, olharLuz, painelAvisoV3, temAviso, temLuzPropria, temVivo, corAviso, temTecla, poeTecla } from './v3luz.js';
 import { mostraFirmwareV3, painelFirmwareV3 } from './v3firmware.js';
-import { exportarV3, abrirV3, aplicarV3 } from './v3arquivo.js';
+import { exportarV3, abrirV3, aplicarV3, MACROS_VELHOS, prepararV3 } from './v3arquivo.js';
 import { progress } from './configfile.js';
+import { abrirTodos, exportarTodos, importarTodos, FALHA_TODOS, NOTA_TODOS } from './saida.js';
 
 const LUZES = { 1: 'Cor fixa', 2: 'Respiração', 3: 'Espectro', 4: 'Onda', 5: 'Ondulação', 6: 'Gotas', 7: 'Cobra', 8: 'Ao apertar', 9: 'Convergir', 10: 'Senoide', 11: 'Caleidoscópio', 12: 'Linha', 13: 'Cor por tecla', 14: 'Laser', 15: 'Onda circular', 16: 'Colorido', 17: 'Chuva', 18: 'Meteoro', 19: 'Apaga ao apertar', 23: 'Trem', 24: 'Fogos' };
 const LADOS = ['Apagada', 'Cor fixa', 'Respiração', 'Espectro', 'Onda', 'Cobra'];
@@ -209,15 +210,18 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   // o nome de cada perfil fica neste navegador: não conhecemos comando que o guarde no teclado
   const nomes = lembrar(`v3-nomes-${t.info.id}`) ?? {}, nomePerfil = (i) => nomes[i] || `Perfil ${i + 1}`;
   const trocarPara = async (i) => { if (t.calibrando) return alert('Termine a calibração antes de sair desta aba.'); if (i !== d.perfil && await mudar(`perfil ${i + 1}`, () => t.trocarPerfil(i))) await trazer(i); };
+  async function lerAtivo(i, passo) {
+    const x = await lerTudoV3(t, (s) => passo(s.replace('…', ''))); acertarCor(x.luz, i); x.cores = coresDe(i);
+    if (x.perfil !== i || ['base', 'fn', 'luz', 'col'].some((c) => d[c] && !x[c])) throw new Error('a leitura do perfil veio incompleta');
+    return x;
+  }
   // o teclado só entrega o perfil ativo inteiro: para exportar ou importar outro, ativa, faz e volta ao que estava, mesmo se falhar
   async function noPerfil(i, passo, f) {
     const meu = d.perfil;
     try {
       let x = d;
       if (i !== meu) {
-        passo('Ativando o perfil'); await t.trocarPerfil(i);
-        x = await lerTudoV3(t, (s) => passo(s.replace('…', ''))); acertarCor(x.luz, i); x.cores = coresDe(i);
-        if (x.perfil !== i || ['base', 'fn', 'luz', 'col'].some((c) => d[c] && !x[c])) throw new Error('a leitura do perfil veio incompleta');
+        passo('Ativando o perfil'); await t.trocarPerfil(i); x = await lerAtivo(i, passo);
       }
       await f(x);
     } finally { if (i !== meu) { passo('Voltando ao seu perfil'); await t.trocarPerfil(meu); } }
@@ -226,16 +230,42 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const p = progress('Exportando o perfil');
     return mudar(`exportar perfil ${i + 1}`, () => noPerfil(i, p.step, (x) => exportarV3(t, x, titulo, nomePerfil(i), p.step)), { falha: 'Não foi possível exportar o perfil. Copie o log e envie para vermos.' }).finally(p.close);
   }
+  function exportarTodosV3(quantos) {
+    const p = progress('Exportando todos os perfis'), meu = d.perfil, nomesT = Array.from({ length: quantos }, (_, i) => nomePerfil(i)); let agora = meu;
+    const usar = async (i) => { if (i !== agora) { await t.trocarPerfil(i); agora = i; } };
+    return mudar('exportar todos os perfis', () => exportarTodos({ teclado: titulo, nomes: nomesT,
+      cada: async (i) => {
+        const passo = (s) => p.step(`${nomesT[i]} (${i + 1}/${quantos}): ${s}`);
+        let x = d; if (i !== meu) { passo('Ativando o perfil'); agora = -1; await t.trocarPerfil(i); agora = i; x = await lerAtivo(i, passo); } else await usar(i);
+        await exportarV3(t, x, titulo, nomesT[i], passo);
+      },
+      voltar: () => { p.step('Voltando ao seu perfil'); return usar(meu); } }), { falha: FALHA_TODOS }).finally(p.close);
+  }
+  async function gravarArquivo(i, x, j, passo) {
+    await aplicarV3(t, x, j, (s) => { passo(s); log('v3 importar:', s); });
+    lembrar(chaveCores(t, i), j.cores ?? {});
+    const c = j.luz?.rgb; if (c && !['R', 'G', 'B'].every((k) => c[k] === COR_SERVICO[k])) lembrar(`v3-cor-efeitos-${t.info.id}-${i}`, c);
+    log('Configuração importada.');
+  }
+  async function importarTodosV3(quantos) {
+    let velhos = false;
+    const nomesT = Array.from({ length: quantos }, (_, i) => nomePerfil(i)), l = await abrirTodos({ nomes: nomesT, conferir: (j) => { const { erro, extras } = prepararV3(j, t); velhos ||= extras; return erro; } });
+    if (!l || ocupado) return;
+    if (velhos) alert(MACROS_VELHOS);
+    const p = progress('Importando todos os perfis'), meu = d.perfil; let agora = meu;
+    return mudar('importar todos os perfis', () => importarTodos({ lista: l, nomes: nomesT,
+      cada: async (i, j) => {
+        const passo = (s) => p.step(`${nomesT[i]} (${l.findIndex((x) => x.i === i) + 1}/${l.length}): ${s}`);
+        passo('Ativando o perfil'); if (i !== agora) { agora = -1; await t.trocarPerfil(i); agora = i; }
+        await gravarArquivo(i, await lerAtivo(i, passo), j, passo);
+      },
+      voltar: async () => { p.step('Voltando ao seu perfil'); if (agora !== meu) await t.trocarPerfil(meu); } }), { reler: true }).finally(p.close);
+  }
   async function importarPerfil(i) {
     const j = await abrirV3(t, nomePerfil(i));
     if (!j || ocupado) return;
     const p = progress('Importando a configuração');
-    await mudar(`importar perfil ${i + 1}`, () => noPerfil(i, p.step, async (x) => {
-      await aplicarV3(t, x, j, (s) => { p.step(s); log('v3 importar:', s); });
-      lembrar(chaveCores(t, i), j.cores ?? {});
-      const c = j.luz?.rgb; if (c && !['R', 'G', 'B'].every((k) => c[k] === COR_SERVICO[k])) lembrar(`v3-cor-efeitos-${t.info.id}-${i}`, c);
-      log('Configuração importada.');
-    }), { reler: true, falha: 'A importação parou no meio e o perfil pode estar incompleto. Veja o log (clique na versão, embaixo do menu) e importe de novo.' }).finally(p.close);
+    await mudar(`importar perfil ${i + 1}`, () => noPerfil(i, p.step, (x) => gravarArquivo(i, x, j, p.step)), { reler: true, falha: 'A importação parou no meio e o perfil pode estar incompleto. Veja o log (clique na versão, embaixo do menu) e importe de novo.' }).finally(p.close);
   }
 
   // a janela mudou de tamanho: refaz só se o teclado tiver de mudar, e nunca no meio da calibração ou de uma gravação
@@ -481,12 +511,12 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     function painelPerfil() {
       const renomear = (i) => { const n = prompt('Novo nome do perfil:', nomePerfil(i)); if (n === null) return; nomes[i] = n.trim().slice(0, 20); lembrar(`v3-nomes-${t.info.id}`, nomes); desenhar(); };
       conteudo.append(h('div', { class: 'v3-perfis' },
-        h('span', { class: 'muted' }, 'Personalize ou escolha um perfil'),
+        h('div', { class: 'picker-head' }, h('span', { class: 'muted' }, 'Personalize ou escolha um perfil'), quantos > 1 ? h('div', { class: 'row' }, h('button', { title: NOTA_TODOS, onClick: () => importarTodosV3(quantos) }, 'Importar todos'), h('button', { title: NOTA_TODOS, onClick: () => exportarTodosV3(quantos) }, 'Exportar todos')) : null),
         h('div', { class: 'cards' }, Array.from({ length: quantos }, (_, i) => h('div', { class: 'card cfg-item' + (i === d.perfil ? ' on' : ''), 'data-perfil': i, onClick: (e) => { if (!e.target.closest('button')) trocarPara(i); } },
           h('div', {}, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), nomePerfil(i)), h('button', { class: 'small-btn', title: 'O nome fica guardado neste navegador', onClick: () => renomear(i) }, 'Renomear')),
           h('div', { class: 'row' }, i === d.perfil ? h('span', { class: 'pill' }, 'Atual') : null, h('button', { class: 'ghost', onClick: () => importarPerfil(i) }, 'Importar'), h('button', { onClick: () => exportarPerfil(i) }, 'Exportar'))))),
         h('p', { class: 'muted small' }, 'O arquivo leva o perfil inteiro: teclas, Fn, funções avançadas, curso, luz, cores e macros. Os macros valem para o teclado todo.'),
-        h('p', { class: 'muted small' }, 'Para exportar ou importar um perfil que não é o atual, o app ativa esse perfil por alguns segundos e depois volta ao seu.')));
+        h('p', { class: 'muted small' }, 'Para exportar ou importar um perfil que não é o atual, o app ativa esse perfil por alguns segundos e depois volta ao seu.'), quantos > 1 ? h('p', { class: 'muted small' }, NOTA_TODOS) : null));
     }
     function painelCurso() {
       const c = sel.at(-1) ?? d.lugares.find((k) => d.base[k][0] === 0 && d.base[k][2]) ?? 0, rt = !!(d.col[COL.modo][c] & RT), passo = t.unidade >= 0.1 ? 0.1 : ficha?.c?.[2] >= 0.005 ? ficha.c[2] : 0.01, teto = ficha?.c?.[1] ?? 3.5, tetoRt = ficha?.a?.[1] ?? 2.5;

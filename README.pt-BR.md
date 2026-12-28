@@ -20,7 +20,7 @@ Tudo fica salvo no próprio teclado. Nenhum programa precisa ficar aberto.
 | Teclas avançadas | SOCD (snap tap), DKS, MPT, tap/hold comum, TGL, END e RS |
 | Iluminação | Efeitos, cor por tecla, RGB e HEX, efeito ao vivo no desenho |
 | Caracteres | º, ª, §, travessão e outros em qualquer tecla, por macro (Windows, Num Lock ligado) |
-| Macros e perfis | Gravação de macros, exportar e importar perfis (aceita arquivos do oficial) |
+| Macros e perfis | Gravação de macros, exportar e importar perfis, um por vez ou todos de uma vez em um .zip (aceita arquivos do oficial) |
 | Firmware | Gravação pelo app, conferindo o arquivo, o modelo e cada bloco |
 
 A tabela é dos teclados Sparklink. O app aceita os 586 modelos do hub oficial (lista de 23/12/2026) e mais 2 do v2; **destes, só o MK60, o AE64 Pro e o VGN Flash Extreme foram usados de verdade.** Os teclados da família antiga da Sparklink (230 modelos na lista de hub.sparklinkplayjoy.com) também são reconhecidos, ainda sem teste em um de verdade.
@@ -103,7 +103,7 @@ Não distribuímos arquivos de firmware. No app, em Configurações, há uma ski
 - **DanDan Tech**, pela ajuda nos testes dos teclados e pela solicitude de sempre em apoiar a comunidade. Canal no [YouTube](https://www.youtube.com/@dandantech) e grupo no [Telegram](https://t.me/dandantechdesconto).
 - **Ryan Tech**, pela ajuda nos testes e pelas fotos e informações sobre o VGN Flash Extreme. Canal no [YouTube](https://www.youtube.com/@ryantechofc) e, no Telegram, [Ryan Tech News](https://t.me/RYANTECHNEWS) e [Ryan Tech Promos](https://t.me/RYANTECHPROMOS).
 - **S7ØRMΞX**, do servidor do Discord MechKeys, por testar o MK60 e apontar erros no aplicativo: os valores mínimos que não apareciam nos ajustes de curso e a falta do Rapid Trigger contínuo.
-- **hanew**, do servidor do Discord MechKeys, por gravar o firmware oficial num WIN 68 HE MAX pelo hub oficial e capturar cada etapa. Foi essa captura que permitiu conferir a gravação deste aplicativo com um teclado de verdade.
+- **[hanew](https://youtube.com/@haneww)**, do servidor do Discord MechKeys, por gravar o firmware oficial num WIN 68 HE MAX pelo hub oficial e capturar cada etapa. Foi essa captura que permitiu conferir a gravação deste aplicativo com um teclado de verdade.
 
 ## Créditos
 - Teclados Sparklink: comunicação pelo SDK `@sparklinkplayjoy/sdk-keyboard-v2` (licença MIT).

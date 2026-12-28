@@ -6,6 +6,7 @@ import { temFuncao, PADRAO } from './pawsluz.js';
 import { estadoPadrao, ligarPadrao } from './padraoluz.js';
 import { usaV10, gravarMT } from './taphold.js';
 import { gravarSOCD } from './pares.js';
+import { abrirTodos, avisar, entregar, importarTodos, exportarTodos, juntando, FALHA_TODOS } from './saida.js';
 import { store, ROWS, COLS, loadAdvanced, loadLayout, physicalKeys } from './store.js';
 
 const SYSTEMS = ['WIN', 'MAC'];
@@ -83,7 +84,7 @@ export const fromFile = (a, pos) => {
 
 export async function exportConfig() {
   const { kb, dev, info } = store;
-  const done = progress('Exportando o perfil'); let tocava = false;
+  const done = juntando() ? { step: passoTodos, close() {} } : progress('Exportando o perfil'); let tocava = false;
   try {
     const layers = {}, defaults = {};
     const system = await eachSystem(async (s) => { done.step(`Teclas (${s})`); layers[s] = await readLayers(); });
@@ -125,13 +126,66 @@ export async function exportConfig() {
       system: { isAxisStatus: [...real].some((k) => perf[k]?.axisV2Id) ? 'v2' : 'v1', pid: dev.productId, vid: dev.vendorId, keyboardName: dev.productName, usage: 1, usagePage: 0xffb0, currentKeyboardSystem: system },
       version: 'v2', firmwareVersion: info.appVersion, ...(paws ? { paws: paws.bloco } : {}),
     };
-    const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' })), download: `${name.replace(/[^\p{L}\p{N} ._-]/gu, '') || 'perfil'}.json` });
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    log('Perfil exportado.');
-    if (paws?.faltou.length) alert('O perfil foi exportado, mas o teclado não informou uma das funções MadCat, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
-    if (semLuz) alert('O perfil foi exportado, mas o teclado não informou uma das luzes decorativas, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
-  } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log (clique na versão, embaixo do menu).'); } finally { if (tocava) await ligarPadrao(true).catch(() => {}); done.close(); }
+    entregar(JSON.stringify(file), `${name.replace(/[^\p{L}\p{N} ._-]/gu, '') || 'perfil'}.json`);
+    if (paws?.faltou.length) avisar('O perfil foi exportado, mas o teclado não informou uma das funções MadCat, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
+    if (semLuz) avisar('O perfil foi exportado, mas o teclado não informou uma das luzes decorativas, que ficou de fora. Veja o log (clique na versão, embaixo do menu).');
+  } catch (e) { if (juntando()) throw e; log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Veja o log (clique na versão, embaixo do menu).'); } finally { if (tocava) await ligarPadrao(true).catch(() => {}); done.close(); }
+}
+
+// todos os perfis num .zip: o teclado só entrega o que está em uso, então ativa um por vez e volta ao de antes
+let passoTodos = () => {};
+async function usar(key) { // currentConfig antes de mandar: a resposta também chega como aviso e recarregaria a tela
+  if (key === store.currentConfig) return;
+  store.entrou = 0; store.currentConfig = key;
+  await run('setConfig', () => store.kb.setConfig(key)); await new Promise((r) => setTimeout(r, 300)); await loadLayout();
+}
+export async function exportAll(after) {
+  const { configs } = store, meu = store.currentConfig, done = progress('Exportando todos os perfis');
+  try {
+    await exportarTodos({ teclado: store.dev.productName, nomes: configs.map((c) => c.name),
+      cada: async (i) => {
+        passoTodos = (t) => done.step(`${configs[i].name} (${i + 1}/${configs.length}): ${t}`);
+        passoTodos('Ativando o perfil'); await usar(configs[i].key); await exportConfig();
+        if (store.currentConfig !== configs[i].key) throw new Error('o perfil foi trocado no teclado durante a leitura');
+      },
+      voltar: async () => { done.step('Voltando ao seu perfil'); await usar(meu); } });
+  } catch (e) { log('Exportação interrompida:', String(e?.message || e)); alert(FALHA_TODOS); } finally { passoTodos = () => {}; done.close(); after?.(); }
+}
+
+export async function importAll(after) {
+  const { configs } = store, nomes = configs.map((c) => c.name), lista = await abrirTodos({ nomes, conferir: recusa });
+  if (!lista) return;
+  const meu = store.currentConfig, done = progress('Importando todos os perfis');
+  try {
+    await importarTodos({ lista, nomes,
+      cada: async (i, j) => {
+        const step = (t) => done.step(`${nomes[i]} (${lista.findIndex((x) => x.i === i) + 1}/${lista.length}): ${t}`);
+        step('Ativando o perfil'); await usar(configs[i].key); await gravarTudo(j, { step });
+        if (store.currentConfig !== configs[i].key) throw new Error('o perfil foi trocado no teclado durante a gravação');
+      },
+      voltar: async () => { done.step('Voltando ao seu perfil'); await usar(meu); } });
+  } finally { done.close(); await loadLayout().catch(() => {}); after?.(); }
+}
+
+// por que o arquivo não serve neste teclado; null = serve
+function recusa(j) {
+  if (!Array.isArray(j?.keyboards) || !j.system) return 'Este arquivo não é uma configuração de teclado.';
+  if (+j.system.vid !== store.dev.vendorId || +j.system.pid !== store.dev.productId) return `Este arquivo é de outro teclado (${j.system.keyboardName || 'modelo desconhecido'}).`;
+  return null;
+}
+// grava o arquivo no perfil em uso, com as funções MadCat
+async function gravarTudo(j, done, gravar = () => write(j, done)) {
+  await gravar();
+  esquecerInativas(); // eram do perfil que acabou de ser substituído
+  if (j.paws) {
+    done.step('Funções MadCat');
+    const falhou = await gravarPaws(j.paws);
+    if (falhou.length) avisar(`O perfil foi importado, menos: ${falhou.join(', ')}. Veja o log (clique na versão, embaixo do menu).`);
+  }
+  await loadLayout();
+  const c = await conflitos(await modsSticky());
+  if (c.length) { const nomes = c.map(descreve).join('\n'); await inativar(c); avisar(`Este perfil usa sticky keys, então estas funções do arquivo ficaram inativas:\n\n${nomes}\n\nPara habilitar, desative o sticky keys em Teclas avançadas > Sticky keys.`); }
+  log('Configuração importada.');
 }
 
 export function importConfig(after) {
@@ -142,29 +196,18 @@ export function importConfig(after) {
     try { j = JSON.parse(await file.text()); } catch { return alert('Este arquivo não é um JSON válido.'); }
     const { vendorId: vid, productId: pid } = store.dev;
     const encrypted = typeof j.data === 'string' && !j.keyboards;
-    if (!encrypted) {
-      if (!Array.isArray(j.keyboards) || !j.system) return alert('Este arquivo não é uma configuração de teclado.');
-      if (+j.system.vid !== vid || +j.system.pid !== pid) return alert(`Este arquivo é de outro teclado (${j.system.keyboardName || 'modelo desconhecido'}).`);
-    }
+    const erro = encrypted ? null : recusa(j);
+    if (erro) return alert(erro);
     const name = store.configs.find((c) => c.key === store.currentConfig)?.name;
     if (!confirm(`Substituir a configuração do perfil "${name}" pelo arquivo "${file.name}"?`)) return;
     const done = progress('Importando a configuração');
     try {
-      if (encrypted) {
+      if (encrypted) await gravarTudo({}, done, async () => {
         done.step('Lendo arquivo criptografado');
         const r = await run('importConfiguration', () => store.kb.importConfiguration(file, [], { vid, pid }));
         if (!r?.success) throw new Error(r?.error || 'arquivo recusado');
-      } else await write(j, done);
-      esquecerInativas(); // eram do perfil que acabou de ser substituído
-      if (!encrypted && j.paws) {
-        done.step('Funções MadCat');
-        const falhou = await gravarPaws(j.paws);
-        if (falhou.length) alert(`O perfil foi importado, menos: ${falhou.join(', ')}. Veja o log (clique na versão, embaixo do menu).`);
-      }
-      await loadLayout();
-      const c = await conflitos(await modsSticky());
-      if (c.length) { const nomes = c.map(descreve).join('\n'); await inativar(c); alert(`Este perfil usa sticky keys, então estas funções do arquivo ficaram inativas:\n\n${nomes}\n\nPara habilitar, desative o sticky keys em Teclas avançadas > Sticky keys.`); }
-      log('Configuração importada.');
+      });
+      else await gravarTudo(j, done);
     } catch (e) { log('Importação interrompida:', String(e?.message || e)); alert('A importação parou no meio e o perfil pode estar incompleto. Veja o log (clique na versão, embaixo do menu) e importe de novo.'); } finally {
       done.close();
       await loadLayout().catch(() => {});

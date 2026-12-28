@@ -17,7 +17,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Advanced keys | SOCD (snap tap), DKS, MPT, regular tap/hold, TGL, END and RS |
 | Lighting | Effects, per-key color, RGB and HEX, live effect on the drawing |
 | Characters | º, ª, §, em dash and others on any key, using macros (Windows, Num Lock on) |
-| Macros and profiles | Macro recording, profile export and import, with decorative lights (accepts official files) |
+| Macros and profiles | Macro recording, profile export and import (one at a time or all in a .zip), with decorative lights (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
 The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2. **Of these, only the MK60, the AE64 Pro and the VGN Flash Extreme have been used for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.

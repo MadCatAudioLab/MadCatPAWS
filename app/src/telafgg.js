@@ -21,7 +21,9 @@ import { quadroCaracteres } from './telacaracteres.js';
 import { MODO, BRILHO_MAX, vagaDe as vagaFgg, lerMacro, escreverMacro } from './fgg.js';
 import { vagaAv } from './hero.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
-import { exportarFgg, abrirFgg, aplicarFgg } from './fggarquivo.js';
+import { exportarFgg, abrirFgg, aplicarFgg, conferirFgg } from './fggarquivo.js';
+import { abrirTodos, exportarTodos, importarTodos, FALHA_TODOS, NOTA_TODOS } from './saida.js';
+import { progress } from './configfile.js';
 
 const vagaDe = (c) => vagaFgg(c) ?? vagaAv(c), desvio = (t, tp) => ({ TGL: 1, END: 2 }[tp] ?? 0) * t.vagas;
 const TESTADOS = []; // números de modelo confirmados num teclado de verdade (tiram a etiqueta "não testado")
@@ -116,12 +118,12 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
   t.aoMudar = (que, v) => { log(`⇠ teclado: ${que} ${v}`); if (que === 'perfil' && v === d?.perfil) return; clearTimeout(aviso.espera); aviso.espera = setTimeout(() => { if (d && !ativas && !vivo && !document.querySelector('dialog[open]')) carregar(); }, 400); };
   // uma operação inteira por vez: salvar a tabela não pode cruzar com outra mudança
   const emFila = (f) => { ativas++; const r = fila.then(f); fila = r.catch(() => {}).then(() => { ativas--; }); return r; };
-  const mudar = (rotulo, f, { reler = false } = {}) => emFila(async () => {
+  const mudar = (rotulo, f, { reler = false, falha = 'O teclado não confirmou a mudança. Copie o log e envie para vermos.' } = {}) => emFila(async () => {
     if (!t.liberado) return;
     await pararVivo(); const raiz = app.firstChild; raiz.inert = true; let falhou = false;
     try { log(`fgg → ${rotulo}`); await f(); log(`fgg ← ${rotulo}: ok`); } catch (e) { falhou = true; log(`✗ fgg ${rotulo}: ${e?.message || e}`); }
     raiz.inert = false;
-    if (falhou) alert('O teclado não confirmou a mudança. Copie o log e envie para vermos.');
+    if (falhou) alert(falha);
     if (falhou || reler) await carregar();
   });
   // o curso e a luz valem na hora, mas só ficam no teclado sem o cabo depois de salvos: o app salva sozinho 2 s depois da última mudança, para gastar pouco a memória
@@ -383,8 +385,37 @@ export async function mostrarFgg(app, t, { topo, rodape, sair, casca }) {
     const nomePerfil = (i) => d.nomesPerfis?.[i] || `Perfil ${i + 1}`;
     function painelPerfis() {
       const importar = async () => { const j = await abrirFgg(t, d); if (j) mudar('importar', () => aplicarFgg(t, d, j, (s) => log('fgg importar:', s)), { reler: true }); };
-      conteudo.append(h('div', { class: 'v3-perfis' }, h('div', { class: 'cards' }, h('div', { class: 'card cfg-item on' }, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), t.perfis ? nomePerfil(d.perfil) : 'No teclado'), h('div', { class: 'row' }, h('button', { class: 'ghost', disabled: !t.liberado, onClick: importar }, 'Importar'), h('button', { onClick: () => exportarFgg(t, d) }, 'Exportar'))), ...(t.perfis ? Array.from({ length: t.perfis }, (_, i) => i).filter((i) => i !== d.perfil).map((i) => h('div', { class: 'card cfg-item' }, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), nomePerfil(i)), h('div', { class: 'row' }, h('button', { class: 'ghost', disabled: !t.liberado, onClick: () => mudar(`perfil ${i + 1}`, () => t.mudarPerfil(i), { reler: true }) }, 'Usar este')))) : [])),
-        nota(t.perfis ? 'Importar e exportar valem para o perfil em uso.' : 'Estes teclados guardam uma configuração só. Exporte cada uma em um arquivo e importe a que quiser usar.')));
+      const varios = t.perfis > 1;
+      const importarTudo = async () => {
+        const nomes = Array.from({ length: t.perfis }, (_, i) => nomePerfil(i)), l = await abrirTodos({ nomes, conferir: (j) => conferirFgg(j, t, d) });
+        if (!l) return;
+        if (sujo.size) await salvar();
+        const p = progress('Importando todos os perfis'), meu = d.perfil; let agora = meu;
+        const usar = async (i) => { if (i !== agora) { agora = -1; await t.mudarPerfil(i); agora = i; } };
+        await mudar('importar todos os perfis', () => importarTodos({ lista: l, nomes,
+          cada: async (i, j) => {
+            const passo = (s) => { log('fgg importar:', s); p.step(`${nomes[i]} (${l.findIndex((x) => x.i === i) + 1}/${l.length}): ${s.replace('…', '')}`); };
+            passo('Ativando o perfil'); await usar(i); const x = await lerTudoFgg(t, passo);
+            if (x.incompleto || x.perfil !== i) throw new Error('a leitura do perfil veio incompleta');
+            await aplicarFgg(t, x, j, passo);
+          },
+          voltar: () => { p.step('Voltando ao seu perfil'); return usar(meu); } }), { reler: true }).finally(p.close);
+      };
+      const todos = async () => { // o teclado só entrega o perfil em uso: ativa um por vez e volta ao de antes
+        if (sujo.size) await salvar(); // o que ainda não foi salvo é deste perfil
+        const p = progress('Exportando todos os perfis'), meu = d.perfil, nomes = Array.from({ length: t.perfis }, (_, i) => nomePerfil(i)); let agora = meu;
+        const usar = async (i) => { if (i !== agora) { agora = -1; await t.mudarPerfil(i); agora = i; } };
+        await mudar('exportar todos os perfis', () => exportarTodos({ teclado: t.nome, nomes,
+          cada: async (i) => {
+            const passo = (s) => p.step(`${nomes[i]} (${i + 1}/${nomes.length}): ${s.replace('…', '')}`);
+            passo('Ativando o perfil'); await usar(i); const x = await lerTudoFgg(t, passo);
+            if (x.perfil !== i) throw new Error('a leitura do perfil veio incompleta');
+            exportarFgg(t, x);
+          },
+          voltar: () => { p.step('Voltando ao seu perfil'); return usar(meu); } }), { reler: true, falha: FALHA_TODOS }).finally(p.close);
+      };
+      conteudo.append(h('div', { class: 'v3-perfis' }, varios ? h('div', { class: 'picker-head' }, h('span', { class: 'muted' }, 'Personalize ou escolha um perfil'), h('div', { class: 'row' }, h('button', { disabled: !t.liberado || d.perfil == null, title: NOTA_TODOS, onClick: importarTudo }, 'Importar todos'), h('button', { disabled: !t.liberado || d.perfil == null, title: NOTA_TODOS, onClick: todos }, 'Exportar todos'))) : null, h('div', { class: 'cards' }, h('div', { class: 'card cfg-item on' }, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), t.perfis ? nomePerfil(d.perfil) : 'No teclado'), h('div', { class: 'row' }, h('button', { class: 'ghost', disabled: !t.liberado, onClick: importar }, 'Importar'), h('button', { onClick: () => exportarFgg(t, d) }, 'Exportar'))), ...(t.perfis ? Array.from({ length: t.perfis }, (_, i) => i).filter((i) => i !== d.perfil).map((i) => h('div', { class: 'card cfg-item' }, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), nomePerfil(i)), h('div', { class: 'row' }, h('button', { class: 'ghost', disabled: !t.liberado, onClick: () => mudar(`perfil ${i + 1}`, () => t.mudarPerfil(i), { reler: true }) }, 'Usar este')))) : [])),
+        nota(t.perfis ? 'Importar e exportar valem para o perfil em uso.' : 'Estes teclados guardam uma configuração só. Exporte cada uma em um arquivo e importe a que quiser usar.'), varios ? nota(NOTA_TODOS) : null));
     }
     function painelConfig() {
       const linha = (n, v) => h('p', { class: 'v3-dado' }, h('span', { class: 'muted' }, n), h('b', {}, v ?? '—'));

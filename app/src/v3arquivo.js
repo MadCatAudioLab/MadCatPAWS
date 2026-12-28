@@ -1,5 +1,6 @@
 // Terceira família: exportar e importar um perfil num JSON nosso. Leva teclas, Fn, funções avançadas, acionamento, luz, cores e macros.
 import { h, log } from './ui.js';
+import { entregar } from './saida.js';
 import { COL, LUGARES, montarMacro } from './v3.js';
 import { avisoValido, imagemDe, luzPropria, temAviso, temLuzPropria } from './v3luz.js';
 import { REGISTROS, VAZIO, gravarOps, regValido } from './v3opcoes.js';
@@ -19,8 +20,7 @@ export async function exportarV3(t, d, nome, perfil, passo) {
     if (temLuzPropria(t)) j.paws.luzPropria = luzPropria(t, d.perfil);
     if (temAviso(t)) j.paws.aviso = await t.lerAviso(d.perfil); // o aviso de quando este perfil entra
   }
-  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j)], { type: 'application/json' })), download: `${`${nome || 'teclado'} ${perfil}`.replace(/[^\p{L}\p{N} ._-]/gu, '')}.json` });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); log('Perfil exportado.');
+  entregar(JSON.stringify(j), `${`${nome || 'teclado'} ${perfil}`.replace(/[^\p{L}\p{N} ._-]/gu, '')}.json`);
 }
 // confere o arquivo inteiro antes de mexer no teclado
 function conferir(j, t) {
@@ -40,19 +40,24 @@ function converter(j) {
   for (const m of [j.base, j.fn, ...(j.sub ?? []), ...j.paws.fns]) troca(m);
   delete j.paws.propria; j.paws.camadas = 3; for (let i = 0; i < 2; i++) j.paws.fns.push(Array.from({ length: 128 }, () => [0, 0, 0, 0]));
 }
+export const MACROS_VELHOS = 'Este arquivo é de uma versão anterior do app, que podia trocar os macros 2 a 50. Eles não serão importados; o resto do perfil, sim.';
+// acerta o que vem de versões antigas e confere; não mexe no teclado. -> { erro, extras }
+export function prepararV3(j, t) {
+  // até a 0.3.99, os macros 2 a 50 de um gen2 podiam sair trocados no arquivo (ver macro() em v3.js) ou como lixo de memória vazia, e o arquivo era recusado: só o primeiro vale
+  const velho = j?.versao === 1 && j.tipo === 'gen2' && j.macros && typeof j.macros === 'object', extras = velho && Object.keys(j.macros).some((i) => i !== '0' && !lixo(j.macros[i]));
+  if (velho) j.macros = j.macros[0] && !lixo(j.macros[0]) ? { 0: j.macros[0] } : {};
+  converter(j);
+  return { erro: conferir(j, t), extras };
+}
 const lixo = (m) => !m?.acoes?.length || m.acoes.every((x) => x?.tecla === 255);
 // escolhe, confere e pergunta; ainda não mexe no teclado
 export async function abrirV3(t, perfil) {
   const arq = await new Promise((ok) => { const i = h('input', { type: 'file', accept: '.json,application/json', onChange: () => ok(i.files[0]) }); i.addEventListener('cancel', () => ok(null)); i.click(); });
   if (!arq) return null;
   let j; try { j = JSON.parse(await arq.text()); } catch { alert('Este arquivo não é um JSON válido.'); return null; }
-  // até a 0.3.99, os macros 2 a 50 de um gen2 podiam sair trocados no arquivo (ver macro() em v3.js) ou como lixo de memória vazia, e o arquivo era recusado: só o primeiro vale
-  const velho = j?.versao === 1 && j.tipo === 'gen2' && j.macros && typeof j.macros === 'object', extras = velho && Object.keys(j.macros).some((i) => i !== '0' && !lixo(j.macros[i]));
-  if (velho) j.macros = j.macros[0] && !lixo(j.macros[0]) ? { 0: j.macros[0] } : {};
-  converter(j);
-  const erro = conferir(j, t);
+  const { erro, extras } = prepararV3(j, t);
   if (erro) { alert(erro); return null; }
-  if (extras) alert('Este arquivo é de uma versão anterior do app, que podia trocar os macros 2 a 50. Eles não serão importados; o resto do perfil, sim.');
+  if (extras) alert(MACROS_VELHOS);
   if (!confirm(`Substituir tudo do perfil "${perfil}" pelo arquivo "${arq.name}"? Os macros valem para o teclado todo e também mudam.`)) return null;
   return j;
 }

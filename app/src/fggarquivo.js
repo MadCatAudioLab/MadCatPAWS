@@ -1,13 +1,14 @@
 // Quarta família (MADLIONS / FGG): exportar e importar a configuração num JSON nosso. O teclado guarda uma só.
 import { h, log } from './ui.js';
+import { entregar, juntando } from './saida.js';
 
 const TIPO = 'madcatpaws-fgg';
 export function exportarFgg(t, d) {
+  if (d.incompleto && juntando()) throw new Error('a leitura do perfil veio incompleta');
   if (d.incompleto) return alert('O teclado não respondeu a uma parte das perguntas, e o arquivo ficaria incompleto. Reconecte e tente de novo.');
   const { camadas, curso, rt, luz, lateral, cores, opcoes, morta, jogo, fundo, pares, toques, dks, mpt, trocas, macros } = d;
   const j = { formato: TIPO, versao: 2, familia: t.familia, modelo: t.nome, tipo: t.tipo, colunas: t.cols, passo: t.passo, firmware: t.versao, camadas, curso, rt, luz, lateral, cores, opcoes, morta, jogo, fundo, pares, toques, dks, mpt, trocas, macros, nomesMacro: t.nomesMacro };
-  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(j)], { type: 'application/json' })), download: `${t.nome}.json` });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); log('Perfil exportado.');
+  entregar(JSON.stringify(j), `${t.nome}.json`);
 }
 
 const n = (v, max) => Number.isInteger(v) && v >= 0 && v <= max, cor = (c) => c && ['R', 'G', 'B'].every((x) => n(c[x], 255)), lista = (l, tam, f) => Array.isArray(l) && l.length === tam && l.every(f), mm = (v) => typeof v === 'number' && v >= 0 && v <= 2;

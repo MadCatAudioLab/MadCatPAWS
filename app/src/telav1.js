@@ -9,7 +9,9 @@ import { encaixar } from './telav3.js';
 import { painelAvancadas, tiposDe, tipoAtual, mudarTipo, relerModos, lerMts } from './v1avancadas.js';
 import { painelMacro, adotar, etiquetaMacro, abrirMacroDa, arrastaMacro, usarMacro, caracteresV1, caractereDaTecla, usarCaractereV1 } from './v1macros.js';
 import { quadroCaracteres } from './telacaracteres.js';
-import { exportarV1, importarV1 } from './v1arquivo.js';
+import { aplicarV1, conferirV1, exportarV1, importarV1 } from './v1arquivo.js';
+import { abrirTodos, exportarTodos, importarTodos, FALHA_TODOS, NOTA_TODOS } from './saida.js';
+import { progress } from './configfile.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
 import { escala, ajustaJanela, mudarAjuste } from './escala.js';
@@ -496,11 +498,37 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     function painelPerfis() {
       const renomear = (i) => { const n = prompt('Novo nome do perfil:', nomePerfil(i)); if (n === null) return; nomes[i] = n.trim().slice(0, 20); lembrar(`v1-nomes-${t.info.placa}`, nomes); desenhar(); };
       const importar = async () => { const a = await importarV1(t, d); if (a) mudar('importar perfil', () => a.aplicar((s) => log('v1 importar:', s)), { reler: true }); };
-      conteudo.append(h('div', { class: 'v3-perfis' }, h('span', { class: 'muted' }, 'Personalize ou escolha um perfil'),
+      // o teclado só entrega o perfil em uso: ativa um por vez e volta ao de antes
+      const usar = async (i) => { if (await t.perfil() !== i) await t.trocarPerfil(i); };
+      const ler = async (i, passo) => {
+        passo('Ativando o perfil'); await usar(i); const x = await lerTudo(t, passo);
+        if (x.incompleto || x.perfil !== i) throw new Error('a leitura do perfil veio incompleta');
+        return x;
+      };
+      const importarTudo = async () => {
+        const nomesT = [0, 1, 2, 3].map(nomePerfil), l = await abrirTodos({ nomes: nomesT, conferir: (j) => conferirV1(j, t, d) });
+        if (!l || ocupado) return;
+        const p = progress('Importando todos os perfis'), meu = d.perfil;
+        return mudar('importar todos os perfis', () => importarTodos({ lista: l, nomes: nomesT,
+          cada: async (i, j) => { const passo = (s) => { log('v1 importar:', s); p.step(`${nomesT[i]} (${l.findIndex((x) => x.i === i) + 1}/${l.length}): ${s.replace('…', '')}`); }; await aplicarV1(t, await ler(i, passo), j, passo); },
+          voltar: () => { p.step('Voltando ao seu perfil'); return usar(meu); } }), { reler: true }).finally(p.close);
+      };
+      const todos = () => {
+        const p = progress('Exportando todos os perfis'), meu = d.perfil;
+        return mudar('exportar todos os perfis', () => exportarTodos({ teclado: titulo, nomes: [0, 1, 2, 3].map(nomePerfil),
+          cada: async (i) => {
+            const passo = (s) => p.step(`${nomePerfil(i)} (${i + 1}/4): ${s.replace('…', '')}`);
+            const x = await ler(i, passo);
+            adotar(t, x); // como ao abrir o perfil na tela: os macros das teclas entram na lista
+            await exportarV1(t, x);
+          },
+          voltar: () => { p.step('Voltando ao seu perfil'); return usar(meu); } }), { reler: true, texto: FALHA_TODOS }).finally(p.close);
+      };
+      conteudo.append(h('div', { class: 'v3-perfis' }, h('div', { class: 'picker-head' }, h('span', { class: 'muted' }, 'Personalize ou escolha um perfil'), h('div', { class: 'row' }, h('button', { disabled: d.perfil == null, title: NOTA_TODOS, onClick: importarTudo }, 'Importar todos'), h('button', { disabled: d.perfil == null, title: NOTA_TODOS, onClick: todos }, 'Exportar todos'))),
         h('div', { class: 'cards' }, [0, 1, 2, 3].map((i) => h('div', { class: 'card cfg-item' + (i === d.perfil ? ' on' : ''), 'data-perfil': i, onClick: (e) => { if (!e.target.closest('button')) trocarPara(i); } },
           h('div', {}, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), nomePerfil(i)), h('button', { class: 'small-btn', title: 'O nome fica guardado neste navegador', onClick: () => renomear(i) }, 'Renomear')),
           h('div', { class: 'row' }, i === d.perfil ? [h('span', { class: 'pill' }, 'Atual'), h('button', { class: 'ghost', onClick: importar }, 'Importar'), h('button', { onClick: () => exportarV1(t, d) }, 'Exportar')] : h('button', { class: 'ghost', onClick: () => trocarPara(i) }, 'Usar'))))),
-        nota('Importar e Exportar valem para o perfil atual. Para outro perfil, clique em Usar antes.')));
+        nota('Importar e Exportar valem para o perfil atual. Para outro perfil, clique em Usar antes.'), nota(NOTA_TODOS)));
     }
     function painelConfig() {
       const linha = (n, v) => h('p', { class: 'v3-dado' }, h('span', { class: 'muted' }, n), h('b', {}, v ?? '—'));

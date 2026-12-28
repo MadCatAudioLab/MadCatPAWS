@@ -20,7 +20,7 @@ Everything is saved in the keyboard itself. No program has to stay open.
 | Advanced keys | SOCD (snap tap), DKS, MPT, regular tap/hold, TGL, END and RS |
 | Lighting | Effects, per-key color, RGB and HEX, live effect on the drawing |
 | Characters | º, ª, §, em dash and others on any key, using macros (Windows, Num Lock on) |
-| Macros and profiles | Macro recording, profile export and import (accepts official files) |
+| Macros and profiles | Macro recording, profile export and import, one at a time or all at once in a .zip (accepts official files) |
 | Firmware | Flashing from the app, checking the file, the model and every block |
 
 This table is about the Sparklink keyboards. The app accepts the 586 models of the official hub (list from Dec 23, 2026), plus 2 from v2; **of these, only the MK60, the AE64 Pro and the VGN Flash Extreme have been used for real.** Keyboards from the older Sparklink family (230 models listed by hub.sparklinkplayjoy.com) are recognized too, but not yet tested on a real one.
@@ -103,7 +103,7 @@ We do not distribute firmware files. In the app, under Settings, there is a skil
 - **DanDan Tech**, for help testing the keyboards and for always being so willing to support the community. Channel on [YouTube](https://www.youtube.com/@dandantech) and group on [Telegram](https://t.me/dandantechdesconto).
 - **Ryan Tech**, for help with testing and for the photos and information about the VGN Flash Extreme. Channel on [YouTube](https://www.youtube.com/@ryantechofc) and, on Telegram, [Ryan Tech News](https://t.me/RYANTECHNEWS) and [Ryan Tech Promos](https://t.me/RYANTECHPROMOS).
 - **S7ØRMΞX**, from the MechKeys Discord server, for testing the MK60 and reporting errors in the app: the minimum values that did not show in the travel settings and the missing continuous Rapid Trigger.
-- **hanew**, from the MechKeys Discord server, for flashing the official firmware on a WIN 68 HE MAX through the official hub and capturing every step. That capture is what let us check the flashing in this app against a real keyboard.
+- **[hanew](https://youtube.com/@haneww)**, from the MechKeys Discord server, for flashing the official firmware on a WIN 68 HE MAX through the official hub and capturing every step. That capture is what let us check the flashing in this app against a real keyboard.
 
 ## Credits
 - Sparklink keyboards: communication through the `@sparklinkplayjoy/sdk-keyboard-v2` SDK (MIT license).

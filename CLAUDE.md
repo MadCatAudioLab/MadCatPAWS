@@ -553,3 +553,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - É a média 1/2 + 1/2 do pico e do vale (0x13916 e 0x1393A), que veio da v12; medida de novo por nós. RT 0,1 mm a 150 mm/s: 205 para 152 µm. Números em `references/win60-he-max.md`. A 1.1.4 oficial também tirou a média de fábrica.
 - **0,05 mm da 1.1.4:** é o piso, não uma folga para soltar: menor ponto de acionamento possível e zona morta fixa no topo (abaixo disso o curso vira 0). Era 0,1 mm só no ponto. Conferido rodando a rotina de leitura da 1.1.4 (0x12fe8) no simulador. Não entrou no patch.
 - **Trava da v12:** o teclado iniciou a gravação e não completou (Victor confirmou com o dono, 17:36). Combina com o bootloader recusar o último pedaço: o código público do hub trata recusa como endereço 0 e volta ao começo. Continua sem prova.
+
+0.9.43 (28/12/2026, 18:30, pedidos do Victor): **Exportar todos e Importar todos** em Perfis, em todo teclado com mais de um perfil (Sparklink v2 e v1, qmk.top, VGN, HERO, WIN 60 SE). Os botões de um perfil só continuam. `src/saida.js`: um .zip com um JSON por perfil, os mesmos arquivos do Exportar comum, com o número do perfil no nome.
+- O teclado só entrega o perfil em uso: o app ativa um por vez e volta ao de antes, também quando falha. Faltou um perfil na exportação: nada é baixado.
+- Importar todos aceita o .zip (também refeito pelo Windows) ou vários .json. Confere todos antes de mexer no teclado; parou no meio, diz em qual perfil. Espera 1,5 s depois de cada um, para o teclado salvar. Os nomes dos perfis no teclado não mudam.
+- **Família nova com perfis: usar `exportarTodos`, `importarTodos`, `entregar` e `avisar` de `saida.js`.** Testado só em teclados simulados.
+- README: link do YouTube do hanew. Firmware e skill não mudaram.
