@@ -2,7 +2,6 @@
 import sys,multiprocessing as mp
 A_=sys.argv[1:];sys.argv=['x',A_[0]]
 from sensor import *
-sys.argv=['x',*A_]
 FORMA=None
 KS=[l*21+c for l,c in MP_];B={'oficial':OF,**{a:open(a,'rb').read() for a in A_}}
 def prep(b,modo,at,rt,sig,g,morta=200):

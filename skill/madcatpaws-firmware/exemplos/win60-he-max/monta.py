@@ -1,21 +1,21 @@
 """python3 monta.py oficial.bin saida.bin   Compila o patch MadCatPAWS e encaixa no WIN 60 HE MAX 1.1.1 ou no WIN 68 HE MAX 1.1.1: o arquivo diz qual e. Precisa de clang, ld.lld, llvm-objcopy, llvm-nm."""
-import sys,struct,hashlib,subprocess,os,re,tempfile
+import sys,struct,hashlib,subprocess,os,re
 S,O=sys.argv[1:3];B=0x4000;d=bytearray(open(S,'rb').read());orig=bytes(d)
 MOD={'2b4b63e80b2a434505afe231af8788e40faa4f1474a50e24da532ae46ed6e426':60,'609a2a6f9f1af7773874ef4511d2357e0ae0385f9ce0e2136fae4fa8e139f76a':68}.get(hashlib.sha256(orig).hexdigest())
 assert MOD and len(d)==101208,'nao e o oficial 1.1.1 do WIN 60 HE MAX nem o do WIN 68 HE MAX'
-D=os.path.dirname(os.path.abspath(__file__));T=os.path.join(tempfile.gettempdir(),'w60');os.makedirs(T,exist_ok=True)
+D=os.path.dirname(os.path.abspath(__file__));T='/tmp/w60';os.makedirs(T,exist_ok=True)
 while len(d)%4:d.append(0)
 COD=B+len(d)
 # o que so servia ao Mac e vira espaco nosso: mapa de fabrica dele, troca de sistema, teclas F101 e F102, aviso luminoso e as duas mensagens
 BURACOS=[('mapa',0x45b0,0x49a0),('f101',0x164d4,0x1659e),('f102',0x165a2,0x1666c),('troca',0x12cd6,0x12d52),('msg',0x1c644,0x1c690),('aviso',0x9244,0x926e),
  # 0x16db0: em que tecla esta um codigo (acha). 0x16fda: o estado de cada tecla para a varredura, refeito em patch.c (junta)
  # mensagens de depuracao da fabrica (rt_kprintf e o que so ela usa) e a subtracao float, que passa a usar a soma
- ('acha',0x16db0,0x16e96),('junta',0x16fda,0x17192),('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2),('fil',0x137ae,0x13802)]
+ ('acha',0x16db0,0x16e96),('junta',0x16fda,0x17192),('subf',0x194a8,0x19824),('printf',0x1a2e0,0x1a31e),('formata',0x1a9ac,0x1afe2)]
 cc='clang --target=riscv32 -march=rv32imac -mabi=ilp32 -Oz -ffreestanding -fno-builtin -ffunction-sections -msmall-data-limit=0 -fno-asynchronous-unwind-tables -fno-jump-tables -Wall -Werror=implicit-function-declaration -c'+(' -DWIN68' if MOD==68 else '')
 tam={};sai=lambda c:subprocess.check_output(c,shell=True,text=True)
 for f in('patch.c','ganchos.S'):
-    subprocess.check_call(f'{cc} "{D}/{f}" -o "{T}/{f}.o"',shell=True)
-    for l in sai(f'llvm-objdump -h "{T}/{f}.o"').split('\n'):
+    subprocess.check_call(f'{cc} {D}/{f} -o {T}/{f}.o',shell=True)
+    for l in sai(f'llvm-objdump -h {T}/{f}.o').split('\n'):
         p=l.split()
         if len(p)>3 and p[1].startswith('.text.'):tam[p[1]]=int(p[2],16)
         assert not(len(p)>3 and re.match(r'\.(s?bss|s?data|s?rodata)',p[1]) and int(p[2],16)),l
@@ -26,9 +26,9 @@ def liga(usa):
     m='MEMORY{ '+' '.join(f'{n} : ORIGIN = {a:#x}, LENGTH = {b-a}' for n,a,b in BURACOS)+f' cauda : ORIGIN = {COD:#x}, LENGTH = 0x4000 }}\n'
     q='SECTIONS{ '+' '.join(f'.{n} : {{ '+' '.join(f'*({x})' for x in usa[n])+f' }} > {n}' for n,_,_ in BURACOS if usa[n])+' .cauda : { '+' '.join(f'*({x})' for x in cauda)+' } > cauda /DISCARD/ : { *(.text) *(.comment*) *(.riscv*) *(.note*) *(.llvm*) } }'
     open(T+'/l.ld','w').write(m+q)
-    r=subprocess.run(f'ld.lld -e {COD} -T "{T}/l.ld" '+' '.join(f'--defsym=of_{x}=0x{x}' for x in of)+f' "{T}/patch.c.o" "{T}/ganchos.S.o" -o "{T}/p.elf"',shell=True,capture_output=True,text=True)
+    r=subprocess.run(f'ld.lld -e {COD} -T {T}/l.ld '+' '.join(f'--defsym=of_{x}=0x{x}' for x in of)+f' {T}/patch.c.o {T}/ganchos.S.o -o {T}/p.elf',shell=True,capture_output=True,text=True)
     return r
-def secoes():return {p[1][1:]:(int(p[2],16),int(p[3],16)) for l in sai(f'llvm-objdump -h "{T}/p.elf"').split('\n') for p in[l.split()] if len(p)>3 and p[1][1:] in [*usa,'cauda']}
+def secoes():return {p[1][1:]:(int(p[2],16),int(p[3],16)) for l in sai(f'llvm-objdump -h {T}/p.elf').split('\n') for p in[l.split()] if len(p)>3 and p[1][1:] in [*usa,'cauda']}
 # do maior para o menor, cada funcao no menor buraco em que o ligador aceita
 livre={n:b-a for n,a,b in BURACOS}
 for x in sorted(tam,key=tam.get,reverse=True):
@@ -38,10 +38,10 @@ for x in sorted(tam,key=tam.get,reverse=True):
         if liga(usa).returncode==0:livre[n]=next(b-a for m,a,b in BURACOS if m==n)-secoes()[n][0];break
         usa[n].pop()
 r=liga(usa);assert r.returncode==0,r.stderr
-sy={l.split()[2]:int(l.split()[0],16) for l in sai(f'llvm-nm "{T}/p.elf"').split('\n') if len(l.split())==3}
+sy={l.split()[2]:int(l.split()[0],16) for l in sai(f'llvm-nm {T}/p.elf').split('\n') if len(l.split())==3}
 sc=secoes();tot=sum(t for t,_ in sc.values());usados=[]
 for n,(t,a) in sc.items():
-    subprocess.check_call(f'llvm-objcopy -O binary -j .{n} "{T}/p.elf" "{T}/{n}.bin"',shell=True);cod=open(f'{T}/{n}.bin','rb').read();assert len(cod)==t
+    subprocess.check_call(f'llvm-objcopy -O binary -j .{n} {T}/p.elf {T}/{n}.bin',shell=True);cod=open(f'{T}/{n}.bin','rb').read();assert len(cod)==t
     if n=='cauda':assert a==COD;d+=cod
     else:
         i,f=next((i,f) for m,i,f in BURACOS if m==n);assert i<=a and a+t<=f;d[i-B:f-B]=bytes(f-i);d[a-B:a-B+t]=cod
@@ -91,10 +91,6 @@ for i in range(0x49a0-B,0x4d90-B,2): # as teclas F101 e F102 da Fn1 de fabrica, 
 # Rapid Trigger normal: o modo 3 tambem entra no RT (a conta olha so o bit 5), e g_rtn o termina acima do ponto
 troca(0x138aa,'93f50403',struct.pack('<I',0x20<<20|9<<15|7<<12|11<<7|0x13))
 troca(0x138c8,orig[0x138c8-B:0x138cc-B].hex(),jal(0x138c8,s('g_rtn'),0))
-# Repouso bilateral sem vies negativo (preserva g_calma apos os tiques de 5 s) e pico/vale do RT com media 1/2 em vez de 3/4+1/4
-troca(0x13842,orig[0x13842-B:0x13848-B].hex(),jal(0x13842,s('g_rep'),0)+NOP)
-troca(0x13916,orig[0x13916-B:0x13922-B].hex(),bytes.fromhex('369f135f1f40')+NOP*3)
-troca(0x1393a,orig[0x1393a-B:0x13946-B].hex(),bytes.fromhex('b69f93df1f40')+NOP*3)
 # RAM: a area de alocacao encolhe (0x20007800 -> 0x20007640) e o laco que zera a RAM ao ligar passa a cobrir a nossa
 RAM,FIM=0x20007640,0x20007800
 troca(0xa4d8,'b786002093860680',lui(13,RAM))
