@@ -12,7 +12,7 @@ const RATE_LABEL = (k) => k.replace(/^R/, '').replace(/K?Hz$/, (u) => ` ${u.repl
 export default {
   id: 'settings',
   title: 'Configurações',
-  async mount(root, { store, rerender }) {
+  async mount(root, { store }) {
     const { kb, info } = store;
     let sleep = null, rates = [], rate = null;
     try { sleep = await run('getLightingSleepTime', () => kb.getLightingSleepTime()); } catch {}
@@ -43,9 +43,7 @@ export default {
 
     async function factory() {
       if (!confirm('Restaurar TUDO para o padrão de fábrica (layout, luz, performance, macros)?')) return;
-      await run('GFSRestore', () => kb.GFSRestore('All'));
-      log('Restaurado para o padrão de fábrica.');
-      rerender();
+      await store.restaurar();
     }
   },
 };

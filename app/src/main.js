@@ -20,6 +20,8 @@ import { createMock } from './mock.js';
 import { garantirAmbos, firmwareConferido } from './pawsluz.js';
 import { verPatch, botaoChave, aoMudarChave, reconhecido } from './chave.js';
 import { painelFirmware } from './firmware.js';
+import { progress } from './configfile.js';
+import { padraoLivre } from './padraoluz.js';
 import { conferirRespostas } from './respostas.js';
 import { criarHidSimulado } from './mockgravacao.js';
 import { criarHidV1 } from './mockv1.js';
@@ -34,7 +36,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.43';
+const VERSION = '0.9.44';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -50,11 +52,15 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 definirVersao(DEMO ? `${VERSION} demo` : VERSION);
 store.hid = !DEMO ? navigator.hid : new URLSearchParams(location.search).has('v1') ? criarHidV1() : new URLSearchParams(location.search).has('v3') ? criarHidV3() : new URLSearchParams(location.search).has('fgg') ? criarHidFgg() : new URLSearchParams(location.search).has('aula') ? criarHidAula() : criarHidSimulado();
 store.reconectar = connect; // depois de gravar o firmware
+store.restaurar = restaurarFabrica; // Configurações
 store.kb = DEMO ? createMock(store.hid) : new XDKeyboardV2({ configs: deviceFilters, usage: 1, usagePage: [0xffb0] });
 // registra no Log cada comando enviado ao teclado e a resposta
 const QUIET = /^(getPerformance|getKeyLayout|getKeyLayoutStyle|getMacroData|getMacroMode|getConfigName|getHigherKey|getRoute|getKeyStatus|getCalibrationStatus|getDecorate1Custom|getADCSample|getDefaultKeyLayout|getLightingCustom|on|off|getDevices)$/;
 const short = (v) => { try { const t = JSON.stringify(v); return t && t.length > 160 ? t.slice(0, 160) + '…' : t; } catch { return String(v); } };
 const rawKb = store.kb;
+let mandou = -1e9; // hora do último comando que muda algo no teclado
+const SO_LE = /^(get|on$|off$|init|closeDevice|setConfig$)/;
+let pedindoPerfil = 0, fimPerfil = -1e9; // getConfig e setConfig nossos: a resposta deles também chega como aviso de perfil
 if (!DEMO) conferirRespostas(rawKb);
 store.kb = new Proxy(rawKb, {
   get(t, prop) {
@@ -62,7 +68,9 @@ store.kb = new Proxy(rawKb, {
     if (typeof v !== 'function' || typeof prop !== 'string') return v;
     return (...args) => {
       if (DEMO) { const c = (window.__cont ||= {}); c[prop] = (c[prop] || 0) + 1; }
+      if (!SO_LE.test(prop)) mandou = window.performance.now();
       const r = v.apply(t, args);
+      if ((prop === 'getConfig' || prop === 'setConfig') && r instanceof Promise) { const fim = () => { pedindoPerfil--; fimPerfil = window.performance.now(); }; pedindoPerfil++; r.then(fim, fim); }
       if (QUIET.test(prop) || !(r instanceof Promise)) return r;
       log(`→ ${prop} ${args.map(short).join(' ')}`);
       return r.then((res) => { log(`← ${prop} ${short(res)}`); return res; }, (e) => { log(`✗ ${prop} ${e?.message || e}`); throw e; });
@@ -82,8 +90,20 @@ for (const ev of ['lightingBase', 'lightingPalette', 'lightingCustom', 'switchCo
     });
   } catch {}
 }
+let relendo = null;
+// Aviso do perfil em que já estamos, sem termos perguntado: é o reset pela tecla (F200 manda `02 03 01 00`). As teclas e as cores na memória do app não valem mais;
+// sem reler, a próxima mudança de cor regravaria as antigas (bug do Victor, 29/12/2026). O hub oficial relê a cada aviso.
+function perfilDeNovo() {
+  clearTimeout(relendo);
+  relendo = setTimeout(async () => {
+    if (!store.dev || gravacao.ativa) return;
+    log('O teclado avisou o mesmo perfil (padrão de fábrica pela tecla?): lendo tudo de novo.');
+    try { await loadConfigs(); await loadLayout(); await garantirAmbos(); renderShell(); route(); } catch (e) { log('Erro ao reler o teclado:', String(e?.message || e)); }
+  }, 1000);
+}
 async function onDeviceConfigSwitch(data) {
-  if (gravacao.ativa || !store.dev || !data?.key || data.key === store.currentConfig) return;
+  if (gravacao.ativa || !store.dev || !data?.key) return;
+  if (data.key === store.currentConfig) { if (!pedindoPerfil && window.performance.now() - fimPerfil > 500) perfilDeNovo(); return; }
   // durante a conexão a resposta do getConfig também chega como aviso: só registra, sem recarregar
   if (store.currentConfig == null) { store.currentConfig = data.key; return; }
   store.currentConfig = data.key;
@@ -222,28 +242,76 @@ async function connect(escolhido) {
     if (!store.dev) return renderConnect(NAO_RECONHECIDO);
     await kb.init(store.dev.id);
     log('Conectado:', store.dev.productName);
-    store.passo = store.entrou = 0;
-    try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }
-    completarRelato({ familia: 'Sparklink v2', firmware: store.info?.appVersion, series: [store.info?.sn] });
-    if (!store.info?.appVersion) { try { await kb.closeDevice(); } catch {} store.dev = null; return renderConnect(NAO_RECONHECIDO); }
-    // gravação interrompida antes: o teclado não digita até receber um firmware inteiro
-    if (store.info.runModeVersion === 255) return renderRecuperacao();
-    // igual ao site oficial: pergunta logo se o teclado tem LED duplo (em cima/embaixo da tecla).
-    // Sem isso o SDK lê os avisos de luz do teclado (Fn) como liga/desliga simples.
-    try { await run('getDoubleLighting', () => kb.getDoubleLighting()); } catch {}
-    const patch = await verPatch(); // decide se a chave MadCat pode ligar
-    completarRelato({ patch, origem: patch ? 'modificado' : firmwareConferido() ? 'oficial' : null });
-    await loadConfigs();
-    await loadLayout();
-    await garantirAmbos();
-    renderShell();
-    if (new URLSearchParams(location.search).has('resposta')) return document.getElementById('page').replaceChildren((await import('./resposta.js')).telaResposta(patch)); // comparar a resposta de dois firmwares
-    route();
+    await lerTeclado();
   } catch (e) {
     log('Erro ao conectar:', String(e?.message || e));
     store.dev = null;
     renderConnect('Não foi possível conectar. Veja o log.');
   }
+}
+
+// lê tudo do teclado já aberto e mostra a tela: ao conectar e depois do padrão de fábrica
+async function lerTeclado() {
+  const { kb } = store;
+  store.passo = store.entrou = 0;
+  try { store.info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch { store.info = {}; }
+  completarRelato({ familia: 'Sparklink v2', firmware: store.info?.appVersion, series: [store.info?.sn] });
+  if (!store.info?.appVersion) { try { await kb.closeDevice(); } catch {} store.dev = null; return renderConnect(NAO_RECONHECIDO); }
+  // gravação interrompida antes: o teclado não digita até receber um firmware inteiro
+  if (store.info.runModeVersion === 255) return renderRecuperacao();
+  // igual ao site oficial: pergunta logo se o teclado tem LED duplo (em cima/embaixo da tecla).
+  // Sem isso o SDK lê os avisos de luz do teclado (Fn) como liga/desliga simples.
+  try { await run('getDoubleLighting', () => kb.getDoubleLighting()); } catch {}
+  const patch = await verPatch(); // decide se a chave MadCat pode ligar
+  completarRelato({ patch, origem: patch ? 'modificado' : firmwareConferido() ? 'oficial' : null });
+  await loadConfigs();
+  await loadLayout();
+  await garantirAmbos();
+  renderShell();
+  if (new URLSearchParams(location.search).has('resposta')) return document.getElementById('page').replaceChildren((await import('./resposta.js')).telaResposta(patch)); // comparar a resposta de dois firmwares
+  route();
+}
+
+// Padrão de fábrica, como no hub oficial (v2-dev.xsyd.top, 29/12/2026): manda o comando, espera 3 s, lê tudo de novo e pede para recalibrar.
+// Se o teclado cair no meio, reconecta no mesmo modelo.
+async function restaurarFabrica() {
+  const { kb } = store, dev = store.dev?.data, antes = store.currentConfig, espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const p = progress('Restaurar padrão de fábrica');
+  try {
+    p.step('Restaurando');
+    store.currentConfig = null; // o aviso de troca de perfil que o reset causar não recarrega a tela no meio
+    let r = null;
+    try { r = await run('GFSRestore', () => kb.GFSRestore('All')); } catch {} // sem resposta: pode ter restaurado e caído; a leitura abaixo diz
+    if (r && r.key !== 'All') { store.currentConfig = antes; return alert('O teclado recusou o padrão de fábrica. Nada mudou.'); }
+    await espera(3000);
+    p.step('Lendo o teclado');
+    let info = null;
+    try { info = await run('getDevicesInfo', () => kb.getDevicesInfo()); } catch {}
+    if (info?.appVersion) await lerTeclado();
+    else {
+      store.dev = null;
+      for (let vez = 0; vez < 4 && !store.dev; vez++) { if (vez) await espera(1500); await connect(dev); }
+      if (!store.dev) return renderConnect('O teclado não voltou depois do padrão de fábrica. Tire e ponha o cabo e conecte de novo.');
+    }
+    log(r ? 'Restaurado para o padrão de fábrica.' : 'O teclado não confirmou o padrão de fábrica. Confira as teclas.');
+    if (store.dev && store.info.runModeVersion !== 255) avisarCalibracao(!!r);
+  } catch (e) {
+    log('Erro ao ler o teclado depois do padrão de fábrica:', String(e?.message || e));
+    store.dev = null;
+    renderConnect('Não foi possível ler o teclado depois do padrão de fábrica. Conecte de novo.');
+  } finally { p.close(); }
+}
+
+function avisarCalibracao(confirmou) {
+  const dlg = h('dialog', { class: 'dlg', 'aria-labelledby': 'cal-titulo' },
+    h('h3', { id: 'cal-titulo' }, confirmou ? 'Padrão de fábrica restaurado' : 'O teclado não confirmou o padrão de fábrica'),
+    h('p', { class: 'muted' }, confirmou ? 'Recalibre as teclas para o teclado ler bem o curso.' : 'Confira se as teclas voltaram ao de fábrica. Se voltaram, recalibre.'),
+    h('div', { class: 'row' },
+      h('button', { onClick: () => { dlg.remove(); store.abrirAba = 'calibration'; if (location.hash === '#performance') route(); else location.hash = '#performance'; } }, 'Calibrar agora'),
+      h('button', { class: 'ghost', onClick: () => dlg.remove() }, 'Depois')));
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 // ---------------- shell (cabeçalho + barra lateral) ----------------
@@ -327,6 +395,11 @@ function configButton() {
 }
 
 export async function switchConfig(key) {
+  if (key === store.currentConfig) return;
+  // O teclado guarda as teclas meio segundo depois da última mudança, e no perfil em que estiver. Trocar antes perde a mudança ou a leva para o outro perfil (simulador, 29/12/2026)
+  await padraoLivre();
+  const falta = 700 - (window.performance.now() - Math.max(mandou, store.gravouPadrao));
+  if (falta > 0) await new Promise((r) => setTimeout(r, falta));
   if (key === store.currentConfig) return;
   const antes = store.currentConfig;
   store.entrou = 0;

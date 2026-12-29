@@ -110,6 +110,7 @@ export function compactar(b, tam) {
 // ---- teclado ----
 async function pede(op, n = 0, onde = 0, dados = null, modo = 0) {
   const p = new Uint8Array(64); p.set([5, 6, op, n, onde & 255, onde >> 8, INDICE, modo]); if (dados) p.set(dados, 8);
+  if (!modo && op !== 4) store.gravouPadrao = performance.now();
   const r = await store.kb.deviceBase.sendData(p);
   return r && r[0] === 5 && r[1] === 6 && r[6] === INDICE && r[7] === 0x4d ? r : null;
 }
@@ -121,10 +122,11 @@ export const ligarPadrao = (sim, obedece = segue) => run(`padrão de luz: ${sim 
 const apagarTudo = () => run('padrão de luz: apagar', async () => { exige(await pede(0), 'apagar'); });
 // o começo do arquivo vai por último: se o cabo sair no meio, o teclado não vê padrão nenhum
 const gravarBloco = (a, b, aviso) => run('padrão de luz: salvar', async () => {
-  exige(await pede(0), 'apagar'); const partes = [], poe = (x, base) => { for (let o = 56; o < x.length; o += 56) partes.push([base + o, x.slice(o, o + 56)]); partes.push([base, x.slice(0, 56)]); };
+  const perfil = store.currentConfig; exige(await pede(0), 'apagar'); const partes = [], poe = (x, base) => { for (let o = 56; o < x.length; o += 56) partes.push([base + o, x.slice(o, o + 56)]); partes.push([base, x.slice(0, 56)]); };
   if (a) poe(a, 0);
   if (b) { const base = ETIQUETA - b.length; poe(b, base); partes.push([ETIQUETA, new Uint8Array([0x50, 0x45, 0x46, 0x32, base & 255, base >> 8, 255, 255])]); }
   for (const [i, [o, d]] of partes.entries()) {
+    if (store.currentConfig !== perfil) throw new Error('o perfil foi trocado no teclado durante a gravação'); // o resto iria para o outro perfil
     const r = exige(await pede(1, d.length, o, d), 'gravar');
     if (d.some((x, k) => r[8 + k] !== x)) throw new Error('a memória do teclado não guardou o padrão');
     aviso((i + 1) / partes.length);
@@ -145,15 +147,16 @@ export async function lerIndicacao() {
 // Os dois padrões do perfil moram no mesmo bloco, que só se apaga inteiro: gravar ou apagar um regrava o outro.
 // faz(tam) devolve os bytes do padrão novo em até tam bytes; null = apagar. Volta { compactou }: o outro perdeu detalhe para os dois caberem
 let ocupado = Promise.resolve();
+export const padraoLivre = () => ocupado; // a troca de perfil espera a gravação acabar
 function trocar(indicacao, faz, aviso = () => {}) {
   const vez = ocupado.then(async () => {
-    const dois = temFuncao(INDICA), outro = dois ? await (indicacao ? lerPadrao() : lerIndicacao()) : null, e = await estadoPadrao();
+    const perfil = store.currentConfig, mesmo = () => store.currentConfig === perfil, dois = temFuncao(INDICA), outro = dois ? await (indicacao ? lerPadrao() : lerIndicacao()) : null, e = await estadoPadrao();
     const novo = faz ? await faz(outro ? Math.max(METADE, ETIQUETA - outro.length) : indicacao ? ETIQUETA : TAM) : null;
     const resto = outro && novo ? compactar(outro, ETIQUETA - novo.length) : outro, [a, b] = indicacao ? [resto, novo] : [novo, resto];
     const volta = segue; if (e.ligado) await ligarPadrao(false);
     try { if (a || b) await gravarBloco(a, b, aviso); else await apagarTudo(); }
-    catch (x) { if (resto) await gravarBloco(indicacao ? resto : null, indicacao ? null : resto, () => {}).catch(() => {}); throw x; } // o que já existia não pode se perder por causa do novo
-    finally { if (e.ligado && indicacao && a) await ligarPadrao(true, volta).catch(() => {}); }
+    catch (x) { if (resto && mesmo()) await gravarBloco(indicacao ? resto : null, indicacao ? null : resto, () => {}).catch(() => {}); throw x; } // o que já existia não pode se perder por causa do novo
+    finally { if (e.ligado && indicacao && a && mesmo()) await ligarPadrao(true, volta).catch(() => {}); }
     return { compactou: resto !== outro };
   });
   ocupado = vez.catch(() => {});

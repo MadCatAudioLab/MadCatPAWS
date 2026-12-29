@@ -45,7 +45,7 @@ export function createMock(hid) {
   }
   const layers = [codes, codes.map((r) => r.map(() => 1)), codes.map((r, i) => r.map((_, c) => (i === 0 && c >= 1 && c <= 4 ? 0xf204 + c : 1))), codes.map((r) => r.map(() => 1))];
   const fabrica = structuredClone(layers);
-  const perf = {}, adv = {}, macros = {};
+  const perf = {}, adv = {}, macros = {}; let caiu = false;
   const MODES = ['NONE', 'DKS', 'MPT', 'MT', 'TGL', 'END', 'SOCD', 'RS'];
   const setAdv = (m) => ({ row, col, data }) => {
     if (!m) delete adv[`${row}-${col}`];
@@ -75,6 +75,7 @@ export function createMock(hid) {
   const demoSobe = (r) => r === 2 && Math.cos(((Date.now() / 2000) % 1) * 25) > 0;
   const FW = Number(new URLSearchParams(location.search).get('fw') ?? 17), pawsOrdem = {}; let pawsCiclo = 7;
   const ouvintes = {}; let trocou = -1e9;
+  window.__teclaReset = () => { fabrica.forEach((l, i) => { layers[i] = structuredClone(l); }); for (const o of [perf, adv, macros]) for (const k in o) delete o[k]; custom.flat().forEach((c) => Object.assign(c, { R: 255, G: 255, B: 255, isCustom: false })); perfil = 'Config1'; (ouvintes.switchConfig || []).forEach((f) => f({ key: 'Config1' })); }; // padrão de fábrica pela tecla
   window.__teclaPerfil = (k) => { perfil = k; trocou = performance.now(); (ouvintes.switchConfig || []).forEach((f) => f({ key: k })); }; // trocar de perfil pela tecla do teclado
   const pawsSticky = {}; // por perfil: 800 ms, nada selecionado
   const pawsZona = {}; let perfil = 'Config1'; // a zona é salva por perfil, padrão 1 (sul)
@@ -84,7 +85,7 @@ export function createMock(hid) {
     getDevices: async () => [{ id: 'demo', productName: VGN ? 'VGN Flash Keyboard' : ae64 ? 'AE64 Pro' : outro ? 'Outro modelo' : 'Teclado demo (60%)', vendorId: 0x1ca6, productId: VGN ? 0x0103 : ae64 ? 0x300a : outro ? 0x0a24 : 0x1504 }],
     init: async () => ({}),
     closeDevice: async () => {},
-    getDevicesInfo: () => wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: VGN ? 0x10003 : ae64 ? 0x0030000a : outro ? 0x00990001 : 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
+    getDevicesInfo: () => caiu ? (caiu = false, Promise.reject(new Error('sem resposta'))) : wait({ runModeVersion: hid?.est.gravando ? 255 : 0, type: 1, subType: 0, boardId: VGN ? 0x10003 : ae64 ? 0x0030000a : outro ? 0x00990001 : 1376260, appVersion: '2.0.5.0', pcbVersion: '1-0-0-0', sn: '5481880675170515542348' }),
     getConfigList: () => wait({ total: 4, list: ['Config1', 'Config2', 'Config3', 'Config4'] }),
     getConfigName: (i) => wait((VGN ? ['配置一', '配置二', '配置三', '配置四'] : ['ColemakDH', 'Valorant', 'Qwerty', 'Empty'])[i]),
     getConfig: () => wait({ key: 'Config1', value: 0 }),
@@ -94,7 +95,15 @@ export function createMock(hid) {
     getKeyLayout: ({ layer, row }) => wait({ layer, row, keyboardLayout: layers[layer][row] }),
     setKeyCode: ({ layer, row, col, keycode }) => { layers[layer][row][col] = keycode; return wait({}); },
     getSystemType: () => wait({ key: 'WIN' }), setSystemType: (k) => wait({ key: k }),
-    GFSRestore: () => wait({}),
+    // ?reset=recusa (o firmware não aceita) · cai (não responde e some por uma leitura)
+    GFSRestore: () => {
+      const jeito = new URLSearchParams(location.search).get('reset');
+      if (jeito === 'recusa') return wait({ value: 255 });
+      fabrica.forEach((l, i) => { layers[i] = structuredClone(l); });
+      for (const o of [perf, adv, macros]) for (const k in o) delete o[k];
+      if (jeito === 'cai') { caiu = true; return Promise.reject(new Error('sem resposta')); }
+      return wait({ key: 'All', value: 0 });
+    },
     getRtPrecision: () => wait({ min: +(new URLSearchParams(location.search).get('passo') ?? 0.001) }),
     getPerformance: ({ row, col }) => wait((perf[`${row}-${col}`] ||= VGN ? { mode: 0, normalPress: 2, normalRelease: 2, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.2, releaseDeadStroke: 0.2, axis: 0, calibrate: 0, axisV2Id: 8337, axisRangeMax: 3400, axisCoefficient: 17536 } : { mode: row === 2 ? 1 : 0, normalPress: 1.8, normalRelease: 1.8, rtFirstTouch: 0.5, rtPress: 0.3, rtRelease: 0.3, pressDeadStroke: 0.1, releaseDeadStroke: 0.1, axis: 0, calibrate: 0, axisV2Id: 12336, axisRangeMax: 3500, axisCoefficient: 22000 })),
     setPerformance: (p) => { perf[`${p.row}-${p.col}`] = p; return wait(p); },

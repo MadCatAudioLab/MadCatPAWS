@@ -23,6 +23,8 @@ export const store = {
   configs: [], // [{ key: 'Config1', name }]
   currentConfig: null,
   entrou: 0, // performance.now() da última troca de perfil feita no teclado; 0 = nenhuma, ou feita pelo app
+  gravouPadrao: -1e9, // performance.now() da última gravação do padrão capturado
+  abrirAba: null, // aba em que a Performance abre da próxima vez
   passo: 0, // menor passo do curso, em mm (passoCurso); 0 = ainda não perguntado
   listeners: new Set(),
   emit(ev) { for (const f of this.listeners) f(ev); },

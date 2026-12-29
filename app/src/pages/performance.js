@@ -36,7 +36,8 @@ export default {
     const id = (k) => `${k.row}-${k.col}`;
     const passo = await passoCurso();
     const maxDe = (keys) => Math.min(...(keys.length ? keys : [null]).map((k) => (perf.get(k && id(k))?.axisRangeMax || 3400) / 1000)); // o menor curso de switch entre as teclas escolhidas, como no hub
-    let sub = 'trigger';
+    let sub = store.abrirAba ?? 'trigger'; // depois do padrão de fábrica, abre em Calibration
+    store.abrirAba = null;
     let sel = [];
     let axes = []; // lista de switches guardada no teclado (vazia nos modelos que usam a lista on-line)
     try { axes = (await run('getAxisList', () => kb.getAxisList())).list || []; } catch {}

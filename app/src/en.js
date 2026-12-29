@@ -856,4 +856,9 @@ export const EN = {
   "A importação parou no perfil \"{}\", que pode estar incompleto. Os anteriores foram importados e os seguintes não mudaram. Veja o log (clique na versão, embaixo do menu) e importe de novo.": "The import stopped at profile \"{}\", which may be incomplete. The earlier ones were imported and the later ones did not change. Check the log (click the version, below the menu) and import again.",
   "Os perfis foram importados, mas o teclado não voltou ao perfil de antes. Troque de perfil pelo app.": "The profiles were imported, but the keyboard did not return to the previous profile. Switch profiles in the app.",
   "Não foi possível exportar todos os perfis, então nenhum arquivo foi baixado. Copie o log e envie para vermos.": "The profiles could not all be exported, so no file was downloaded. Copy the log and send it to us.",
+  "Restaurando…": "Restoring…", "O teclado não confirmou o padrão de fábrica": "The keyboard did not confirm the factory reset", "Confira se as teclas voltaram ao de fábrica. Se voltaram, recalibre.": "Check whether the keys are back to factory defaults. If they are, recalibrate.", "Padrão de fábrica restaurado": "Factory defaults restored", "Calibrar agora": "Calibrate now", "Depois": "Later",
+  "Recalibre as teclas para o teclado ler bem o curso.": "Recalibrate the keys so the keyboard reads their travel correctly.",
+  "O teclado recusou o padrão de fábrica. Nada mudou.": "The keyboard refused the factory reset. Nothing changed.",
+  "O teclado não voltou depois do padrão de fábrica. Tire e ponha o cabo e conecte de novo.": "The keyboard did not come back after the factory reset. Unplug and replug the cable, then connect again.",
+  "Não foi possível ler o teclado depois do padrão de fábrica. Conecte de novo.": "Could not read the keyboard after the factory reset. Connect again.",
 };
