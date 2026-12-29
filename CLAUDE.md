@@ -21,6 +21,7 @@ Usuário fala português; respostas curtas e em português.
 ## Regras
 - Não publicar/copiar o código do site oficial (v2-dev.xsyd.top): só replicar comportamento e comandos.
 - O app grava firmware desde a 0.3.33 (pedido do Victor, 23/12/2026). O .bin vem do computador dele: nunca embutir, baixar ou guardar no repositório. Nunca mandar `08 04` sem o `08 03` responder 1.
+- **Só o Claude edita a `main`** (Victor, 28/12/2026). Não usar a lógica do WIN 68 HE MAX reescrita em C pelo Antigravity (pasta no PC do Victor, fora daqui): o Rapid Trigger e o SOCD dela foram inventados e estão errados. Serve só como mapa de endereços, conferindo antes no `.bin`.
 - Só uma aba de webdriver aberta por vez: duas abas disputam o teclado e as escritas "somem".
 - Após push, o navegador pode segurar a versão antiga até ~10 min: pedir Ctrl+Shift+R e conferir o
   nome `index-XXXX.js` no log.
