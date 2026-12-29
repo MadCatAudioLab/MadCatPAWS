@@ -1,5 +1,5 @@
 # SOCD e RS: o defeito e a correção (MK60 2.0.9.0, v17)
-Aprovado num MK60 de verdade em 26/12/2026. Vem no arquivo da etapa 2.
+Aprovado num MK60 de verdade em 26/12/2026. Vem no arquivo da etapa 2 (hoje a v18: depois do `pares.py`, rode o `reset.py`, ver `reset.md`).
 
 ## O defeito, para explicar à pessoa
 SOCD decide qual tecla vale quando duas opostas estão apertadas, como A e D. O firmware oficial lê o teclado milhares de vezes por segundo, mas **anota só uma tecla por leitura**. Com as duas mudando quase juntas, a segunda fica para depois, e o SOCD decide com informação velha: às vezes vale a letra errada, até a pessoa soltar. No RS, a tecla só soltava quando voltava toda para cima.
@@ -25,7 +25,6 @@ Sobre a v16 (`efeito.py`), em `exemplos/mk60-2.0.9.0/`:
 
     python3 -B pares.py v16.bin v17.bin
     python3 -B testar_pares.py v17.bin
-    python3 -B testar_luz.py v17.bin
     cd ../arm && python3 -B testar_arm.py oficial.bin v17.bin v17.bin.mapa.json
 
 O `testar_pares.py` tem de **falhar** com a v16 no lugar: é a prova de que ele enxerga o defeito.

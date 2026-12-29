@@ -73,7 +73,7 @@ export function createMock(hid) {
   const calFundo = (r, c) => { const t = calTempo(), f = t % 1; return calDesde && calTeclas[Math.floor(t)] === `${r}-${c}` ? Math.round(3400 * Math.min(1, Math.max(0, f < 0.3 ? 0 : f < 0.4 ? (f - 0.3) * 10 : f < 0.8 ? 1 : (0.9 - f) * 10))) : 0; };
   const demoFundo = (r, c) => { const t = Date.now() / 2000, f = t % 1; return calTeclas[(Math.floor(t) * 7) % calTeclas.length] === `${r}-${c}` ? Math.round(3400 * (r === 2 ? Math.max(0, Math.min(1, f * 4, (0.95 - f) * 4)) * (0.7 + 0.3 * Math.sin(f * 25)) : Math.max(0, Math.sin(f * Math.PI * 1.2)))) : 0; };
   const demoSobe = (r) => r === 2 && Math.cos(((Date.now() / 2000) % 1) * 25) > 0;
-  const FW = Number(new URLSearchParams(location.search).get('fw') ?? 17), pawsOrdem = {}; let pawsCiclo = 7;
+  const FW = Number(new URLSearchParams(location.search).get('fw') ?? 18), pawsOrdem = {}; let pawsCiclo = 7;
   const ouvintes = {}; let trocou = -1e9;
   window.__teclaReset = () => { fabrica.forEach((l, i) => { layers[i] = structuredClone(l); }); for (const o of [perf, adv, macros]) for (const k in o) delete o[k]; custom.flat().forEach((c) => Object.assign(c, { R: 255, G: 255, B: 255, isCustom: false })); perfil = 'Config1'; (ouvintes.switchConfig || []).forEach((f) => f({ key: 'Config1' })); }; // padrão de fábrica pela tecla
   window.__teclaPerfil = (k) => { perfil = k; trocou = performance.now(); (ouvintes.switchConfig || []).forEach((f) => f({ key: k })); }; // trocar de perfil pela tecla do teclado
@@ -131,7 +131,7 @@ export function createMock(hid) {
       const r = new Uint8Array(64); r.set(p.slice(0, 6));
       if (paws && p[6] < 8) { if (!p[7]) pawsCores[p[6]] = [...p.slice(2, 6)]; r.set(pawsCores[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 8) { if (!p[7] && p[2] >= 1 && p[2] <= 3) { pawsZona[perfil] = p[2]; pawsEfeito[perfil] = p[3]; } r[2] = pawsZona[perfil] ?? 1; r[3] = pawsEfeito[perfil] ?? 0; r[6] = 8; r[7] = 0x4d; }
-      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 17)); if (!ae64 && FW >= 16) r[4] = FW >= 17 ? 3 : 1; r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : FW >= 15 ? 255 : FW >= 14 ? 127 : Number(new URLSearchParams(location.search).get('fw')) === 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
+      if (paws && p[6] === 30 && p[7]) { r[2] = Number(new URLSearchParams(location.search).get('fw') ?? (ae64 ? 10 : 18)); if (!ae64 && FW >= 16) r[4] = FW >= 17 ? 3 : 1; r[3] = Number(new URLSearchParams(location.search).get('funcoes') ?? (ae64 ? 15 : FW >= 15 ? 255 : FW >= 14 ? 127 : Number(new URLSearchParams(location.search).get('fw')) === 13 ? 63 : 31)); r[6] = 30; r[7] = 0x4d; }
       if (paws && p[6] >= 9 && p[6] <= 29) { if (!p[7]) pawsAviso[p[6]] = [...p.slice(2, 6)]; r.set(pawsAviso[p[6]], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] >= 31 && p[6] <= 43) { const e = (pawsAviso[perfil] ||= {}); if (!p[7]) e[p[6]] = [...p.slice(2, 6)]; r.set(e[p[6]] ?? [0, 0, 0, 0], 2); r[6] = p[6]; r[7] = 0x4d; }
       if (paws && p[6] === 44) { if (!p[7]) pawsMouse = [...p.slice(2, 6)]; r.set(pawsMouse, 2); r[6] = 44; r[7] = 0x4d; }

@@ -17,7 +17,7 @@ Precisa de execução de código. Se não houver, peça para ligar "Execução d
 
 - **CONHECIDO**: passo 2.
 - **PATCH ANTIGO**: há um mais completo. Peça o .bin **oficial** da mesma versão e siga para o passo 2.
-- **JA TEM O PATCH**: se for a v17, não há o que fazer. Se for uma anterior e a pessoa quiser a correção do SOCD e do RS, os modos da Fn ou o Capturar e Salvar, peça o .bin **oficial** e vá à etapa 2.
+- **JA TEM O PATCH**: se for a v18, não há o que fazer. Se for uma anterior e a pessoa quiser a correção do reset, do SOCD e do RS, os modos da Fn ou o Capturar e Salvar, peça o .bin **oficial** e vá à etapa 2.
 - **VERSAO ANTIGA**: MK60 na 2.0.5.0. O patch agora é feito só sobre a 2.0.9.0, com as mesmas funções. Peça o oficial 2.0.9.0, que está no histórico de versões do hub.
 - **PROGRAMA .EXE**: a AULA publica o firmware do WIN 60 HE MAX e do WIN 68 HE MAX assim. Extraia o .bin como em `references/win60-he-max.md` e volte ao passo 1.
 - **DESCONHECIDO**, sem problema no arquivo: passo 3.
