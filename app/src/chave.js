@@ -45,18 +45,18 @@ const FUNCOES = [
   ['Sticky keys', 'toque no Shift, solte, e a próxima letra sai maiúscula'],
   ['Teclas de mouse', 'velocidade constante, com DPI ajustável'],
   ['Indicação de perfil', 'as teclas que você escolher acendem, piscam ou fazem um efeito ao trocar de perfil, junto da iluminação ou antes dela'],
-  ['SOCD e RS corrigidos', 'a tecla certa vale sempre, mesmo muito rápido, e dá para escolher que as duas valham no fundo (MK60, firmware v17)'],
-  ['Capturar e Salvar', 'grava o padrão que está tocando no EchoRGB e o teclado passa a tocar sozinho, como iluminação ou como indicação de perfil (MK60, firmware v15)'],
-  ['Atalho de ligar a luz', 'escolha o que a tecla OnOff acende a cada toque: as duas luzes, só uma delas ou todas as opções (MK60, firmware v16)'],
-  ['Modos da Fn', 'momentary, one-shot ou toggle on/off, uma escolha por camada (se couber no firmware)'],
+  ['SOCD e RS corrigidos', 'a tecla certa vale sempre, mesmo muito rápido, e dá para escolher que as duas valham no fundo'],
+  ['Capturar e Salvar', 'grava o padrão que está tocando no EchoRGB e o teclado passa a tocar sozinho, como iluminação ou como indicação de perfil'],
+  ['Atalho de ligar a luz', 'escolha o que a tecla OnOff acende a cada toque: as duas luzes, só uma delas ou todas as opções'],
+  ['Modos da Fn', 'momentary, one-shot ou toggle on/off, uma escolha por camada'],
   ['Caps Lock e camada Fn', 'cor do Caps à sua escolha, e a luz da Fn pode ser desligada'],
 ];
 const PASSOS = [
   'Baixe a skill e adicione às skills do seu Claude, nas configurações dele.',
-  'Consiga o .bin oficial do seu teclado.', // COMO_BIN entra embaixo deste
-  'Envie o .bin ao Claude e peça: "use a skill madcatpaws-firmware neste arquivo".',
+  'Consiga o .bin oficial 2.0.9.0 do seu MK60.', // COMO_BIN entra embaixo deste
+  'Envie o .bin ao Claude e peça: "use a skill madcatpaws-mk60 neste arquivo".',
   'Grave o arquivo que ele devolver em Configurações > Gravar firmware. Guarde o oficial para voltar.',
-  'Reconecte o teclado. O MK60, o WIN 60 HE MAX e o WIN 68 HE MAX com o patch são reconhecidos sozinhos; nos outros modelos, ligue a chave MadCat, no topo.',
+  'Reconecte o teclado. O app o reconhece sozinho e mostra a tag MadCat, no topo.',
 ];
 
 // o hub lista as versões do teclado, mas não entrega os .bin: o script baixa todas num .zip. Aprovado pelo Victor no hub (23/12/2026)
@@ -91,18 +91,20 @@ export function conteudoPatch(pronto = refazer) {
     if (!(await verPatch()) && v) { marcadoPaws(false); marca.set(false); nota.className = 'warn small'; nota.textContent = 'O teclado não respondeu como um firmware MadCatPAWS. Grave o patch primeiro.'; return; }
     pronto();
   } });
+  // a skill dos remendos saiu (Victor, 30/12/2026): receita, só a do MK60. Quem já gravou outro modelo ainda precisa da opção
+  if (outroModelo()) return [h('p', {}, 'Hoje, o firmware modificado existe só para o MK60. O de outros modelos foi retirado em 30/12/2026. Se o seu teclado já tem um gravado, ele continua funcionando: ligue a opção abaixo.'), h('div', { class: 'outro-modelo' }, marca, nota)];
   return [
     h('h4', {}, 'O que o patch permite'),
     h('ul', { class: 'patch-funcoes' }, FUNCOES.map(([n, t]) => h('li', {}, h('b', {}, n), h('span', { class: 'muted' }, t)))),
     h('h4', {}, 'Como conseguir'),
+    h('p', { class: 'warn small' }, 'Versão atual: v19, em teste. Está em uso num MK60 desde 30/12/2026, e parte das funções ainda está sendo conferida nele.'),
     h('p', { class: 'muted small' }, 'O app não distribui firmware. Com esta skill, o seu Claude prepara o arquivo a partir do firmware oficial que você tem.'),
     h('ol', {}, PASSOS.map((t, i) => h('li', {}, h('span', {}, t), i === 1 ? comoConseguirBin() : null))),
     h('div', { class: 'acoes' },
-      h('button', { onClick: () => baixar('madcatpaws-firmware.skill') }, icon('Download'), 'Baixar a skill'),
+      h('button', { onClick: () => baixar('madcatpaws-mk60.skill') }, icon('Download'), 'Baixar a skill'),
       h('button', { class: 'ghost', onClick: () => baixar(idiomaApp() === 'en' ? 'MadCatPAWS-summary.md' : 'MadCatPAWS-resumo.md') }, icon('Download'), 'Baixar o resumo do que o patch permite')),
     h('p', { class: 'muted small' }, 'Gravar firmware modificado é por sua conta. Não sabemos recuperar um teclado que não liga mais.'),
-    outroModelo() ? h('div', { class: 'outro-modelo' }, marca, nota) : null,
-  ].filter(Boolean);
+  ];
 }
 
 function abrirGuia() {
@@ -111,7 +113,7 @@ function abrirGuia() {
   const dlg = h('dialog', { class: 'dlg guia-patch', 'aria-labelledby': 'guia-titulo' },
     h('div', { class: 'picker-head' }, h('h3', { id: 'guia-titulo' }, icon('PawPrint', 20), h('span', {}, 'As funções MadCat precisam do patch')), h('button', { class: 'ghost', onClick: fechar }, 'Fechar')),
     h('p', {}, outroModelo() ? 'O app não encontrou o patch neste teclado.' : `Este teclado está com o firmware oficial, versão ${store.info?.appVersion ?? '—'}.`, ' ',
-      h('span', {}, 'Ele funciona normalmente no app: teclas, performance, luzes, macros e perfis. As funções abaixo só existem com o patch gravado no teclado.')),
+      h('span', {}, 'Ele funciona normalmente no app: teclas, performance, luzes, macros e perfis. As funções MadCat só existem com o patch gravado no teclado.')),
     h('div', { class: 'painel-skill' }, conteudoPatch(() => { fechar(); ligarChave(); })),
     h('button', { class: 'ghost', onClick: () => { fechar(); location.hash = '#settings'; } }, icon('Upload'), 'Ir para Gravar firmware'));
   dlg.addEventListener('close', () => dlg.remove());

@@ -596,3 +596,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 0.9.49 (30/12/2026, 08:55, ok do Victor; só app): **Gravar firmware reconhece a v19 do MK60** (CRC 666898e6) e a reescrita em C igual à oficial (7d133314). Nenhuma tela mudou.
 - **A v19 está em teste no MK60 dele:** liga, digita e troca de perfil. Faltam Rapid Trigger, tap/hold, sticky, SOCD/RS, luz e religar o cabo. **A oficial do MK60 continua a v18** até ele relatar esses testes; só então trocar nos textos.
 - **A skill pública continua gerando a v18.** O código em C da v19 não está no repositório: publicá-lo é decisão dele, ainda não tomada.
+
+0.9.50 (30/12/2026, 09:01, pedidos do Victor): **a skill dos remendos (`madcatpaws-firmware`) e a v18 saíram.** No lugar, `skill/madcatpaws-mk60/`: só a receita da v19 do MK60 (as diferenças sobre o oficial). Vale sobre tudo o que está acima a respeito de skill, etapas, exemplos e receitas.
+- **O código em C da v19 não vai para o repositório** (decisão dele): fica no PC dele e no projeto. Aqui, só a receita. Nunca pôr .bin.
+- **A v19 é a única do MK60, em teste:** liga, digita e troca de perfil no teclado dele. Faltam Rapid Trigger, tap/hold, sticky, SOCD/RS, luz e religar o cabo. Quando ele relatar, tirar os "em teste" de `chave.js`, `en.js`, README, resumos e `SKILL.md`.
+- **AE64 Pro, VGN Flash Extreme, WIN 60/68 HE MAX e FUN60 ficaram sem firmware para baixar**, sabendo disso. As telas continuam para quem já gravou; o cartão do FUN60 saiu de Mais, e nos outros a chave explica que foi retirado.
+- Tudo o que saiu está no histórico do Git até o commit e08999b (exemplos, testes, simuladores, receitas da v18 e dos outros). `tools/fun60-app-no-firmware.py` saiu junto: dependia da skill.
