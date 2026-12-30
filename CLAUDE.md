@@ -583,3 +583,12 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - `suja` em `pages/lighting.js`: nada é gravado enquanto `state.custom` puder ter cores do padrão ou de um programa; relê antes. **Não gravar `setLightingCustom` sem conferir `suja`.** Exportar com um programa mandando cores deixa a pintura fora do arquivo (`lerLuz`).
 - A calibração não era a causa: no simulador ela não mexe em luz nem em perfil. Não reproduzido: o teclado que travou ao escolher outros Ls no perfil 2 (os 20 Ls com pintura e padrão passam).
 - **A pintura é uma só para os 4 perfis**, de fábrica (oficial e v18, simulador): gravar ou limpar num perfil vale para todos. Não provado: qual clique dele gravou a pintura perto da calibração.
+
+0.9.48 (29/12/2026, 21:27, pedidos do Victor; só app): **predefinições Colemak-DH e QWERTY em todas as famílias**, em duas versões.
+- **Com o patch** (v2 com `madcat(TAPHOLD)`, WIN 60/68, FUN60): teclas, Fn1 a Fn3 e MT do JSON que ele exportou do MK60 (`PRESETS` em `presets.js`): Caps segura Fn1, Enter segura Fn2, última tecla (ou a tecla Fn) = Fn3 toggle, ` ~ no canto e Esc na Fn1. Não levam luz nem curso. Tecla sem função na camada fica **vazia**, não △. Vale sobre "a Fn3 não é tocada". No MK60, igual ao JSON byte a byte.
+- **De fábrica, ou chave MadCat desligada:** o layout cru (`letras.js`): só as letras, Esc é Esc, Fn originais. Mapa de fábrica conhecido (v2, WIN 60/68, parte de `telafgg.js`): as Fn voltam ao original. Não conhecido (qmk.top, outros v1, HERO, WIN 60 SE): `acharLetras` acha as letras pela sequência, e a Fn não é tocada.
+- v2 que não é de 61 teclas: `montar` acha cada posição pelo mapa de fábrica. Sem `MODOSFN` (AE64, VGN), a Fn3 é momentary.
+- **Vazio e △ por várias teclas** (`pincel.js`, `pintar` em `arrastar.js`), como a cor na Iluminação: sem tecla selecionada, clicar no ícone o liga; apertar e passar pelas teclas aplica. Só esses dois. Fn, volta do toggle e avançadas são puladas.
+- **Fn momentary comum com a própria posição vazia na camada prende a camada** (v17, simulador; com △ solta; no tap/hold, vazia não prende). O v2 não deixa. No WIN e no FUN60 não foi medido: lá, Caps na Fn1 e Enter na Fn2 ficam △.
+- O simulado do MK60 (`mock.js`) agora tem as fileiras e colunas do teclado de verdade.
+- **Próximo, só quando ele mandar os 4 perfis em JSON:** o que o padrão de fábrica do MK60 com patch põe em cada perfil, e o switch Wukong (14544) no lugar do 4240 de fábrica. É firmware.

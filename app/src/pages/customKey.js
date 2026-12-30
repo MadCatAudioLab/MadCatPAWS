@@ -6,7 +6,8 @@ import { createKeyboard, keyName, combine, isCombine, MODS } from '../keyboard.j
 import { keyMap, keysByType } from '../keymap.js';
 import { fullKeyboard } from '../keypicker.js';
 import { loadLayer, loadAdvanced } from '../store.js';
-import { PRESETS, ORDEM, aplicarPreset, descPreset, restaurarTeclas } from '../presets.js';
+import { PRESETS, ORDEM, aplicarPreset, avisoPreset, descPreset, restaurarTeclas } from '../presets.js';
+import { pincelLigado, usarPincel, soltarPincel, marcarPincel, notaPincel } from '../pincel.js';
 import { icon } from '../icons.js';
 import { madcat } from '../chave.js';
 import { painelMouse } from '../mouse.js';
@@ -16,7 +17,7 @@ import { rotulo, avancada, mtDe, resumoMT, dicaTecla, NOMES_MODO } from '../rotu
 import { arrastavel } from '../arrastar.js';
 import { montarKnobs } from '../knob.js';
 import { caractereDoMacro, lerMacros, macroDoCaractere } from '../macrosv2.js';
-import { quadroModoFn, modoFn, ehVolta, soFn, tirarModo } from '../modofn.js';
+import { quadroModoFn, modoFn, ehVolta, soFn, tirarModo, camadaFn } from '../modofn.js';
 import { quadroCaracteres } from '../telacaracteres.js';
 import { irParaPerfil, TECLA_PERFIL } from '../avisoperfil.js';
 
@@ -129,6 +130,7 @@ export default {
     });
     for (const origem of [board.el, knob.painel]) arrastavel(origem, {
       seletor: '[data-rc]', alvo: '.top-panel [data-rc]',
+      pincel: () => { const p = pincelLigado(); return p && { dado: p.code, soltar: (code, els) => pintarTeclas(els.map(teclaDe), code) }; },
       dado: (el) => { const k = teclaDe(el), code = codeAt(k); return code > 1 ? { k, code, texto: rotulo(k, layer) } : null; }, // vazia não se arrasta
       soltar: (d, el) => trocar(d.k, teclaDe(el)),
     });
@@ -160,10 +162,27 @@ export default {
       mostrarAtalho();
     }
 
+    // com a posição da própria Fn vazia, o firmware não vê a tecla soltar e a camada fica presa (medido na v17, 29/12/2026). No tap/hold isso não acontece
+    const prende = (k, code) => code === 0 && layer > 0 && soFn(k) && camadaFn(store.layers[0][k.row][k.col]) === layer;
+    let pintura = Promise.resolve();
+    function pintarTeclas(ks, code) {
+      const l = layer, mapa = store.layers[l];
+      const vai = ks.filter((k) => k && mapa[k.row][k.col] !== code && !ehVolta(k, l) && !prende(k, code) && !(l === 0 && (soFn(k) || avancada(k, 0))));
+      pintura = pintura.then(async () => {
+        for (const k of vai) {
+          if (store.layers[l] !== mapa) return; // o perfil mudou no meio
+          await run('setKeyCode', () => kb.setKeyCode({ layer: l, row: k.row, col: k.col, keycode: code }));
+          mapa[k.row][k.col] = code; board.refresh();
+        }
+        log(`Camada ${l}: ${vai.length} teclas = ${code ? '△' : 'vazia'}`); knob.atualizar();
+      }).catch((e) => { log('✗ Pintar teclas:', String(e?.message || e)); alert('O teclado não confirmou a mudança em todas as teclas. Confira e tente de novo.'); });
+    }
+
     const volta = (k) => ehVolta(k, layer) && (alert(!madcat(MODOSFN) ? `Esta posição é a volta da camada Fn${layer}. Para mudar, ligue a chave MadCat, no topo.` : !modoFn(k) ? `O toque desta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, tire a Fn${layer} do toque em Teclas avançadas.` : `Esta tecla liga a Fn${layer}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${layer} desta tecla.`), true);
     async function assign(code) {
-      if (!target) return log('Selecione primeiro uma tecla no teclado de cima.');
+      if (!target) return code < 2 ? usarPincel(code, { code }) : log('Selecione primeiro uma tecla no teclado de cima.');
       const { row, col } = target;
+      if (prende(target, code)) return alert(`Esta é a própria tecla que abre a Fn${layer}. Vazia aqui, a camada ficaria presa. Deixe o △.`);
       if (volta(target) || await barrada(target, code)) return;
       if (!layer && modoFn(target)) await tirarModo(target); // deixou de ser esta Fn: o modo sai junto
       await run('setKeyCode', () => kb.setKeyCode({ layer, row, col, keycode: code }));
@@ -198,9 +217,9 @@ export default {
 
     async function applyPreset(id) {
       const p = PRESETS[id];
-      if (!confirm(`Carregar o preset "${p.nome}"?\n\n${descPreset(id)}\n\nIsto substitui a camada principal, a Fn1 e a Fn2. Exporte seu perfil antes se quiser poder voltar.`)) return;
+      if (!confirm(`Carregar o preset "${p.nome}"?\n\n${descPreset(id)}\n\n${avisoPreset()} Exporte seu perfil antes se quiser poder voltar.`)) return;
       try {
-        await aplicarPreset(id, (s) => log('Preset:', s));
+        await aplicarPreset(id, (s) => log('Preset:', s), system);
         store.layers = {};
         await loadLayer(0);
         await selectLayer(0);
@@ -245,11 +264,12 @@ export default {
     function renderPresets() {
       const cartao = (titulo, texto, ...bts) => h('div', { class: 'card' }, h('h3', {}, titulo), h('p', { class: 'muted small' }, texto), h('div', { class: 'row tight' }, bts));
       picker.append(h('h3', {}, 'Predefinições'), h('div', { class: 'presets-teclas' },
-        madcat() && ORDEM.map((id) => cartao(PRESETS[id].nome, descPreset(id), h('button', { onClick: () => applyPreset(id) }, icon('Keyboard'), 'Carregar'))),
+        ORDEM.map((id) => cartao(PRESETS[id].nome, descPreset(id), h('button', { onClick: () => applyPreset(id) }, icon('Keyboard'), 'Carregar'))),
         cartao('Sistema', 'O teclado guarda um mapa de teclas para Windows e outro para Mac. Escolha qual usar.', ...sysBtns)));
     }
 
-    function renderPicker() {
+    function renderPicker() { montarLista(); marcarPincel(); }
+    function montarLista() {
       const q = search.value.trim().toLowerCase();
       picker.replaceChildren();
       cabeca.hidden = cat === 'presets';
@@ -262,8 +282,10 @@ export default {
         ? Object.keys(keyMap).map(Number).filter((c) => `${keyMap[c].n} ${keyMap[c].c || ''}`.toLowerCase().includes(q))
         : keysByType[cat] || [];
       picker.append(h('div', { class: 'keygrid' }, codes.map((c) =>
-        h('button', { class: 'keybtn', 'data-code': c, onClick: () => assign(c) }, keyName(c)))));
+        h('button', { class: 'keybtn', 'data-code': c, ...(c < 2 ? { 'data-pincel': c } : {}), onClick: () => { if (c > 1) soltarPincel(); assign(c); } }, keyName(c)))));
+      if (cat === 'special' && !q) picker.append(notaPincel());
       if (cat === 'mouse' && !q && madcat(MOUSEKEYS)) picker.append(painelMouse());
     }
+    return soltarPincel;
   },
 };

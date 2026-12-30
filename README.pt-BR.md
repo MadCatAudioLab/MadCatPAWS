@@ -80,7 +80,7 @@ Recursos que exigem protocolo 1.3.1.0 ou mais novo, como a iluminação de duas 
 | Sticky keys: toque no Shift, solte, e a próxima letra sai maiúscula | Aprovada no MK60 |
 | Tap/hold avançado: tocar, segurar e toque duplo com qualquer tecla, caractere, atalho, camada Fn, perfil ou macro | Aprovada no MK60 |
 | Modos da Fn: momentary, one-shot ou toggle on/off (só onde couber no firmware) | Aprovado no MK60 |
-| Predefinições Colemak-DH e QWERTY: letras, camadas Fn e Caps de uma vez, para o MK60, o WIN 60 HE MAX e o WIN 68 HE MAX | Testada no teclado simulado |
+| Predefinições Colemak-DH e QWERTY, em todas as famílias. Com o patch: letras, Fn1 a Fn3 e tap/hold do Caps e do Enter. Com o firmware de fábrica: só as letras, com o Esc e as camadas Fn originais | Testada no teclado simulado |
 
 Nenhuma função vem ativada. O que já existia continua funcionando: se duas funções conflitam, o app avisa e você escolhe uma.
 

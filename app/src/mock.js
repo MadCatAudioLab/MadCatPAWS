@@ -16,6 +16,8 @@ const ROWS_VGN = [
   [...ROWS60[3].slice(0,-1),[229,1.75],[82,1]],
   [[224,1.25],[227,1.25],[226,1.25],[44,6.25],[230,1.25],[61697,1.25],[80,1,.5],[81,1],[79,1]],
 ];
+// colunas como no MK60 de verdade: há lugares sem tecla na memória
+const COLUNAS = { 3: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13], 4: [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13], 5: [0, 1, 2, 6, 10, 11, 12, 13] }, naLinha = (r, c) => (VGN || !COLUNAS[r] ? c : COLUNAS[r].indexOf(c));
 const KNOB = +(new URLSearchParams(location.search).get('knob') ?? 0); // ?demo&knob=1 (até 3): knob, como o teclado o informa; quantos lugares ele usa é suposição
 const W2R = { 1: 1, 1.25: 2, 1.5: 3, 1.75: 4, 2: 5, 2.25: 6, 2.5: 7, 2.75: 8, 6.25: 9 };
 // ?lat=N: responde em N ms (padrão 5). Abaixo de 5 ms o setTimeout do navegador é impreciso: espera pelo relógio.
@@ -30,20 +32,20 @@ const wait = (v) => new Promise((r) => {
 export function createMock(hid) {
   const styles = [], codes = [];
   for (let r = 0; r < 6; r++) {
-    const row = (VGN ? ROWS_VGN : ROWS60)[r] || [];
+    const row = (VGN ? ROWS_VGN[r] : ROWS60[r - 1]) || []; // no MK60 as fileiras são 1 a 5
     let x = 0;
     styles.push(Array.from({ length: 21 }, (_, c) => {
-      const k = row[c];
+      const k = row[naLinha(r, c)];
       if (!k) return { row: 0, col: 0, ratio: 0, type: 'key' };
       x += k[2] ?? 0;
       const s = { row: r, col: x, ratio: W2R[k[1]], type: 'key' };
       x += k[1];
       return s;
     }));
-    if (r === 0 && KNOB) for (let c = 14; c < 14 + KNOB; c++) styles[0][c] = { row: 0, col: 15.25, ratio: 12, type: 'knob' };
-    codes.push(Array.from({ length: 21 }, (_, c) => row[c]?.[0] ?? (r === 0 && c >= 14 && c < 14 + KNOB ? [0x20e2, 0x20e9, 0x20ea][c - 14] : 0)));
+    if (r === 0 && KNOB) for (let c = 14; c < 14 + KNOB; c++) styles[0][c] = { row: VGN ? 0 : 1, col: 15.25, ratio: 12, type: 'knob' };
+    codes.push(Array.from({ length: 21 }, (_, c) => row[naLinha(r, c)]?.[0] ?? (r === 0 && c >= 14 && c < 14 + KNOB ? [0x20e2, 0x20e9, 0x20ea][c - 14] : 0)));
   }
-  const layers = [codes, codes.map((r) => r.map(() => 1)), codes.map((r, i) => r.map((_, c) => (i === 0 && c >= 1 && c <= 4 ? 0xf204 + c : 1))), codes.map((r) => r.map(() => 1))];
+  const layers = [codes, codes.map((r) => r.map(() => 1)), codes.map((r, i) => r.map((_, c) => (i === (VGN ? 0 : 1) && c >= 1 && c <= 4 ? 0xf204 + c : 1))), codes.map((r) => r.map(() => 1))];
   const fabrica = structuredClone(layers);
   const perf = {}, adv = {}, macros = {}; let caiu = false;
   const MODES = ['NONE', 'DKS', 'MPT', 'MT', 'TGL', 'END', 'SOCD', 'RS'];

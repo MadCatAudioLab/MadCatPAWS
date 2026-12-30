@@ -3,8 +3,9 @@
 import { h, log } from './ui.js';
 import { icon } from './icons.js';
 import { PRESETS, ORDEM } from './presets.js';
+import { LAYOUTS, trocaDe } from './letras.js';
 import { AV, combineV1, ehCombineV1 } from './v1.js';
-import { FN, fnDaTecla, nomeFn } from './v1paws.js';
+import { FN, TEM, tem, fnDaTecla, nomeFn } from './v1paws.js';
 import { modeloV1 } from './v1modelos.js';
 
 const GUI = 227, ALT = 226, TRAVA_WIN = 62217, CTRL = 1, CMD = 8;
@@ -47,6 +48,7 @@ const RATO = { 0x4100: 29441, 0x4200: 29442, 0x4300: 29443, 0x4600: 29444, 0x470
 export function deV2(c) {
   if (c < 256) return c;
   if (c >= 0xf101 && c <= 0xf103) return FN.momentary + (c & 3);
+  if (c >= 0xf121 && c <= 0xf123) return FN.toggle + (c & 3);
   if (c >= 0xf205 && c <= 0xf208) return [61704, 61705, 61706, 61708][c - 0xf205];
   if (c === 0xf307) return 62231;
   if (RATO[c]) return RATO[c];
@@ -69,12 +71,17 @@ function lugares(d, modelo) {
 const deFabricaEm = (modelo, c, { linha, coluna }) => modelo.fabrica[c]?.[linha - 1]?.[coluna] ?? 1;
 export async function aplicarPresetV1(t, d, id, relerMt) {
   const p = PRESETS[id], modelo = modeloV1(t), { em, emFn2, extras } = lugares(d, modelo), mac = sistemaDe(d) === 'mac', de = (l, onde = (x) => em.get(x)) => new Map(l.map(([r, c, v]) => [onde(`${r}-${c}`), deV2(v)]).filter(([k]) => k));
-  const camadas = [de(p.base), de(p.fn1), de(p.fn2, emFn2)];
+  const camadas = [de(p.base), de(p.fn1), de(p.fn2, emFn2), de(p.fn3)], presos = [];
+  for (const { row, col, modoFn, data } of p.mt) {
+    const tecla = em.get(`${row}-${col}`);
+    if (modoFn) { if (tem(t, TEM.toggle)) camadas[0].set(tecla, deV2(data.kcs[0])); } // aqui o modo da Fn é função da própria tecla
+    else { presos.push([tecla, data]); camadas[data.kcs[1] & 3].has(tecla) || camadas[data.kcs[1] & 3].set(tecla, 1); } // na camada que ela mesma abre fica △: vazia, não foi provado que solta
+  }
   guarda(t, d, null);
-  for (let c = 0; c < 3; c++) for (const tecla of em.values()) await grava(t, d, c, tecla, camadas[c].get(tecla) ?? 1);
-  for (let c = 0; c < 3; c++) for (const x of extras) await grava(t, d, c, x.tecla, camadas[c].get(x.tecla) ?? (c > 1 ? 1 : deFabricaEm(modelo, c, x))); // teclas que a predefinição não tem: as de fábrica
-  for (const { row, col, data } of p.mt) {
-    const tecla = em.get(`${row}-${col}`), velha = Object.keys(AV).find((n) => AV[n] === ((d.modo[tecla] ?? 0) & 15)), mexidas = new Set([tecla]);
+  for (let c = 0; c < 4; c++) for (const tecla of em.values()) await grava(t, d, c, tecla, camadas[c].get(tecla) ?? 0);
+  for (let c = 0; c < 4; c++) for (const x of extras) await grava(t, d, c, x.tecla, camadas[c].get(x.tecla) ?? (c > 1 ? 0 : deFabricaEm(modelo, c, x))); // teclas que a predefinição não tem: as de fábrica na principal e na Fn1
+  for (const [tecla, data] of presos) {
+    const velha = Object.keys(AV).find((n) => AV[n] === ((d.modo[tecla] ?? 0) & 15)), mexidas = new Set([tecla]);
     if (velha && velha !== 'MT') (await t.tirarAvancada(tecla, velha)).forEach((k) => mexidas.add(k));
     await t.gravarAvancada(tecla, 'MT', { teclas: [deV2(data.kcs[1]), deV2(data.kcs[0])], tempo: data.time, duplo: 0, espera: 0, outra: data.outra });
     await relerMt([...mexidas]);
@@ -82,10 +89,20 @@ export async function aplicarPresetV1(t, d, id, relerMt) {
   if (mac) await usarSistema(t, d, true);
   log(`Predefinição "${p.nome}" aplicada.`);
 }
-export function painelPresetsV1({ t, d, mudar, redesenhar, relerMt }) {
-  return h('div', {}, h('div', { class: 'presets-teclas' }, ORDEM.map((id) => [id, PRESETS[id]]).map(([id, p]) => h('div', { class: 'card' }, h('h3', {}, p.nome), h('p', { class: 'muted small' }, `${modeloV1(t).pe ? p.desc.replace('na última tecla', 'na tecla Fn') : p.desc}\n${p.descMt}`),
-    h('div', { class: 'row' }, h('button', { 'data-preset': id, onClick: () => confirm(`Substituir as teclas do perfil ${(d.perfil ?? 0) + 1} (principal, Fn1 e Fn2) pela predefinição ${p.nome}?`) && mudar(`predefinição ${p.nome}`, async () => { await aplicarPresetV1(t, d, id, relerMt); redesenhar(); }) }, icon('Keyboard', 16), 'Carregar'))))),
-  h('p', { class: 'muted small' }, 'Vale para o perfil em uso. Luz, curso e a Fn3 não mudam. Para ir e voltar entre os perfis pelo teclado, carregue uma predefinição em cada perfil.'));
+// firmware de fábrica: só as letras do layout. As camadas voltam às originais onde conhecemos o mapa do modelo; nos outros, ficam como estão
+const camadasOriginais = (t, d) => temFabrica(t, d);
+export async function aplicarCruV1(t, d, id, { semMac, relerModos }) {
+  const troca = trocaDe(id);
+  if (camadasOriginais(t, d)) await restaurarTeclasV1(t, d, { semMac, relerModos, troca });
+  else for (const { tecla } of d.posicoes) if (troca.has(tecla) && !((d.modo[tecla] ?? 0) & 15)) await grava(t, d, 0, tecla, troca.get(tecla)); // nesta família o número da tecla é o código da letra impressa
+  log(`Predefinição "${LAYOUTS[id].nome}" aplicada, sem as funções do patch.`);
+}
+export function painelPresetsV1({ t, d, mudar, redesenhar, semMac, relerMt }) {
+  const completa = semMac, nota = completa ? 'Vale para o perfil em uso: teclas, camadas Fn e tap/hold. Luz e curso não mudam. Para ir e voltar entre os perfis pelo teclado, carregue uma predefinição em cada perfil.'
+    : camadasOriginais(t, d) ? 'Vale para o perfil em uso. As teclas voltam às de fábrica nas 4 camadas, só com as letras do layout. Luz, curso e as teclas avançadas não mudam.' : 'Vale para o perfil em uso. Só as letras mudam. As camadas Fn, a luz, o curso e as teclas avançadas ficam como estão.';
+  return h('div', {}, h('div', { class: 'presets-teclas' }, ORDEM.map((id) => h('div', { class: 'card' }, h('h3', {}, PRESETS[id].nome), h('p', { class: 'muted small' }, !completa ? LAYOUTS[id].desc : modeloV1(t).pe ? PRESETS[id].desc.replace('A última tecla liga', 'A tecla Fn liga') : PRESETS[id].desc),
+    h('div', { class: 'row' }, h('button', { 'data-preset': id, onClick: () => confirm(`Carregar a predefinição ${PRESETS[id].nome} no perfil ${(d.perfil ?? 0) + 1}?\n\n${nota}\n\nExporte seu perfil antes se quiser poder voltar.`) && mudar(`predefinição ${PRESETS[id].nome}`, async () => { await (completa ? aplicarPresetV1(t, d, id, relerMt) : aplicarCruV1(t, d, id, { semMac, relerModos: relerMt })); redesenhar(); }) }, icon('Keyboard', 16), 'Carregar'))))),
+  h('p', { class: 'muted small' }, nota));
 }
 
 // ---- modo da Fn: um por tecla (regras do Victor para o MK60) ----
@@ -115,18 +132,19 @@ export function quadroModoFnV1({ t, d, n, mudar, redesenhar }) {
 export const temFabrica = (t, d) => !!modeloV1(t) && d.posicoes.every((p) => modeloV1(t).fabrica[0][p.linha - 1]?.[p.coluna]);
 // Teclas de fábrica nas 4 camadas do perfil em uso, no sistema em uso. Saem também os macros e caracteres postos nas teclas (na v1 eles são função da tecla) e o tap/hold das predefinições;
 // as funções avançadas que a pessoa criou, a luz e o curso ficam. Cada gravação é conferida (`gravar`).
-export async function restaurarTeclasV1(t, d, { semMac, relerModos }) {
+export async function restaurarTeclasV1(t, d, { semMac, relerModos, troca }) {
   const modelo = modeloV1(t), macDoTeclado = !semMac && d.sistema === 'Mac', mac = semMac && sistemaDe(d) === 'mac';
-  const deFabrica = (c, { linha, coluna }) => {
+  const deFabrica = (c, p) => { const v = original(c, p); return !c && troca ? troca.get(v) ?? v : v; };
+  const original = (c, { linha, coluna }) => {
     if (macDoTeclado && modelo.fabricaMac) return modelo.fabricaMac[c]?.[linha - 1]?.[coluna] ?? 1;
     const v = deFabricaEm(modelo, c, { linha, coluna });
     if (macDoTeclado) return v === GUI ? ALT : v === ALT ? GUI : v === TRAVA_WIN ? 1 : v; // no WIN 60, o conjunto Mac de fábrica só muda nisto
     return semMac && (v === 0xf101 || v === 0xf102) ? 0 : v;
   };
-  const caps = PRESETS.qwerty.mt[0].data.kcs.map(deV2);
+  const nosso = PRESETS.qwerty.mt.filter((x) => !x.modoFn).map((x) => x.data.kcs.map(deV2)); // tap/hold que as predefinições põem no Caps e no Enter
   for (const { tecla } of d.posicoes) {
     const modo = (d.modo[tecla] ?? 0) & 15, m = d.mt?.[tecla];
-    const tipo = modo === AV.MACRO ? 'MACRO' : modo === AV.MT && tecla === 57 && m && !m.duplo && m.teclas[1] === caps[0] && m.teclas[0] === caps[1] ? 'MT' : null;
+    const tipo = modo === AV.MACRO ? 'MACRO' : modo === AV.MT && m && !m.duplo && nosso.some(([toca, segura]) => tecla === toca && m.teclas[1] === toca && m.teclas[0] === segura) ? 'MT' : null;
     if (tipo) await relerModos(await t.tirarAvancada(tecla, tipo));
   }
   if (semMac) guarda(t, d, null);

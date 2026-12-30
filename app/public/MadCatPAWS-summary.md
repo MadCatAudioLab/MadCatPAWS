@@ -40,7 +40,7 @@ MADLIONS keyboards (hub.fgg.com.cn, 96 models): keys, actuation, rapid trigger, 
 | Sticky keys: tap Shift, release it, and the next letter is a capital | Approved on the MK60 |
 | Advanced tap/hold: tap, hold and double tap with any key, character, shortcut, Fn layer, profile or macro | Approved on the MK60 |
 | Fn modes: momentary, one-shot or toggle on/off (only where they fit in the firmware) | Approved on the MK60 |
-| Colemak-DH and QWERTY presets: letters, Fn layers and Caps at once, for the MK60, the WIN 60 HE MAX and the WIN 68 HE MAX | Tested on the simulated keyboard |
+| Colemak-DH and QWERTY presets, on every family. With the patch: letters, Fn1 to Fn3 and tap/hold on Caps and Enter. With factory firmware: letters only, keeping Esc and the original Fn layers | Tested on the simulated keyboard |
 
 These screens show up with the **MadCat switch** (the one with the paw, at the top of the app), which is off by default. **A patched MK60 has no switch:** the app recognizes the keyboard, enables everything and shows the MadCat tag instead. With the official firmware the switch does not turn on and shows how to get the patch. Turning it off only hides the screens: what is saved in the keyboard keeps working.
 

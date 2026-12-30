@@ -8,6 +8,7 @@ import { store, ROWS, physicalKeys } from './store.js';
 import { escala, ajustaJanela, mudarAjuste } from './escala.js';
 import { createKeyboard } from './keyboard.js';
 import { arrastavel } from './arrastar.js';
+import { pincelLigado, usarPincel, soltarPincel, marcarPincel, notaPincel } from './pincel.js';
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
 import { idiomaApp } from './i18n.js';
@@ -16,7 +17,7 @@ import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } fr
 import { seloV3, lerFns, modoNaTecla, ehVoltaV3, quadroModoFnV3, luzesSistemaV3, botaoRestaurarV3 } from './v3paws.js';
 import { painelMouse } from './mouse.js';
 import { painelPresetsV3 } from './v3presets.js';
-import { usarPatch, usarLateral, MODOS_FN, fnDe, nomeV3 as nomeDaV3, explicaV3, cuidado, ehFn, listaFuncoes, listaPatch, abasPatch, CAMADAS, doItem, PASSOU, NADA } from './v3funcoes.js';
+import { usarPatch, usarLateral, MODOS_FN, fnDe, nomeV3 as nomeDaV3, explicaV3, cuidado, ehFn, listaFuncoes, listaPatch, abasPatch, CAMADAS, doItem, PASSOU, NADA, EM_BRANCO } from './v3funcoes.js';
 import { caractereDa, semEspaco, sequenciaDe } from './altcode.js';
 import { quadroCaracteres } from './telacaracteres.js';
 import { painelAvancadasV3, painelMacroV3, tipoV3, TIPOS } from './v3avancadas.js';
@@ -347,7 +348,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const noKnob = new Set(knob?.lugares.map(lugar)); // não são teclas magnéticas: ficam fora do curso e da calibração
     // cada item só aparece se o teclado tiver a função. Página do menu -> grupos (abas de cima) -> telas (lista na vertical)
     const quantos = Math.max(ficha?.p ?? 4, d.perfil + 1);
-    const g2 = t.sub === 'gen2', semFio = t.info.id !== 2304, MAPA = (limpar) => (t.paws ? abasPatch(semFio) : [['combo', 'Combinações'], ['caracteres', 'Caracteres'], ['macros', 'Macros'], ['funcoes', 'Funções'], ['desativar', limpar ? 'Limpar tecla' : 'Desativar tecla']]); // com o patch: as categorias do MK60, e a tecla vazia em Especial
+    const g2 = t.sub === 'gen2', semFio = t.info.id !== 2304, MAPA = (limpar) => (t.paws ? abasPatch(semFio) : [...(limpar ? [] : [['presets', 'Predefinições']]), ['combo', 'Combinações'], ['caracteres', 'Caracteres'], ['macros', 'Macros'], ['funcoes', 'Funções'], ['desativar', limpar ? 'Limpar tecla' : 'Desativar tecla']]); // com o patch: as categorias do MK60, e a tecla vazia em Especial
     const DA_LUZ = ['Iluminação', [['luz', 'Luz principal'], ...(d.lado && (!ficha || ficha.l) ? [['lado', 'Luz lateral']] : []), ...(d.caps ? [['caps', 'Caps Lock']] : []), ...(temAviso(t) ? [['aviso', 'Aviso de troca']] : [])]];
     const DE_TECLAS = [
         ['Personalizar teclas', MAPA()],
@@ -406,6 +407,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         soltar: (x, el) => { const i = lugarDe(el); escolher(i); if (!x.v) return alert(PASSOU); if (!presa(i)) return atribuir(x.v); } }); // presa: a tela já mostra o aviso
       arrastavel(conteudo, { ...solta, seletor: '[data-car]', dado: (el) => (ocupado ? null : { car: el.dataset.car, texto: el.dataset.car }), soltar: (x, el) => { const i = lugarDe(el); escolher(i); if (!presa(i)) return usarCaractere(x.car, i); } });
       for (const origem of [kb.el, knob.painel]) arrastavel(origem, { ...solta, seletor: '[data-rc]',
+        pincel: () => { const p = MAPEAR.includes(aba) && !ocupado && pincelLigado(); return p ? { dado: p.v, soltar: (v, els) => pintarTeclas(els.map(lugarDe), v) } : null; },
         dado: (el) => { const i = lugarDe(el); return !MAPEAR.includes(aba) || ocupado || vazio(d[camada][i]) ? null : { i, texto: nomeNaTela(i) }; }, // sem função não se arrasta
         soltar: (x, el) => trocar(x.i, lugarDe(el)) });
     }
@@ -445,7 +447,8 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     // nas listas de funções, os itens continuam valendo para arrastar; o clique, sem tecla escolhida, só chama a atenção para o aviso
     const esperarArrastando = (...els) => { esperar('Selecione uma tecla no teclado acima, ou arraste uma função até ela.', ...els); conteudo.lastChild.inert = false; };
     const chamarAviso = () => conteudo.querySelector('.v3-aviso')?.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], { duration: 250, iterations: 2 });
-    function painel() {
+    function painel() { montarPainel(); if (t.paws && aba === 'especial') { for (const b of conteudo.querySelectorAll('[data-v]')) { const v = doItem(b); if (v && ehPincel(v)) b.dataset.pincel = hexa(v); } conteudo.append(notaPincel()); } marcarPincel(); }
+    function montarPainel() {
       conteudo.replaceChildren(); knob?.atualizar();
       if (aba === 'luz') return painelLuz();
       if (aba === 'travel') return painelTravel();
@@ -476,7 +479,13 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       painelCurso();
     }
     const presa = (k) => { const n = tipoV3(d, k); if (volta(k)) return h('p', { class: 'warn' }, `Esta tecla liga a Fn${t.fnTela + 1}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou One-shot.`); return camada === 'base' && n && n !== 'SOCD' ? h('p', { class: 'warn' }, `Esta tecla usa ${n}. Mude na aba ${n}, ou exclua a função lá antes de trocar a tecla aqui.`) : null; };
-    const atribuir = (v) => { if (!sel.length) return chamarAviso(); const k = sel[0], qual = camada, fn = qual === 'fn'; if (!seguro(k, v)) return; return mudar(`${fn ? 'Fn' : 'tecla'} ${k} = ${hexa(v)}`, async () => { d[qual][k] = await t.gravarTecla(d.perfil, k, v, { fn }); redesenhar(); }); };
+    // vazia ou △ em várias teclas (só com o patch): a tecla que abre a camada, as Fn da principal e as avançadas ficam como estão
+    const pintarTeclas = (l, v) => {
+      const qual = camada, fn = qual === 'fn', vai = [...new Set(l)].filter((k) => hexa(d[qual][k]) !== hexa(v) && !presa(k) && fnDe(d.base[k])?.n !== (fn ? t.fnTela + 1 : fnDe(d.base[k])?.n ?? 0));
+      if (vai.length) return mudar(`${fn ? 'Fn' : 'teclas'} ${vai.join(' ')} = ${hexa(v)}`, async () => { for (const k of vai) d[qual][k] = await t.gravarTecla(d.perfil, k, v, { fn }); redesenhar(); });
+    };
+    const ehPincel = (v) => t.paws && [NADA, EM_BRANCO].some((x) => hexa(x) === hexa(v));
+    const atribuir = (v) => { if (!sel.length) return ehPincel(v) ? usarPincel(hexa(v), { v }) : (soltarPincel(), chamarAviso()); const k = sel[0], qual = camada, fn = qual === 'fn'; if (!seguro(k, v)) return; return mudar(`${fn ? 'Fn' : 'tecla'} ${k} = ${hexa(v)}`, async () => { d[qual][k] = await t.gravarTecla(d.perfil, k, v, { fn }); redesenhar(); }); };
     async function painelCaracteres() {
       const preso = sel.length ? presa(sel[0]) : null; if (preso) return conteudo.append(preso);
       if (!sel.length) conteudo.append(h('p', { class: 'v3-aviso center' }, 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.'));

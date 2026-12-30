@@ -4,6 +4,7 @@ import { completarRelato } from './relato.js';
 import { h, dicaSerie, log, stepper, slider, toggle, rgbToHex, hexToRgb } from './ui.js';
 import { icon } from './icons.js';
 import { arrastavel } from './arrastar.js';
+import { pincelLigado, usarPincel, soltarPincel, marcarPincel, notaPincel } from './pincel.js';
 import { rodaV3 } from './v3cor.js';
 import { encaixar } from './telav3.js';
 import { painelAvancadas, tiposDe, tipoAtual, mudarTipo, relerModos, lerMts } from './v1avancadas.js';
@@ -308,7 +309,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       abas.hidden = !p.abas.length;
       abas.replaceChildren(...p.abas.filter(([id]) => id !== 'switch' || d.switches).map(([id, n]) => h('button', { class: id === aba ? 'on' : '', 'data-id': id, onClick: () => ir(pagina, id) }, n)));
       topoKb.hidden = ['config', 'perfis'].includes(pagina); // telas sem nada para fazer no teclado
-      const l = pagina === 'teclas' ? [...(semMac ? [['Predefinições', lista < 0, () => { lista = -1; menu(); painel(); }]] : []), ...LISTAS.map(([n], i) => [n, i === lista, () => { lista = i; menu(); painel(); }])]
+      const l = pagina === 'teclas' ? [['Predefinições', lista < 0, () => { lista = -1; menu(); painel(); }], ...LISTAS.map(([n], i) => [n, i === lista, () => { lista = i; menu(); painel(); }])]
         : pagina === 'avancadas' ? tiposDe(t).map((n) => [n, n === tipoAtual(t), () => { mudarTipo(n); kb.select(() => false); menu(); painel(); }])
           : pagina === 'luz' && paws ? ['Luz do teclado', 'Luz do perfil e Caps'].map((n, i) => [n, i === +luzTecla, () => { luzTecla = !!i; kb.select(() => false); menu(); kb.refresh(); painel(); }]) : [];
       lateral.hidden = !l.length; embaixo.classList.toggle('so-conteudo', !l.length);
@@ -352,8 +353,13 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       ].every((p) => !p || confirm(p));
     };
     const volta = (x) => { const f = camada && modos && (fnDaTecla(d.camadas[0][x]) ?? fnDaTecla(d.mt?.[x]?.teclas[1] ?? 0)); return f && f.n === camada && f.modo !== 'momentary' && !(alert(`Esta tecla liga a Fn${camada}, e aqui ela é a volta para a camada principal. Para usar esta posição, mude o modo para Momentary ou tire a Fn${camada} dela.`), 0); };
+    // vazio ou △ em várias teclas: a tecla que abre a camada, as Fn da principal e as avançadas ficam como estão
+    const pintarTeclas = (l, code) => {
+      const c = camada, vai = [...new Set(l)].filter((x) => d.camadas[c][x] !== code && (c ? !(code === 0 && quemTem(c).includes(x)) && !(code === 0 && avancada(x) && !d.paws) : !fnDe(d.camadas[0][x]) && !avancada(x)));
+      if (vai.length) return mudar(`camada ${c}, teclas ${vai.join(' ')} = ${code}`, async () => { for (const x of vai) d.camadas[c][x] = await t.gravar(x, c, code); kb.refresh(); });
+    };
     const atribuir = (code, alvo = [...sel]) => {
-      if (!alvo.length) return chamarAviso();
+      if (!alvo.length) return code < 2 ? usarPincel(code, { code }) : (soltarPincel(), chamarAviso());
       const c = camada;
       if (code !== 1 && alvo.some(volta)) return;
       if (!alvo.every((x) => seguro(x, c, code))) return;
@@ -378,6 +384,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       dado: (el) => (pagina !== 'macros' || ocupado ? null : arrastaMacro(t, d, +el.dataset.macro)),
       soltar: (x, el) => usarMacro({ t, d, mudar, redesenhar }, x.macro, daTela(el)) });
     arrastavel(kb.el, { ...solta, seletor: '[data-rc]',
+      pincel: () => { const p = pagina === 'teclas' && !ocupado && pincelLigado(); return p ? { dado: p.code, soltar: (code, els) => pintarTeclas(els.map(daTela), code) } : null; },
       dado: (el) => { const v = d.camadas[camada][daTela(el)]; return pagina !== 'teclas' || ocupado || !v || (camada && v === 1) ? null : { tecla: daTela(el), texto: nome(v) }; },
       soltar: (x, el) => trocar(x.tecla, daTela(el)) });
 
@@ -395,7 +402,8 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
     const cartao = (nomeC, ...els) => h('div', { class: 'card v3-coluna' }, h('h3', {}, nomeC), els);
     const nota = (x) => h('p', { class: 'muted small' }, x);
 
-    function painel() {
+    function painel() { montarPainel(); marcarPincel(); }
+    function montarPainel() {
       conteudo.replaceChildren();
       if (naLuzTecla()) return conteudo.append(painelLuzV1({ t, d, sel, mudar, limpar: () => kb.select(() => false), redesenhar }));
       if (pagina === 'luz') return painelLuz();
@@ -407,13 +415,13 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       painelTeclas();
     }
     function painelTeclas() {
-      if (lista < 0 && semMac) return conteudo.append(painelPresetsV1({ t, d, mudar, redesenhar, relerMt: (l) => relerModos(t, d, l) }));
+      if (lista < 0) return conteudo.append(painelPresetsV1({ t, d, mudar, redesenhar, semMac, relerMt: (l) => relerModos(t, d, l) }));
       const [aqui, l] = LISTAS[Math.max(0, lista)], L = l?.filter((c) => !(c === 1 && !camada) && extinta(c) === c && !(paws && c > 29449 && c < 29452)).concat(paws && aqui === 'Mídia' ? [4644, 4645] : []); // △ só existe nas camadas Fn; com o firmware modificado, Avançar e Voltar são teclas do navegador
       if (!sel.length) conteudo.append(h('p', { class: 'v3-aviso center' }, aqui === 'Combine' ? 'Selecione uma tecla no teclado acima.' : 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.'));
       if (aqui === 'Combine') conteudo.append(h('div', { class: 'row tight combine' }, MODS.map(([bit, n]) => h('button', { class: 'ghost' + (mods & bit ? ' on' : ''), onClick: () => { mods ^= bit; painel(); } }, n)), h('span', { class: 'muted' }, '+'), h('span', { class: 'macro-tag' }, combo ? keyName(combo) : 'Escolha a tecla abaixo'),
         h('button', { disabled: !mods || !combo, onClick: () => atribuir(combineV1(mods, combo)) }, 'Aplicar na tecla')), fullKeyboard((c) => { if (c >= 224) mods ^= 1 << ((c - 224) % 4); else combo = c; painel(); }));
       else if (aqui === 'Caracteres') conteudo.append(quadroCaracteres({ onde: caracteresV1(t, d), usar: (ch) => usarCaractere(ch), notas: ['Neste teclado, o caractere vale na camada principal, em até 8 teclas por perfil.'] }));
-      else conteudo.append(L ? h('div', { class: 'keygrid' }, L.map((c) => h('button', { class: 'keybtn', 'data-code': c, onClick: () => atribuir(c) }, c === 1 ? '△ Igual à principal' : nome(c) || 'Nenhuma'))) : fullKeyboard((c) => atribuir(c)));
+      else conteudo.append(...(L ? [h('div', { class: 'keygrid' }, L.map((c) => h('button', { class: 'keybtn', 'data-code': c, ...(c < 2 ? { 'data-pincel': c } : {}), onClick: () => atribuir(c) }, c === 1 ? '△ Igual à principal' : nome(c) || 'Nenhuma'))), L.some((c) => c < 2) ? notaPincel() : ''] : [fullKeyboard((c) => atribuir(c))]));
       const avisos = problemas();
       if (avisos.length) conteudo.append(h('div', { class: 'warn small v1-problemas' }, avisos.map((x) => h('p', {}, x))));
       if (camada && !d.paws) conteudo.append(h('p', { class: 'muted small center' }, 'Ao usar uma camada, solte a tecla antes da Fn. Se a Fn sair primeiro, este firmware pode mandar também a função da camada principal. O defeito é do teclado, e acontece igual com o programa oficial.'));
