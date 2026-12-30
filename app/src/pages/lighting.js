@@ -41,7 +41,7 @@ export default {
     // com o RGB desligado o teclado responde "nada pintado": reler quando a luz acende, senão gravar apagaria as pinturas
     async function relerPintura() {
       const c = await run('getLightingCustom', () => kb.getLightingCustom());
-      if (Array.isArray(c)) { state.custom = c; board.refresh(); }
+      if (Array.isArray(c)) { state.custom = c; suja = padrao.tocando || !!externo; board.refresh(); }
     }
     // cor da tecla: a pintada por você ou, sem pintura, a que o LED está mostrando
     let frame = null;
@@ -59,12 +59,15 @@ export default {
     // Programa no computador mandando cores (05 05, ex.: EchoRGB): elas chegam com a mesma marca das teclas pintadas. Pintura parada = da pessoa;
     // mudando sem ninguém ter pintado aqui = de fora. Enquanto dura, mostra o quadro e não deixa pintar: gravaria as cores do programa no teclado
     let externo = 0, mexeu = 0, gravando = false;
+    // suja: state.custom veio com as cores do padrão capturado ou de um programa, que chegam marcadas como pintura. Gravar isso congela as teclas nessa cor, em qualquer L e
+    // mesmo tirando o cabo (Victor, 29/12/2026). Antes de gravar, relê com o padrão parado
+    let suja = true;
     let padrao = { tem: false, ligado: false, tocando: false }; // o padrão capturado (Capturar e Salvar) deste perfil
     const notaExterno = h('p', { class: 'muted small luz-externa', role: 'status', hidden: true }, NOTA_EXTERNO);
     function verExterno(f) {
       const agora = Date.now(); if (agora - mexeu < 1500) return;
       const muda = f.some((l, r) => l.some((c, i) => { const s = state.custom?.[r]?.[i]; return s && c && (c.isCustom !== s.isCustom || (c.isCustom && (c.R !== s.R || c.G !== s.G || c.B !== s.B))); }));
-      if (muda) { state.custom = f.map((l) => l.map((c) => c && { ...c })); if (f.some((l) => l.some((c) => c?.isCustom))) externo = agora; }
+      if (muda) { state.custom = f.map((l) => l.map((c) => c && { ...c })); suja = f.some((l) => l.some((c) => c?.isCustom)); if (suja) externo = agora; }
       if (externo && (agora - externo > 4000 || !f.some((l) => l.some((c) => c?.isCustom)))) externo = 0;
       notaExterno.hidden = !externo && !padrao.tocando;
     }
@@ -94,10 +97,11 @@ export default {
       onRightClick: (k) => modo === 'pintar' && paint(k, false),
     });
     const aviso = criarAviso({ board, leds: (k) => ledCols(k).filter((c) => c < 15).map((c) => k.row * 15 + c), redesenhar: () => modo === 'aviso' && board.recolor(), captura: { leds: () => ledsDasTeclas(), gravarCores: (...a) => gravarCores(...a), emUso: (v) => { if (v !== undefined) { gravando = v; pintarCaptura(); } return gravando; } } });
-    const saveCustom = debounce(() => run('setLightingCustom', () => kb.setLightingCustom({ area: 'Keyboard', protocol: 'Custom', data: state.custom })), 150);
+    const saveCustom = debounce(() => !suja && !padrao.tocando && !externo && run('setLightingCustom', () => kb.setLightingCustom({ area: 'Keyboard', protocol: 'Custom', data: state.custom })), 150);
     function paint(k, on) {
       const c = cell(k);
       if (!c || externo || gravando || padrao.tocando) return; // com o padrão salvo tocando, gravaria as cores dele como pintura
+      if (suja) { relerPintura().then(() => !suja && paint(k, on)).catch(() => {}); return; }
       mexeu = Date.now();
       Object.assign(c, on ? { ...hexToRgb(state.brush), isCustom: true } : { isCustom: false });
       board.refresh();
@@ -158,7 +162,7 @@ export default {
     const temPadrao = madcat(PADRAO), segueRgb = madcat(PADRAO_RGB), segueAjustes = madcat(INDICA), DICA = 'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.';
     let pausado = false; // pausado: as chaves de luz apagaram o padrão; acender de novo volta para ele, como num L
     let aberto = false; // L21 escolhido: mostra capturar, importar e exportar
-    const btSlot = h('button', { class: 'mode slot', onClick: () => { if (gravando) return; aberto = true; if (padrao.tem && !padrao.tocando) tocarPadrao(); else pintarCaptura(); } }, h('span', { class: 'bola' }));
+    const btSlot = h('button', { class: 'mode luz-slot', onClick: () => { if (gravando) return; aberto = true; if (padrao.tem && !padrao.tocando) tocarPadrao(); else pintarCaptura(); } });
     const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : capturar()) });
     const txCapturar = h('p', { class: 'muted small', role: 'status' }), btApagar = h('button', { class: 'ghost small-btn', onClick: () => tirarPadrao() }, 'Apagar');
     const btCarregar = h('button', { class: 'ghost small-btn', title: 'Importar um arquivo de padrão e salvar no teclado', 'aria-label': 'Importar padrão', onClick: () => carregarPadrao() }, icon('Upload', 16)), btBaixar = h('button', { class: 'ghost small-btn', title: 'Exportar o padrão salvo num arquivo, para guardar ou modificar', 'aria-label': 'Exportar padrão', onClick: () => baixarPadrao() }, icon('Download', 16));
@@ -171,15 +175,15 @@ export default {
     function pintarCaptura() {
       btCapturar.replaceChildren(icon('CircleDot', 20), h('span', {}, gravando ? 'Parar' : 'Capturar e Salvar'));
       const n = (areas[0]?.count || 20) + 1;
-      btSlot.firstChild.textContent = `L${n}`; btSlot.title = padrao.tem ? 'Padrão salvo' : 'Vazio'; btSlot.setAttribute('aria-pressed', String(padrao.tocando || aberto));
-      btSlot.classList.toggle('cheio', padrao.tem); btSlot.classList.toggle('on', padrao.tocando); btSlot.classList.toggle('aberto', aberto && !padrao.tocando);
+      btSlot.textContent = `L${n}`; btSlot.title = padrao.tem ? 'Padrão salvo' : 'Vazio'; btSlot.setAttribute('aria-pressed', String(padrao.tocando || aberto));
+      btSlot.classList.toggle('on', padrao.tocando); btSlot.classList.toggle('aberto', aberto && !padrao.tocando);
       abre.hidden = textos.hidden = !(aberto || gravando);
       pintarChaves(); notaNivel.hidden = !segueAjustes || !padrao.tocando || decorativa();
       btApagar.hidden = btBaixar.hidden = !padrao.tem || gravando; btCarregar.hidden = gravando;
       modeGrid.querySelectorAll('.mode').forEach((b, i) => b.classList.toggle('on', !padrao.tocando && state.base?.mode === i));
       notaExterno.textContent = padrao.tocando ? 'Tocando o padrão salvo no teclado. Para pintar as teclas, escolha um L.' : NOTA_EXTERNO;
     }
-    async function verPadrao() { if (!temPadrao) return; const antes = padrao.tocando; try { padrao = await estadoPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } if (padrao.tocando) aberto = true; else if (antes && padrao.tem) aberto = false; pintarCaptura(); }
+    async function verPadrao() { if (!temPadrao) return; const antes = padrao.tocando; try { padrao = await estadoPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } if (padrao.tocando) aberto = suja = true; else { if (antes && padrao.tem) aberto = false; if (antes) setTimeout(aoAcender, 250); } pintarCaptura(); }
     async function pararPadrao(pausa = false) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); pausado = pausa && !padrao.tocando; if (!padrao.tocando) dizer(pausa ? '' : 'Padrão desligado. Ele continua salvo.'); }
     const acender = async () => { if (segueRgb && state.base?.open === 'Close') await setBase({ open: 'Open' }); }; // na v14, com o RGB desligado ele não apareceria
     // v15: padrão novo começa igual ao capturado; depois, Brilho e Velocidade valem para ele como para os Ls
@@ -239,7 +243,7 @@ export default {
     const clearAll = () => {
       if (decorativa()) return pintarLeds(leds.flat(), false);
       if (externo || gravando || padrao.tocando) return;
-      mexeu = Date.now();
+      mexeu = Date.now(); suja = false; // limpar apaga tudo: não depende do que foi lido
       state.custom.forEach((row) => row.forEach((c) => (c.isCustom = false)));
       board.refresh();
       saveCustom();
@@ -306,7 +310,7 @@ export default {
     // cor pintada na tecla Caps (terceira fileira, primeira tecla) cobre o RGB e esconde quando o Caps Lock desliga
     async function despintarCaps() {
       const caps = () => state.custom?.[Math.min(...board.keys.map((k) => k.row)) + 2]?.[0];
-      if (state.base?.open === 'Close') { pendente = true; return; } // o app só enxerga a pintura com a luz acesa: apaga quando ligar
+      if (state.base?.open === 'Close' || padrao.tocando || externo) { pendente = true; return; } // o app só enxerga a pintura com a luz acesa: apaga quando ligar
       pendente = false;
       await relerPintura();
       if (!caps()?.isCustom) return;
@@ -469,7 +473,7 @@ export default {
     async function escolherL(m) { // um L tira o padrão capturado da frente; ele continua salvo
       if (gravando) return;
       pausado = aberto = false; dizer('');
-      if (temPadrao && padrao.tocando && !decorativa()) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } padrao = { ...padrao, ligado: false, tocando: false }; }
+      if (temPadrao && padrao.tocando && !decorativa()) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } padrao = { ...padrao, ligado: false, tocando: false }; setTimeout(aoAcender, 250); }
       await setBase({ mode: m });
     }
     async function selectArea(i) {
@@ -519,6 +523,7 @@ export default {
     if (liveOn && state.custom.length) frame = structuredClone(state.custom); // a tela já abre com as cores que estão no teclado
     await selectArea(0);
     await verPadrao();
+    if (!padrao.tocando) suja = false;
     if (segueAjustes && padrao.tocando && !padrao.segue && state.base) { try { await setBase({ luminance: 100, speed: 50 }); await ligarPadrao(true, true); await verPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } } // ligado na v14: passa a obedecer, sem mudar o que se vê
     if (madcat(LUZ)) await abrirCapsFn(); // o cartão Camada Fn está sempre à vista
     if (pedido.tela) { const abrir = pedido.tela; pedido.tela = null; if (madcat(LUZ)) switchView(abrir); }

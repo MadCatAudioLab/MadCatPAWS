@@ -53,6 +53,11 @@ async function lerLuz(area, lamp, { rows, cols } = {}) {
     const por = (open) => run('setLightingBase', () => kb.setLightingBase({ area, config: 'Base', lamp, data: { ...baseDaLuz(light), open } }, lamp));
     try { await por('Open'); await new Promise((r) => setTimeout(r, 250)); customLight = await custom(); } finally { await por('Close'); }
   }
+  // um programa no computador (EchoRGB) mandando cores: elas chegam como teclas pintadas e, importadas, ficariam congeladas. Pintura de verdade não muda sozinha
+  if (area === 'Keyboard' && customLight?.some((l) => l.some((c) => c?.isCustom))) {
+    await new Promise((r) => setTimeout(r, 300)); const outra = await custom();
+    if (JSON.stringify(outra) !== JSON.stringify(customLight) && customLight.some((l, r) => l.some((c, i) => c?.isCustom && (c.R !== outra[r]?.[i]?.R || c.G !== outra[r]?.[i]?.G || c.B !== outra[r]?.[i]?.B)))) { customLight = undefined; log('Outro programa está mandando as cores: a pintura das teclas ficou fora do arquivo.'); }
+  }
   return { light, area, lamp, customLight, paletteLight };
 }
 

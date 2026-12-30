@@ -573,7 +573,13 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - O app reconhece o arquivo da v18 em Gravar firmware; nenhuma tela mudou. `?demo&paws` responde versão 18.
 
 0.9.46 (29/12/2026, pedidos do Victor, 20:52 a 20:58; só app):
-- **L21** (`.slot` em `pages/lighting.js`): o lugar do padrão capturado ou importado, embaixo dos Ls e separado deles. Círculo vermelho com o nome no centro: contorno = vazio, cheio = há padrão. Escolher abre Capturar e Salvar ao lado e os ícones de importar e exportar embaixo (exportar e Apagar só com padrão salvo). Funciona como um L: clicar de novo não desliga; outro L tira da frente e fecha. Só com `PADRAO`.
+- **L21** (`.luz-slot` em `pages/lighting.js`): o lugar do padrão capturado ou importado, embaixo dos Ls e separado deles. Igual aos outros Ls (o círculo vermelho saiu a pedido dele, 0.9.47). Escolher abre Capturar e Salvar ao lado e os ícones de importar e exportar embaixo (exportar e Apagar só com padrão salvo). Funciona como um L: clicar de novo não desliga; outro L tira da frente e fecha. Só com `PADRAO`.
 - **A tela não pisca mais ao trocar de perfil** (`perfilNaTela` e `route(true)` em `main.js`): só o botão de perfis e a tela mudam; a nova é montada escondida (`main.entrando`) e entra pronta, na mesma aba. Não voltar a chamar `renderShell()` na troca de perfil.
 - **Tecla do perfil atual apertada de novo não refaz a tela** (defeito da 0.9.44): o aviso é igual ao do reset pela tecla. `visto.js` guarda o que o app leu ou gravou e `mudouPorFora`/`mesmasTeclas` comparam; só relê se algo mudou.
 - **Brilho da indicação de perfil**: o firmware não tem campo para ele; as cores vão mais escuras (`comBrilho`, `separarBrilho` em `pawsluz.js`). Não vale para arco-íris nem padrão capturado: nesses, só com firmware novo. A Velocidade já existia (L2 a L16 e capturado); as duas foram para o topo dos Ajustes.
+
+0.9.47 (29/12/2026, 21:16): **luz congelada nos outros perfis: era pintura** (Victor: "após calibrar… a mesma do profile 1"; o Limpar resolveu).
+- As cores do padrão capturado e as do EchoRGB chegam no `05 03` marcadas como pintura. O app as guardava em `state.custom` e, ao mexer na cor do Caps (`despintarCaps`) ou pintar logo depois, gravava as 125 posições. Pintura cobre qualquer L e fica na memória do teclado.
+- `suja` em `pages/lighting.js`: nada é gravado enquanto `state.custom` puder ter cores do padrão ou de um programa; relê antes. **Não gravar `setLightingCustom` sem conferir `suja`.** Exportar com um programa mandando cores deixa a pintura fora do arquivo (`lerLuz`).
+- A calibração não era a causa: no simulador ela não mexe em luz nem em perfil. Não reproduzido: o teclado que travou ao escolher outros Ls no perfil 2 (os 20 Ls com pintura e padrão passam).
+- **A pintura é uma só para os 4 perfis**, de fábrica (oficial e v18, simulador): gravar ou limpar num perfil vale para todos. Não provado: qual clique dele gravou a pintura perto da calibração.
