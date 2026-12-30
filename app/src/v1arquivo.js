@@ -25,7 +25,7 @@ export async function exportarV1(t, d) {
   try {
     const adv = await avancadas(t, d), sem = adv.filter((x) => !x.dados).length, l = await t.luz();
     const j = { formato: TIPO, versao: 1, placa: t.info.placa, nome: d.nome, firmware: t.info.versao, cursoGeral: d.cursoGeral?.curso ?? null, camadas: d.camadas, modo: d.modo,
-      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, cores: l.cores }, cores: d.cores, macros: listaMacros(t, d), ...switchesNoArquivo(d), ...(d.paws ? { paws: d.paws } : {}) };
+      ...Object.fromEntries(PERF.map((c) => [c, d[c]])), avancadas: adv.filter((x) => x.dados), luz: { ligada: l.ligada, brilho: l.brilho, modo: l.modo, velocidade: l.velocidade, fixa: l.fixa, ...(l.dinamica != null ? { dinamica: l.dinamica } : {}), cores: l.cores }, ...(d.quantoDeCor ? { quantoDeCor: d.quantoDeCor } : {}), cores: d.cores, macros: listaMacros(t, d), ...switchesNoArquivo(d), ...(d.paws ? { paws: d.paws } : {}) };
     entregar(JSON.stringify(j, null, 1), `${(d.nome || 'teclado').replace(/[^\w -]/g, '')} perfil ${(d.perfil ?? 0) + 1}.json`);
     if (sem) avisar('O perfil foi exportado sem os macros gravados fora deste navegador, porque o teclado não devolve o conteúdo deles.');
   } catch (e) { if (juntando()) throw e; log('Exportação interrompida:', String(e?.message || e)); alert('Não foi possível exportar o perfil. Copie o log e envie para vermos.'); }
@@ -40,7 +40,7 @@ export function conferirV1(j, t, d) {
   const cor = (c) => c && ['R', 'G', 'B'].every((x) => n(c[x], 255));
   const ok = Array.isArray(j.camadas) && j.camadas.length === 4 && j.camadas.every((c) => mapa(c, 65535)) && mapa(j.modo, 255) && PERF.every((c) => mapa(j[c], 65535))
     && Array.isArray(j.avancadas) && j.avancadas.every((x) => teclas.has(x.tecla) && AV[x.tipo] && x.dados && (!x.dados.par || x.dados.par.every((k) => teclas.has(k))))
-    && j.luz?.cores?.length === 7 && j.luz.cores.every(cor) && [j.luz.brilho, j.luz.modo, j.luz.velocidade, j.luz.fixa].every((v) => n(v, 255)) && Object.entries(j.cores ?? {}).every(([k, c]) => teclas.has(+k) && cor(c));
+    && j.luz?.cores?.length === 7 && j.luz.cores.every(cor) && [j.luz.brilho, j.luz.modo, j.luz.velocidade, j.luz.fixa].every((v) => n(v, 255)) && (j.luz.dinamica == null || n(j.luz.dinamica, 7)) && (!j.quantoDeCor || (j.quantoDeCor.length === 3 && j.quantoDeCor.every((v) => n(v, 100)))) && Object.entries(j.cores ?? {}).every(([k, c]) => teclas.has(+k) && cor(c));
   if (ok && j.paws && !Object.entries(j.paws).every(([i, b]) => AJUSTES.includes(+i) && Array.isArray(b) && b.length === 4 && b.every((v) => n(v, 255)))) return 'O arquivo está incompleto ou foi alterado.';
   if (ok && j.switches) {
     const { ids, de, livre } = j.switches;
@@ -81,6 +81,7 @@ export async function aplicarV1(t, d, j, passo) {
   passo('luz');
   if (Object.keys(j.cores ?? {}).length) await t.pintar(Object.keys(j.cores).map(Number), new Map(Object.entries(j.cores).map(([k, v]) => [+k, v])));
   await t.mudarLuz(j.luz);
+  if (j.quantoDeCor && d.quantoDeCor) await t.quantoDeCor(j.quantoDeCor);
   if (t.paws && j.paws) { passo('funções MadCat'); for (const [i, b] of Object.entries(j.paws)) if (d.paws[i]?.some((v, k) => v !== b[k])) await t.mudarAjuste(+i, b);
     for (const i of Object.keys(d.paws)) if (!j.paws[i] && +i > 0x95 && d.paws[i].some(Boolean)) await t.mudarAjuste(+i, [0, 0, 0, 0]); } // arquivo de antes da v5: a opção do fundo volta a desligada
   passo('pronto');

@@ -540,6 +540,9 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .v1-perf .row-center { gap: 24px; }
 .v1-travel .rg { width: 210px; margin: 0; }
 .v1-amostras { display: flex; justify-content: center; gap: 10px; }
+.v1-cor-efeito, .v1-quanto { display: grid; gap: 8px; margin-top: 12px; }
+.v1-cor-efeito > span, .v1-quanto > span { color: var(--muted); font-size: 13px; text-align: center; }
+.v1-cor-efeito .v1-amostras { flex-wrap: wrap; align-items: center; }
 .v1-casca .notas { margin: 0; }
 .v1-problemas { display: grid; gap: 6px; margin: 14px auto 0; max-width: 900px; }
 .v1-problemas p { margin: 0; }

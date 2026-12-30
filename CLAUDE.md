@@ -602,3 +602,10 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **A v19 é a única do MK60, em teste:** liga, digita e troca de perfil no teclado dele. Faltam Rapid Trigger, tap/hold, sticky, SOCD/RS, luz e religar o cabo. Quando ele relatar, tirar os "em teste" de `chave.js`, `en.js`, README, resumos e `SKILL.md`.
 - **AE64 Pro, VGN Flash Extreme, WIN 60/68 HE MAX e FUN60 ficaram sem firmware para baixar**, sabendo disso. As telas continuam para quem já gravou; o cartão do FUN60 saiu de Mais, e nos outros a chave explica que foi retirado.
 - Tudo o que saiu está no histórico do Git até o commit e08999b (exemplos, testes, simuladores, receitas da v18 e dos outros). `tools/fun60-app-no-firmware.py` saiu junto: dependia da skill.
+
+0.9.51 (30/12/2026, pedidos do Victor): **o app reconhece a v18 do WIN 60 e do WIN 68 HE MAX**, feita sobre o firmware 1.1.4. O código em C é uso interno (PC dele e projeto) e **não vai para o repositório**; a v18 não é oferecida para baixar. **Só no simulador, nunca gravada num teclado.**
+- SHA-256: WIN 60 23e7968b…, WIN 68 b7d6a33f…, 105048 bytes cada. A AULA só fez a 1.1.4 para o 68: a do 60 é o mesmo programa com os dados do 60 (mapa, posições, nome, números do USB e da placa). Em `CONHECIDOS` também entrou o oficial 1.1.4 do WIN 68, para a volta.
+- `temPatchV1` aceita 1.1.1 e 1.1.4; `modeloV1` devolve o mapa de fábrica da versão (na 1.1.4, Fn1 + Caps = 0xF344, cor do efeito).
+- **Novidades da 1.1.4 na tela**, também com o firmware oficial, pelo protocolo 1.0.9 ou mais: cor do efeito (byte 43 da luz, 0 = a do efeito, 1 a 7 = uma das sete), quanto sai de cada cor (ordem 68, em %) e nome do perfil guardado no teclado (ordem 70). As duas primeiras vão no JSON.
+- O simulado `?demo&v1=paws` e `paws68` responde como a v18; `&fw=8` = a v8, sobre a 1.1.1. O oficial simulado agora diz o protocolo de verdade (1.0.4 no 60, 1.0.6 no 68).
+- Tela conferida contra o .bin da v18 no simulador, nos dois modelos. Desenho contra LEDs: diferença mediana de 0,6 a 4%, nunca parado por mais de 22 ms.

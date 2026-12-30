@@ -14,7 +14,8 @@ export const MACRO_ACOES = 84; // por tecla
 export const combineV1 = (mods, tecla) => 0x6000 | (mods << 8) | tecla;
 export const ehCombineV1 = (c) => c >> 12 === 6;
 const LER = 0, GRAVAR = 1; // primeiro byte dos dados
-const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112, travaWin: 32, switches: 118 }; // ordens que só consultam
+const PERGUNTAS = { protocolo: 1, windows: 33, precisao: 37, nome: 38, polling: 80, perfil: 112, travaWin: 32, switches: 118 };
+const QUANTO_DE_COR = 68, NOME_PERFIL = 70; // protocolo 1.0.9 (firmware 1.1.4): % de vermelho, verde e azul; nome de cada perfil, guardado no teclado (até 49 bytes) // ordens que só consultam
 const TROCAS = { iniciarCalibracao: 12, encerrarCalibracao: 13, padraoFabrica: 17, usarWindows: 48, usarMac: 49 };
 export const MODO = { geral: 0, tecla: 1, rt: 2, rtNormal: 3 }; // rt = Rapid Trigger contínuo. rtNormal só existe no patch a partir da v8; para o firmware original, 3 é uma tecla com curso próprio, sem RT
 export const CAMPO = { modo: 8, curso: 4, pressionar: 20, soltar: 21, mortaPressionar: 22, mortaSoltar: 23 }; // e 0 a 3 = camadas
@@ -28,6 +29,8 @@ export function montar(cmd, dados) {
 }
 export function podeGravar(p) {
   const cmd = p[2], d = p[4];
+  if (cmd === ORDEM && d === QUANTO_DE_COR) return p[1] === 4 && p[5] <= 100 && p[6] <= 100 && p[7] <= 100;
+  if (cmd === ORDEM && d === NOME_PERFIL) return p[5] === 1 && p[6] < 4 && p[7] > 0 && p[7] < 50;
   if (cmd === ORDEM) return (d === PERGUNTAS.perfil && p[5] < 4) || (d === PERGUNTAS.travaWin && p[5] === 1) || (d === PERGUNTAS.polling && p[5] < 7) || ([TROCAS.padraoFabrica, TROCAS.iniciarCalibracao, TROCAS.encerrarCalibracao].includes(d) && p[5] === 255) || ([TROCAS.usarWindows, TROCAS.usarMac].includes(d) && [1, 255].includes(p[5]));
   if (cmd === PAWS) return d === 1 || d === 3;
   if (d !== GRAVAR) return false;
@@ -37,6 +40,8 @@ export function podeGravar(p) {
 export function podeEnviar(p) {
   const cmd = p[2], d = p[4];
   if (cmd === IDENTIDADE) return true;
+  if (cmd === ORDEM && d === QUANTO_DE_COR) return p[5] === 255 && p[6] === 255 && p[7] === 255; // acima de 100 ele só responde
+  if (cmd === ORDEM && d === NOME_PERFIL) return p[5] === 0 && p[6] < 4;
   if (cmd === ORDEM) return Object.values(PERGUNTAS).includes(d) && p[5] === 255; // com outro argumento, 80 e 112 trocariam o ajuste
   if (cmd === PAWS) return d === 0 || d === 2;
   if (cmd === LEDS) return d < 61; // só lê
@@ -152,10 +157,10 @@ export class TecladoV1 {
   async luz() {
     const d = await this.pedir(LUZ, [LER, ...Array(14).fill(0)]);
     if (d.length < 41) throw new Error('resposta incompleta');
-    return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], repouso: d[41], sentido: !!(d[37] & 2), fixa: d[42], cores: Array.from({ length: 7 }, (_, i) => ({ B: d[5 + i * 4], G: d[6 + i * 4], R: d[7 + i * 4] })), cru: d };
+    return { ligada: !!(d[37] & 1), brilho: d[38], modo: d[39], velocidade: d[40], repouso: d[41], sentido: !!(d[37] & 2), fixa: d[42], dinamica: d.length > 44 ? (d[43] < 8 ? d[43] : 0) : null, cores: Array.from({ length: 7 }, (_, i) => ({ B: d[5 + i * 4], G: d[6 + i * 4], R: d[7 + i * 4] })), cru: d };
   }
 
-  // ---- firmware modificado MadCatPAWS (WIN 60 e WIN 68 HE MAX 1.1.1). Dados: [0 lê | 1 grava, índice, 4 bytes] ou [2 lê | 3 grava, posição, tempo e opções, toque duplo] ----
+  // ---- firmware modificado MadCatPAWS (WIN 60 e WIN 68 HE MAX). Dados: [0 lê | 1 grava, índice, 4 bytes] ou [2 lê | 3 grava, posição, tempo e opções, toque duplo] ----
   async verPaws() {
     this.paws = null;
     if (!temPatchV1(this)) return null;
@@ -199,7 +204,7 @@ export class TecladoV1 {
     throw new Error('o teclado não confirmou');
   }
   // parte sempre do que está no teclado: cores, repouso e o resto voltam iguais
-  async mudarLuz({ ligada, brilho, modo, velocidade, cores, fixa, sentido, repouso }) {
+  async mudarLuz({ ligada, brilho, modo, velocidade, cores, fixa, sentido, repouso, dinamica }) { // dinamica (1.1.4): 0 = as cores do efeito; 1 a 7 = só essa das sete guardadas
     const { cru } = await this.luz();
     const comDinamica = await this.desde(10009);
     const d = Array(comDinamica ? 44 : 43).fill(0);
@@ -213,11 +218,33 @@ export class TecladoV1 {
     if (velocidade != null) d[40] = velocidade;
     if (repouso != null) d[41] = repouso;
     if (fixa != null) d[42] = fixa;
+    if (dinamica != null && comDinamica) d[43] = dinamica;
     await this.pedir(LUZ, d);
     const l = await this.luz();
+    if (comDinamica && l.dinamica != null && l.dinamica !== (d[43] & 7)) throw new Error('o teclado não confirmou');
     if ([37, 38, 39, 40].some((i) => (i === 37 ? (l.cru[i] ^ d[i]) & 1 : l.cru[i] !== d[i]))) throw new Error('o teclado não confirmou');
     return l;
   }
+  // ---- novidades da 1.1.4 ----
+  async quantoDeCor(novo) { // [R, G, B] em %
+    if (!await this.desde(10009)) return null;
+    if (novo) await this.pedir(ORDEM, [QUANTO_DE_COR, ...novo]);
+    const d = await this.pedir(ORDEM, [QUANTO_DE_COR, 255, 255, 255]);
+    if (d[1] !== QUANTO_DE_COR || d.length < 5) throw new Error('resposta de outra pergunta');
+    const v = [...d.slice(2, 5)];
+    if (novo && v.some((x, i) => x !== novo[i])) throw new Error('o teclado não confirmou');
+    return v;
+  }
+  async nomePerfil(i, novo) {
+    if (!await this.desde(10009)) return null;
+    if (novo != null) { let b = new TextEncoder().encode(novo || ' '); while (b.length > 49) b = new TextEncoder().encode(novo = [...novo].slice(0, -1).join('')); await this.pedir(ORDEM, [NOME_PERFIL, 1, i, b.length, ...b]); }
+    const d = await this.pedir(ORDEM, [NOME_PERFIL, 0, i, 0]);
+    if (d[1] !== NOME_PERFIL || d[3] !== i) throw new Error('resposta de outra pergunta');
+    const b = d.slice(5), fim = b.findIndex((x) => !x || x === 255), v = new TextDecoder().decode(fim < 0 ? b : b.slice(0, fim)).replace(/[\x00-\x1f\ufffd]/g, '').trim();
+    if (novo != null && v !== novo.trim()) throw new Error('o teclado não confirmou');
+    return v;
+  }
+
   // os dois reiniciam o teclado: quem chama usa voltar() depois
   padraoFabrica() { return this.pedir(ORDEM, [TROCAS.padraoFabrica, ...FF], 5000); }
   async trocarPolling(i) { await this.pedir(ORDEM, [PERGUNTAS.polling, i, ...FF]); }

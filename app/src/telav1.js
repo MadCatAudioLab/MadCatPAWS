@@ -28,7 +28,7 @@ import { mostraFirmwareV1, painelFirmwareV1 } from './v1firmware.js';
 import { CAMPO, MODO, AV, POR_TECLA, combineV1, ehCombineV1 } from './v1.js';
 import { medidorDeLuz } from './v1medeluz.js';
 
-const NOMES = { 1: '△', 61441: 'Fn1', 61442: 'Fn2', 61443: 'Fn3', 61457: 'Fn1 one-shot', 61458: 'Fn2 one-shot', 61459: 'Fn3 one-shot', 61473: 'Fn1 toggle', 61474: 'Fn2 toggle', 61475: 'Fn3 toggle', 4644: 'Voltar', 4645: 'Avançar', 61697: 'Win', 61698: 'Mac', 61704: 'Perfil 1', 61705: 'Perfil 2', 61706: 'Perfil 3', 61707: 'WASD ↔ setas', 61708: 'Perfil 4', 62217: 'Trava Win', 62224: 'Luz modo+', 62225: 'Luz sentido', 62255: 'Luz modo-', 62226: 'Luz +', 62227: 'Luz -', 61696: 'Restaurar', 61699: 'Calibrar', 4483: 'Player', 4490: 'E-mail', 4498: 'Calculadora', 4500: 'Arquivos', 4641: 'Buscar', 4643: 'Navegador', 29441: 'Clique esq.', 29442: 'Clique dir.', 29443: 'Clique do meio', 29444: 'Mouse ←', 29445: 'Mouse →', 29446: 'Mouse ↑', 29447: 'Mouse ↓', 29448: 'Roda +', 29449: 'Roda -', 29450: 'Avançar', 29451: 'Voltar', 4207: 'Tela +', 4208: 'Tela -', 62228: 'Luz veloc.+', 62229: 'Luz veloc.-', 62231: 'Luz', 4277: 'Próxima', 4278: 'Anterior', 4279: 'Stop', 4301: 'Play', 4322: 'Mudo', 4329: 'Vol+', 4330: 'Vol-' };
+const NOMES = { 1: '△', 0xf344: 'Cor do efeito', 0xf343: '1000/8000 Hz', 61441: 'Fn1', 61442: 'Fn2', 61443: 'Fn3', 61457: 'Fn1 one-shot', 61458: 'Fn2 one-shot', 61459: 'Fn3 one-shot', 61473: 'Fn1 toggle', 61474: 'Fn2 toggle', 61475: 'Fn3 toggle', 4644: 'Voltar', 4645: 'Avançar', 61697: 'Win', 61698: 'Mac', 61704: 'Perfil 1', 61705: 'Perfil 2', 61706: 'Perfil 3', 61707: 'WASD ↔ setas', 61708: 'Perfil 4', 62217: 'Trava Win', 62224: 'Luz modo+', 62225: 'Luz sentido', 62255: 'Luz modo-', 62226: 'Luz +', 62227: 'Luz -', 61696: 'Restaurar', 61699: 'Calibrar', 4483: 'Player', 4490: 'E-mail', 4498: 'Calculadora', 4500: 'Arquivos', 4641: 'Buscar', 4643: 'Navegador', 29441: 'Clique esq.', 29442: 'Clique dir.', 29443: 'Clique do meio', 29444: 'Mouse ←', 29445: 'Mouse →', 29446: 'Mouse ↑', 29447: 'Mouse ↓', 29448: 'Roda +', 29449: 'Roda -', 29450: 'Avançar', 29451: 'Voltar', 4207: 'Tela +', 4208: 'Tela -', 62228: 'Luz veloc.+', 62229: 'Luz veloc.-', 62231: 'Luz', 4277: 'Próxima', 4278: 'Anterior', 4279: 'Stop', 4301: 'Play', 4322: 'Mudo', 4329: 'Vol+', 4330: 'Vol-' };
 // só códigos da documentação da v1; os de mídia, luz e sistema também estão no mapa de fábrica do WIN 60 HE MAX. "Restaurar" fica de fora de propósito
 export const LISTAS = [['Básico'], ['Caracteres'], ['Fn e perfis', [0, 1, 61441, 61442, 61443, 61704, 61705, 61706, 61708, 61697, 61698, 62217, 61707]], ['Mídia', [4301, 4277, 4278, 4279, 4322, 4329, 4330, 4483, 4490, 4498, 4500, 4641, 4643, 4207, 4208]], ['Iluminação', [62231, 62224, 62255, 62225, 62226, 62227, 62228, 62229]], ['Mouse', [29441, 29442, 29443, 29444, 29445, 29446, 29447, 29448, 29449, 29450, 29451]], ['F13 a F24', Array.from({ length: 12 }, (_, i) => 104 + i)], ['Combine']];
 const AVANCADAS = Object.fromEntries(Object.entries(AV).map(([n, v]) => [v, n === 'MACRO' ? 'Macro' : n]));
@@ -40,6 +40,7 @@ export async function lerTudo(t, passo = () => {}) {
   const d = { info: t.info, incompleto: false }; // incompleto: alguma leitura ficou sem resposta
   t.semLinhas = false;
   for (const q of ['nome', 'protocolo', 'perfil', 'sistema', 'polling', 'precisao', 'cursoGeral', 'luz']) d[q] = await le(q, () => t[q]());
+  if (t.versao >= 10009) { d.quantoDeCor = await le('quanto de cada cor', () => t.quantoDeCor()); d.nomes = await le('nomes dos perfis', async () => { const l = []; for (let i = 0; i < 4; i++) l.push(await t.nomePerfil(i)); return l; }); } // novidades da 1.1.4
   passo('Lendo as teclas…');
   d.posicoes = (await le('posicoes', () => t.posicoes())) ?? [];
   const teclas = [...new Set(d.posicoes.map((p) => p.tecla))];
@@ -82,7 +83,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   let unidade = null, tamanho = 0, espera = 0;
   let quadro = null; // cores dos LEDs; continua valendo enquanto a tela é refeita, para a luz da troca de perfil não sumir no meio
   const aviso = h('p', { class: 'muted' }, 'Lendo o teclado…');
-  const nomes = lembrar(`v1-nomes-${t.info.placa}`) ?? {}, nomePerfil = (i) => nomes[i] || `Perfil ${i + 1}`; // o nome fica neste navegador
+  const nomes = lembrar(`v1-nomes-${t.info.placa}`) ?? {}, nomePerfil = (i) => d.nomes?.[i] || nomes[i] || `Perfil ${i + 1}`; // na 1.1.4 o nome mora no teclado; nas outras, neste navegador
 
   async function carregar() {
     sel = []; await pararVivo();
@@ -494,17 +495,20 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         porTecla ? cartao('Cor da tecla', rodaV3({ valor: pincel, aoMover: (v) => { pincel = v; } }), h('div', { class: 'row tight' }, h('button', { disabled: !sel.length, onClick: () => pintar([...sel]) }, 'Pintar as teclas selecionadas'), h('button', { class: 'ghost', onClick: () => pintar([...new Set(todas)]) }, 'Pintar todas')), sel.length ? null : nota('Selecione teclas no teclado acima e escolha a cor.'))
           : cartao('Cores', amostras, rodaV3({ valor: rgbToHex(L.cores[n]), ao: (v) => luz({ cores: L.cores.map((x, k) => (k === n ? hexToRgb(v) : x)) }) }), nota('O teclado guarda sete cores. Em Cor fixa, vale a marcada.')),
         cartao('Modo', h('div', { class: 'row tight' }, opcoes(['Desligada', 'Cor fixa', 'Dinâmica', 'Cor por tecla'], qual, (k) => luz(k ? { ligada: true, modo: [0, 0, dinamico, POR_TECLA][k] } : { ligada: false }))),
-          qual === 2 ? h('div', { class: 'keygrid' }, Array.from({ length: 20 }, (_, k) => h('button', { class: 'keybtn' + (L.modo === k + 1 ? ' on' : ''), 'data-modo': k + 1, onClick: () => luz({ modo: k + 1 }) }, `L${k + 1}`))) : null),
+          qual === 2 ? h('div', { class: 'keygrid' }, Array.from({ length: 20 }, (_, k) => h('button', { class: 'keybtn' + (L.modo === k + 1 ? ' on' : ''), 'data-modo': k + 1, onClick: () => luz({ modo: k + 1 }) }, `L${k + 1}`))) : null,
+          qual === 2 && L.dinamica != null ? h('div', { class: 'v1-cor-efeito' }, h('span', {}, 'Cor do efeito'), h('div', { class: 'v1-amostras' }, h('button', { class: 'ghost' + (L.dinamica ? '' : ' on'), 'data-dinamica': 0, onClick: () => luz({ dinamica: 0 }) }, 'Do próprio efeito'),
+            L.cores.map((c, k) => h('button', { class: 'v3-amostra' + (L.dinamica === k + 1 ? ' on' : ''), 'data-dinamica': k + 1, title: `Cor ${k + 1}`, 'aria-label': `Cor ${k + 1}`, style: { background: rgbToHex(c) }, onClick: () => { corSel = k; luz({ dinamica: k + 1 }); } })))) : null),
         // na 1.1.1 do WIN 60 HE MAX o brilho vai de 0 a 4 e a velocidade de 0 a 5; o manual do SDK cita brilho 80, então outro modelo pode usar 0 a 100
         cartao('Ajustes', slider({ label: 'Brilho', max: L.brilho <= 4 ? 4 : 100, value: L.brilho, onChange: (v) => luz({ brilho: v }) }), slider({ label: 'Velocidade', max: Math.max(5, L.velocidade), value: L.velocidade, onChange: (v) => luz({ velocidade: v }) }),
           toggle({ label: 'Inverter o sentido do efeito', value: L.sentido, onChange: (v) => luz({ sentido: v }) }),
-          h('label', { class: 'v3-dado' }, h('span', {}, 'Apagar a luz sem uso'), h('select', { onChange: (e) => { lembrar(chaveRepouso(d.perfil), +e.target.value); luz({ repouso: +e.target.value }); } }, [...new Set([...REPOUSOS, L.repouso])].map((n) => h('option', { value: n, selected: n === L.repouso }, n ? `${n} min` : 'Nunca')))))));
+          h('label', { class: 'v3-dado' }, h('span', {}, 'Apagar a luz sem uso'), h('select', { onChange: (e) => { lembrar(chaveRepouso(d.perfil), +e.target.value); luz({ repouso: +e.target.value }); } }, [...new Set([...REPOUSOS, L.repouso])].map((n) => h('option', { value: n, selected: n === L.repouso }, n ? `${n} min` : 'Nunca')))),
+          d.quantoDeCor ? h('div', { class: 'v1-quanto' }, h('span', {}, 'Quanto sai de cada cor'), ['Vermelho', 'Verde', 'Azul'].map((nomeCor, k) => slider({ label: nomeCor, max: 100, value: d.quantoDeCor[k], unit: '%', onChange: (v) => mudar(`${nomeCor} ${v}%`, async () => { d.quantoDeCor = await t.quantoDeCor(d.quantoDeCor.map((x, i) => (i === k ? v : x))); painel(); }) }))) : null)));
     }
 
     // ---- perfis e configurações ----
     const trocarPara = (i) => i !== d.perfil && mudar(`perfil ${i + 1}`, () => t.trocarPerfil(i), { reler: true });
     function painelPerfis() {
-      const renomear = (i) => { const n = prompt('Novo nome do perfil:', nomePerfil(i)); if (n === null) return; nomes[i] = n.trim().slice(0, 20); lembrar(`v1-nomes-${t.info.placa}`, nomes); desenhar(); };
+      const renomear = (i) => { const n = prompt('Novo nome do perfil:', nomePerfil(i)); if (n === null) return; nomes[i] = n.trim().slice(0, 20); lembrar(`v1-nomes-${t.info.placa}`, nomes); if (!d.nomes) return desenhar(); mudar(`nome do perfil ${i + 1}`, async () => { d.nomes[i] = await t.nomePerfil(i, nomes[i]); desenhar(); }); };
       const importar = async () => { const a = await importarV1(t, d); if (a) mudar('importar perfil', () => a.aplicar((s) => log('v1 importar:', s)), { reler: true }); };
       // o teclado só entrega o perfil em uso: ativa um por vez e volta ao de antes
       const usar = async (i) => { if (await t.perfil() !== i) await t.trocarPerfil(i); };
@@ -534,7 +538,7 @@ export async function mostrarV1(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       };
       conteudo.append(h('div', { class: 'v3-perfis' }, h('div', { class: 'picker-head' }, h('span', { class: 'muted' }, 'Personalize ou escolha um perfil'), h('div', { class: 'row' }, h('button', { disabled: d.perfil == null, title: NOTA_TODOS, onClick: importarTudo }, 'Importar todos'), h('button', { disabled: d.perfil == null, title: NOTA_TODOS, onClick: todos }, 'Exportar todos'))),
         h('div', { class: 'cards' }, [0, 1, 2, 3].map((i) => h('div', { class: 'card cfg-item' + (i === d.perfil ? ' on' : ''), 'data-perfil': i, onClick: (e) => { if (!e.target.closest('button')) trocarPara(i); } },
-          h('div', {}, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), nomePerfil(i)), h('button', { class: 'small-btn', title: 'O nome fica guardado neste navegador', onClick: () => renomear(i) }, 'Renomear')),
+          h('div', {}, h('div', { class: 'cfg-name' }, icon('Keyboard', 16), nomePerfil(i)), h('button', { class: 'small-btn', title: d.nomes ? 'O nome fica guardado no teclado' : 'O nome fica guardado neste navegador', onClick: () => renomear(i) }, 'Renomear')),
           h('div', { class: 'row' }, i === d.perfil ? [h('span', { class: 'pill' }, 'Atual'), h('button', { class: 'ghost', onClick: importar }, 'Importar'), h('button', { onClick: () => exportarV1(t, d) }, 'Exportar')] : h('button', { class: 'ghost', onClick: () => trocarPara(i) }, 'Usar'))))),
         nota('Importar e Exportar valem para o perfil atual. Para outro perfil, clique em Usar antes.'), nota(NOTA_TODOS)));
     }
