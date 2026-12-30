@@ -592,3 +592,7 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **Fn momentary comum com a própria posição vazia na camada prende a camada** (v17, simulador; com △ solta; no tap/hold, vazia não prende). O v2 não deixa. No WIN e no FUN60 não foi medido: lá, Caps na Fn1 e Enter na Fn2 ficam △.
 - O simulado do MK60 (`mock.js`) agora tem as fileiras e colunas do teclado de verdade.
 - **Próximo, só quando ele mandar os 4 perfis em JSON:** o que o padrão de fábrica do MK60 com patch põe em cada perfil, e o switch Wukong (14544) no lugar do 4240 de fábrica. É firmware.
+
+0.9.49 (30/12/2026, 08:55, ok do Victor; só app): **Gravar firmware reconhece a v19 do MK60** (CRC 666898e6) e a reescrita em C igual à oficial (7d133314). Nenhuma tela mudou.
+- **A v19 está em teste no MK60 dele:** liga, digita e troca de perfil. Faltam Rapid Trigger, tap/hold, sticky, SOCD/RS, luz e religar o cabo. **A oficial do MK60 continua a v18** até ele relatar esses testes; só então trocar nos textos.
+- **A skill pública continua gerando a v18.** O código em C da v19 não está no repositório: publicá-lo é decisão dele, ainda não tomada.
