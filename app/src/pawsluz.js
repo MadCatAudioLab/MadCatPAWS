@@ -81,6 +81,16 @@ function mascara(teclas, bit95, fade = 0) {
 }
 const teclasDe = (b) => { const s = new Set(); for (let x = 0; x < 90; x++) if (b[x >> 3] & (1 << (x & 7))) s.add(x); return s; };
 
+// Brilho da indicação: o firmware não tem um campo para ele, então as cores vão mais escuras e, na leitura, o canal mais forte diz quanto
+const PURAS = ['#ff0000', '#ff6000', '#ffff00', '#00ff00', '#00ffff', '#0000ff', '#8000ff', '#ff00ff', '#ffffff'];
+export const comBrilho = (hex, bri = 100) => { const c = hexToRgb(hex), f = (x) => Math.round(x * bri / 100); return rgbToHex({ R: f(c.R), G: f(c.G), B: f(c.B) }); };
+function separarBrilho(cores) {
+  const forte = Math.max(...cores.flatMap((c) => Object.values(hexToRgb(c.cor)))); if (!forte) return 100;
+  const bri = Math.max(1, Math.round(forte / 2.55));
+  for (const c of cores) { const x = hexToRgb(c.cor), f = (v) => Math.min(255, Math.round(v * 255 / forte)); c.cor = PURAS.find((q) => comBrilho(q, bri) === c.cor) ?? rgbToHex({ R: f(x.R), G: f(x.G), B: f(x.B) }); }
+  return bri;
+}
+
 export async function lerAviso(p) {
   if (!ehMk60()) return null;
   const w = {}, ler = async (i) => { const c = await lerPalavra(i); if (c) w[i] = [c.B, c.G, c.R, c.A]; return !!c; };
@@ -94,8 +104,9 @@ export async function lerAviso(p) {
   const [m, on, off, f] = w[13 + p], b = junta(17 + 3 * p), cores = [{ cor: hex(w[9 + p]), teclas: teclasDe(b) }];
   for (const i of [32, 36, 40]) { const t = teclasDe(junta(i + 1)); if (w[i][3] && t.size) cores.push({ cor: hex(w[i]), teclas: t }); }
   const [efeito, dur, vel, op] = w[31], n = m & 127, fica = !!(m & 128), parado = !efeito && !n && fica; // "sempre aceso" da v5 = L1 mantido
+  const bri = separarBrilho(cores);
   return {
-    versao, ligado: w[9 + p][3] > 0, cores, tambem: !!(b[11] & 128), on, off, suave: f === 0 ? 15 : f === 255 ? 0 : f, fade: [4, ...Array.from({ length: 30 }, (_, i) => i + 1), 0][(b[11] >> 2) & 31],
+    versao, bri, ligado: w[9 + p][3] > 0, cores, tambem: !!(b[11] & 128), on, off, suave: f === 0 ? 15 : f === 255 ? 0 : f, fade: [4, ...Array.from({ length: 30 }, (_, i) => i + 1), 0][(b[11] >> 2) & 31],
     efeito: parado ? 1 : efeito, manter: parado || (efeito ? !dur : n === SEM_PARAR), n: n && n !== SEM_PARAR ? n : 1, fica: fica && n > 0,
     dur: dur || 20, vel: efeito ? vel : 80, arco: !!(op & 1), contra: !!(op & 2),
     cap: temFuncao(INDICA) && !!(op & 4), antes: !!w[ORDEM]?.[0], espera: w[ORDEM]?.[1] || 20, velCap: (w[ORDEM]?.[2] || 25) * 2,
@@ -105,12 +116,12 @@ export async function gravarAviso(p, a) {
   // a cor principal sem teclas quer dizer "a tecla do perfil": por isso a primeira cor com teclas ocupa o lugar dela
   const com = a.cores.filter((c) => c.teclas.size), [pri, ...mais] = com.length ? com : [a.cores[0]];
   const cap = temFuncao(INDICA) && !!a.cap, pisca = !a.efeito, n = pisca && a.manter ? SEM_PARAR : a.n;
-  const manda = [[9 + p, bytes(hexToRgb(pri.cor), a.ligado ? 255 : 0)], [13 + p, [n | (pisca && a.fica && !a.manter ? 128 : 0), a.on, a.off, a.suave || 255]],
+  const manda = [[9 + p, bytes(hexToRgb(comBrilho(pri.cor, a.bri)), a.ligado ? 255 : 0)], [13 + p, [n | (pisca && a.fica && !a.manter ? 128 : 0), a.on, a.off, a.suave || 255]],
     ...mascara(pri.teclas, a.tambem && pri.teclas.size, a.fade || 31).map((b, i) => [17 + 3 * p + i, b]),
     [31, pisca ? [0, 0, 0, cap ? 4 : 0] : [a.efeito, a.manter ? 0 : a.dur, a.vel, (a.arco ? 1 : 0) | (a.contra ? 2 : 0) | (cap ? 4 : 0)]]];
   for (let k = 0; k < 3; k++) {
     const c = mais[k], i = 32 + 4 * k;
-    manda.push([i, c ? bytes(hexToRgb(c.cor), 255) : [0, 0, 0, 0]], ...mascara(c?.teclas ?? []).map((b, j) => [i + 1 + j, b]));
+    manda.push([i, c ? bytes(hexToRgb(comBrilho(c.cor, a.bri)), 255) : [0, 0, 0, 0]], ...mascara(c?.teclas ?? []).map((b, j) => [i + 1 + j, b]));
   }
   if (temFuncao(INDICA)) manda.push([ORDEM, [a.antes ? 1 : 0, a.espera || 20, Math.round((a.velCap || 50) / 2), 0]]);
   for (const [i, b] of manda) {

@@ -8,7 +8,9 @@ import { botoesTema } from './tema.js';
 import { marca } from './marca.js';
 import './escala.js';
 import './balao.js';
-import { store, loadLayout, loadConfigs } from './store.js';
+import { store, loadLayout, loadConfigs, mesmasTeclas } from './store.js';
+import { telaPedida } from './avisoperfil.js';
+import { ver, esquecer, mudouPorFora } from './visto.js';
 import config from './pages/config.js';
 import performance from './pages/performance.js';
 import lighting from './pages/lighting.js';
@@ -36,7 +38,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.45';
+const VERSION = '0.9.46';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -70,6 +72,7 @@ store.kb = new Proxy(rawKb, {
       if (DEMO) { const c = (window.__cont ||= {}); c[prop] = (c[prop] || 0) + 1; }
       if (!SO_LE.test(prop)) mandou = window.performance.now();
       const r = v.apply(t, args);
+      ver(prop, args, r);
       if ((prop === 'getConfig' || prop === 'setConfig') && r instanceof Promise) { const fim = () => { pedindoPerfil--; fimPerfil = window.performance.now(); }; pedindoPerfil++; r.then(fim, fim); }
       if (QUIET.test(prop) || !(r instanceof Promise)) return r;
       log(`→ ${prop} ${args.map(short).join(' ')}`);
@@ -90,15 +93,19 @@ for (const ev of ['lightingBase', 'lightingPalette', 'lightingCustom', 'switchCo
     });
   } catch {}
 }
-let relendo = null;
-// Aviso do perfil em que já estamos, sem termos perguntado: é o reset pela tecla (F200 manda `02 03 01 00`). As teclas e as cores na memória do app não valem mais;
-// sem reler, a próxima mudança de cor regravaria as antigas (bug do Victor, 29/12/2026). O hub oficial relê a cada aviso.
+let relendo = null, avisou = 0;
+// Aviso do perfil em que já estamos, sem termos perguntado: o reset pela tecla (F200) OU a tecla do perfil atual apertada de novo; o aviso é igual (`02 03 01 00`).
+// Depois do reset o que está na memória do app não vale mais, e a próxima mudança de cor regravaria as antigas. Por isso confere em silêncio e só refaz a tela se algo mudou.
 function perfilDeNovo() {
-  clearTimeout(relendo);
+  clearTimeout(relendo); avisou = window.performance.now();
   relendo = setTimeout(async () => {
     if (!store.dev || gravacao.ativa) return;
-    log('O teclado avisou o mesmo perfil (padrão de fábrica pela tecla?): lendo tudo de novo.');
-    try { await loadConfigs(); await loadLayout(); await garantirAmbos(); renderShell(); route(); } catch (e) { log('Erro ao reler o teclado:', String(e?.message || e)); }
+    try {
+      const perfil = store.currentConfig, quando = avisou, mudou = (await mudouPorFora(rawKb, quando)) || !(await mesmasTeclas());
+      if (!mudou || store.currentConfig !== perfil) return;
+      log('O teclado voltou ao padrão de fábrica pela tecla: lendo tudo de novo.');
+      await loadConfigs(); await perfilNaTela();
+    } catch (e) { log('Erro ao reler o teclado:', String(e?.message || e)); }
   }, 1000);
 }
 async function onDeviceConfigSwitch(data) {
@@ -109,10 +116,7 @@ async function onDeviceConfigSwitch(data) {
   store.currentConfig = data.key;
   store.entrou = window.performance.now(); // a indicação de perfil começa agora no teclado
   log('Perfil trocado no teclado:', data.key);
-  await loadLayout();
-  await garantirAmbos();
-  renderShell();
-  route();
+  await perfilNaTela();
 }
 
 const app = document.getElementById('app');
@@ -406,10 +410,7 @@ export async function switchConfig(key) {
   store.currentConfig = key; // antes de mandar: a resposta também chega como aviso e recarregaria tudo em dobro
   try { await run('setConfig', () => store.kb.setConfig(key)); } catch (e) { store.currentConfig = antes; throw e; }
   log('Perfil:', key);
-  await loadLayout();
-  await garantirAmbos();
-  renderShell();
-  route();
+  await perfilNaTela();
 }
 window.__switchConfig = switchConfig;
 
@@ -421,8 +422,22 @@ async function disconnect() {
 }
 
 // ---------------- rotas ----------------
-async function route() {
+// Troca de perfil: só o botão de perfis e a tela mudam. A tela nova é montada escondida e entra pronta, na mesma aba; antes a página toda sumia por um instante (Victor, 29/12/2026)
+async function perfilNaTela() {
+  esquecer();
+  await loadLayout();
+  await garantirAmbos();
+  const bt = app.querySelector('.side .config-wrap');
+  if (!bt) { renderShell(); return route(); }
+  bt.replaceWith(configButton());
+  await route(true);
+}
+let vezRota = 0;
+async function route(suave) {
+  suave = suave === true; // o hashchange manda o evento
   if (!store.dev || gravacao.ativa) return;
+  const vez = ++vezRota;
+  document.querySelector('main.entrando')?.remove(); // outra troca chegou antes de esta terminar
   const id = location.hash.slice(1) || 'performance';
   const page = ALL.find((p) => p.id === id) || performance;
   document.querySelectorAll('.menu-item').forEach((a) => a.classList.toggle('on', a.dataset.id === page.id));
@@ -430,13 +445,30 @@ async function route() {
   unmount = null;
   currentPage = page;
   // elemento novo a cada rota: uma tela que ainda estava carregando não aparece junto com a outra
-  const root = h('main', { id: 'page', class: `page page-${page.id}` });
-  document.getElementById('page').replaceWith(root);
+  const root = h('main', { id: 'page', class: `page page-${page.id}` }), velha = document.querySelector('main.saindo') || document.getElementById('page');
+  suave &&= velha.classList.contains(`page-${page.id}`);
+  const abas = suave ? [...velha.querySelectorAll('.subtabs > button')].findIndex((b) => b.classList.contains('on')) : -1;
+  if (suave) {
+    const vista = velha.querySelector('[data-v].on')?.dataset.v;
+    if (page === lighting && vista && vista !== 'basico') telaPedida.tela ??= vista;
+    velha.removeAttribute('id'); velha.classList.add('saindo'); velha.inert = true;
+    root.classList.add('entrando');
+    Object.assign(root.style, { position: 'absolute', visibility: 'hidden', left: `${velha.offsetLeft}px`, top: `${velha.offsetTop}px`, width: `${velha.offsetWidth}px` });
+    velha.after(root);
+  } else velha.replaceWith(root);
+  let sair = null;
   try {
-    unmount = (await page.mount(root, { store, rerender: () => { renderShell(); route(); } })) || null;
+    sair = (await page.mount(root, { store, rerender: () => { renderShell(); route(); } })) || null;
   } catch (e) {
     log(`Erro na tela ${page.title}:`, String(e?.message || e));
   }
+  if (vez !== vezRota) return sair?.();
+  unmount = sair;
+  if (!suave) return;
+  const bt = root.querySelectorAll('.subtabs > button')[abas];
+  if (bt && !bt.classList.contains('on')) bt.click();
+  root.classList.remove('entrando'); root.removeAttribute('style');
+  velha.remove();
 }
 window.addEventListener('hashchange', route);
 aoMudarChave(() => { if (store.dev) { renderShell(); route(); } });

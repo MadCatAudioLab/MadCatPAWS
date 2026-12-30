@@ -571,3 +571,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 0.9.45 (29/12/2026, 20:38): **a v18 é a oficial do MK60**, aprovada pelo Victor no teclado (reset pela Fn3 solta a camada). A skill gera a v18 na etapa 2 (`--fn`), no lugar da v17; volta: a v17. CRC 70884ea1, SHA-256 7660ef42….
 - Só muda o fim do padrão de fábrica: `reset.py` sobre a v17, 65 bytes de diferença. Causa e correção: `skill/madcatpaws-firmware/references/reset.md`. Testes: `testar_reset.py` (tem de falhar na v17), `testar_arm.py` (269), `testar_luz.py` e `testar_pares.py`.
 - O app reconhece o arquivo da v18 em Gravar firmware; nenhuma tela mudou. `?demo&paws` responde versão 18.
+
+0.9.46 (29/12/2026, pedidos do Victor, 20:52 a 20:58; só app):
+- **L21** (`.slot` em `pages/lighting.js`): o lugar do padrão capturado ou importado, embaixo dos Ls e separado deles. Círculo vermelho com o nome no centro: contorno = vazio, cheio = há padrão. Escolher abre Capturar e Salvar ao lado e os ícones de importar e exportar embaixo (exportar e Apagar só com padrão salvo). Funciona como um L: clicar de novo não desliga; outro L tira da frente e fecha. Só com `PADRAO`.
+- **A tela não pisca mais ao trocar de perfil** (`perfilNaTela` e `route(true)` em `main.js`): só o botão de perfis e a tela mudam; a nova é montada escondida (`main.entrando`) e entra pronta, na mesma aba. Não voltar a chamar `renderShell()` na troca de perfil.
+- **Tecla do perfil atual apertada de novo não refaz a tela** (defeito da 0.9.44): o aviso é igual ao do reset pela tecla. `visto.js` guarda o que o app leu ou gravou e `mudouPorFora`/`mesmasTeclas` comparam; só relê se algo mudou.
+- **Brilho da indicação de perfil**: o firmware não tem campo para ele; as cores vão mais escuras (`comBrilho`, `separarBrilho` em `pawsluz.js`). Não vale para arco-íris nem padrão capturado: nesses, só com firmware novo. A Velocidade já existia (L2 a L16 e capturado); as duas foram para o topo dos Ajustes.

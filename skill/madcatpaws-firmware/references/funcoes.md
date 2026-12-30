@@ -8,7 +8,7 @@ Tudo fica no teclado; nenhum programa precisa ficar aberto. Nada novo vem ligado
 | Teclas de mouse com DPI e roda em velocidade constante | Teclas > Mouse | todos os perfis |
 | Sticky keys: tocar o modificador vale para a próxima tecla | Teclas avançadas > Sticky keys | perfil |
 | Tap/hold avançado: tocar, segurar e toque duplo, com tecla, caractere, atalho, camada Fn, perfil, mídia, clique ou macro | Teclas avançadas > MT | tecla |
-| Capturar e Salvar (v18, etapa 2, só MK60): padrão do EchoRGB salvo no teclado, um por perfil | Iluminação RGB, botão depois do L20 | cada perfil |
+| Capturar e Salvar (v18, etapa 2, só MK60): padrão do EchoRGB salvo no teclado, um por perfil | Iluminação RGB, L21, separado dos outros Ls | cada perfil |
 | Modos da Fn (v18, etapa 2): momentary, one-shot ou toggle on/off | Teclas > Camada Fn1 a Fn3, quadro à direita | tecla Fn |
 | Novidades da luz (v18, etapa 2, só MK60): brilho e velocidade no padrão do EchoRGB, esse padrão também como indicação de perfil, e a indicação junto da iluminação ou antes dela | Iluminação RGB > Básico e Indicação de perfil, Capturar e Salvar | cada perfil |
 | SOCD e RS corrigidos (v18, etapa 2, só MK60): a tecla certa vale sempre, o RS solta no ponto normal, e no SOCD dá para escolher que as duas valham quando chegam ao fundo | Teclas avançadas > SOCD e RS | par de teclas |

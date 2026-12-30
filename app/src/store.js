@@ -78,6 +78,20 @@ export async function loadLayer(layer) {
   return rows;
 }
 
+// o que o app tem na memória ainda é o que está no teclado? Só lê
+export async function mesmasTeclas() {
+  const { kb, layers, advanced } = store;
+  for (const l of Object.keys(layers)) for (let r = 0; r < ROWS; r++) {
+    const x = await run('getKeyLayout', () => kb.getKeyLayout({ layer: +l, row: r }));
+    if (Array.from(x?.keyboardLayout || x || []).some((v, c) => v !== layers[l]?.[r]?.[c])) return false;
+  }
+  if (advanced) for (const { row, col } of physicalKeys()) {
+    const x = await lerAvancada({ row, col });
+    if ((x?.mode || '') !== (advanced.get(`${row}-${col}`)?.mode || '')) return false;
+  }
+  return true;
+}
+
 // lista de teclas físicas existentes: [{ row, col, x, y, w, h, ratio }]
 export function physicalKeys() {
   const keys = [];

@@ -275,8 +275,8 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
   .aviso { max-width: 1400px; }
   .aviso .aviso-grade { max-width: none; grid-template-columns: 1fr 1fr 1.9fr; }
   .aviso-grade .aviso-ajustes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; align-items: start; align-content: start; }
-  .aviso-ajustes > h3, .aviso-ajustes > :nth-child(2) { grid-column: 1 / -1; }
-  .aviso-ajustes > :nth-child(2) { grid-template-columns: 1fr 1fr; }
+  .aviso-ajustes > h3, .aviso-ajustes > .tipos:not(.ordem) { grid-column: 1 / -1; }
+  .aviso-ajustes > .tipos:not(.ordem) { grid-template-columns: 1fr 1fr; }
   .aviso-ajustes > .ordem, .aviso-ajustes > p { grid-column: 1 / -1; } .aviso-ajustes > .ordem { grid-template-columns: 1fr 1fr; }
 }
 .aviso-onde { color: var(--text); }
@@ -689,6 +689,10 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .relato-fim { flex: 1; display: grid; justify-items: center; align-content: center; gap: 14px; padding: 24px; text-align: center; }
 .relato-fim p { margin: 0; }
 .captura { display: grid; gap: 6px; margin-top: 8px; } .captura[hidden] { display: none; } .captura button[hidden] { display: none; } .captura p { margin: 0; } .captura p:empty { display: none; }
+.captura:has(> .slot) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); align-items: start; }
+.slot { display: grid; place-items: center; padding: 0; height: 52px; } .slot.aberto { border-color: var(--forte); }
+.slot .bola { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #d9151e; font-size: 13px; line-height: 1; } .slot.cheio .bola { background: #d9151e; color: #fff; }
+.slot-abre { grid-column: 2 / -1; display: grid; gap: 8px; } .slot-abre .capturar { height: 52px; padding: 0 8px; } .slot-textos { grid-column: 1 / -1; display: grid; gap: 6px; } .slot-abre[hidden], .slot-textos[hidden] { display: none; }
 .capturar { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .luz-externa { margin: 0; max-width: 260px; }
 /* efeitos com nome (nomesluz.js) */

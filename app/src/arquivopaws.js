@@ -2,7 +2,7 @@
 // Regra do Victor (23/12/2026): o JSON exportado leva tudo. O hub não conhece o bloco. Tela nova que grave no teclado: incluir aqui.
 import { store } from './store.js';
 import { log } from './ui.js';
-import { versaoPaws, temFuncao, lerCores, gravarCor, lerAviso, gravarAviso, lerSticky, gravarSticky, lerMouse, gravarMouse, lerAtalho, gravarAtalho, ATALHO, PADRAO, INDICA, LUZ, STICKYKEYS, MOUSEKEYS } from './pawsluz.js';
+import { versaoPaws, temFuncao, lerCores, gravarCor, lerAviso, gravarAviso, comBrilho, lerSticky, gravarSticky, lerMouse, gravarMouse, lerAtalho, gravarAtalho, ATALHO, PADRAO, INDICA, LUZ, STICKYKEYS, MOUSEKEYS } from './pawsluz.js';
 import { estadoPadrao, lerPadrao, salvarPadrao, lerIndicacao, salvarIndicacao, ligarPadrao, padraoValido, paraTexto, deTexto } from './padraoluz.js';
 import { inativas, guardarInativas } from './conflitos.js';
 
@@ -18,8 +18,8 @@ export async function lerPaws() {
   await pega('luz', temFuncao(LUZ) && versao >= 7 && p >= 0 && p < 4, async () => {
     const a = await lerAviso(p);
     if (!a?.cores) return null;
-    const { versao: _, ...luz } = a;
-    return { ...luz, cores: a.cores.map((c) => ({ cor: c.cor, teclas: [...c.teclas] })) }; // teclas: linha * 15 + coluna
+    const { versao: _, bri, ...luz } = a; // o brilho vai dentro das cores: app antigo também importa
+    return { ...luz, cores: a.cores.map((c) => ({ cor: comBrilho(c.cor, bri), teclas: [...c.teclas] })) }; // teclas: linha * 15 + coluna
   });
   await pega('sticky', temFuncao(STICKYKEYS) && versao >= 9, lerSticky);
   await pega('mouse', temFuncao(MOUSEKEYS) && versao >= 8, async () => { const m = await lerMouse(); return m && { dpi: m.dpi, roda: m.roda }; });

@@ -13,6 +13,7 @@ import { gravarEfeito, paraGrade } from '../gravaefeito.js';
 import { acharCiclo, montarPadrao, estadoPadrao, ligarPadrao, apagarPadrao, salvarPadrao, lerPadrao, paraJson, deJson } from '../padraoluz.js';
 import { icon } from '../icons.js';
 import { nomesLuz } from '../nomesluz.js';
+import { avisoDeLuz } from '../visto.js';
 
 const NOTA_EXTERNO = 'Outro programa está mandando as cores. Para pintar as teclas aqui, feche ele primeiro.';
 const AREA_NAMES = ['Keyboard', 'Decorate1', 'Decorate2', 'Decorate3', 'Decorate4', 'Decorate5'];
@@ -153,26 +154,32 @@ export default {
       if (!v) frame = quadroB = null;
       board.recolor();
     } });
-    // ---- Capturar e Salvar: junto dos Ls, só com a chave MadCat e a v13 ----
+    // ---- L21: o lugar do padrão capturado ou importado, separado dos Ls. Só com a chave MadCat e a v13 (desenho do Victor, 29/12/2026) ----
     const temPadrao = madcat(PADRAO), segueRgb = madcat(PADRAO_RGB), segueAjustes = madcat(INDICA), DICA = 'Captura o padrão que está ativo no EchoRGB e salva no teclado. Depois, ele toca com o EchoRGB fechado.';
     let pausado = false; // pausado: as chaves de luz apagaram o padrão; acender de novo volta para ele, como num L
-    const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : padrao.tocando ? pararPadrao() : padrao.tem ? tocarPadrao() : capturar()) });
-    const txCapturar = h('p', { class: 'muted small', role: 'status' }), btOutro = h('button', { class: 'ghost small-btn', onClick: () => capturar() }, 'Capturar outro'), btApagar = h('button', { class: 'ghost small-btn', onClick: () => tirarPadrao() }, 'Apagar');
-    const btBaixar = h('button', { class: 'ghost small-btn', title: 'Baixar o padrão salvo num arquivo, para guardar ou modificar', 'aria-label': 'Baixar padrão', onClick: () => baixarPadrao() }, icon('Download', 16)), btCarregar = h('button', { class: 'ghost small-btn', title: 'Carregar um arquivo de padrão e salvar no teclado', 'aria-label': 'Carregar padrão', onClick: () => carregarPadrao() }, icon('Upload', 16));
-    const capturaBox = h('div', { class: 'captura' }, btCapturar, h('p', { class: 'muted small' }, DICA), h('p', { class: 'muted small' }, 'Não captura efeitos que reagem às teclas, à música, à tela ou a jogos.'), txCapturar, h('div', { class: 'row tight' }, btOutro, btApagar, btBaixar, btCarregar));
+    let aberto = false; // L21 escolhido: mostra capturar, importar e exportar
+    const btSlot = h('button', { class: 'mode slot', onClick: () => { if (gravando) return; aberto = true; if (padrao.tem && !padrao.tocando) tocarPadrao(); else pintarCaptura(); } }, h('span', { class: 'bola' }));
+    const btCapturar = h('button', { class: 'mode capturar', title: DICA, onClick: () => (gravando ? pararJa() : capturar()) });
+    const txCapturar = h('p', { class: 'muted small', role: 'status' }), btApagar = h('button', { class: 'ghost small-btn', onClick: () => tirarPadrao() }, 'Apagar');
+    const btCarregar = h('button', { class: 'ghost small-btn', title: 'Importar um arquivo de padrão e salvar no teclado', 'aria-label': 'Importar padrão', onClick: () => carregarPadrao() }, icon('Upload', 16)), btBaixar = h('button', { class: 'ghost small-btn', title: 'Exportar o padrão salvo num arquivo, para guardar ou modificar', 'aria-label': 'Exportar padrão', onClick: () => baixarPadrao() }, icon('Download', 16));
+    const abre = h('div', { class: 'slot-abre' }, btCapturar, h('div', { class: 'row tight' }, btCarregar, btBaixar, btApagar));
+    const textos = h('div', { class: 'slot-textos' }, txCapturar, h('p', { class: 'muted small' }, DICA), h('p', { class: 'muted small' }, 'Não captura efeitos que reagem às teclas, à música, à tela ou a jogos.'));
+    const capturaBox = h('div', { class: 'captura' }, btSlot, abre, textos);
     const notaNivel = h('p', { class: 'muted small', hidden: true }, 'Brilho 100 e velocidade 50: o padrão toca igual ao capturado.');
     let parar = false; const pararJa = () => { parar = true; };
     const dizer = (x) => { txCapturar.textContent = x; };
     function pintarCaptura() {
       btCapturar.replaceChildren(icon('CircleDot', 20), h('span', {}, gravando ? 'Parar' : 'Capturar e Salvar'));
-      btCapturar.classList.toggle('on', padrao.tocando); btCapturar.setAttribute('aria-pressed', String(padrao.tocando));
-      if (padrao.tocando) btCapturar.title = 'Clique para desligar o padrão. Ele continua salvo.'; else btCapturar.title = DICA;
+      const n = (areas[0]?.count || 20) + 1;
+      btSlot.firstChild.textContent = `L${n}`; btSlot.title = padrao.tem ? 'Padrão salvo' : 'Vazio'; btSlot.setAttribute('aria-pressed', String(padrao.tocando || aberto));
+      btSlot.classList.toggle('cheio', padrao.tem); btSlot.classList.toggle('on', padrao.tocando); btSlot.classList.toggle('aberto', aberto && !padrao.tocando);
+      abre.hidden = textos.hidden = !(aberto || gravando);
       pintarChaves(); notaNivel.hidden = !segueAjustes || !padrao.tocando || decorativa();
-      btOutro.hidden = btApagar.hidden = btBaixar.hidden = !padrao.tem || gravando; btCarregar.hidden = gravando;
+      btApagar.hidden = btBaixar.hidden = !padrao.tem || gravando; btCarregar.hidden = gravando;
       modeGrid.querySelectorAll('.mode').forEach((b, i) => b.classList.toggle('on', !padrao.tocando && state.base?.mode === i));
       notaExterno.textContent = padrao.tocando ? 'Tocando o padrão salvo no teclado. Para pintar as teclas, escolha um L.' : NOTA_EXTERNO;
     }
-    async function verPadrao() { if (!temPadrao) return; try { padrao = await estadoPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } pintarCaptura(); }
+    async function verPadrao() { if (!temPadrao) return; const antes = padrao.tocando; try { padrao = await estadoPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } if (padrao.tocando) aberto = true; else if (antes && padrao.tem) aberto = false; pintarCaptura(); }
     async function pararPadrao(pausa = false) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); dizer('O teclado não confirmou. Veja o Log.'); } await verPadrao(); pausado = pausa && !padrao.tocando; if (!padrao.tocando) dizer(pausa ? '' : 'Padrão desligado. Ele continua salvo.'); }
     const acender = async () => { if (segueRgb && state.base?.open === 'Close') await setBase({ open: 'Open' }); }; // na v14, com o RGB desligado ele não apareceria
     // v15: padrão novo começa igual ao capturado; depois, Brilho e Velocidade valem para ele como para os Ls
@@ -184,8 +191,8 @@ export default {
       try {
         const b = await lerPadrao(); if (!b) throw new Error('não há padrão inteiro na memória');
         const nome = store.configs?.find((c) => c.key === store.currentConfig)?.name?.replace(/[^\p{L}\p{N} ._-]/gu, '') || 'perfil', a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(paraJson(b), null, 1)], { type: 'application/json' })), download: `padrao-${nome}.json` });
-        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); dizer('Padrão baixado. O arquivo está em Downloads.');
-      } catch (e) { log('✗ Baixar padrão: ' + (e?.message || e)); dizer('Não deu para baixar. O motivo está no Log.'); }
+        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); dizer('Padrão exportado. O arquivo está em Downloads.');
+      } catch (e) { log('✗ Baixar padrão: ' + (e?.message || e)); dizer('Não deu para exportar. O motivo está no Log.'); }
     }
     function carregarPadrao() {
       const input = h('input', { type: 'file', accept: '.json,application/json' });
@@ -193,7 +200,7 @@ export default {
         if (!input.files[0] || gravando) return; let b;
         try { let j; try { j = JSON.parse(await input.files[0].text()); } catch { j = null; } b = deJson(j); } catch (e) { dizer(e.message); return; }
         gravando = true; pintarCaptura();
-        try { const r = await salvarPadrao(b, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await ligarNovo(); dizer('Padrão carregado e salvo no teclado.' + contar(r)); }
+        try { const r = await salvarPadrao(b, (f) => dizer(`Salvando no teclado: ${Math.round(f * 100)}%`)); await ligarNovo(); dizer('Padrão importado e salvo no teclado.' + contar(r)); }
         catch (e) { log('✗ Carregar padrão: ' + (e?.message || e)); dizer('Não deu para salvar. O motivo está no Log.'); }
         finally { gravando = false; await verPadrao(); board.recolor(); }
       });
@@ -461,7 +468,7 @@ export default {
     }
     async function escolherL(m) { // um L tira o padrão capturado da frente; ele continua salvo
       if (gravando) return;
-      pausado = false; dizer('');
+      pausado = aberto = false; dizer('');
       if (temPadrao && padrao.tocando && !decorativa()) { try { await ligarPadrao(false); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } padrao = { ...padrao, ligado: false, tocando: false }; }
       await setBase({ mode: m });
     }
@@ -509,6 +516,7 @@ export default {
       }));
       sats.forEach((s, i) => s.set(state.sat['RGB'[i]]));
     }
+    if (liveOn && state.custom.length) frame = structuredClone(state.custom); // a tela já abre com as cores que estão no teclado
     await selectArea(0);
     await verPadrao();
     if (segueAjustes && padrao.tocando && !padrao.segue && state.base) { try { await setBase({ luminance: 100, speed: 50 }); await ligarPadrao(true, true); await verPadrao(); } catch (e) { log('✗ Padrão de luz: ' + (e?.message || e)); } } // ligado na v14: passa a obedecer, sem mudar o que se vê
@@ -517,6 +525,7 @@ export default {
 
     // acompanha mudanças feitas no próprio teclado (Fn + teclas de luz)
     const onEvent = (ev) => {
+      if (ev.type === 'lightingBase') avisoDeLuz(ev.data);
       if (ev.type === 'lightingBase' && ev.data?.area === area()) {
         if (state.base?.open === 'Close' && ev.data.open && ev.data.open !== 'Close') setTimeout(aoAcender, 200);
         const outroL = ev.data.mode != null && ev.data.mode !== state.base?.mode;

@@ -4,7 +4,7 @@ import { rotulo } from './rotulo.js';
 import { h, log, toggle, stepper, rgbToHex, hexToRgb } from './ui.js';
 import { store, loadLayer } from './store.js';
 import { keyName } from './keyboard.js';
-import { lerAviso, gravarAviso, MAX_CORES, INDICA } from './pawsluz.js';
+import { lerAviso, gravarAviso, comBrilho, MAX_CORES, INDICA } from './pawsluz.js';
 import { madcat } from './chave.js';
 import { icon } from './icons.js';
 import { montarPadrao, estadoPadrao, ligarPadrao, lerIndicacao, salvarIndicacao, apagarIndicacao, quadroEm, duracaoPadrao, paraJson, deJson } from './padraoluz.js';
@@ -76,6 +76,7 @@ export function criarAviso({ board, leds, redesenhar, captura }) {
     h('button', { class: 'ghost tipo', 'data-manter': String(m), onClick: () => mudou({ manter: m }) }, h('b', {}, t), h('small', {}, d)));
   const quando = h('div', { class: 'tipos' }, btQuando);
   const sDur = stepper({ label: 'Duração', min: 0.3, max: novo ? 25 : 10, step: 0.1, dec: 2, value: 2, unit: 's', onChange: (x) => mudou({ dur: Math.round(x * 10) }) });
+  const sBri = stepper({ label: 'Brilho', min: 1, max: 100, step: 1, value: 100, onChange: (x) => mudou({ bri: x }) });
   const sVel = stepper({ label: 'Velocidade', min: 1, max: 100, step: 1, value: 80, onChange: (x) => mudou({ vel: x }) });
   const sVelCap = stepper({ label: 'Velocidade', min: 2, max: 100, step: 2, value: 50, onChange: (x) => mudou({ velCap: Math.max(2, Math.round(x / 2) * 2) }) }); // a do padrão capturado, separada da dos Ls
   const swContra = toggle({ label: 'Sentido contrário', onChange: (on) => mudou({ contra: on }) });
@@ -175,7 +176,7 @@ export function criarAviso({ board, leds, redesenhar, captura }) {
   const cartoes = [
     h('div', { class: 'card' }, h('h3', {}, 'Cores'), paleta, onde, swArco, swTambem, btLimpar),
     h('div', { class: 'card' }, h('h3', {}, 'Modo de luz'), efeitos, jeitoL1, capBox),
-    h('div', { class: 'card aviso-ajustes' }, h('h3', {}, 'Ajustes'), quando, ordem, notaCap, sEspera, sDur, sN, sOn, sFade, sOff, swFica, sVel, sVelCap, sSuave, swContra),
+    h('div', { class: 'card aviso-ajustes' }, h('h3', {}, 'Ajustes'), sBri, sVel, sVelCap, quando, ordem, notaCap, sEspera, sDur, sN, sOn, sFade, sOff, swFica, sSuave, swContra),
   ];
   const corpo = h('div', { class: 'cards light-cards aviso-grade' }, cartoes[0], h('div', { class: 'aviso-meio' }, cartoes[1], swLigado, estado), cartoes[2]);
   const semFw = h('p', { class: 'warn', hidden: true });
@@ -235,7 +236,7 @@ export function criarAviso({ board, leds, redesenhar, captura }) {
     btL1.forEach((b) => b.classList.toggle('on', +b.dataset.l1 === v.efeito));
     btQuando.forEach((b) => b.classList.toggle('on', b.dataset.manter === String(v.manter)));
     ver(sN, pisca && !v.manter); ver(sOn, pisca); ver(sOff, pisca && (v.manter || v.n > 1)); ver(swFica, pisca && !v.manter);
-    ver(sDur, !cap && !pisca && !v.manter); ver(sVel, !cap && v.efeito > 1); ver(sVelCap, cap); sVelCap.set(v.velCap); ver(swContra, !cap && v.efeito > 1);
+    ver(sDur, !cap && !pisca && !v.manter); ver(sVel, !cap && v.efeito > 1); ver(sVelCap, cap); ver(sBri, !cap && !arcoVale); sBri.set(v.bri); sVelCap.set(v.velCap); ver(swContra, !cap && v.efeito > 1);
     sN.set(v.n); sOn.set(v.on / 100); sOff.set(v.off / 100); sSuave.set(v.suave / 100); sFade.set(v.fade / 10);
     ver(sFade, cap || (pisca ? v.manter || v.n > 1 || !v.fica : !v.manter)); sDur.set(v.dur / 10); sVel.set(v.vel);
     swContra.set(v.contra); swFica.set(v.fica);
@@ -288,7 +289,7 @@ export function criarAviso({ board, leds, redesenhar, captura }) {
   return {
     el, ler,
     // a grade de cores com a indicação por cima, t ms depois de entrar no perfil; undefined = ainda não leu o ajuste
-    compor: (frame, t, apagada) => (!leu ? undefined : v ? comIndicacao(frame, v, padrao, t, (dona()?.ks ?? []).flatMap(leds), apagada) : null),
+    compor: (frame, t, apagada) => (!leu ? undefined : v ? comIndicacao(frame, { ...v, cores: v.cores.map((c) => ({ ...c, cor: comBrilho(c.cor, v.bri) })) }, padrao, t, (dona()?.ks ?? []).flatMap(leds), apagada) : null),
     cor(k) {
       if (!v || v.versao < 7) return null;
       if (novo && v.cap) {
@@ -299,7 +300,7 @@ export function criarAviso({ board, leds, redesenhar, captura }) {
       }
       if (!quadro) { quadro = mapaCores(); queueMicrotask(() => { quadro = null; }); } // um mapa por desenho
       const c = quadro.get(k);
-      return c ? mistura(c, v.ligado ? (quieto.matches ? 1 : luzAgora(leds(k)[0] ?? 0)) : 0) : null;
+      return c ? mistura(comBrilho(c, 40 + v.bri * 0.6), v.ligado ? (quieto.matches ? 1 : luzAgora(leds(k)[0] ?? 0)) : 0) : null;
     },
     tecla(k, arrasto) {
       if (!v?.ligado || v.cap || captura.emUso()) return;
