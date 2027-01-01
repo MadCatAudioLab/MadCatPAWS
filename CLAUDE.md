@@ -611,6 +611,8 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Tela conferida contra o .bin da v18 no simulador, nos dois modelos. Desenho contra LEDs: diferença mediana de 0,6 a 4%, nunca parado por mais de 22 ms.
 
 0.9.52 (01/01/2027, pedido do Victor): **Gravar firmware reconhece a v20 do MK60** (CRC 31e3bab6) e a prévia da indicação de perfil acompanha a emenda nova dela: em "primeiro a indicação", a iluminação sobe enquanto a indicação some (`indicacao.js`, só com `versao >= 20`; antes da v20, a conta antiga). Conferida contra o .bin no simulador: 36 ajustes, diferença máxima de 3 em 255. A fusão de 150 ms na troca de perfil não aparece na prévia, que lê o teclado a cada 40 ms ou mais.
-- **A v20 só passou no simulador; nunca foi gravada num teclado.** A skill pública, a chave MadCat, o README e os resumos continuam na **v19** até ele aprovar a v20 no MK60 e mandar trocar.
+- Na 0.9.52 a v20 só tinha passado no simulador. Ver a 0.9.54.
 
 0.9.53 (01/01/2027, pedido do Victor): reconhece também a 1:1 nova (CRC 66046ce3), com a onda do L20 reescrita em C. Nada mudou na tela.
+
+0.9.54 (01/01/2027, pedido do Victor): **a v20 é a versão atual do MK60.** Ele gravou ("os flashes funcionaram e até o momento a v20 está sem nenhum bug") e mandou atualizar o resto: skill pública (só a receita, como antes), chave MadCat, README e resumos. Continua "em teste": é pouco tempo de uso e ele não detalhou função por função. A v19 saiu da skill; para refazê-la, commit 7075023.

@@ -5,8 +5,8 @@
 So aceita o arquivo oficial exato, e so grava se o resultado for identico, byte a byte, ao que foi testado."""
 import sys,os,json,base64,hashlib,zlib,struct
 sha=lambda b:hashlib.sha256(b).hexdigest(); INICIO=0x1000; PLACA=0x150004
-R=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','receita-mk60-2.0.9.0-v19.json')))
-OUTROS={'7660ef42d3a733c540f88285ec80289b16602fa4d9cd8fb3dd712d95419ff212':'MK60 com a MadCatPAWS v18','cb07bf4c15f7ca3b0ea6bd927e4440d77c42830d8a081bce084d28ade398930f':'MK60, reescrita igual a oficial, sem funcoes'}
+R=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','receita-mk60-2.0.9.0-v20.json')))
+OUTROS={'730246b820ed16b0493bf6fa41145f7efb8d66ad8dd97fb7d6f0d1df03a87ae3':'MK60 com a MadCatPAWS v19','8daa2f78ade5703a897f541d0483770b2d7002e3f6bb9a668098a6122231c3ac':'MK60, reescrita igual a oficial, sem funcoes','7660ef42d3a733c540f88285ec80289b16602fa4d9cd8fb3dd712d95419ff212':'MK60 com a MadCatPAWS v18','cb07bf4c15f7ca3b0ea6bd927e4440d77c42830d8a081bce084d28ade398930f':'MK60, reescrita igual a oficial, sem funcoes'}
 def problema(b):
     """None = arquivo Sparklink inteiro, do MK60"""
     if len(b)<INICIO+8 or b[:4]!=bytes.fromhex('a55aafbe'): return 'nao e um .bin de firmware do MK60'

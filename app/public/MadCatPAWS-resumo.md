@@ -1,6 +1,6 @@
 # MadCatPAWS: resumo do projeto
 
-*Purrs After Wicked Sessions*. Atualizado em 30/12/2026, app 0.9.53 e firmware v19 (MK60), em teste.
+*Purrs After Wicked Sessions*. Atualizado em 01/01/2027, app 0.9.54 e firmware v20 (MK60), em teste.
 
 Configurador aberto, no navegador, para teclados magnéticos Sparklink (星闪悦动), mais um firmware modificado com funções que o teclado consegue fazer, mas o programa oficial não oferece. O teclado de referência é o **MorkBlade MK60**.
 
@@ -49,7 +49,7 @@ Nenhuma função vem ativada no teclado. O que já existia continua funcionando:
 ## Como conseguir o firmware modificado
 Não distribuímos arquivos de firmware. No app, em Configurações, há uma skill para o Claude: você envia o .bin oficial do seu MK60 e recebe o arquivo modificado.
 - **O .bin oficial:** o guia da chave MadCat mostra como salvá-lo pelo hub da Sparklink.
-- **MK60 com a 2.0.9.0:** a skill gera a **v19, em teste**. Ela tem todas as funções acima, com o código refeito em C em vez de remendos, e corrige defeitos do firmware oficial, como o atalho (Combine) que escrevia só a letra e a mudança de tecla que se perdia ao trocar de perfil logo em seguida. Passou no simulador e está em uso num MK60 desde 30/12/2026: liga, digita e troca de perfil. As outras funções ainda estão sendo conferidas nele com esta versão.
+- **MK60 com a 2.0.9.0:** a skill gera a **v20, em teste**. Ela tem todas as funções acima, com o código refeito em C em vez de remendos, e corrige defeitos do firmware oficial, como o atalho (Combine) que escrevia só a letra, a mudança de tecla que se perdia ao trocar de perfil logo em seguida e as teclas que ficavam presas ou eram largadas ao usar a Fn. Passou no simulador e está em uso num MK60 desde 01/01/2027, sem defeito até agora. É pouco tempo de uso, e nem todas as funções foram conferidas nele uma a uma.
 - **Outros teclados:** o firmware modificado do AE64 Pro, do VGN Flash Extreme, do WIN 60 e WIN 68 HE MAX e do MonsGeek FUN60 foi retirado em 30/12/2026. Quem já gravou continua com as telas no app.
 
 ## Riscos

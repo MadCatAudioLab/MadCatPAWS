@@ -1,4 +1,4 @@
-# O que a v19 acrescenta ao MK60
+# O que a v20 acrescenta ao MK60
 Tudo fica no teclado; nenhum programa precisa ficar aberto. Nada novo vem ligado.
 
 | Função | Onde fica no app | Vale para |
@@ -19,7 +19,12 @@ Defeitos do firmware oficial 2.0.9.0 corrigidos, provados no simulador:
 - camada Fn que ficava presa quando a própria tecla estava vazia nela;
 - duas teclas com a mesma letra: soltar uma soltava a outra;
 - TGL que ficava apertado ao ser removido pelo app;
-- tecla de mídia que soltava outra que ainda estava segura.
+- tecla de mídia que soltava outra que ainda estava segura;
+- letra que ficava presa quando se apertava a Fn antes de soltá-la e a posição dela na Fn estava vazia;
+- soltar a Fn largava todas as teclas seguradas, e não só as da Fn;
+- tecla presa ou perdida depois de o computador ficar um instante sem ler o teclado.
+
+Também mudou: a primeira tecla é enviada assim que é lida, o efeito L20 pesa menos da metade com a mesma imagem, e a indicação de perfil passa para a iluminação sem corte nem pausa no escuro.
 
 Cuidados:
 - O toque duplo atrasa o toque simples dessa tecla (100 ms por padrão, ajustável). Evite nas letras.

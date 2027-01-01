@@ -1,6 +1,6 @@
 # MadCatPAWS: project summary
 
-*Purrs After Wicked Sessions*. Updated Dec 30, 2026, app 0.9.53 and firmware v19 (MK60), in testing.
+*Purrs After Wicked Sessions*. Updated Jan 1, 2027, app 0.9.54 and firmware v20 (MK60), in testing.
 
 An open, browser-based configurator for Sparklink (星闪悦动) magnetic keyboards, plus a modified firmware with functions the keyboard can do but the official software does not offer. The reference keyboard is the **MorkBlade MK60**.
 
@@ -49,7 +49,7 @@ No function is active on the keyboard by default. What already existed keeps wor
 ## How to get the modified firmware
 We do not distribute firmware files. In the app, under Settings, there is a skill for Claude: you send the official .bin of your MK60 and get the modified file back.
 - **The official .bin:** the MadCat switch guide shows how to save it from the Sparklink hub.
-- **MK60 with 2.0.9.0:** the skill builds **v19, in testing**. It has every function above, with the code rebuilt in C instead of patches, and fixes defects of the official firmware, such as the shortcut (Combine) that only typed the letter and the key change that was lost when you switched profiles right after it. It passed in the simulator and has been in use on one MK60 since Dec 30, 2026: it starts, types and switches profiles. The other functions are still being checked there with this version.
+- **MK60 with 2.0.9.0:** the skill builds **v20, in testing**. It has every function above, with the code rebuilt in C instead of patches, and fixes defects of the official firmware, such as the shortcut (Combine) that only typed the letter, the key change that was lost when you switched profiles right after it, and keys that got stuck or dropped when using Fn. It passed in the simulator and has been in use on one MK60 since Jan 1, 2027, with no defects so far. That is a short time, and not every function has been checked there one by one.
 - **Other keyboards:** the modified firmware for the AE64 Pro, VGN Flash Extreme, WIN 60 and WIN 68 HE MAX and MonsGeek FUN60 was withdrawn on Dec 30, 2026. If you already flashed it, the app still shows its screens.
 
 ## Risks

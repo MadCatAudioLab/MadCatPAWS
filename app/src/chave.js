@@ -97,7 +97,7 @@ export function conteudoPatch(pronto = refazer) {
     h('h4', {}, 'O que o patch permite'),
     h('ul', { class: 'patch-funcoes' }, FUNCOES.map(([n, t]) => h('li', {}, h('b', {}, n), h('span', { class: 'muted' }, t)))),
     h('h4', {}, 'Como conseguir'),
-    h('p', { class: 'warn small' }, 'Versão atual: v19, em teste. Está em uso num MK60 desde 30/12/2026, e parte das funções ainda está sendo conferida nele.'),
+    h('p', { class: 'warn small' }, 'Versão atual: v20, em teste. Está em uso num MK60 desde 01/01/2027, sem defeito até agora, mas nem todas as funções foram conferidas nele uma a uma.'),
     h('p', { class: 'muted small' }, 'O app não distribui firmware. Com esta skill, o seu Claude prepara o arquivo a partir do firmware oficial que você tem.'),
     h('ol', {}, PASSOS.map((t, i) => h('li', {}, h('span', {}, t), i === 1 ? comoConseguirBin() : null))),
     h('div', { class: 'acoes' },
