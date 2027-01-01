@@ -609,3 +609,6 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **Novidades da 1.1.4 na tela**, também com o firmware oficial, pelo protocolo 1.0.9 ou mais: cor do efeito (byte 43 da luz, 0 = a do efeito, 1 a 7 = uma das sete), quanto sai de cada cor (ordem 68, em %) e nome do perfil guardado no teclado (ordem 70). As duas primeiras vão no JSON.
 - O simulado `?demo&v1=paws` e `paws68` responde como a v18; `&fw=8` = a v8, sobre a 1.1.1. O oficial simulado agora diz o protocolo de verdade (1.0.4 no 60, 1.0.6 no 68).
 - Tela conferida contra o .bin da v18 no simulador, nos dois modelos. Desenho contra LEDs: diferença mediana de 0,6 a 4%, nunca parado por mais de 22 ms.
+
+0.9.52 (01/01/2027, pedido do Victor): **Gravar firmware reconhece a v20 do MK60** (CRC 31e3bab6) e a prévia da indicação de perfil acompanha a emenda nova dela: em "primeiro a indicação", a iluminação sobe enquanto a indicação some (`indicacao.js`, só com `versao >= 20`; antes da v20, a conta antiga). Conferida contra o .bin no simulador: 36 ajustes, diferença máxima de 3 em 255. A fusão de 150 ms na troca de perfil não aparece na prévia, que lê o teclado a cada 40 ms ou mais.
+- **A v20 só passou no simulador; nunca foi gravada num teclado.** A skill pública, a chave MadCat, o README e os resumos continuam na **v19** até ele aprovar a v20 no MK60 e mandar trocar.

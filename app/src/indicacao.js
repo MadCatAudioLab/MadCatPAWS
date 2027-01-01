@@ -14,7 +14,12 @@ export function momento(v, padrao, t) {
   if (pisca && !per) return SEM;
   const vel = Math.max(5, v.velCap), d = v.cap ? duracaoPadrao(padrao) * 50 / vel : v.manter ? 0 : pisca ? v.n * per - off + (v.fica ? 0 : cai) : v.dur * 100;
   let a = 1;
-  if (v.antes && entrou) a = Math.min(1, Math.max(0, (t - (d || v.espera * 100 || 2000)) / ENTRA)) ** 2;
+  if (v.antes && entrou) {
+    let fim = d || v.espera * 100 || 2000, entra = ENTRA;
+    // da v20 em diante a iluminação sobe enquanto a indicação some, sem pausa no escuro; antes, só depois que ela acabava
+    if (v.versao >= 20 && d) { entra = Math.min(fim, Math.max(Math.min(ENTRA, d / 2), pisca && v.fica ? 0 : pisca ? cai : Math.min(cai, d / 2))); fim -= entra; }
+    a = Math.min(1, Math.max(0, (t - fim) / entra)) ** 2;
+  }
   if (!entrou && !v.manter && !(pisca && v.fica)) return SEM; // só toca ao entrar
   const x = entrou ? t : 1e7 + performance.now(); // já estava no perfil: a hora certa não se sabe, mas anda
   let k = 1, some = false;
