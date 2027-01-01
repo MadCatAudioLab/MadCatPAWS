@@ -21,6 +21,7 @@ const CONHECIDOS = {
   '33cf3bbe': 'MadCatPAWS v11 (sobre a 2.0.9.0)',
   '31e3bab6': 'MadCatPAWS v20 (sobre a 2.0.9.0)',
   '666898e6': 'MadCatPAWS v19 (sobre a 2.0.9.0)',
+  '66046ce3': 'Reescrita em C igual à oficial 2.0.9.0, sem funções novas (com a onda do L20)',
   '7d133314': 'Reescrita em C igual à oficial 2.0.9.0, sem funções novas',
   '70884ea1': 'MadCatPAWS v18 (sobre a 2.0.9.0)',
   '39a552b2': 'MadCatPAWS v17 (sobre a 2.0.9.0)',

@@ -612,3 +612,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 
 0.9.52 (01/01/2027, pedido do Victor): **Gravar firmware reconhece a v20 do MK60** (CRC 31e3bab6) e a prévia da indicação de perfil acompanha a emenda nova dela: em "primeiro a indicação", a iluminação sobe enquanto a indicação some (`indicacao.js`, só com `versao >= 20`; antes da v20, a conta antiga). Conferida contra o .bin no simulador: 36 ajustes, diferença máxima de 3 em 255. A fusão de 150 ms na troca de perfil não aparece na prévia, que lê o teclado a cada 40 ms ou mais.
 - **A v20 só passou no simulador; nunca foi gravada num teclado.** A skill pública, a chave MadCat, o README e os resumos continuam na **v19** até ele aprovar a v20 no MK60 e mandar trocar.
+
+0.9.53 (01/01/2027, pedido do Victor): reconhece também a 1:1 nova (CRC 66046ce3), com a onda do L20 reescrita em C. Nada mudou na tela.
