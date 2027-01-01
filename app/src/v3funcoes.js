@@ -8,7 +8,7 @@ import { tr } from './i18n.js';
 
 const midia = (c) => [3, 0, c & 255, c >> 8];
 // firmware MadCatPAWS do FUN60: 0a 01 L M. L = 0 Fn1 (o código da tecla Fn que já vem no teclado), 1 Fn2, 2 Fn3; M = 0 momentary, 1 one-shot, 2 toggle. No oficial, todas agem como a Fn
-let patch = false; export const usarPatch = (v) => { patch = !!v; };
+let patch = false, semMac = false; export const usarPatch = (v, mac = false) => { patch = !!v; semMac = mac; };
 export const MODOS_FN = ['Momentary', 'One-shot', 'Toggle'], CAMADAS = [1, 2, 3], codigoFn = (n, modo = 0) => [10, 1, n - 1, modo];
 export const fnDe = (s) => (patch && ehFn(s) ? (s[2] <= 2 && s[3] <= 2 ? { n: s[2] + 1, modo: s[3] } : { n: 1, modo: 0 }) : null); // qual Fn, com o modo
 export const NADA = [0, 0, 0, 0], tecla = (c) => [0, 0, c, 0];
@@ -98,7 +98,7 @@ export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {
   return el;
 }
 // com o firmware MadCatPAWS: as categorias da aba Teclas do MK60, na mesma ordem (Victor, 27/12/2026). Caracteres e Macros têm tela própria
-const DO_PATCH = { especial: (semFio, fn) => [['Especial', fn ? ESPECIAIS_FN : ESPECIAIS_PATCH]], 'm-usar': () => MODOS_MACRO.map((n, i) => [n, Array.from({ length: MACROS }, (_, k) => [`Macro ${k + 1}`, [9, i, k, 0]])]), midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...daLuz().filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8).concat(semFio ? [] : [['Windows / Mac', WINMAC]])]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
+const DO_PATCH = { especial: (semFio, fn) => [['Especial', fn ? ESPECIAIS_FN : ESPECIAIS_PATCH]], 'm-usar': () => MODOS_MACRO.map((n, i) => [n, Array.from({ length: MACROS }, (_, k) => [`Macro ${k + 1}`, [9, i, k, 0]])]), midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...daLuz().filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8).concat(semFio || semMac ? [] : [['Windows / Mac', WINMAC]])]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
 export const abasPatch = (semFio) => [['presets', 'Predefinições'], ['combo', 'Básico'], ['especial', 'Especial'], ['caracteres', 'Caracteres'], ['midia', 'Mídia'], ['f-luz', 'Iluminação'], ['controle', 'Controle'], ...(semFio ? [['conexao', 'Conexão']] : []), ['mouse', 'Mouse'], ['m-usar', 'Macros'], ['combine', 'Combine']];
 export function listaPatch(ao, id, { semFio, fn = false, escolhida, abaixo = null }) {
   const el = h('div', { class: 'content-av picker v3-lista' }), aviso = h('span', { class: 'v3-aviso small' + (escolhida ? ' muted' : '') }, escolhida ? 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.' : 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.');

@@ -1,4 +1,5 @@
 // MonsGeek FUN60 com o firmware MadCatPAWS v3: luz própria por perfil, cores do teclado ao vivo no desenho e aviso ao trocar de perfil ou de conexão (D7 7 a 11 em v3.js).
+// v6: [10] surgir aos poucos em 10 ms; [9] bit 1 a iluminação volta aos poucos enquanto o aviso some.
 // Registro do aviso (32 bytes): [0] 0 desligado, 1 piscar, 2 aceso; [1-3] RGB; [4] vezes; [5] aceso e [6] apagado em 10 ms; [7] duração do aceso em 100 ms; [8] sumir aos poucos em 10 ms; [9] bit 0 apaga as outras teclas; [16-31] um bit por tecla.
 import { h, toggle, stepper, rgbToHex, hexToRgb, log } from './ui.js';
 import { rodaV3 } from './v3cor.js';
@@ -79,7 +80,8 @@ export function painelAvisoV3({ t, d, e, mudar, redesenhar, abrir, nomePerfil, m
       ...(tipo ? [rodaV3({ valor: corAviso(r), ao: (v) => { const c = hexToRgb(v); r[1] = c.R; r[2] = c.G; r[3] = c.B; redesenhar(); } })] : [h('p', { class: 'muted small' }, 'Sem aviso: o teclado troca como de fábrica.')])),
     h('div', { class: 'card v3-coluna' }, h('h3', {}, 'Ajustes'),
       ...(tipo === 1 ? [n('Vezes', 4, 1, 10, 1, ''), n('Aceso', 5, 50, 1000, 50, 'ms', 10), n('Apagado', 6, 50, 1000, 50, 'ms', 10)] : tipo === 2 ? [n('Duração', 7, 200, 5000, 100, 'ms', 100)] : []),
-      ...(tipo ? [n('Sumir aos poucos', 8, 0, 1000, 50, 'ms', 10), toggle({ label: 'Apagar as outras teclas durante o aviso', value: !!(r[9] & 1), onChange: (v) => por(9, v ? 1 : 0) }),
+      ...(tipo ? [t.temSuave ? n('Surgir aos poucos', 10, 0, 1000, 50, 'ms', 10) : null, n('Sumir aos poucos', 8, 0, 1000, 50, 'ms', 10), toggle({ label: 'Apagar as outras teclas durante o aviso', value: !!(r[9] & 1), onChange: (v) => por(9, v ? r[9] | 1 : 0) }),
+        t.temSuave && r[9] & 1 ? toggle({ label: 'A iluminação volta aos poucos enquanto o aviso some', value: !!(r[9] & 2), onChange: (v) => por(9, v ? 3 : 1) }) : null,
         h('p', { class: 'muted small' }, 'Clique nas teclas do desenho para escolher quais acendem.'), h('div', { class: 'row tight' }, h('button', { class: 'ghost', onClick: () => marcar(true) }, 'Teclado todo'), h('button', { class: 'ghost', onClick: () => marcar(false) }, 'Nenhuma'))] : []),
       h('div', { class: 'row tight' }, h('button', { 'data-salvar': '', disabled: !mudou, onClick: salvar }, tipo ? 'Salvar e mostrar' : 'Salvar'), tipo && !mudou ? h('button', { class: 'ghost', 'data-tocar': '', onClick: () => mudar('mostrar o aviso', () => t.tocarAviso(e.qual)) }, 'Mostrar de novo') : null)));
 }

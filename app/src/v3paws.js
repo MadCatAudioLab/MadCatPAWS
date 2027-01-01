@@ -38,7 +38,15 @@ export function quadroModoFnV3({ t, d, n, mudar, redesenhar, nome, principal }) 
 }
 
 // Windows ou Mac: acende o que está em uso, e as camadas Fn na tela são as desse sistema. No Pro, os botões trocam o sistema do teclado (o mesmo que segurar Fn + O); no Ultra é uma chave física, e aqui só acende (Victor, 27/12/2026)
-export const luzesSistemaV3 = (t, trocar) => h('div', { class: 'row tight fn-sistema', role: t.trocaSistema ? 'group' : 'status', 'aria-label': 'Sistema', title: t.trocaSistema ? null : 'Quem troca é a chave Windows/Mac do teclado. As camadas Fn na tela são as do sistema aceso.' }, ['WIN', 'MAC'].map((n, i) => { const on = i === t.sisTela;
+// Sem o conjunto Mac no firmware (v6): WIN e MAC trocam as teclas Win e Alt do perfil aberto, como no Mac de fábrica. L-Win 17, L-Alt 23 e R-Alt 65 no Pro
+const TROCA = [[17, 0xe3, 0xe2], [23, 0xe2, 0xe3], [65, 0xe6, 0xe7]], tecla = (u) => [0, 0, u, 0], eh = (v, u) => !!v && !v[0] && !v[1] && v[2] === u && !v[3];
+const sistemaDasTeclas = (d) => (TROCA.every(([k, w]) => eh(d.base[k], w)) ? 0 : TROCA.every(([k, , m]) => eh(d.base[k], m)) ? 1 : -1);
+function teclasDoSistema({ t, d, mudar, redesenhar }) {
+  const agora = sistemaDasTeclas(d);
+  return h('div', { class: 'row tight fn-sistema', role: 'group', 'aria-label': 'Sistema' }, ['WIN', 'MAC'].map((n, i) => h('button', { class: 'ghost small-btn' + (i === agora ? ' on' : ''), 'data-sistema': n, 'aria-pressed': String(i === agora), title: i ? 'Mac: troca a tecla Win com a Alt da esquerda e põe Command na Alt da direita, neste perfil.' : 'Windows: Win e Alt nos lugares de fábrica, neste perfil.',
+    onClick: () => i !== agora && (agora >= 0 || confirm('As teclas Win e Alt deste perfil foram personalizadas. Substituir mesmo assim?')) && mudar(`teclas do ${i ? 'Mac' : 'Windows'}`, async () => { for (const x of TROCA) { const v = tecla(x[1 + i]); if (!eh(d.base[x[0]], v[2])) d.base[x[0]] = await t.gravarTecla(d.perfil, x[0], v); } redesenhar(); }) }, n)));
+}
+export const luzesSistemaV3 = (t, trocar, o) => t.semMac ? teclasDoSistema(o) : h('div', { class: 'row tight fn-sistema', role: t.trocaSistema ? 'group' : 'status', 'aria-label': 'Sistema', title: t.trocaSistema ? null : 'Quem troca é a chave Windows/Mac do teclado. As camadas Fn na tela são as do sistema aceso.' }, ['WIN', 'MAC'].map((n, i) => { const on = i === t.sisTela;
   return t.trocaSistema ? h('button', { class: 'ghost small-btn' + (on ? ' on' : ''), 'data-sistema': n, 'aria-pressed': String(on), title: `Passa o teclado para ${i ? 'Mac' : 'Windows'}. No teclado, de fábrica: segure Fn + O por uns 3 segundos.`, onClick: () => !on && trocar(i) }, n) : h('span', { class: on ? 'on' : '', 'data-sistema': n, 'aria-current': String(on) }, n); }));
 
 // camada principal do perfil, e a Fn1, a Fn2 e a Fn3 dele, no Windows e no Mac. Tecla com MT, DKS ou TGL fica como está: nela, o mapa principal é parte da função avançada

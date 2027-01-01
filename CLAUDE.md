@@ -618,3 +618,10 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 0.9.54 (01/01/2027, pedido do Victor): **a v20 é a versão atual do MK60.** Ele gravou ("os flashes funcionaram e até o momento a v20 está sem nenhum bug") e mandou atualizar o resto: skill pública (só a receita, como antes), chave MadCat, README e resumos. Continua "em teste": é pouco tempo de uso e ele não detalhou função por função. A v19 saiu da skill; para refazê-la, commit 7075023.
 
 0.9.55 (01/01/2027, pedido do Victor: "glare como no hub oficial"): FUN60 Pro (2304), Axis / Modelo do switch: o número 0 aparece como **Glare** (炫光), o nome do hub da MonsGeek, e não "Gateron". `NOMES_SWITCH` em `telav3.js`, só neste modelo; nos outros não foi conferido. Só o nome: o que vai ao teclado não muda.
+
+0.9.56 (01/01/2027, pedidos do Victor): **FUN60 Pro (2304) com o firmware MadCatPAWS v6**, reescrito em C. SHA-256 b44cebe6…, 124668 bytes, CRC c8771f6b. **Só no simulador, nunca gravado num teclado.** O código em C fica no PC dele e **nunca vai para o repositório**; o firmware não é oferecido para baixar. O gravador aceita o oficial, a 1:1 em C (1d4812e2…) e a v6; a v5 saiu. O Ultra segue na v5 e sem gravação pelo app.
+- `D7 0` responde versão 6; byte 15 com o bit 128 = ver o byte 19 (`recursos3`): 1 Rapid Trigger normal (bit 0x40 do modo da tecla), 2 dois switches da lista (`D7 17` e `18`, `v3switches.js`), 4 aviso que surge e some aos poucos, 8 sem conjunto Mac, 16 zona morta no topo (coluna 251).
+- **Sem conjunto Mac:** WIN e MAC no app trocam Win e Alt do perfil aberto (`v3paws.js`). Só valem as camadas `sf` 0, 1 e 4.
+- **Limite 42, tirado a pedido dele; primeira suspeita se uma tecla disparar ou soltar sozinha com outras apertadas.** De fábrica, com duas ou mais apertadas, o acionamento não valia menos que 0,20 mm nem o RT menos que 0,10. "Evitar toque sem querer" traz o limite de volta sem regravar.
+- Sem primeira partida em teste (decisão dele): se travar ao ligar, não há volta pelo cabo.
+- A tela foi conferida contra o .bin no simulador. Demo: `?demo&v3=fun60propaws`.

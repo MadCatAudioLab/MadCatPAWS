@@ -25,6 +25,7 @@ export function painelFirmwareV3({ t = null, dev = null, antes = async () => {},
       log(`Firmware escolhido: ${arq.name}, ${f.bin.length} bytes, ${f.nome}`);
       corpo.replaceChildren(h('div', {}, h('h3', { style: { margin: '16px 0 4px' } }, f.nome), h('p', { class: 'muted small' }, `${arq.name} · arquivo íntegro, feito para o FUN60 Pro`),
         f.teste && h('p', { class: 'warn' }, 'Este firmware modificado só foi testado em simulador, nunca num teclado. Grave antes o oficial, para saber que a gravação funciona no seu.'),
+        f.semVolta && h('p', { class: 'warn' }, 'Se ele for gravado inteiro e mesmo assim travar ao ligar, não há volta pelo cabo: só abrindo o teclado.'),
         h('p', {}, 'A gravação apaga os ajustes do teclado (teclas, luz, curso e macros), mas não a calibração. Exporte seus perfis antes.'),
         h('p', {}, 'Depois de começar, o teclado só volta a digitar com a gravação completa. Não tire o cabo nem feche a página, e tenha outro teclado por perto.'),
         h('div', { class: 'acoes' }, h('button', { 'data-gravar': '', onClick: comecar }, 'Gravar no teclado'))));
@@ -60,7 +61,7 @@ export function painelFirmwareV3({ t = null, dev = null, antes = async () => {},
     const reconectar = () => { tela.remove(); store.reconectar(); };
     if (!erro) { nota.textContent = 'Firmware gravado e conferido.'; acoes.replaceChildren(h('button', { onClick: reconectar }, 'Continuar')); return; }
     titulo.textContent = 'Não deu certo';
-    nota.textContent = erro.message + ({ gravacao: ' O teclado continua no modo de gravação e não digita até receber um firmware inteiro. Tire e ponha o cabo, espere uns segundos e clique em Tentar de novo.', depois: ' Tire e ponha o cabo e conecte de novo. Se o firmware novo travou, o teclado volta no modo de gravação: grave o oficial.' }[erro.etapa] ?? '');
+    nota.textContent = erro.message + ({ gravacao: ' O teclado continua no modo de gravação e não digita até receber um firmware inteiro. Tire e ponha o cabo, espere uns segundos e clique em Tentar de novo.', depois: ' Tire e ponha o cabo e conecte de novo. Se ele aparecer no modo de gravação, grave o oficial.' }[erro.etapa] ?? '');
     acoes.replaceChildren(...[erro.etapa === 'depois' ? null : h('button', { onClick: () => { tela.remove(); comecar(); } }, 'Tentar de novo'), h('button', { class: 'ghost', onClick: reconectar }, 'Fechar')].filter(Boolean));
   }
   return h('div', { class: 'panel painel-fw' }, h('h3', {}, 'Gravar firmware'),

@@ -12,7 +12,7 @@ import { pincelLigado, usarPincel, soltarPincel, marcarPincel, notaPincel } from
 import { graficoCurso } from './graficocurso.js';
 import { regua } from './regua.js';
 import { montarKnobs } from './knob.js';
-import { COL, COR_SERVICO, OPCIONAIS, RT, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
+import { COL, COR_SERVICO, OPCIONAIS, RT, RT_NORMAL, LUGARES, POR_TECLA, POLLING, hexa } from './v3.js';
 import { seloV3, lerFns, modoNaTecla, ehVoltaV3, quadroModoFnV3, luzesSistemaV3, botaoRestaurarV3 } from './v3paws.js';
 import { painelMouse } from './mouse.js';
 import { painelPresetsV3 } from './v3presets.js';
@@ -24,6 +24,7 @@ import { painelStickyV3, ehStickyV3, temSocd, temSticky, temTapHold, lerTH } fro
 import { desenhar as formato, desenharModelo, emFileiras, vazio, ESSENCIAIS } from './v3desenho.js';
 import { rodaV3 } from './v3cor.js';
 import { painelCapsV3, corCaps, LUGAR_CAPS, cartaoLuzV3, chaveCores, separarLuzes, corVista, imagemDe, olharLuz, painelAvisoV3, temAviso, temLuzPropria, temVivo, corAviso, temTecla, poeTecla } from './v3luz.js';
+import { painelSwitchesPatch, ehVaga, nomeVaga } from './v3switches.js';
 import { mostraFirmwareV3, painelFirmwareV3 } from './v3firmware.js';
 import { exportarV3, abrirV3, aplicarV3, MACROS_VELHOS, prepararV3 } from './v3arquivo.js';
 import { progress } from './configfile.js';
@@ -65,8 +66,9 @@ export async function lerTudoV3(t, passo = () => {}, parou = () => false) {
         col[COL.acoes] = Array.from({ length: 128 }, () => [0, 0, 0, 0]);
         if (ok) for (let k = 0; k < LUGARES; k++) if (tipoV3({ col }, k) === 'DKS') col[COL.acoes][k] = (await le(`DKS ${k}`, () => t.acoesDks(k))) ?? [0, 0, 0, 0];
         if (ok && t.sub === 'gen2') { // existem só nas versões mais novas; fora delas a resposta não faz sentido
-          if (t.revisao >= 0x400) { const v = await le('coluna topo', () => t.coluna(COL.topo)); if (v?.slice(0, LUGARES).every((x) => x <= 25)) col[COL.topo] = v; }
-          if (t.revisao >= 0x300) { const v = await le('coluna switches', () => t.coluna(COL.switches)); if (v?.slice(0, LUGARES).every((x) => switches[x])) col[COL.switches] = v; }
+          if (t.revisao >= 0x400 || t.temTopo) { const v = await le('coluna topo', () => t.coluna(COL.topo)); if (v?.slice(0, LUGARES).every((x) => x <= 25)) col[COL.topo] = v; }
+          if (t.temVagas) d.vagas = await le('switches da lista', () => t.lerVagas());
+          if (t.revisao >= 0x300) { const v = await le('coluna switches', () => t.coluna(COL.switches)); if (v?.slice(0, LUGARES).every((x) => switches[x] || (d.vagas && ehVaga(x)))) col[COL.switches] = v; }
         }
         if (ok) d.col = col;
       }
@@ -98,7 +100,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
   log('v3 desenho:', desenho ? `do modelo, ${desenho.length / 5} teclas` : 'aproximado');
   const [nome, marca] = (modelo ?? '').split('|'), titulo = nome || nomeUsb || 'Teclado';
   log('v3 modelo:', t.info.id, modelo ?? 'fora da lista');
-  usarPatch(t.paws); usarLateral(temLateral(t));
+  usarPatch(t.paws, t.semMac); usarLateral(temLateral(t));
   if (t.paws) log(`${titulo} MadCat reconhecido: firmware MadCatPAWS v${t.paws.versao}, funções habilitadas.`);
   if (t.pawsVelho) log(`Firmware MadCatPAWS v${t.pawsVelho} no teclado: antigo, sem suporte. Grave a versão atual.`);
   completarRelato({ modelo: `${[marca, titulo].filter(Boolean).join(' ')} (modelo ${t.info.id})` });
@@ -435,7 +437,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       topoKb.hidden = ['perfil', 'mais', 'firmware'].includes(aba); // telas sem nada para fazer no teclado
       const mapeando = d.fns && MAPEAR.includes(aba), o = { t, d, mudar, redesenhar };
       topoKb.classList.toggle('modos-fn', !!mapeando);
-      if (t.paws) topoKb.querySelector('.left')?.replaceChildren(...(mapeando ? [...['Camada principal', ...CAMADAS.map((n) => `Camada Fn${n}`)].map((n, i) => h('button', { class: 'ghost side-btn' + (i === (camada === 'fn' ? t.fnTela + 1 : 0) ? ' on' : ''), 'data-camada': i, onClick: () => abrirCamada(i) }, n)), luzesSistemaV3(t, trazerSistema)] : []));
+      if (t.paws) topoKb.querySelector('.left')?.replaceChildren(...(mapeando ? [...['Camada principal', ...CAMADAS.map((n) => `Camada Fn${n}`)].map((n, i) => h('button', { class: 'ghost side-btn' + (i === (camada === 'fn' ? t.fnTela + 1 : 0) ? ' on' : ''), 'data-camada': i, onClick: () => abrirCamada(i) }, n)), luzesSistemaV3(t, trazerSistema, { t, d, mudar, redesenhar: () => { kb.refresh(); menu(); painel(); } })] : []));
       if (t.paws && CURSOS.includes(aba)) return topoKb.querySelector('.right').replaceChildren(...GRUPOS.map(([n, ic, f]) => h('button', { class: 'ghost side-btn', onClick: f }, icon(ic), n)));
       const usaTudo = ['curso', 'switches'].includes(aba);
       topoKb.querySelector('.right')?.replaceChildren(...(usaTudo ? [h('button', { class: 'ghost side-btn', onClick: () => kb.select((k) => !vazio(d.base[lugar(k)]) && !noKnob.has(lugar(k))) }, 'Selecionar todas')] : []), ...(d.col && g2 && !t.paws && pagina === 'teclas' ? [atalho('calibracao', 'Calibração'), ...(t.temAoVivo ? [atalho('travel', 'Teste de curso')] : [])] : []), ...(mapeando ? [camada === 'fn' && quadroModoFnV3({ ...o, n: t.fnTela + 1, nome: daBase, principal: camada === 'fn' ? () => abrirCamada(0) : null }), botaoRestaurarV3(o)].filter(Boolean) : []));
@@ -510,6 +512,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       return (semTecla ? null : presa(sel[0])) ?? h('div', { class: 'row v1-listas' }, h('span', semTecla ? { class: 'v3-aviso' } : {}, semTecla ? 'Para usar o macro, selecione uma tecla no teclado acima, ou arraste até ela:' : 'Usar este macro na tecla selecionada:'), ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'].map((r, i) => h('button', { class: 'ghost small-btn', 'data-v': hexa([9, i, n, 0]), onClick: () => atribuir([9, i, n, 0]) }, r)));
     }
     function painelSwitches() {
+      if (d.vagas) return (sel.length ? (...els) => conteudo.append(...els) : (...els) => esperar('Trocou os switches? Selecione as teclas no teclado acima e escolha o modelo novo.', ...els))(painelSwitchesPatch({ t, d, sel, mudar, redesenhar }));
       const usados = [...new Set(d.lugares.map((k) => d.col[COL.switches][k]))];
       conteudo.append(h('p', { class: 'center' }, 'No teclado agora: ', usados.map((n) => switches[n]).join(', ')));
       const lista = ficha?.sw?.length ? ficha.sw : Object.keys(switches).map(Number), atual = sel.length ? d.col[COL.switches][sel.at(-1)] : null;
@@ -528,14 +531,14 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
         h('p', { class: 'muted small' }, 'Para exportar ou importar um perfil que não é o atual, o app ativa esse perfil por alguns segundos e depois volta ao seu.'), quantos > 1 ? h('p', { class: 'muted small' }, NOTA_TODOS) : null));
     }
     function painelCurso() {
-      const c = sel.at(-1) ?? d.lugares.find((k) => d.base[k][0] === 0 && d.base[k][2]) ?? 0, rt = !!(d.col[COL.modo][c] & RT), passo = t.unidade >= 0.1 ? 0.1 : ficha?.c?.[2] >= 0.005 ? ficha.c[2] : 0.01, teto = ficha?.c?.[1] ?? 3.5, tetoRt = ficha?.a?.[1] ?? 2.5;
+      const c = sel.at(-1) ?? d.lugares.find((k) => d.base[k][0] === 0 && d.base[k][2]) ?? 0, rt = !!(d.col[COL.modo][c] & RT), passo = t.unidade >= 0.1 ? 0.1 : ficha?.c?.[2] >= 0.005 ? ficha.c[2] : 0.01, teto = ficha?.c?.[1] ?? 3.5, tetoRt = ficha?.a?.[1] ?? 2.5, minRt = t.temRtNormal ? 0.03 : passo; // abaixo de 0,03 mm o filtro do firmware não deixa passar
       const por = (rotulo, l) => mudar(rotulo, async () => { await t.gravarColunas(l); for (const [x, k, v] of l) d.col[x][k] = v; redesenhar(); });
       const barra = (label, col, max, min = passo) => stepper({ label, min, max, step: col === COL.topo ? 0.1 : passo, value: t.emMm(col, d.col[col][c]), unit: 'mm', vertical: true, onChange: (v) => por(`${label} ${v} em ${sel.join(' ')}`, sel.map((k) => [col, k, t.deMm(col, v)])) });
       const mostra = sel.length ? (...els) => conteudo.append(...els) : (...els) => esperar('Selecione teclas no teclado acima (clique ou arraste).', ...els);
-      const mudaRT = (i) => por(`RT ${+i} em ${sel.join(' ')}`, sel.map((k) => [COL.modo, k, i ? d.col[COL.modo][k] | RT : d.col[COL.modo][k] & ~RT]));
+      const mudaRT = (i) => por(`RT ${+i} em ${sel.join(' ')}`, sel.map((k) => [COL.modo, k, i ? d.col[COL.modo][k] | RT : d.col[COL.modo][k] & ~(RT | (t.temRtNormal ? RT_NORMAL : 0))]));
       const zonas = [...(d.col[COL.topo] ? [barra('Zona morta no topo', COL.topo, 1, 0)] : []), barra('Zona morta no fundo', COL.morta, 1, 0)];
       if (aba === 'morta') return mostra(h('div', { class: 'row-center' }, zonas));
-      if (t.paws) return mostra(h('div', { class: 'rt-head' }, toggle({ label: 'Rapid Trigger (RT)', value: rt, onChange: mudaRT })), h('div', { class: 'row-center' }, barra(rt ? 'Primeiro acionamento' : 'Curso de acionamento', COL.curso, teto, 0.1), ...(rt ? [barra('Sensibilidade ao pressionar', COL.pressionar, tetoRt), barra('Sensibilidade ao soltar', COL.soltar, tetoRt)] : [barra('Curso para soltar', COL.soltura, teto, 0.1)])));
+      if (t.paws) return mostra(h('div', { class: 'rt-head' }, toggle({ label: 'Rapid Trigger (RT)', value: rt, onChange: mudaRT }), rt && t.temRtNormal ? toggle({ label: 'Rapid Trigger contínuo', value: !(d.col[COL.modo][c] & RT_NORMAL), onChange: (v) => por(`RT ${v ? 'contínuo' : 'normal'} em ${sel.join(' ')}`, sel.map((k) => [COL.modo, k, v ? d.col[COL.modo][k] & ~RT_NORMAL : d.col[COL.modo][k] | RT_NORMAL])) }) : null), h('div', { class: 'row-center' }, barra(rt ? 'Primeiro acionamento' : 'Curso de acionamento', COL.curso, teto, 0.1), ...(rt ? [barra('Sensibilidade ao pressionar', COL.pressionar, tetoRt, minRt), barra('Sensibilidade ao soltar', COL.soltar, tetoRt, minRt)] : [barra('Curso para soltar', COL.soltura, teto, 0.1)])));
       (sel.length ? (...els) => conteudo.append(...els) : (...els) => esperar('Selecione teclas no teclado acima (clique ou arraste).', ...els))(h('div', { class: 'row v1-listas' }, opcoes(['Curso', 'Rapid Trigger (RT)'], +rt, (i) => por(`RT ${i} em ${sel.join(' ')}`, sel.map((k) => [COL.modo, k, i ? d.col[COL.modo][k] | RT : d.col[COL.modo][k] & ~RT])))),
         h('div', { class: 'row-center' }, barra(rt ? 'Primeiro acionamento' : 'Curso de acionamento', COL.curso, teto, 0.1), ...(rt ? [barra('Sensibilidade ao pressionar', COL.pressionar, tetoRt), barra('Sensibilidade ao soltar', COL.soltar, tetoRt)] : [barra('Curso para soltar', COL.soltura, teto, 0.1)]), ...(d.col[COL.topo] ? [barra('Zona morta no topo', COL.topo, 1, 0)] : []), barra('Zona morta no fundo', COL.morta, 1, 0)));
     }
@@ -614,7 +617,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
           nota('O teclado só alcança as taxas que o modelo dele suporta.')],
         d.debounce >= 1 && d.debounce <= 10 && stepper({ label: 'Debounce', min: 1, max: 10, step: 1, value: d.debounce, unit: 'ms', onChange: (v) => mudar(`debounce ${v}`, async () => { d.debounce = await t.mudarDebounce(v); painel(); }) }),
         g2 && o && d.col && [tem('estavel') && [stepper({ label: 'Estabilidade do RT', min: 0, max: 125, step: 25, value: o.estavel, onChange: (v) => mudar(`estabilidade ${v}`, async () => { d.opcoes = await t.mudarOpcoes({ estavel: v }); painel(); }) }),
-          nota('Firma a leitura no fim do curso. Quanto maior, mais estável e com um pouco mais de atraso.')], tem('semQuerer') && [chave('Evitar toque sem querer', 'semQuerer'), nota('Compensa a folga no fundo e a vibração da mesa quando o ajuste está muito sensível.')]],
+          nota('Firma a leitura no fim do curso. Quanto maior, mais estável e com um pouco mais de atraso.')], tem('semQuerer') && [chave('Evitar toque sem querer', 'semQuerer'), nota(t.semMac ? 'Não deixa o acionamento valer menos que 0,20 mm nem o Rapid Trigger menos que 0,10 mm. Ligue se alguma tecla disparar ou soltar sozinha com outras apertadas.' : 'Compensa a folga no fundo e a vibração da mesa quando o ajuste está muito sensível.')]],
       ]);
       cartao('Teclado', [
         o && [(!g2 || d.recursos?.winLock) && chave('Travar a tecla Windows', 'winLock'), d.recursos?.altTab && chave('Bloquear Alt+Tab', 'altTab'), d.recursos?.altF4 && chave('Bloquear Alt+F4', 'altF4'), chave('Trocar WASD com as setas', 'wasd')],
