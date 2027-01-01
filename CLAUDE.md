@@ -616,3 +616,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 0.9.53 (01/01/2027, pedido do Victor): reconhece também a 1:1 nova (CRC 66046ce3), com a onda do L20 reescrita em C. Nada mudou na tela.
 
 0.9.54 (01/01/2027, pedido do Victor): **a v20 é a versão atual do MK60.** Ele gravou ("os flashes funcionaram e até o momento a v20 está sem nenhum bug") e mandou atualizar o resto: skill pública (só a receita, como antes), chave MadCat, README e resumos. Continua "em teste": é pouco tempo de uso e ele não detalhou função por função. A v19 saiu da skill; para refazê-la, commit 7075023.
+
+0.9.55 (01/01/2027, pedido do Victor: "glare como no hub oficial"): FUN60 Pro (2304), Axis / Modelo do switch: o número 0 aparece como **Glare** (炫光), o nome do hub da MonsGeek, e não "Gateron". `NOMES_SWITCH` em `telav3.js`, só neste modelo; nos outros não foi conferido. Só o nome: o que vai ao teclado não muda.
