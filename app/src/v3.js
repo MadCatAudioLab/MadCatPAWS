@@ -216,6 +216,7 @@ export class TecladoV3 {
     const m = mediana(Array.from({ length: 32 }, (_, i) => q[2 * i] | (q[2 * i + 1] << 8))), c = mediana(v), serve = (u) => m * u >= 1.5 && m * u <= 4.2;
     const cabem = [0.01, 0.005, 0.001, 0.1].filter((u) => serve(u) && c * u >= 0.1 && c * u <= 3.5);
     this.unidade = serve(regra) || !cabem.length ? regra : cabem[0];
+    try { const e = await this.pedir(RECURSOS), exata = { 1: 0.005, 2: 0.001 }[e[2]]; if (exata) this.unidade = exata; } catch {} // as versões mais novas dizem a precisão
   }
   #larga(col) { return this.sub === 'gen2' && LARGAS.includes(col); }
   mapaDe(perfil, sub = 0) { return this.quatro ? perfil * 4 + sub : perfil; } // número do mapa na yc500
@@ -237,7 +238,7 @@ export class TecladoV3 {
 
   // ---- luz ----
   async #lerLuz(cmd) {
-    const [, modo, v, brilho, o, R, G, B] = await this.pedir(cmd), cor = o & 15, pronta = PADRAO_CORES[cor];
+    const [, modo, v, brilho, o, R, G, B] = await this.pedir(cmd), cor = o & 15, pronta = cor === this.corFixa ? null : PADRAO_CORES[cor];
     return { modo, velocidade: cmd === LUZ ? limite((this.sub === 'yc500' ? 5 : 4) - v, 0, 4) : v, brilho, opcao: o >> 4, cor, rgb: pronta ? { R: pronta[0], G: pronta[1], B: pronta[2] } : { R, G, B } }; // na luz principal, o teclado conta a velocidade ao contrário
   }
   luz() { return this.#lerLuz(LUZ); }
@@ -456,7 +457,7 @@ export class TecladoV3 {
   deMm(col, mm) {
     if (col === COL.topo) return Math.round(limite(mm, 0, 2) * 10);
     if (this.temMeio && col in MEIO_DE) return Math.max(0.5, Math.round((mm / this.unidade) * 2) / 2);
-    if (this.sub === 'gen2') return Math.round((col === COL.morta ? limite(mm, 0, 3.4) : Math.max(mm, [COL.pressionar, COL.soltar].includes(col) ? 0.01 : 0.1)) / this.unidade) || (col === COL.morta ? 0 : 1);
+    if (this.sub === 'gen2') return Math.round((col === COL.morta ? limite(mm, 0, 3.4) : Math.max(mm, [COL.pressionar, COL.soltar].includes(col) ? Math.min(0.01, this.unidade) : 0.1)) / this.unidade) || (col === COL.morta ? 0 : 1);
     const d = Math.round(mm * 10); return limite(col === COL.morta ? 39 - d : col === COL.inicio ? d - 2 : d - 1, 0, 255);
   }
   // lista de [coluna, lugar, valor]; só o último pacote manda salvar e aplicar. Depois confere cada coluna mexida

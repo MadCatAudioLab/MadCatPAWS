@@ -658,3 +658,12 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **Nenhum FUN60 de verdade testado**: a etiqueta "não testado" continua.
 
 0.9.63 (02/01/2027): desenho dos FUN60 com as larguras de um 60% comum: as do hub são arredondadas e entortavam a borda direita. Lugar das teclas igual ao do hub.
+
+0.9.64 (02/01/2027, pedidos do Victor: "copia do hub oficial o que cada modelo usa de fato", "sem inferir"): **cada teclado da lista da MonsGeek/Akko (431 modelos) mostra só o que o hub mostra nele.** Dados em `tools/monsgeek-hub.json`; `tools/monsgeek-hub.py` gera as fichas (`hub: 1`), nomes e desenhos. Só fatos, nenhum código do site.
+- Por modelo: perfis, quantidade de Fn, efeitos e sentidos da luz, luz lateral, números de cor fixa e arco-íris (antes, por marca), tempos de repouso, switches e nomes, limites de curso e RT, debounce, WASD e polling. Modelo fora da lista do hub continua como era.
+- **Polling:** o hub só mostra com firmware 4.00 ou mais nos VID:PID de 8 kHz. O FUN60 Pro oficial (3.09) fica sem ele; com o nosso firmware, continua.
+- Camada Fn com mais de uma Fn: botões Fn 1, Fn 2… ao lado do teclado; escolher muda a Fn em uso no teclado, como no hub.
+- Precisão do curso: a resposta ao `E6` (byte 2: 1 = 0,005, 2 = 0,001) vale sobre a regra pela versão.
+- **Macro com o nosso firmware (FUN60) = a tela do MK60** (pedido dele, com print): lista, ajuste e gravação, e "Atribuir macro à tecla". São 50 macros; o modo mora na tecla, não no macro.
+- Desenhos errados corrigidos pelo mapa de fábrica do hub (847, 2356, 2638, 2642); 790, 969 e 1308 usam o aproximado. 85 da lista o próprio hub não dirige; cerca de 25 não têm medidas lá.
+- Demo: `?demo&v3=tac75he` (TAC75 HE; o conteúdo da Fn é inventado). `?demo&v3=gen2&modelo=N` = o gen2 simulado dizendo ser outro modelo. **Nenhum destes foi testado num teclado de verdade.**

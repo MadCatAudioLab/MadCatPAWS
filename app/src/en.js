@@ -902,4 +902,8 @@ export const EN = {
   "0,02": "0.02", "0,03": "0.03",
   "Abaixo de {} mm, qualquer tremor do dedo ou do sensor pode soltar e apertar a tecla sozinha, mais no começo do curso. Se acontecer, aumente um pouco.": "Below {} mm, any tremor from your finger or the sensor can release and press the key on its own, mostly near the top of the travel. If that happens, raise it a little.",
   "Oficial 3.09 reescrito em C, sem funções novas (FUN60 Pro)": "Official 3.09 rewritten in C, no new features (FUN60 Pro)",
+  // 0.9.64: qmk.top como no hub oficial
+  'Este efeito tem cores próprias: não há o que escolher.': 'This effect has its own colors: nothing to choose.', 'O teclado usa uma camada Fn por vez: a acesa.': 'The keyboard uses one Fn layer at a time: the highlighted one.',
+  'Minutos parado até apagar a luz ou dormir, quando o teclado está sem fio.': 'Idle minutes before the light turns off or the keyboard sleeps, when wireless.', 'Este modelo não tem outros ajustes.': 'This model has no other settings.',
+  'O modo vale para a tecla que recebe o macro. Mudou o modo? Atribua o macro à tecla de novo.': 'The mode belongs to the key that gets the macro. Changed the mode? Assign the macro to the key again.',
 };

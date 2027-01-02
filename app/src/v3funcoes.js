@@ -23,7 +23,7 @@ const ESPECIAIS_MT = [...ESPECIAIS_PATCH, ...[1, 2].flatMap((m) => CAMADAS.map((
 // trocar de perfil pela tecla: o site não oferece, mas o teclado traz de fábrica na Fn (G84 HE: Z X C V; o Victor confirmou Fn+X = perfil 2)
 const WINMAC = [10, 5, 3, 0]; // FUN60 Pro, Fn+O de fábrica: segurar 3 s troca o sistema (lido no firmware e visto no simulador). O Ultra tem uma chave física
 const PERFIS = [...[0, 1, 2, 3].map((n) => [`Perfil ${n + 1}`, [8, 0, 4, n]]), ['Perfil +', [8, 0, 1, 0]], ['Perfil -', [8, 0, 2, 0]], ['Trocar perfil', [8, 0, 3, 0]]];
-const MODOS_MACRO = ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'];
+export const MODOS_MACRO = ['Um toque: executa', 'Um toque: repete sem parar; outro toque para', 'Segurar: repete; soltar para'];
 // funções do próprio teclado, que vêm de fábrica na camada Fn: [bytes, nome curto, explicação]. Nomes: tabela pública do sharkfin; as do G84 HE batem com o manual dele.
 // 0a = teclado · 0d = luz · 0e = conexão. Servem em qualquer tecla e camada (Victor, G84 HE, 24/12/2026: o firmware grava e executa)
 const DO_TECLADO = [
@@ -98,8 +98,8 @@ export function listaFuncoes(ao, { quais = [0, 1, 2, 3, 4], juntas = false } = {
   return el;
 }
 // com o firmware MadCatPAWS: as categorias da aba Teclas do MK60, na mesma ordem (Victor, 27/12/2026). Caracteres e Macros têm tela própria
-const DO_PATCH = { especial: (semFio, fn) => [['Especial', fn ? ESPECIAIS_FN : ESPECIAIS_PATCH]], 'm-usar': () => MODOS_MACRO.map((n, i) => [n, Array.from({ length: MACROS }, (_, k) => [`Macro ${k + 1}`, [9, i, k, 0]])]), midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...daLuz().filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8).concat(semFio || semMac ? [] : [['Windows / Mac', WINMAC]])]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
-export const abasPatch = (semFio) => [['presets', 'Predefinições'], ['combo', 'Básico'], ['especial', 'Especial'], ['caracteres', 'Caracteres'], ['midia', 'Mídia'], ['f-luz', 'Iluminação'], ['controle', 'Controle'], ...(semFio ? [['conexao', 'Conexão']] : []), ['mouse', 'Mouse'], ['m-usar', 'Macros'], ['combine', 'Combine']];
+const DO_PATCH = { especial: (semFio, fn) => [['Especial', fn ? ESPECIAIS_FN : ESPECIAIS_PATCH]], midia: () => [['Mídia', MIDIA]], 'f-luz': () => [['Iluminação', [['Liga luz', [10, 9, 0, 0]], ...daLuz().filter(([, v]) => hexa(v) !== '0d000000')]]], controle: (semFio) => [['Perfis', PERFIS], ['Teclado', doTecladoLista().filter(([, v]) => semFio || v[1] !== 8).concat(semFio || semMac ? [] : [['Windows / Mac', WINMAC]])]], conexao: () => [['Conexão', CONEXAO]], mouse: () => [['Mouse', MOUSE]] };
+export const abasPatch = (semFio) => [['presets', 'Predefinições'], ['combo', 'Básico'], ['especial', 'Especial'], ['caracteres', 'Caracteres'], ['midia', 'Mídia'], ['f-luz', 'Iluminação'], ['controle', 'Controle'], ...(semFio ? [['conexao', 'Conexão']] : []), ['mouse', 'Mouse'], ['macros', 'Macros'], ['combine', 'Combine']];
 export function listaPatch(ao, id, { semFio, fn = false, escolhida, abaixo = null }) {
   const el = h('div', { class: 'content-av picker v3-lista' }), aviso = h('span', { class: 'v3-aviso small' + (escolhida ? ' muted' : '') }, escolhida ? 'Clique, ou arraste até uma tecla. No teclado de cima, arraste uma tecla sobre outra para trocar as duas.' : 'Selecione uma tecla no teclado acima, ou arraste uma função até ela.');
   const grade = (l) => h('div', { class: 'keygrid' }, l.map(([n, v]) => h('button', { class: 'keybtn', 'data-v': hexa(v), title: n === '△' ? 'Transparente: usa a função da camada anterior (Fn3 → Fn2 → Fn1 → principal)' : explica(v) ?? '', 'aria-label': n, onClick: () => ao(v) }, n === 'Sem função' ? '\u00a0' : n)));

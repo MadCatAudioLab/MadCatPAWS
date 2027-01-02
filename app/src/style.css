@@ -721,3 +721,11 @@ textarea { width: 100%; background: var(--field); color: var(--text); border: 1p
 .com-pincel .top-panel [data-rc], .com-pincel .top-panel [data-rc] * { cursor: crosshair; }
 .keygrid .keybtn[data-pincel] { min-height: 44px; }
 .nota-pincel { margin-top: 14px; }
+/* qmk.top com o nosso firmware: a tela Macro do MK60, com 50 macros */
+.v3-macros .macro-list { grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.v3-macros .mbtn { padding: 8px 0; font-size: 12px; }
+.v3-macros .mbtn-car { margin-left: 3px; }
+.v3-macros > p { grid-column: 1 / -1; }
+.content:has(> .v3-macros) { border: 0; background: transparent; padding: 0; align-content: stretch; justify-content: stretch; }
+.content > .v3-macros { flex: 1; align-self: stretch; margin: 0; }
+.v3-macros .rec-list { max-height: none; }

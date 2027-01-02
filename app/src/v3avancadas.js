@@ -3,8 +3,8 @@
 import { h, log, stepper, toggle } from './ui.js';
 import { keyName } from './keyboard.js';
 import { codeToHid } from './hidcodes.js';
-import { COL, RT, TIPO, MACROS, montarMacro } from './v3.js';
-import { nomeV3, escolherFuncao, NADA } from './v3funcoes.js';
+import { COL, RT, TIPO, MACROS, montarMacro, hexa } from './v3.js';
+import { nomeV3, escolherFuncao, NADA, MODOS_MACRO } from './v3funcoes.js';
 import { temSocd, temTapHold, lerPar, regPar, lerTH, regTH, gravarOps, VAZIO, SEGURAR, ESPERA } from './v3opcoes.js';
 
 export const TIPOS = [
@@ -111,9 +111,19 @@ export function painelAvancadasV3({ t, d, qual: q, sel, mudar, limpar, escolher,
 
 // ---- macros: 50, do teclado todo; qualquer tecla pode chamar qualquer um. Este teclado devolve o conteúdo ----
 let qual = 0, mac = null, macDe = '';
-export function painelMacroV3({ t, mudar, redesenhar, usar }) {
-  const box = h('div', { class: 'content-av' }), id = `${t.info.id}-${qual}`;
-  box.append(h('div', { class: 'row v1-listas' }, h('label', {}, 'Macro ', h('select', { onChange: (e) => { qual = +e.target.value; mac = null; redesenhar(); } }, Array.from({ length: MACROS }, (_, i) => h('option', { value: i, selected: i === qual }, String(i + 1)))))),
+// com o firmware MadCatPAWS, a tela é a do MK60 (Victor, 02/01/2027): Lista de macros | Ajuste | Gravação. O modo vai na tecla, não no macro: fica lembrado aqui até ser atribuído
+const modos = new Map(); let fixo = false, fixoMs = 10;
+export const macroAberto = (d) => [9, modos.get(qual) ?? [...(d.base ?? []), ...(d.fns ?? []).flat()].find((v) => v?.[0] === 9 && v[2] === qual)?.[1] ?? 0, qual, 0];
+export function abrirMacroV3(v) { if (v?.[0] !== 9 || v[2] >= MACROS) return false; modos.set(v[2], v[1]); if (qual !== v[2]) { qual = v[2]; mac = null; } return true; }
+export function painelMacroV3({ t, d, mudar, redesenhar, usar, letra }) {
+  const mk = !!t.paws, box = h('div', { class: mk ? 'cards macro-cards v3-macros' : 'content-av' }), id = `${t.info.id}-${qual}`;
+  if (mk && !t.lidos) {
+    box.append(h('p', { class: 'muted center' }, 'Lendo os macros…'));
+    t.lerMacros().then(() => box.isConnected && redesenhar(), (e) => { log(`✗ v3 macros: ${e?.message || e}`); box.replaceChildren(h('p', { class: 'warn' }, 'Não foi possível ler os macros. Abra a tela de novo.')); });
+    return box;
+  }
+  if (mk && (!mac || macDe !== id)) { macDe = id; mac = JSON.parse(JSON.stringify(t.lidos[qual])); mac.vezes ||= 1; }
+  if (!mk) box.append(h('div', { class: 'row v1-listas' }, h('label', {}, 'Macro ', h('select', { onChange: (e) => { qual = +e.target.value; mac = null; redesenhar(); } }, Array.from({ length: MACROS }, (_, i) => h('option', { value: i, selected: i === qual }, String(i + 1)))))),
     usar(qual));
   if (!mac || macDe !== id) {
     macDe = id; mac = null; box.append(h('p', { class: 'muted center' }, 'Lendo o macro…'));
@@ -131,17 +141,28 @@ export function painelMacroV3({ t, mudar, redesenhar, usar }) {
     if (!lista.isConnected) return parar();
     const c = codeToHid(e.code); if (!c || e.repeat) return;
     e.preventDefault();
-    const agora = performance.now(), ultima = m.acoes.at(-1); if (ultima && antes) ultima.espera = Math.min(65535, Math.round(agora - antes));
-    m.acoes.push({ tecla: c, aperta: e.type === 'keydown', espera: 10 });
+    const agora = performance.now(), ultima = m.acoes.at(-1); if (ultima && antes) ultima.espera = mk && fixo ? fixoMs : Math.min(65535, Math.round(agora - antes));
+    m.acoes.push({ tecla: c, aperta: e.type === 'keydown', espera: mk ? fixoMs : 10 });
     if (!cabe()) { m.acoes.pop(); parar(); log('O macro encheu: não cabem mais ações.'); }
     antes = agora; acoes();
   };
   const parar = () => { gravando = false; bt.textContent = 'Iniciar gravação'; bt.classList.remove('danger'); for (const ev of ['keydown', 'keyup']) window.removeEventListener(ev, ouvir, true); };
   const bt = h('button', { onClick: () => { if (gravando) return parar(); bt.blur(); gravando = true; antes = 0; bt.textContent = 'Parar gravação'; bt.classList.add('danger'); for (const ev of ['keydown', 'keyup']) window.addEventListener(ev, ouvir, true); } }, 'Iniciar gravação');
   const grava = (v) => { parar(); const n = qual; mudar(`macro ${n + 1}: ${v ? v.acoes.length : 0} ações`, async () => { await t.gravarMacro(n, v); mac = null; redesenhar(); }); };
+  const salvar = () => { parar(); if (m.acoes.length && !cabe()) return alert('O macro ficou grande demais para o teclado. Tire algumas ações.'); grava(m.acoes.length ? JSON.parse(JSON.stringify(m)) : null); };
+  const limpar = () => { parar(); m.acoes = []; acoes(); };
   acoes();
+  if (mk) {
+    const modo = macroAberto(d)[1];
+    box.append(
+      h('div', { class: 'card' }, h('h3', {}, 'Lista de macros'), h('div', { class: 'macro-list' }, t.lidos.map((x, i) => h('button', { class: 'mbtn' + (i === qual ? ' on' : '') + (x.acoes.length ? ' has' : ''), 'data-v': hexa([9, modos.get(i) ?? 0, i, 0]), onClick: () => { parar(); qual = i; mac = null; redesenhar(); } }, `M${i + 1}`, letra(x) ? h('span', { class: 'mbtn-car' }, letra(x)) : null)))),
+      h('div', { class: 'card' }, h('h3', {}, 'Ajuste do macro'), h('div', { class: 'rgbrow' }, 'Macro selecionado', h('span', { class: 'macro-tag' }, `Macro ${qual + 1}`)), h('p', {}, 'Modo do macro'),
+        h('div', { class: 'grid-btns' }, MODOS_MACRO.map((n, i) => h('div', { class: 'mode-opt' + (i === modo ? ' on' : ''), 'data-modo': i, onClick: (e) => { if (e.target.tagName === 'INPUT' || i === modo) return; modos.set(qual, i); redesenhar(); } }, h('span', {}, n), i === modo && !i ? num(m.vezes, 1, 65535, (x) => { m.vezes = x; }) : null))),
+        h('p', { class: 'muted small' }, 'O modo vale para a tecla que recebe o macro. Mudou o modo? Atribua o macro à tecla de novo.')),
+      h('div', { class: 'card rec' }, h('h3', {}, 'Gravação do macro'), lista, h('div', { class: 'rec-foot' }, toggle({ label: 'Atraso fixo', value: fixo, onChange: (v) => { fixo = v; } }), num(fixoMs, 0, 65535, (x) => { fixoMs = x; }), h('span', { class: 'muted' }, 'ms'), bt, h('button', { class: 'ghost', onClick: salvar }, 'Salvar'), h('button', { class: 'ghost', onClick: limpar }, 'Limpar'))));
+    return box;
+  }
   box.append(h('div', { class: 'row v1-listas' }, h('label', {}, 'Repetições ', num(m.vezes, 1, 65535, (x) => { m.vezes = x; }))), lista,
-    h('div', { class: 'row v1-listas' }, bt, h('button', { class: 'ghost', onClick: () => { parar(); m.acoes = []; acoes(); } }, 'Limpar'),
-      h('button', { onClick: () => { parar(); if (m.acoes.length && !cabe()) return alert('O macro ficou grande demais para o teclado. Tire algumas ações.'); grava(m.acoes.length ? JSON.parse(JSON.stringify(m)) : null); } }, 'Salvar')));
+    h('div', { class: 'row v1-listas' }, bt, h('button', { class: 'ghost', onClick: limpar }, 'Limpar'), h('button', { onClick: salvar }, 'Salvar')));
   return box;
 }

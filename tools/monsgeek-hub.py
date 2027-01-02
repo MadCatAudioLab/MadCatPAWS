@@ -62,23 +62,63 @@ for a, ids in IGUAIS.items():
 # nomes que faltavam (o hub trata a 2721 como Verve68)
 for i, n in {3853: 'FUN60 Ultra TMR', 2600: 'FUN60 PRO', 4294: 'FUN60 PRO', 2785: 'FUN60 PRO', 3299: 'FUN60 MAX', 3906: 'FUN60 MAX', 3722: 'FUN60 PRO ISO', 4372: 'FUN60 PRO ISO', 4180: 'FUN60 Pro JP', 2648: 'FUN75', 2845: 'M2 V5 HE', 2819: 'M1 V5 HE', 3269: 'Shine68', 3270: 'Shine68', 3429: 'FUN68 ISO', 3463: 'Verve68', 3460: 'Verve68T', 4088: 'FUN87 HE', 4158: 'M1 V5 TMR ISO', 4211: 'M1 V5 TMR ISO', 4212: 'M1 V5 TMR', 2739: 'MG108B', 3245: 'MG108B', 3147: 'FUN68', 4397: 'M1 V5 ISO'}.items(): N[str(i)] = f'{n}|MonsGeek'
 
-# fichas: curso até 3,3 mm e Rapid Trigger até 2 mm são o padrão do hub; só quem foge disso tem linha própria em TETO
+# tudo o que o hub mostra ou esconde em cada modelo: tools/monsgeek-hub.json (números: c782 = 2782, d = 3000, e = 4000)
+H = json.loads((raiz / 'tools/monsgeek-hub.json').read_text())
+num = lambda x: str({'c': 2000, 'd': 3000, 'e': 4000}[x[0]] + int(x[1:]) if x[0] in 'cde' else int(x))
+conj = lambda s: {num(x) for x in s.split()}
+por = lambda d: {i: k for k, v in d.items() for i in conj(v)}
+faixas = lambda s: {k for a in s.split(',') for k in range(int(a.split('-')[0]), int(a.split('-')[-1]) + 1)}
+N.update(H['nomes'])
+
+# desenhos do qmk.top que não batem com o mapa de fábrica do próprio modelo (conferidos no hub, tecla por tecla)
+for i in ('790', '969', '1308'): L['m'].pop(i, None); L['s'].pop(i, None)
+def refaz(i, f):
+    b = L['d'][L['m'][i]]
+    d = [x for k in range(0, len(b), 5) for x in f(b[k:k + 5])]
+    if d not in L['d']: L['d'].append(d)
+    L['m'][i] = L['d'].index(d)
+if 89 in L['d'][L['m']['2638']][::5]: refaz('2638', lambda k: [{17: 10, 23: 16}.get(k[0], k[0] - 1), *k[1:]])
+if 0 in L['d'][L['m']['2356']][::5]: refaz('2356', lambda k: [] if k[0] % 6 == 0 else [k[0], k[1], k[2] - 20, *k[3:]])
+
+# desenhos tirados de um modelo com a mesma disposição; só ficam os lugares que o mapa de fábrica do novo tem
+for l in H['iguais']:
+    quem, *troca = l.split(); ids, base = quem.split('<'); troca = dict(map(int, x.split('>')) for x in troca); b = L['d'][L['m'][base]]; troca = {a: n for a, n in troca.items() if a in b[::5]}
+    for i in ids.split(','):
+        tem, saem = faixas(H['mapa'][i]), []; d = []
+        for k in range(0, len(b), 5):
+            n = troca.get(b[k], b[k])
+            if n in tem and (b[k] in troca or n not in troca.values()): d += [n, *b[k + 1:k + 5]]
+            else: saem.append(n)
+        lug = d[::5]; assert len(set(lug)) == len(lug), (i, 'lugar repetido'); falta = sorted(tem - set(lug))
+        if d not in L['d']: L['d'].append(d)
+        L['m'][i] = L['d'].index(d); L['s'].pop(i, None)
+        if falta: L['s'][i] = falta
+        print(i, '<', base, len(lug), 'teclas; fora:', saem, 'sem desenho:', falta)
+def f75(botoes, f, lado): return [(0, '%d@721:17x52K %d@738:18x52K %d@756:17x52K' % botoes), (10, f), (65, '1-73 79:90 %d@727' % lado), (111, '2:66 8-74 80:64 86@727'), (157, '3:72 9-69 81:104 87@727'), (203, '4:93 16-70@100 76:99 88@727'), (211, '82@673'), (249, '5:48 17:48 23:48 41:312 59-71@481'), (257, '77-89@627')]
+for ids, g in (((1933, 983), f75((94, 6, 95), '0@1 12-30@58 36-54@256 60-78@454 84@649', 85)), ((1419,), f75((29, 84, 35), '0@1 6-24@58 30-48@256 54-72@454 78@649', 85))):
+    l = [x for k in lq.medir(*ler(g)) for x in k]; L['d'].append(l) if l not in L['d'] else None
+    for i in ids: L['m'][str(i)] = L['d'].index(l); L['s'][str(i)] = sorted(faixas(H['mapa'][str(i)]) - set(l[::5]))
+
+# fichas (v3ficha em telav3.js): p perfis, f camadas Fn no Windows, e efeitos, l luz lateral, r repouso [mín, máx] em min, sw switches, n nomes, x sem troca de switch, d cores 7/8, db debounce, w WASD, h polling
 F['switches'] |= {'63': 'Xingyao', '72': 'Chiyao', '118': 'Hakutaku', '124': 'Prism'}
-GERAL, NOVA = [0, 1, 2, 3, 4, 5], [25, 31, 1, 2, 3, 4, 5]
-SW = {2304: GERAL, 2305: GERAL, 2306: GERAL, 2381: GERAL, 2299: GERAL, 2387: GERAL, 2464: GERAL, 3906: GERAL, 2307: GERAL + [7], 2352: GERAL + [7], 2247: GERAL + [7],
-      2600: NOVA, 4294: NOVA, 2785: NOVA, 2811: NOVA, 3091: NOVA, 3722: NOVA, 4180: [25, 1, 2, 3, 4, 5], 4372: [25, 1, 2, 3, 4, 5], 3853: [95, 24, 63, 72, 102, 7],
-      2648: [24, 25, 31, 2, 3, 4, 5], 2819: [24, 31, 25, 1, 2, 3, 4, 5], 2949: [24, 31, 63, 1, 2, 3, 4, 5, 7], 4158: [24, 31, 63, 1, 2, 3, 4, 5, 7], 4211: [24, 31, 63, 1, 2, 3, 4, 5, 7], 4212: [24, 31, 63, 1, 2, 3, 4, 5, 7],
-      2679: [0, 24, 25, 1, 2, 3, 4, 5, 7], 2536: [24, 0, 1, 2, 3, 4, 5, 7], 3429: [63, 24, 1, 2, 3, 4, 5], 4088: [124, 102, 131, 95, 118],
-      **{i: [63, 1, 2, 3, 4, 5] for i in (3269, 3270, 3463, 3460, 2721, 3099)}, 3299: None, 2585: None, 2601: None, 2874: None, 2845: None}
-LATERAL = {2845, 3269, 3270, 3463, 3460, 2721, 3099}
-TETO = {3853: dict(c=[.1, 3.4, .005]), 2811: dict(c=[.1, 3.3, .005]), 4088: dict(c=[.1, 3.3, .005], a=[.005, 2, .005]), 3299: dict(c=[.1, 3.4, .01], a=[.01, 2.5, .01])}
-for i, sw in SW.items():
-    nomes = {'25': 'Glare'} if sw and 25 in sw else {}
-    if sw and 0 in sw: nomes['0'] = 'Glare'
-    if i in (2721, 3099): nomes['0'] = 'Xingyao'
-    if i == 2679: nomes['25'] = 'Xingyao'
-    if i == 3853: nomes['72'] = 'Chiyao'
-    F['fichas'][str(i)] = {'p': 4, 'm': 1, 's': 1, **({'l': 1} if i in LATERAL else {}), **({'sw': sw} if sw else {}), 'c': [.1, 3.3, .01], 'a': [.01, 2, .01], 'z': [0, 1, .01], **TETO.get(i, {}), **({'n': nomes} if nomes else {})}
+F['hz8'] = H['hz8'].split()
+P, FN, LZ, LD, SL, SW, TR, ES, DZ = (por(H[k]) for k in ('p', 'fn', 'L', 'S', 'sl', 'sw', 'tr', 'es', 'dz'))
+SEM, SD, DB, WA, HI = (conj(H[k]) for k in ('semTroca', 'semDriver', 'db', 'wasd', 'hzIds'))
+numero = lambda x: float(x) if x else None
+for i in sorted(conj(H['todos']), key=int):
+    f = {'hub': 1, 's': 1, 'm': 1, 'p': int(P.get(i, 4)), 'f': FN.get(i, '11'), 'e': LZ.get(i, 'O')}
+    if i in LD: f['l'] = LD[i]
+    if i in SL: f['r'] = [[int(y) for y in x.split('-')] if x != '0' else 0 for x in SL[i].split()]
+    if i in SEM: f['x'] = 1
+    elif i in SW: f['sw'] = [int(x) for x in SW[i].split()]
+    n = dict(re.match(r'(\d+)(.+)', x).groups() for x in ES[i].split('|')) if i in ES else {}
+    if 25 in f.get('sw', []) and '25' not in n: n['25'] = 'Glare'
+    if n: f['n'] = n
+    if i not in SD: f['d'] = [int(x) for x in DZ.get(i, '8/7').split('/')]
+    for k, c in (('db', DB), ('w', WA), ('h', HI)):
+        if i in c: f[k] = 1
+    for x in TR.get(i, '').split(): f[x[0]] = [numero(y) for y in (x[1:].split('/')[-3:])]
+    F['fichas'][i] = f
 for f, d in (('v3layouts.json', L), ('v3fichas.json', F), ('v3nomes.json', N)):
     velho = (src / f).read_text(); ascii_ = '\\u' in velho
     (src / f).write_text(json.dumps(d, ensure_ascii=ascii_, separators=(',', ':')) + ('\n' if velho.endswith('\n') else ''))
