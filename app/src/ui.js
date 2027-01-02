@@ -103,7 +103,7 @@ export function stepper({ label, min, max, step, value, unit = '', vertical = fa
   const wrap = h('div', { class: 'field' + (vertical ? ' vfield' : '') },
     label ? h('label', {}, label) : null,
     vertical
-      ? h('div', { class: 'vbox' }, h('div', { class: 'vscale' }, [min, (max - min) / 3 + min, (2 * (max - min)) / 3 + min, max].map((v) => h('span', {}, v.toFixed(Math.min(dec, 2))))), rng)
+      ? h('div', { class: 'vbox' }, h('div', { class: 'vscale' }, [min, (max - min) / 3 + min, (2 * (max - min)) / 3 + min, max].map((v) => h('span', {}, v.toFixed(v && v < 0.01 ? dec : Math.min(dec, 2))))), rng)
       : h('div', { class: 'slider' }, rng),
     h('div', { class: 'stepper' }, minus, out, unit ? h('span', { class: 'muted unid' }, unit) : null, plus),
   );

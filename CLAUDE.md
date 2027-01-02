@@ -625,3 +625,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **Limite 42, tirado a pedido dele; primeira suspeita se uma tecla disparar ou soltar sozinha com outras apertadas.** De fábrica, com duas ou mais apertadas, o acionamento não valia menos que 0,20 mm nem o RT menos que 0,10. "Evitar toque sem querer" traz o limite de volta sem regravar.
 - Sem primeira partida em teste (decisão dele): se travar ao ligar, não há volta pelo cabo.
 - A tela foi conferida contra o .bin no simulador. Demo: `?demo&v3=fun60propaws`.
+
+0.9.57 (01/01/2027, pedidos do Victor): **FUN60 Pro (2304) com o firmware MadCatPAWS v7**, no lugar da v6. SHA-256 41df5446…, CRC 7a48e62e. **Só no simulador, nunca gravado num teclado.** O gravador aceita o oficial, a 1:1 e a v7.
+- **Rapid Trigger até 0,005 mm** ("o mínimo aceitável deve ser 0,01"): a v6 segurava em 0,03, e o oficial mostra 0,01 mas só age com cerca de 0,10 mm (medido no simulador). `recursos3` bit 32 (`temMeio` em `v3.js`).
+- Meio passo = bits 0x40 (pressionar) e 0x80 (soltar) da coluna 251, a da zona morta no topo; a coluna do RT fica com o passo inteiro de cima, que é o que o firmware oficial lê. No app e no arquivo do perfil, o valor da coluna termina em ,5 (`juntarMeio`, `#separarMeio`).
+- **Com RT menor que 0,02 mm, o ruído do sensor pode fazer a tecla soltar e apertar sozinha**, mais no começo do curso, onde um degrau do sensor vale 0,01 mm. A tela avisa. O ruído real nunca foi medido.
+- A última tecla usada continua na leitura rápida, uma volta a cada três, como no oficial: repetir a mesma tecla ficou até duas vezes mais rápido.

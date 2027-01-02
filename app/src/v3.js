@@ -16,7 +16,7 @@ const PODE_ZERO = (sub) => [AUTO, RECURSOS, ...['perfil', 'opcoes', 'polling', '
 const COM_PATCH = (id, revisao) => ({ 2307: 0x306, 2304: 0x309 })[id] === revisao, OPCOES = 0xe0, PAGS_OP = 19, REGISTROS = 127, PAGS_FN = 9, POR_PAG = 14; // 9 páginas de 14 teclas
 // v3: 7 = cores que estão indo para os LEDs, 18 por página · 8 = luz própria do perfil · 9 lê, 10 grava e 11 mostra um dos 9 avisos de troca (v3luz.js)
 export const VERSAO_PATCH = 4, sfDe = (fn, sistema) => (fn === 2 ? 4 + sistema : sistema * 2 + fn); // fn: 0 Fn1, 1 Fn2, 2 Fn3. sistema: 0 Windows, 1 Mac
-const LUZ_PROPRIA = 1, AVISO = 2, AO_VIVO = 4, COR_CAPS = 16, MOUSE = 32, V6 = 128, RTNORMAL = 1, VAGAS = 2, SUAVE = 4, SEM_MAC = 8, TOPO = 16, LEDS = 61, comum = [1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73, 79, 80, 74, 68, 62, 56, 50, 44, 38, 32, 26, 20, 14, 8, 2, 3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69, 81, 76, 70, 64, 58, 52, 46, 40, 34, 28, 22, 16, 4, 5, 17, 23, 41];
+const LUZ_PROPRIA = 1, AVISO = 2, AO_VIVO = 4, COR_CAPS = 16, MOUSE = 32, V6 = 128, RTNORMAL = 1, VAGAS = 2, SUAVE = 4, SEM_MAC = 8, TOPO = 16, MEIO = 32, LEDS = 61, comum = [1, 7, 13, 19, 25, 31, 37, 43, 49, 55, 61, 67, 73, 79, 80, 74, 68, 62, 56, 50, 44, 38, 32, 26, 20, 14, 8, 2, 3, 9, 15, 21, 27, 33, 39, 45, 51, 57, 63, 69, 81, 76, 70, 64, 58, 52, 46, 40, 34, 28, 22, 16, 4, 5, 17, 23, 41];
 const LUGAR_LED = { 2304: [...comum, 65, 71, 77, 83], 2307: [...comum, 59, 65, 71, 77] }; // lugar da tecla de cada LED, na ordem da fila
 export const podePerguntarPatch = (p, paws) => p[0] === PATCH && ((p[1] === 0 && p.slice(2, 7).every((x) => !x) && p.slice(8).every((x) => !x))
   || (!!paws && p[1] === 4 && p[2] < 4 && p[3] < 6 && p[4] < PAGS_FN && !p[5] && !p[6] && p.slice(8).every((x) => x === MARCA))
@@ -39,6 +39,7 @@ export const MACROS = 50, MACRO_BYTES = 256;
 const MARCA = 0xee;
 // colunas dos teclados magnéticos: um valor por tecla
 export const COL = { curso: 0, soltura: 1, pressionar: 2, soltar: 3, inicio: 4, tempo: 5, morta: 6, modo: 7, acoes: 8, par: 9, topo: 251, switches: 252, calibracao: 254 };
+const MEIO_DE = { [COL.pressionar]: 0x40, [COL.soltar]: 0x80 }; // v7: bits da coluna do topo que tiram meio passo (0,005 mm) do Rapid Trigger. Aqui no app o valor da coluna fica com ,5
 export const OPCIONAIS = [COL.topo, COL.switches]; // só gen2 mais nova
 const LARGAS = [COL.calibracao, COL.curso, COL.soltura, COL.pressionar, COL.soltar, COL.inicio, COL.morta];
 export const RT = 0x80, RT_NORMAL = 0x40, // 0x40 só no firmware MadCatPAWS v6: sem ele, o Rapid Trigger é o contínuo, como o de fábrica
@@ -268,6 +269,7 @@ export class TecladoV3 {
   }
   get fnTela() { return this.qualFn ?? 0; } // a camada Fn aberta na tela: 0 = Fn1, 1 = Fn2, 2 = Fn3
   // v6: Rapid Trigger normal ou contínuo, dois switches da lista, indicação suave, sem conjunto Mac (fica no app) e zona morta no topo
+  get temMeio() { return !!(this.paws?.recursos3 & MEIO); }
   get temRtNormal() { return !!(this.paws?.recursos3 & RTNORMAL); } get temVagas() { return !!(this.paws?.recursos3 & VAGAS); } get temSuave() { return !!(this.paws?.recursos3 & SUAVE); } get semMac() { return !!(this.paws?.recursos3 & SEM_MAC); } get temTopo() { return !!(this.paws?.recursos3 & TOPO); }
   async lerVagas() { const r = await this.pedir(PATCH, [17], { dados: new Uint8Array(56).fill(MARCA), serve: (x) => x[0] === PATCH && x[1] === 17 }), n = (i) => r[i] | (r[i + 1] << 8); return [8, 14].map((i) => (n(i + 2) ? { id: n(i), curso: n(i + 2), coef: n(i + 4) } : null)); }
   async gravarVaga(v, s) { await this.gravar(PATCH, [18, v], Uint8Array.from((s ? [s.id, s.curso, s.coef] : [0, 0, 0]).flatMap((x) => [x & 255, x >> 8]))); await this.#assentar(); const l = (await this.lerVagas())[v]; if ((l?.id ?? 0) !== (s?.id ?? 0) || (l?.curso ?? 0) !== (s?.curso ?? 0) || (l?.coef ?? 0) !== (s?.coef ?? 0)) throw new Error('switch: o teclado não confirmou'); return l; }
@@ -432,6 +434,20 @@ export class TecladoV3 {
     return l;
   }
   async acoesDks(k) { return [...(await this.pedir(COLUNA, [COL.acoes, 0, k], { eco: false })).slice(0, 4)]; }
+  // junta os bits de meio passo às colunas do Rapid Trigger, depois de ler tudo
+  juntarMeio(col) { if (!this.temMeio || !col[COL.topo]) return; for (const c of [COL.pressionar, COL.soltar]) col[c] = col[c].map((v, k) => (col[COL.topo][k] & MEIO_DE[c] && v ? v - 0.5 : v)); col[COL.topo] = col[COL.topo].map((v) => v & 31); }
+  // e separa antes de gravar. Teclado sem a função recebe o passo inteiro de cima
+  async #separarMeio(l) {
+    const rt = (c) => c in MEIO_DE;
+    if (!this.temMeio) return l.map(([c, k, v]) => [c, k, rt(c) ? Math.ceil(v) : v]);
+    if (!l.some(([c]) => rt(c) || c === COL.topo)) return l;
+    const topo = await this.coluna(COL.topo), novo = new Map(), de = (k) => novo.get(k) ?? topo[k], r = [];
+    for (const [c, k, v] of l) {
+      if (c === COL.topo) novo.set(k, (de(k) & 0xc0) | v);
+      else if (rt(c)) { novo.set(k, v % 1 ? de(k) | MEIO_DE[c] : de(k) & ~MEIO_DE[c]); r.push([c, k, Math.ceil(v)]); } else r.push([c, k, v]);
+    }
+    return [...[...novo].filter(([k, v]) => v !== topo[k]).map(([k, v]) => [COL.topo, k, v]), ...r];
+  }
   emMm(col, v) {
     if (col === COL.topo) return v / 10;
     if (this.sub === 'gen2') return +(v * this.unidade).toFixed(3);
@@ -439,12 +455,13 @@ export class TecladoV3 {
   }
   deMm(col, mm) {
     if (col === COL.topo) return Math.round(limite(mm, 0, 2) * 10);
+    if (this.temMeio && col in MEIO_DE) return Math.max(0.5, Math.round((mm / this.unidade) * 2) / 2);
     if (this.sub === 'gen2') return Math.round((col === COL.morta ? limite(mm, 0, 3.4) : Math.max(mm, [COL.pressionar, COL.soltar].includes(col) ? 0.01 : 0.1)) / this.unidade) || (col === COL.morta ? 0 : 1);
     const d = Math.round(mm * 10); return limite(col === COL.morta ? 39 - d : col === COL.inicio ? d - 2 : d - 1, 0, 255);
   }
   // lista de [coluna, lugar, valor]; só o último pacote manda salvar e aplicar. Depois confere cada coluna mexida
   async gravarColunas(l) {
-    l = l.filter(([, k]) => k < LUGARES);
+    l = await this.#separarMeio(l.filter(([, k]) => k < LUGARES));
     for (let i = 0; i < l.length; i++) { const [col, k, v] = l[i]; await this.gravar(POR.coluna, [col, 0, k, i === l.length - 1 ? 1 : 0], col === COL.acoes ? v : [v & 255, v >> 8]); }
     for (const col of new Set(l.map((x) => x[0]))) {
       const alvo = new Map(l.filter((x) => x[0] === col).map(([, k, v]) => [k, v]));
