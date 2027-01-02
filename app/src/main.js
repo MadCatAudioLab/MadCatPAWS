@@ -38,7 +38,7 @@ import { mostrarFgg } from './telafgg.js';
 import { painelFirmwareFgg } from './fggfirmware.js';
 import { botaoRelato, definirVersao, tecladoDoRelato, completarRelato, vidpid } from './relato.js';
 
-const VERSION = '0.9.61';
+const VERSION = '0.9.62';
 const NAV = [
   { page: performance, icon: 'Gauge' },
   { page: lighting, icon: 'Sparkles' },
@@ -134,7 +134,7 @@ function renderConnect(msg) {
       !hasHid ? h('p', { class: 'warn' }, 'Este navegador não suporta WebHID.') : null,
       msg ? h('p', { class: 'warn' }, msg) : null,
       h('button', { class: 'big-btn', disabled: !hasHid, onClick: () => connect() }, icon('Usb', 22), 'Conectar'),
-      h('button', { class: 'ghost small-btn', disabled: !hasHid, onClick: escolherTeclado }, 'Escolher outro teclado'),
+      h('button', { class: 'ghost small-btn outro-teclado', disabled: !hasHid, onClick: escolherTeclado }, 'Escolher outro teclado'),
       botaoRelato(msg === NAO_RECONHECIDO ? 'nao_reconhecido' : undefined, msg ? '' : undefined),
       logBox(),
     ),
@@ -198,7 +198,16 @@ const etiqueta = (familia) => h('span', { class: 'familia' }, familia);
 const rodape = (familia) => h('div', { class: 'rodape' }, etiqueta(familia), h('span', { class: 'muted small' }, `Versão: ${VERSION}`), botaoRelato(), logBox());
 let tecladoV1 = null; // conexão com um teclado da família antiga ou do qmk.top (v3) 
 const NAO_RECONHECIDO = 'O app não reconheceu este teclado, então não mudou nada nele. Clique em Enviar relato para vermos.';
+// Uma conexão por vez: o botão continua na tela enquanto o app identifica o teclado, e um segundo clique abria outra leitura no mesmo aparelho.
+// As respostas se misturavam e a tela dizia "O teclado não informou as teclas" (FUN60 Pro, Victor, 02/01/2027)
+let conexao = null;
 async function connect(escolhido) {
+  if (conexao) return log('Já estou conectando: espere a leitura terminar.');
+  const eu = conexao = {}, botoes = [...app.querySelectorAll('.big-btn, .outro-teclado')].filter((b) => !b.disabled);
+  botoes.forEach((b) => { b.disabled = true; });
+  try { await conectar(escolhido); } finally { if (conexao === eu) conexao = null; botoes.forEach((b) => { b.disabled = false; }); }
+}
+async function conectar(escolhido) {
   const { kb } = store;
   try {
     await tecladoV1?.fechar(); tecladoV1 = null;
@@ -415,6 +424,7 @@ export async function switchConfig(key) {
 window.__switchConfig = switchConfig;
 
 async function disconnect() {
+  conexao = null;
   await tecladoV1?.fechar(); tecladoV1 = null;
   if (store.dev) try { await store.kb.closeDevice(); } catch {}
   store.dev = null;

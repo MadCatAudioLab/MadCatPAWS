@@ -649,3 +649,10 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Aviso de RT curto: abaixo de 0,02 mm com a v9 (`t.paws.versao >= 9`), abaixo de 0,03 com a v8.
 - **Zona morta fixa de 0,10 mm no topo e acionamento mínimo de 0,10 na tela: ficam** (Victor: "melhor a folga que oscilar no extremo"). O app mostra a zona morta escolhida, 0 de início; os 0,10 fixos do firmware não aparecem.
 - SOCD (última, prioridade de cada uma, nenhuma, as duas no fundo), RS e Rapid Trigger contínuo e normal conferidos juntos, com ruído, em todas as combinações.
+
+0.9.62 (02/01/2027, pedido do Victor: consertar o FUN60 Pro e seguir o hub oficial da MonsGeek, app.monsgeek.com):
+- **"O teclado não informou as teclas" no FUN60 Pro: eram duas conexões ao mesmo tempo.** O botão Conectar ficava ativo durante a identificação (cerca de meio segundo); o segundo clique abria outra leitura no mesmo aparelho e as respostas se misturavam. Reproduzido no Pro, no Pro com a v9 e no Ultra; num teclado de verdade seria igual. Agora `connect` em `main.js` aceita uma por vez e apaga os botões. Que o print dele veio de um clique duplo é dedução. A tela do aviso ganhou **Ler de novo**.
+- **Dados do hub** em `tools/monsgeek-hub.py` (só fatos; rodar depois de `layouts-qmk.py`): desenho próprio de todos os FUN60 (Pro, Ultra, Max, TMR, ISO, JP) e de outros MonsGeek, nomes que faltavam, switches que o hub oferece por modelo, curso até 3,3 mm e Rapid Trigger de 0,01 a 2 mm. O mapa de fábrica do 2304 no hub é igual ao que lemos do firmware. VID:PID novo: 38EE:0040. Fora: 4397 (M1 V5 ISO), de outra plataforma (ry6602).
+- `n` na ficha = nome que o hub dá a um switch naquele modelo (número 0 = Glare; antes, só no 2304). Nomes dos switches 63, 72, 118 e 124 são transliteração ou tradução nossa: o hub não os traduz.
+- A ficha só vale com o firmware de fábrica; com o MadCatPAWS (`t.paws`) os limites e a lista continuam os de antes.
+- **Nenhum FUN60 de verdade testado**: a etiqueta "não testado" continua.

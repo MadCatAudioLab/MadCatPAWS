@@ -39,7 +39,6 @@ const MAPEAR = ['combo', 'caracteres', 'macros', 'funcoes', 'desativar', 'especi
 const TESTADOS = [2959]; // provados num teclado de verdade: Epomaker G84 HE. Os outros mostram "não testado"
 const SO_ULTIMA = [2307, 2304]; // FUN60 Ultra e Pro: no firmware, oficial ou com o patch v1, o SOCD só tem "a última vence" (simulador, 26/12/2026); o v2 acrescenta o resto
 let switches = {};
-const NOMES_SWITCH = { 2304: { 0: 'Glare' } }; // o hub oficial dá outro nome a alguns números neste modelo
 const lembrar = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, JSON.stringify(v)); return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
 // parou() -> true = a leitura não serve mais (o perfil mudou de novo): o resto vem vazio, sem perguntar nada ao teclado
@@ -93,8 +92,8 @@ export function encaixar(el) {
 export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casca }) {
   let modelo = null;
   try { modelo = (await import('./v3nomes.json')).default[t.info.id]; } catch (e) { log(`✗ v3 lista de modelos: ${e?.message || e}`); }
-  let ficha = null;
-  try { const f = (await import('./v3fichas.json')).default; switches = { ...f.switches, ...NOMES_SWITCH[t.info.id] }; ficha = f.fichas[t.info.id] ?? null; } catch (e) { log(`✗ v3 fichas: ${e?.message || e}`); }
+  let ficha = null; // limites e switches do programa oficial (n = nomes que ele dá neste modelo). Com o firmware MadCatPAWS, valem os dele
+  try { const f = (await import('./v3fichas.json')).default, x = f.fichas[t.info.id] ?? null; switches = { ...f.switches, ...x?.n }; ficha = t.paws ? null : x; } catch (e) { log(`✗ v3 fichas: ${e?.message || e}`); }
   let desenho = null, semTecla = new Set(); // o desenho certo deste modelo e os lugares de fábrica que não são tecla nele
   try { const f = (await import('./v3layouts.json')).default, n = f.m[t.info.id]; if (n != null) { desenho = f.d[n]; semTecla = new Set(f.s[t.info.id]); } } catch (e) { log(`✗ v3 desenhos: ${e?.message || e}`); }
   log('v3 desenho:', desenho ? `do modelo, ${desenho.length / 5} teclas` : 'aproximado');
@@ -648,7 +647,7 @@ export async function mostrarV3(app, t, { nomeUsb, topo, rodape, sair, hid, casc
       h('div', { class: 'v1-dados' }, dado('Modelo nº', String(t.info.id)), dado('Tipo', t.sub ?? 'Não reconhecido'), dado('Firmware', t.info.versao)),
       h('p', { class: 'warn' }, t.sub ? 'O teclado não informou as teclas. Copie o log e envie para vermos.' : 'O modelo respondeu, mas não reconhecemos o tipo dele, então paramos por aqui. Copie o log e envie para vermos.'),
       modelo ? null : h('p', { class: 'muted small' }, 'Este número não está na nossa lista de teclados.'),
-      h('div', { class: 'row' }, h('button', { onClick: copiarLog }, 'Copiar log'), restaurar, h('button', { class: 'ghost', onClick: desconectar }, 'Desconectar')), rodape()));
+      h('div', { class: 'row' }, h('button', { onClick: async () => { try { await t.abrir(); } catch {} await carregar(); } }, 'Ler de novo'), h('button', { class: 'ghost', onClick: copiarLog }, 'Copiar log'), restaurar, h('button', { class: 'ghost', onClick: desconectar }, 'Desconectar')), rodape()));
 
     // perfis: o mesmo botão dos outros teclados, com a lista ao lado
     let fechar;
