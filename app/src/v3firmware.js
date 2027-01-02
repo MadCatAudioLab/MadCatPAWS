@@ -3,12 +3,11 @@ import { h, log } from './ui.js';
 import { icon } from './icons.js';
 import { store } from './store.js';
 import { gravacao } from './gravador.js';
-import { GRAVADOR_V3, MODELO_PRO, examinarFw, gravarFw, filtrosBootV3 } from './v3gravador.js';
+import { GRAVADOR_V3, MODELO_PRO, examinarFw, gravarFw, filtrosBootV3, filtrosNormalV3 } from './v3gravador.js';
 
 export const mostraFirmwareV3 = (t) => GRAVADOR_V3 && t.candidato && t.info.id === MODELO_PRO;
 const ETAPAS = { entrar: 'Preparando o teclado…', gravar: 'Gravando…', validar: 'Conferindo…', voltar: 'Reiniciando o teclado…', pronto: 'Pronto!' };
 const segura = (e) => { e.preventDefault(); e.returnValue = ''; };
-const NORMAL = { vendorId: 0x3151, productId: 0x5030, usagePage: 0xffff };
 
 // t = teclado ligado normalmente; dev = teclado parado no modo de gravação
 export function painelFirmwareV3({ t = null, dev = null, antes = async () => {}, sair = null }) {
@@ -42,7 +41,7 @@ export function painelFirmwareV3({ t = null, dev = null, antes = async () => {},
     const tela = h('div', { class: 'gravando' }, h('div', { class: 'caixa' }, titulo, pct, barra, nota, acoes));
     const passo = (etapa, x) => { titulo.textContent = ETAPAS[etapa]; barra.value = x; pct.textContent = `${Math.floor(x * 100)}%`; };
     const escolher = () => new Promise((ok) => {
-      const b = h('button', { onClick: async () => { b.remove(); try { await store.hid.requestDevice({ filters: [...filtrosBootV3, NORMAL] }); } catch {} ok(); } }, 'Escolher o teclado');
+      const b = h('button', { onClick: async () => { b.remove(); try { await store.hid.requestDevice({ filters: [...filtrosBootV3, ...filtrosNormalV3] }); } catch {} ok(); } }, 'Escolher o teclado');
       nota.textContent = 'O navegador precisa de permissão para continuar. Clique e escolha o teclado na lista.';
       acoes.replaceChildren(b);
     }).then(() => { nota.textContent = 'Não tire o cabo nem feche esta página.'; });

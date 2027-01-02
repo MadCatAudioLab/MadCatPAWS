@@ -41,7 +41,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
   if (new URLSearchParams(location.search).has('mac')) m.op2[0] = 1; // ?demo&v3=fun60propaws&mac
   let ultima = zeros(64), vivo = null; const larga = (c) => gen2 && [0, 1, 2, 3, 4, 6].includes(c);
   class Dev extends EventTarget {
-    vendorId = 0x3151; productId = gen2 ? 0x5030 : 0x4015; productName = he65 ? 'HE65 V2' : fun60 ? 'MonsGeek Keyboard' : 'Gaming Keyboard'; opened = false;
+    vendorId = 0x3151; productId = pro ? 0x502d : gen2 ? 0x5030 : 0x4015; productName = he65 ? 'HE65 V2' : fun60 ? 'MonsGeek Keyboard' : 'Gaming Keyboard'; opened = false;
     constructor(pg, usage, relatorio = true) { super(); this.collections = [{ usagePage: pg, usage, featureReports: relatorio ? [{ reportId: 0 }] : [] }]; }
     async open() { this.opened = true; }
     async close() { this.opened = false; }
@@ -133,7 +133,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       if (!this.opened || g.fora) throw new Error('Failed to write the feature report.');
       p = new Uint8Array(p);
       if (g.falta) { g.blocos.push(p); g.falta--; if (falha === 'cabo' && !g.falhou && g.blocos.length === 900) { g.falhou = g.fora = true; setTimeout(() => { g.fora = false; g.falta = 0; }, 1000); } return; }
-      if (p[0] === 0xba && p[1] === 0xc0) { g.falta = p[2] | p[3] << 8; g.tam = p[4] | p[5] << 8 | p[6] << 16; g.blocos = []; return; }
+      if (p[0] === 0xba && p[1] === 0xc0) { g.falta = p[2] | p[3] << 8; g.tam = p[4] | p[5] << 8 | p[6] << 16; g.blocos = []; this.r = zeros(64); this.r.set([0xab, 0xc0, p[2], p[3]]); return; }
       if (p[0] !== 0xba || p[1] !== 0xc2) return;
       const s = g.blocos.reduce((v, b) => v + b.reduce((y, x) => y + x, 0), 0) & 0xffffff, certo = s === (p[4] | p[5] << 8 | p[6] << 16) && !(falha === 'soma' && !g.falhou);
       if (!certo) g.falhou = true;

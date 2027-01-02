@@ -633,3 +633,8 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - A última tecla usada continua na leitura rápida, uma volta a cada três, como no oficial: repetir a mesma tecla ficou até duas vezes mais rápido.
 
 0.9.58 (01/01/2027, pedido do Victor: "Tira!"): FUN60 Pro com a v7: **o Rapid Trigger no app anda de 0,01 em 0,01 mm, mínimo 0,01.** Ele queria o 0,01 preciso, não um passo menor. O 0,005 saiu só da tela: o firmware v7 continua aceitando, calcula em 0,001 mm, e `v3.js` ainda lê e grava o meio passo. Não pôr de volta sem ele pedir.
+
+0.9.59 (01/01/2027, pedido do Victor: conferir a gravação do FUN60 Pro com a de quem já gravou um de verdade): **o gravador do FUN60 Pro procurava o teclado no número errado.** O 2304 liga como `3151:502D` (o oficial, a 1:1 e a v7 dizem isso no próprio descritor, e o catálogo do hub também); o `5030` é do Ultra. Com um teclado real, o app dizia "não está ligado" e não gravava nada. Agora aceita os dois, e o modelo continua conferido pelo `8F`.
+- Fonte: github.com/W-Nana/fun60pro_cfw (MIT), gravado e voltado ao oficial num 2304 v309 de verdade. Só os fatos, nenhum código copiado.
+- 5 ms entre blocos (eram 2): o bootloader guarda um bloco por vez, e o que chega antes da hora se perde. Espera de 350 ms depois de entrar no modo; confere a resposta `AB C0` antes de mandar os blocos.
+- Testado no teclado simulado: v7, oficial, permissão, soma errada, cabo puxado e recuperação. **A gravação pelo app continua sem prova num teclado de verdade.**

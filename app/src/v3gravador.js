@@ -1,15 +1,16 @@
 // Terceira família: gravação de firmware pelo app. Só no MonsGeek FUN60 Pro (2304). FALTA PROVAR num teclado de verdade.
 // O site oficial (qmk.top, monsgeek.com) grava por um programa instalado, não pelo navegador: não há o que capturar. A sequência vem do bootloader do próprio firmware,
 // rodando no simulador, e confere com a documentação do projeto ry5088-flasher (dot-agi, licença MIT).
-//   normal, 3151:5030: C5 3A, e 7F 55 AA 55 AA: apaga os ajustes (não a calibração) e reinicia no modo de gravação
+//   normal, 3151:502D: C5 3A, e 7F 55 AA 55 AA: apaga os ajustes (não a calibração) e reinicia no modo de gravação
 //   gravação, 3151:502A, página FF01: ao entrar, o bootloader já apaga o firmware. BA C0 pacotes tamanho · blocos crus de 64 bytes, de 0x5000 em diante · BA C2 pacotes soma · resposta AB .. 55 = certo, AA = falhou
 // Falhou ou caiu no meio: o teclado continua no modo de gravação, mas é preciso tirar e pôr o cabo antes de recomeçar (sem isso, o bootloader conta o começo novo como dados do antigo). Nesse modo ele NÃO diz que modelo é: por isso só entram arquivos conhecidos, pela SHA-256.
+// Tempos e número 502D conferidos com o projeto W-Nana/fun60pro_cfw (MIT), que gravou e voltou ao oficial num 2304 de verdade: 5 ms entre blocos, pausa depois de entrar no modo e resposta AB C0 ao começo.
 // A v7 não arma a caixa do bootloader: se um firmware gravado inteiro travar ao ligar, não há volta pelo cabo.
 import { montarV3 } from './v3.js';
 
 export const GRAVADOR_V3 = true; // false esconde a tela
 export const MODELO_PRO = 2304;
-const VID = 0x3151, NORMAL = 0x5030, BOOT = 0x502a, INICIO = 0x5000, LIMITE = 0x28000, BLOCO = 64;
+const VID = 0x3151, NORMAIS = [0x502d, 0x5030], BOOT = 0x502a, INICIO = 0x5000, LIMITE = 0x28000, BLOCO = 64;
 const CONHECIDOS = {
   '237bbe74f2f718a08bf2b8bb9caf6ca026b86817b6baae6130e0a7794d72a6ac': { nome: 'Oficial 3.09 do FUN60 Pro' },
   // as v1 a v3 não entram: a v2 escreve fora do quadro da luz, e as camadas da v3 têm outros números
@@ -37,7 +38,8 @@ export function quadros(bin) {
 }
 export const ehBootV3 = (d) => d.vendorId === VID && d.productId === BOOT && !!d.collections?.some((c) => c.usagePage === 0xff01);
 export const filtrosBootV3 = [{ vendorId: VID, productId: BOOT, usagePage: 0xff01 }];
-const ehNormal = (d) => d.vendorId === VID && d.productId === NORMAL && !!d.collections?.some((c) => c.usagePage === 0xffff && c.usage === 2);
+export const filtrosNormalV3 = NORMAIS.map((productId) => ({ vendorId: VID, productId, usagePage: 0xffff }));
+const ehNormal = (d) => d.vendorId === VID && NORMAIS.includes(d.productId) && !!d.collections?.some((c) => c.usagePage === 0xffff && c.usage === 2);
 export class FalhaFw extends Error { constructor(msg, etapa) { super(msg); this.etapa = etapa; } }
 
 const ler = async (dev) => { const v = await dev.receiveFeatureReport(0); let r = new Uint8Array(v.buffer, v.byteOffset, v.byteLength); if (r.length === BLOCO + 1 && !r[0]) r = r.slice(1); return r; };
@@ -73,12 +75,14 @@ export async function gravarFw({ hid, dev, arquivo, passo = () => {}, escolher =
       if (!boot) throw erro('O teclado não apareceu no modo de gravação.');
     }
     etapa = 'gravacao'; c = boot; if (!c.opened) await c.open();
+    await espera(350); // acabou de ligar: ainda pode estar apagando o programa
     const q = quadros(bin);
     passo('gravar', 0);
-    await c.sendFeatureReport(0, q.inicio); await espera(30);
-    for (let i = 0; i < q.blocos.length; i++) { await c.sendFeatureReport(0, q.blocos[i]); await espera(2); if (i % 16 === 15) passo('gravar', (i + 1) / q.blocos.length); }
-    passo('validar', 1); await espera(30);
-    await c.sendFeatureReport(0, q.fim); await espera(60);
+    await c.sendFeatureReport(0, q.inicio); await espera(50);
+    { let a = null; try { a = await ler(c); } catch {} if (a?.[0] && !(a[0] === 0xab && a[1] === 0xc0)) throw erro('O teclado não aceitou o começo da gravação.'); } await espera(20);
+    for (let i = 0; i < q.blocos.length; i++) { await c.sendFeatureReport(0, q.blocos[i]); await espera(5); if (i % 16 === 15) passo('gravar', (i + 1) / q.blocos.length); }
+    passo('validar', 1); await espera(50);
+    await c.sendFeatureReport(0, q.fim); await espera(100);
     let r = null; try { r = await ler(c); } catch {} // certo: ele reinicia, às vezes antes de responder. Quem confirma é a volta
     if (r?.[0] === 0xab && r[4] === 0xaa) throw erro('A conferência do que foi gravado não bateu.');
     const certo = r?.[0] === 0xab && r[4] === 0x55;
