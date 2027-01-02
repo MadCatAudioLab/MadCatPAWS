@@ -667,3 +667,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - **Macro com o nosso firmware (FUN60) = a tela do MK60** (pedido dele, com print): lista, ajuste e gravação, e "Atribuir macro à tecla". São 50 macros; o modo mora na tecla, não no macro.
 - Desenhos errados corrigidos pelo mapa de fábrica do hub (847, 2356, 2638, 2642); 790, 969 e 1308 usam o aproximado. 85 da lista o próprio hub não dirige; cerca de 25 não têm medidas lá.
 - Demo: `?demo&v3=tac75he` (TAC75 HE; o conteúdo da Fn é inventado). `?demo&v3=gen2&modelo=N` = o gen2 simulado dizendo ser outro modelo. **Nenhum destes foi testado num teclado de verdade.**
+
+0.9.65 (02/01/2027, print do Victor parado em "Lendo os macros…"): a tela Macro do FUN60 com patch abre na hora (eram 13 s no simulado). Lê só o macro aberto; os outros são lidos por trás, para marcar na lista os já gravados. Macro vazio é reconhecido na primeira página (`macro(…, curto)` em `v3.js`), o que também acelera Caracteres.

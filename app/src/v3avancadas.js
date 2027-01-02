@@ -117,20 +117,15 @@ export const macroAberto = (d) => [9, modos.get(qual) ?? [...(d.base ?? []), ...
 export function abrirMacroV3(v) { if (v?.[0] !== 9 || v[2] >= MACROS) return false; modos.set(v[2], v[1]); if (qual !== v[2]) { qual = v[2]; mac = null; } return true; }
 export function painelMacroV3({ t, d, mudar, redesenhar, usar, letra }) {
   const mk = !!t.paws, box = h('div', { class: mk ? 'cards macro-cards v3-macros' : 'content-av' }), id = `${t.info.id}-${qual}`;
-  if (mk && !t.lidos) {
-    box.append(h('p', { class: 'muted center' }, 'Lendo os macros…'));
-    t.lerMacros().then(() => box.isConnected && redesenhar(), (e) => { log(`✗ v3 macros: ${e?.message || e}`); box.replaceChildren(h('p', { class: 'warn' }, 'Não foi possível ler os macros. Abra a tela de novo.')); });
-    return box;
-  }
-  if (mk && (!mac || macDe !== id)) { macDe = id; mac = JSON.parse(JSON.stringify(t.lidos[qual])); mac.vezes ||= 1; }
   if (!mk) box.append(h('div', { class: 'row v1-listas' }, h('label', {}, 'Macro ', h('select', { onChange: (e) => { qual = +e.target.value; mac = null; redesenhar(); } }, Array.from({ length: MACROS }, (_, i) => h('option', { value: i, selected: i === qual }, String(i + 1)))))),
     usar(qual));
+  let espera = null; // no nosso firmware a tela aparece na hora, e só o quadro da gravação espera a leitura
   if (!mac || macDe !== id) {
-    macDe = id; mac = null; box.append(h('p', { class: 'muted center' }, 'Lendo o macro…'));
-    t.lerMacro(qual).then((m) => { if (macDe === id) { mac = m; mac.vezes ||= 1; redesenhar(); } }, (e) => { log(`✗ v3 macro: ${e?.message || e}`); if (macDe === id) { mac = { vezes: 1, acoes: [] }; redesenhar(); } });
-    return box;
+    espera = h('p', { class: 'muted center' }, 'Lendo o macro…'); macDe = id; mac = null; if (!mk) box.append(espera);
+    t.lerMacro(qual).then((m) => { if (macDe === id) { mac = m; mac.vezes ||= 1; redesenhar(); } }, (e) => { log(`✗ v3 macro: ${e?.message || e}`); if (macDe !== id) return; if (mk) { macDe = ''; espera.textContent = 'Não foi possível ler os macros. Abra a tela de novo.'; } else { mac = { vezes: 1, acoes: [] }; redesenhar(); } });
+    if (!mk) return box;
   }
-  const m = mac, lista = h('div', { class: 'rec-list' });
+  const m = mac ?? { vezes: 1, acoes: [] }, lista = h('div', { class: 'rec-list' });
   const num = (v, min, max, f) => h('input', { type: 'number', class: 'num', min, max, value: v, onChange: (e) => { const x = Math.min(max, Math.max(min, Math.round(+e.target.value) || min)); e.target.value = x; f(x); } });
   const nomeAcao = (a) => (a.mouse ? `Mouse ${a.mouse.join(', ')}` : a.tecla >= 0xf0 ? ['Clique esq.', 'Clique dir.', 'Clique do meio', 'Voltar', 'Avançar'][a.tecla - 0xf0] ?? 'Mouse' : keyName(a.tecla));
   const cabe = () => { try { montarMacro(m); return true; } catch { return false; } };
@@ -153,13 +148,18 @@ export function painelMacroV3({ t, d, mudar, redesenhar, usar, letra }) {
   const limpar = () => { parar(); m.acoes = []; acoes(); };
   acoes();
   if (mk) {
-    const modo = macroAberto(d)[1];
+    const modo = macroAberto(d)[1], lido = (i) => (t.lidos ?? t.parte)?.[i], letras = Array.from({ length: MACROS }, () => h('span', { class: 'mbtn-car' }));
+    const itens = letras.map((l, i) => h('button', { class: 'mbtn' + (i === qual ? ' on' : ''), 'data-v': hexa([9, modos.get(i) ?? 0, i, 0]), onClick: () => { parar(); qual = i; mac = null; redesenhar(); } }, `M${i + 1}`, l));
+    const marcar = () => itens.forEach((b, i) => { const x = lido(i); b.classList.toggle('has', !!x?.acoes.length); letras[i].textContent = (x && letra(x)) || ''; letras[i].hidden = !letras[i].textContent; }); // sem refazer a tela: pode haver uma gravação em andamento
+    marcar(); if (!t.lidos && !espera) t.lerMacros().then(marcar, (e) => log(`✗ v3 macros: ${e?.message || e}`));
+    if (espera) lista.replaceChildren(espera);
     box.append(
-      h('div', { class: 'card' }, h('h3', {}, 'Lista de macros'), h('div', { class: 'macro-list' }, t.lidos.map((x, i) => h('button', { class: 'mbtn' + (i === qual ? ' on' : '') + (x.acoes.length ? ' has' : ''), 'data-v': hexa([9, modos.get(i) ?? 0, i, 0]), onClick: () => { parar(); qual = i; mac = null; redesenhar(); } }, `M${i + 1}`, letra(x) ? h('span', { class: 'mbtn-car' }, letra(x)) : null)))),
+      h('div', { class: 'card' }, h('h3', {}, 'Lista de macros'), h('div', { class: 'macro-list' }, itens)),
       h('div', { class: 'card' }, h('h3', {}, 'Ajuste do macro'), h('div', { class: 'rgbrow' }, 'Macro selecionado', h('span', { class: 'macro-tag' }, `Macro ${qual + 1}`)), h('p', {}, 'Modo do macro'),
         h('div', { class: 'grid-btns' }, MODOS_MACRO.map((n, i) => h('div', { class: 'mode-opt' + (i === modo ? ' on' : ''), 'data-modo': i, onClick: (e) => { if (e.target.tagName === 'INPUT' || i === modo) return; modos.set(qual, i); redesenhar(); } }, h('span', {}, n), i === modo && !i ? num(m.vezes, 1, 65535, (x) => { m.vezes = x; }) : null))),
         h('p', { class: 'muted small' }, 'O modo vale para a tecla que recebe o macro. Mudou o modo? Atribua o macro à tecla de novo.')),
-      h('div', { class: 'card rec' }, h('h3', {}, 'Gravação do macro'), lista, h('div', { class: 'rec-foot' }, toggle({ label: 'Atraso fixo', value: fixo, onChange: (v) => { fixo = v; } }), num(fixoMs, 0, 65535, (x) => { fixoMs = x; }), h('span', { class: 'muted' }, 'ms'), bt, h('button', { class: 'ghost', onClick: salvar }, 'Salvar'), h('button', { class: 'ghost', onClick: limpar }, 'Limpar'))));
+      h('div', { class: 'card rec' }, h('h3', {}, 'Gravação do macro'), lista, h('div', { class: 'rec-foot' }, toggle({ label: 'Atraso fixo', value: fixo, onChange: (v) => { fixo = v; } }), num(fixoMs, 0, 65535, (x) => { fixoMs = x; }), h('span', { class: 'muted' }, 'ms'), bt, ...['Salvar', 'Limpar'].map((n, i) => h('button', { class: 'ghost', disabled: !!espera, onClick: i ? limpar : salvar }, n)))));
+    bt.disabled = !!espera;
     return box;
   }
   box.append(h('div', { class: 'row v1-listas' }, h('label', {}, 'Repetições ', num(m.vezes, 1, 65535, (x) => { m.vezes = x; }))), lista,
