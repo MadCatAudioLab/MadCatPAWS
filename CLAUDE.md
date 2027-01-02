@@ -631,3 +631,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Meio passo = bits 0x40 (pressionar) e 0x80 (soltar) da coluna 251, a da zona morta no topo; a coluna do RT fica com o passo inteiro de cima, que é o que o firmware oficial lê. No app e no arquivo do perfil, o valor da coluna termina em ,5 (`juntarMeio`, `#separarMeio`).
 - **Com RT menor que 0,02 mm, o ruído do sensor pode fazer a tecla soltar e apertar sozinha**, mais no começo do curso, onde um degrau do sensor vale 0,01 mm. A tela avisa. O ruído real nunca foi medido.
 - A última tecla usada continua na leitura rápida, uma volta a cada três, como no oficial: repetir a mesma tecla ficou até duas vezes mais rápido.
+
+0.9.58 (01/01/2027, pedido do Victor: "Tira!"): FUN60 Pro com a v7: **o Rapid Trigger no app anda de 0,01 em 0,01 mm, mínimo 0,01.** Ele queria o 0,01 preciso, não um passo menor. O 0,005 saiu só da tela: o firmware v7 continua aceitando, calcula em 0,001 mm, e `v3.js` ainda lê e grava o meio passo. Não pôr de volta sem ele pedir.
