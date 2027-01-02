@@ -638,3 +638,8 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - Fonte: github.com/W-Nana/fun60pro_cfw (MIT), gravado e voltado ao oficial num 2304 v309 de verdade. Só os fatos, nenhum código copiado.
 - 5 ms entre blocos (eram 2): o bootloader guarda um bloco por vez, e o que chega antes da hora se perde. Espera de 350 ms depois de entrar no modo; confere a resposta `AB C0` antes de mandar os blocos.
 - Testado no teclado simulado: v7, oficial, permissão, soma errada, cabo puxado e recuperação. **A gravação pelo app continua sem prova num teclado de verdade.**
+
+0.9.60 (01/01/2027, pedido do Victor): **FUN60 Pro (2304) com o firmware MadCatPAWS v8**, no lugar da v7. SHA-256 42dc6659…, CRC 510788a2. **Só no simulador, nunca gravado num teclado.** O gravador aceita o oficial, a 1:1 e a v8. Nenhuma tela nova.
+- SOCD "a última vence" com "As duas valem quando chegam ao fundo": quando uma sobe, a vez passa para a que ficou no fundo. Antes, sem Rapid Trigger, continuava valendo a última apertada.
+- Leitura das teclas com os tempos que o projeto W-Nana/fun60pro_cfw (MIT) mediu num 2304 de verdade: 0,5 µs por fileira e conversor de 7,5 ciclos. Volta do laço cerca de 20% mais curta (simulador). **Primeira suspeita se a leitura tremer mais que na 1:1.**
+- Aviso de RT curto agora abaixo de 0,03 mm (era 0,02): com o ruído medido por eles (0,871 contagem), 0,02 ainda troca sozinho perto do topo; 0,03 quase nunca. Marcador do RT em degraus foi medido e recusado: não ganha de aumentar o RT.

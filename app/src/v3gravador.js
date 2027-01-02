@@ -5,7 +5,7 @@
 //   gravação, 3151:502A, página FF01: ao entrar, o bootloader já apaga o firmware. BA C0 pacotes tamanho · blocos crus de 64 bytes, de 0x5000 em diante · BA C2 pacotes soma · resposta AB .. 55 = certo, AA = falhou
 // Falhou ou caiu no meio: o teclado continua no modo de gravação, mas é preciso tirar e pôr o cabo antes de recomeçar (sem isso, o bootloader conta o começo novo como dados do antigo). Nesse modo ele NÃO diz que modelo é: por isso só entram arquivos conhecidos, pela SHA-256.
 // Tempos e número 502D conferidos com o projeto W-Nana/fun60pro_cfw (MIT), que gravou e voltou ao oficial num 2304 de verdade: 5 ms entre blocos, pausa depois de entrar no modo e resposta AB C0 ao começo.
-// A v7 não arma a caixa do bootloader: se um firmware gravado inteiro travar ao ligar, não há volta pelo cabo.
+// A v8 não arma a caixa do bootloader: se um firmware gravado inteiro travar ao ligar, não há volta pelo cabo.
 import { montarV3 } from './v3.js';
 
 export const GRAVADOR_V3 = true; // false esconde a tela
@@ -14,9 +14,9 @@ const VID = 0x3151, NORMAIS = [0x502d, 0x5030], BOOT = 0x502a, INICIO = 0x5000, 
 const CONHECIDOS = {
   '237bbe74f2f718a08bf2b8bb9caf6ca026b86817b6baae6130e0a7794d72a6ac': { nome: 'Oficial 3.09 do FUN60 Pro' },
   // as v1 a v3 não entram: a v2 escreve fora do quadro da luz, e as camadas da v3 têm outros números
-  // a v5, com remendos, saiu: a v6 e a v7 são a mesma base reescrita em C, com mais funções. Elas não têm a primeira partida em teste (escolha do Victor)
+  // a v5, com remendos, saiu: as v6 a v8 são a mesma base reescrita em C, com mais funções. Elas não têm a primeira partida em teste (escolha do Victor)
   '1d4812e2011e7de6c149df316100b4fea87d4de3c6a1e9aacb0db58dd07a30cc': { nome: 'Oficial 3.09 reescrito em C, sem funções novas (FUN60 Pro)', teste: true, semVolta: true },
-  '41df5446bbc03b54ec4477b11e3f743990aa03cdebfe70d8b9061b424fddbdaf': { nome: 'MadCatPAWS v7 do FUN60 Pro (sobre a 3.09)', teste: true, semVolta: true },
+  '42dc6659e7d5766a48fa328b46d2292fe945ee4cc4c6ec6b55b4bc3f03c21ef9': { nome: 'MadCatPAWS v8 do FUN60 Pro (sobre a 3.09)', teste: true, semVolta: true },
 };
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
 const u16 = (v) => [v & 255, (v >> 8) & 255], u24 = (v) => [...u16(v), (v >> 16) & 255];

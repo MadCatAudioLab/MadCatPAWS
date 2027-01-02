@@ -7,7 +7,7 @@
 // Modelo, gen2 e firmware 408 vêm do print de um teclado real (0.3.82, "não informou as teclas"); responde por cima do pedido, como o G84 HE
 // eco (devolve o próprio pedido) · mudo · duvida (as duas perguntas parecem mapa) · fora (modelo fora da lista) · embaralhado (sem fileiras) · v2 (também oferece FFB0) · surdo (não grava)
 // fun60paws = o mesmo com o firmware MadCatPAWS v5 (comando D7: Fn1, Fn2 e Fn3 por perfil, SOCD, tap/hold, sticky keys, luz por perfil, avisos de troca, cor do Caps e mouse)
-// fun60pro e fun60propaws = MonsGeek FUN60 Pro só com cabo (2304 v309), oficial e com o firmware MadCatPAWS v7 (sem conjunto Mac, dois switches da lista, Rapid Trigger normal); valores lidos do mesmo jeito. fun60pro também simula a gravação (?falha=soma, cabo, sumiu, permissao; ?recuperar)
+// fun60pro e fun60propaws = MonsGeek FUN60 Pro só com cabo (2304 v309), oficial e com o firmware MadCatPAWS v8 (sem conjunto Mac, dois switches da lista, Rapid Trigger normal); valores lidos do mesmo jeito. fun60pro também simula a gravação (?falha=soma, cabo, sumiu, permissao; ?recuperar)
 import { criarHidSimulado } from './mockgravacao.js';
 import { FABRICAS, camadasPatch } from './v3fun60.js';
 const F = [[41, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 76, 74], [53, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 45, 46, 42, 75], [43, 20, 26, 8, 21, 23, 28, 24, 12, 18, 19, 47, 48, 49, 78], [57, 4, 22, 7, 9, 10, 11, 13, 14, 15, 51, 52, 0, 40, 77], [225, 0, 29, 27, 6, 25, 5, 17, 16, 54, 55, 56, 229, 82], [224, 227, 226, 0, 0, 0, 44, 0, 0, 230, -1, 0, 80, 81, 79]];
@@ -60,7 +60,7 @@ export function criarHidV3(jeito = new URLSearchParams(location.search).get('v3'
       else if (c === 0x97) r = fun ? p.slice() : [c, m.auto];
       else if (c === 0xd7 && fun60) { // O oficial devolve o pedido
         r = p.slice(); const mexe = () => { m.mudadas |= (x > 3 ? 16 : 1) << b; return m.camadas[b][x]; };
-        if (patch && a === 0) { r.set([0xd7, 0, 77, 80, pro ? 7 : 5, 0xff, m.mudadas]); r.fill(0, 8, 13); r[13] = m.perfil; r.set([pro ? 0xb7 : 63, m.blocos.reduce((s, v, i) => s | (v ? 1 << i : 0), 0), 0, m.blocos[m.perfil] ? m.perfil + 1 : 0, pro ? 0x3f : 0], 15); }
+        if (patch && a === 0) { r.set([0xd7, 0, 77, 80, pro ? 8 : 5, 0xff, m.mudadas]); r.fill(0, 8, 13); r[13] = m.perfil; r.set([pro ? 0xb7 : 63, m.blocos.reduce((s, v, i) => s | (v ? 1 << i : 0), 0), 0, m.blocos[m.perfil] ? m.perfil + 1 : 0, pro ? 0x3f : 0], 15); }
         else if (patch && a === 1) mexe().set(dados.slice(0, 56), y * 56);
         else if (patch && a === 2) mexe().set(dados.slice(0, 4), y * 4);
         else if (patch && a === 3) { const f = camadasPatch(pro ? 2304 : 2307, pro); for (const i of x ? [4, 5] : [0, 1, 2, 3]) m.camadas[b][i] = lisa(f[i]); m.mudadas &= ~((x ? 16 : 1) << b); }

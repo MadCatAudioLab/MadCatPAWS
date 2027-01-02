@@ -898,7 +898,7 @@ export const EN = {
   "As teclas Win e Alt deste perfil foram personalizadas. Substituir mesmo assim?": "The Win and Alt keys of this profile were customized. Replace them anyway?",
   "Não deixa o acionamento valer menos que 0,20 mm nem o Rapid Trigger menos que 0,10 mm. Ligue se alguma tecla disparar ou soltar sozinha com outras apertadas.": "Keeps actuation at 0.20 mm or more and Rapid Trigger at 0.10 mm or more. Turn it on if a key fires or releases by itself while others are held.",
   "Se ele for gravado inteiro e mesmo assim travar ao ligar, não há volta pelo cabo: só abrindo o teclado.": "If it is fully flashed and still freezes at power-on, there is no way back through the cable: only by opening the keyboard.",
-  "MadCatPAWS v7 do FUN60 Pro (sobre a 3.09)": "MadCatPAWS v7 for the FUN60 Pro (based on 3.09)",
-  "Abaixo de 0,02 mm, qualquer tremor do dedo ou do sensor pode soltar e apertar a tecla sozinha, mais no começo do curso. Se acontecer, aumente um pouco.": "Below 0.02 mm, any tremor from your finger or the sensor can release and press the key on its own, mostly near the top of the travel. If that happens, raise it a little.",
+  "MadCatPAWS v8 do FUN60 Pro (sobre a 3.09)": "MadCatPAWS v8 for the FUN60 Pro (based on 3.09)",
+  "Abaixo de 0,03 mm, qualquer tremor do dedo ou do sensor pode soltar e apertar a tecla sozinha, mais no começo do curso. Se acontecer, aumente um pouco.": "Below 0.03 mm, any tremor from your finger or the sensor can release and press the key on its own, mostly near the top of the travel. If that happens, raise it a little.",
   "Oficial 3.09 reescrito em C, sem funções novas (FUN60 Pro)": "Official 3.09 rewritten in C, no new features (FUN60 Pro)",
 };
