@@ -643,3 +643,9 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - SOCD "a última vence" com "As duas valem quando chegam ao fundo": quando uma sobe, a vez passa para a que ficou no fundo. Antes, sem Rapid Trigger, continuava valendo a última apertada.
 - Leitura das teclas com os tempos que o projeto W-Nana/fun60pro_cfw (MIT) mediu num 2304 de verdade: 0,5 µs por fileira e conversor de 7,5 ciclos. Volta do laço cerca de 20% mais curta (simulador). **Primeira suspeita se a leitura tremer mais que na 1:1.**
 - Aviso de RT curto agora abaixo de 0,03 mm (era 0,02): com o ruído medido por eles (0,871 contagem), 0,02 ainda troca sozinho perto do topo; 0,03 quase nunca. Marcador do RT em degraus foi medido e recusado: não ganha de aumentar o RT.
+
+0.9.61 (02/01/2027, pedido do Victor): **FUN60 Pro (2304) com o firmware MadCatPAWS v9**, no lugar da v8. SHA-256 1764d404…, CRC ecf029bf. **Só no simulador, nunca gravado num teclado.** O gravador aceita o oficial, a 1:1 e a v9.
+- Filtro novo na leitura das teclas: um salto só vale confirmado pela leitura seguinte, e a média fica firme com a tecla parada e abre quando ela anda. Com o ruído medido por terceiros num 2304 de verdade, o menor Rapid Trigger que não troca sozinho passou de 0,034 para 0,020 mm.
+- Aviso de RT curto: abaixo de 0,02 mm com a v9 (`t.paws.versao >= 9`), abaixo de 0,03 com a v8.
+- **Zona morta fixa de 0,10 mm no topo e acionamento mínimo de 0,10 na tela: ficam** (Victor: "melhor a folga que oscilar no extremo"). O app mostra a zona morta escolhida, 0 de início; os 0,10 fixos do firmware não aparecem.
+- SOCD (última, prioridade de cada uma, nenhuma, as duas no fundo), RS e Rapid Trigger contínuo e normal conferidos juntos, com ruído, em todas as combinações.
