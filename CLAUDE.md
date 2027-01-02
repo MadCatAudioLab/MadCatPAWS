@@ -656,3 +656,5 @@ Também na 0.6.10: etiqueta "Momentary" na tecla que é só Fn; Fn dentro de tap
 - `n` na ficha = nome que o hub dá a um switch naquele modelo (número 0 = Glare; antes, só no 2304). Nomes dos switches 63, 72, 118 e 124 são transliteração ou tradução nossa: o hub não os traduz.
 - A ficha só vale com o firmware de fábrica; com o MadCatPAWS (`t.paws`) os limites e a lista continuam os de antes.
 - **Nenhum FUN60 de verdade testado**: a etiqueta "não testado" continua.
+
+0.9.63 (02/01/2027): desenho dos FUN60 com as larguras de um 60% comum: as do hub são arredondadas e entortavam a borda direita. Lugar das teclas igual ao do hub.
